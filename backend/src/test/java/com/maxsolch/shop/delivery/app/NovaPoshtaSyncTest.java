@@ -23,7 +23,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Duration;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -34,6 +36,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -119,7 +122,7 @@ class NovaPoshtaSyncTest {
 
     @Test
     void aNon200AnswerIsAnErrorNotASuccess() throws Exception {
-        status = 500;
+        status = 403;
         answer = "oops";
 
         sync.sync();
@@ -296,6 +299,57 @@ class NovaPoshtaSyncTest {
         }
 
         assertThat(bodies).isNotEmpty();
+    }
+
+    @Test
+    void aThrottledRunIsRepeatedQuietlyAndTheDirectoryIsStoredOnTheRepeat() throws Exception {
+        NovaPoshtaSyncService quick = TestSync.create(propsFor(server), warehouses, cities, settings, List.of(Duration.ofMillis(50), Duration.ofMillis(50)));
+        answer = "{\"success\":false,\"data\":[],\"errors\":[\"To many requests\"]}";
+        server.removeContext("/");
+        AtomicInteger asked = new AtomicInteger();
+        server.createContext("/", ex -> {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            bodies.add(body);
+            boolean page = body.contains("\"getWarehouses\"");
+            boolean throttled = page && asked.incrementAndGet() == 1;
+            byte[] out = (throttled ? answer : "{\"data\":[{\"Ref\":\"w1\",\"CityRef\":\"c1\"}]}")
+                    .getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, out.length);
+            ex.getResponseBody().write(out);
+            ex.close();
+        });
+
+        quick.sync();
+
+        verify(settings, never()).putSystem(eq(NovaPoshtaSyncStatus.LAST_ERROR), anyString());
+        verify(settings, timeout(5_000)).putSystem(eq(NovaPoshtaSyncStatus.LAST_SYNC_SUMMARY), anyString());
+        verify(settings, never()).putSystem(eq(NovaPoshtaSyncStatus.LAST_ERROR), anyString());
+        assertThat(pages()).hasSize(2);
+    }
+
+    @Test
+    void whenEveryRepeatIsThrottledTheErrorIsReportedOnceAfterTheLastOne() throws Exception {
+        NovaPoshtaSyncService quick = TestSync.create(propsFor(server), warehouses, cities, settings, List.of(Duration.ofMillis(50), Duration.ofMillis(50)));
+        answer = "{\"success\":false,\"data\":[],\"errors\":[\"To many requests\"]}";
+
+        quick.sync();
+        verify(settings, never()).putSystem(eq(NovaPoshtaSyncStatus.LAST_ERROR), anyString());
+
+        verify(settings, timeout(5_000)).putSystem(eq(NovaPoshtaSyncStatus.LAST_ERROR), contains("To many requests"));
+        assertThat(pages()).hasSize(3);
+        verify(settings, never()).putSystem(eq(NovaPoshtaSyncStatus.LAST_SYNC_AT), anyString());
+    }
+
+    @Test
+    void aBadAnswerIsNotRepeated() throws Exception {
+        NovaPoshtaSyncService quick = TestSync.create(propsFor(server), warehouses, cities, settings, List.of(Duration.ofMillis(50)));
+        answer = "{\"success\":false,\"data\":[],\"errors\":[\"API key expired\"]}";
+
+        quick.sync();
+        Thread.sleep(300);
+
+        assertThat(pages()).hasSize(1);
+        verify(settings).putSystem(eq(NovaPoshtaSyncStatus.LAST_ERROR), contains("API key expired"));
     }
 
     private static DeliveryProperties propsFor(HttpServer server) {

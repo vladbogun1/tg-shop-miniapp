@@ -108,12 +108,15 @@ public class NovaPoshtaHttpClient implements NovaPoshtaApi {
                 .build();
 
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(), true);
-        if (response.statusCode() != 200) {
-            throw new NovaPoshtaApi.ApiException("API Новой Почты ответил HTTP " + response.statusCode());
+        int status = response.statusCode();
+        if (status != 200) {
+            throw new NovaPoshtaApi.ApiException("API Новой Почты ответил HTTP " + status,
+                    status == 429 || status >= 500);
         }
         JsonNode body = mapper.readTree(response.body());
         if (body == null || !body.path("success").asBoolean(true)) {
-            throw new NovaPoshtaApi.ApiException("API Новой Почты: success=false" + errorsOf(body));
+            String errors = errorsOf(body);
+            throw new NovaPoshtaApi.ApiException("API Новой Почты: success=false" + errors, isThrottled(errors));
         }
         return body.get("data");
     }
@@ -135,6 +138,12 @@ public class NovaPoshtaHttpClient implements NovaPoshtaApi {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** NP's own «slow down» answer (HTTP 200, success:false). */
+    private static boolean isThrottled(String errors) {
+        String e = errors.toLowerCase(java.util.Locale.ROOT);
+        return e.contains("to many requests") || e.contains("too many requests");
     }
 
     private static String errorsOf(JsonNode body) {

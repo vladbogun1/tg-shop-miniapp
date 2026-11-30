@@ -24,11 +24,26 @@ final class TestSync {
 
     static NovaPoshtaSyncService create(DeliveryProperties props, NovaPoshtaWarehouseRepository warehouses,
                                         NovaPoshtaCityRepository cities, SettingsService settings, Clock clock) {
+        return create(props, warehouses, cities, settings, clock,
+                java.util.List.of(java.time.Duration.ofMinutes(10), java.time.Duration.ofMinutes(30),
+                        java.time.Duration.ofMinutes(60)));
+    }
+
+    static NovaPoshtaSyncService create(DeliveryProperties props, NovaPoshtaWarehouseRepository warehouses,
+                                        NovaPoshtaCityRepository cities, SettingsService settings,
+                                        java.util.List<java.time.Duration> retryDelays) {
+        return create(props, warehouses, cities, settings, Clock.systemUTC(), retryDelays);
+    }
+
+    private static NovaPoshtaSyncService create(DeliveryProperties props, NovaPoshtaWarehouseRepository warehouses,
+                                                NovaPoshtaCityRepository cities, SettingsService settings, Clock clock,
+                                                java.util.List<java.time.Duration> retryDelays) {
         NovaPoshtaHttpClient api = new NovaPoshtaHttpClient(props, new ObjectMapper(),
                 new HttpClients(new HttpClientsProperties()));
         ObjectMapper json = new ObjectMapper();
         NovaPoshtaSenderService sender = new NovaPoshtaSenderService(null, settings, warehouses, cities, json, clock);
         return new NovaPoshtaSyncService(api, warehouses, new NovaPoshtaUpsertService(cities, warehouses), settings,
-                clock, new com.maxsolch.shop.platform.jobs.Workers(), new NpAlerts(settings, clock), sender);
+                clock, new com.maxsolch.shop.platform.jobs.Workers(), new NpAlerts(settings, clock), sender,
+                retryDelays);
     }
 }

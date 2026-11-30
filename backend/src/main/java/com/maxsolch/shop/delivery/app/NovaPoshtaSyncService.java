@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -21,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -57,13 +60,29 @@ public class NovaPoshtaSyncService {
     private final ExecutorService executor;
     /** Guards against a scheduled run starting while the previous one is still going. */
     private final AtomicBoolean running = new AtomicBoolean(false);
+    /** Delayed repeats of a throttled run. */
+    private final ScheduledExecutorService retries;
+    private final List<Duration> retryDelays;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public NovaPoshtaSyncService(NovaPoshtaApi api,
                                  NovaPoshtaWarehouseRepository warehouseRepository,
                                  NovaPoshtaUpsertService upsertService,
                                  SettingsService settings,
                                  Clock clock, Workers workers, NpAlerts alerts,
                                  NovaPoshtaSenderService sender) {
+        this(api, warehouseRepository, upsertService, settings, clock, workers, alerts, sender,
+                List.of(Duration.ofMinutes(10), Duration.ofMinutes(30), Duration.ofMinutes(60)));
+    }
+
+    /** {@code retryDelays}: the pauses before the repeats of a throttled run (one repeat per pause). */
+    NovaPoshtaSyncService(NovaPoshtaApi api,
+                          NovaPoshtaWarehouseRepository warehouseRepository,
+                          NovaPoshtaUpsertService upsertService,
+                          SettingsService settings,
+                          Clock clock, Workers workers, NpAlerts alerts,
+                          NovaPoshtaSenderService sender, List<Duration> retryDelays) {
+        this.retryDelays = List.copyOf(retryDelays);
         this.api = api;
         this.warehouseRepository = warehouseRepository;
         this.upsertService = upsertService;
@@ -72,6 +91,7 @@ public class NovaPoshtaSyncService {
         this.alerts = alerts;
         this.sender = sender;
         this.executor = workers.single("np-sync");
+        this.retries = workers.scheduled("np-sync-retry");
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -188,6 +208,11 @@ public class NovaPoshtaSyncService {
      * (was one implicit transaction and one round trip per warehouse).
      */
     public void sync() throws Exception {
+        run(0);
+    }
+
+    /** One run; {@code retryNo} = how many delayed repeats of this night's run came before it. */
+    private void run(int retryNo) throws Exception {
         if (!api.isConfigured()) {
             log.info("Nova Poshta apiUrl not configured - skipping sync.");
             return;
@@ -228,9 +253,36 @@ public class NovaPoshtaSyncService {
             // An API error (HTTP status, success:false, broken body) is a failed run, not the end of the directory.
             // Pages stored before the failure stay; nothing is deleted, so the existing directory is never wiped.
             log.warn("Nova Poshta sync failed: {}", e.getMessage());
-            recordError(e.getMessage());
+            if (isTemporary(e) && retryNo < retryDelays.size()) {
+                scheduleRetry(retryNo + 1);
+            } else {
+                recordError(e.getMessage());
+            }
         } finally {
             running.set(false);
         }
+    }
+
+    /** NP said «later» (throttled, 5xx) or did not answer: the same run may pass on a repeat. A bad answer may not. */
+    private static boolean isTemporary(IOException e) {
+        return !(e instanceof NovaPoshtaApi.ApiException api) || api.isTemporary();
+    }
+
+    /**
+     * A throttled night run is repeated after 10, 30 and 60 minutes, quietly: the «Внимание» alert is raised only when
+     * the last repeat fails too (see {@link #recordError}). The delayed task is on the application's own scheduler
+     * worker, so it is lost on a restart; the next nightly run then covers it.
+     */
+    private void scheduleRetry(int retryNo) {
+        Duration delay = retryDelays.get(retryNo - 1);
+        log.info("Nova Poshta sync will repeat in {} (repeat {} of {})", delay, retryNo, retryDelays.size());
+        retries.schedule(() -> {
+            try {
+                run(retryNo);
+            } catch (Exception e) {
+                log.warn("Nova Poshta sync repeat {} failed: {}", retryNo, e.getMessage());
+                recordError(e.getMessage());
+            }
+        }, delay.toMillis(), TimeUnit.MILLISECONDS);
     }
 }

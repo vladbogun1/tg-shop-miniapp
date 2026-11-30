@@ -18,8 +18,20 @@ public interface NovaPoshtaApi {
 
     /** The API answered, but not with data: the sync must report it as a failure, not as the end of the directory. */
     class ApiException extends IOException {
+        private final boolean temporary;
+
         public ApiException(String message) {
+            this(message, false);
+        }
+
+        /** {@code temporary}: NP said «later» (throttled, HTTP 5xx), so the same request may succeed on a retry. */
+        public ApiException(String message, boolean temporary) {
             super(message);
+            this.temporary = temporary;
+        }
+
+        public boolean isTemporary() {
+            return temporary;
         }
     }
 
