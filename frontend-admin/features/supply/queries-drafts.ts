@@ -26,7 +26,7 @@ export function useDrafts() {
   });
 }
 
-/** Тот же файл накладной уже в черновике или принятой поставке (за 7 дней): спрашиваем, пока файлы ещё не отданы ИИ. */
+/** Тот же файл накладной уже в черновике или принятой поставке (за 90 дней): спрашиваем, пока файлы ещё не отданы ИИ. */
 export function useSameInvoice(fileIds: number[]) {
   return useQuery({
     queryKey: [...draftKeys.list(), "same", fileIds.join(",")] as const,

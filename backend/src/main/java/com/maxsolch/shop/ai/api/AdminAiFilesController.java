@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * Pictures of invoices and order screenshots for «Прочитать с ИИ» in the supply. Every admin of the supply may upload;
- * purchase data, so every admin sees only his own files. Kept 7 days.
+ * purchase data, so every admin sees only his own files. Kept 90 days (an open supply draft holds its own longer).
  */
 @RestController
 @RequestMapping("/api/admin/ai/files")
@@ -42,7 +42,7 @@ public class AdminAiFilesController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload one file (up to 10 MB; JPEG, PNG, WEBP or PDF of up to 10 pages — the type is read from "
             + "the bytes). Answers with its pictures: a PDF gives one per page. At most 10 pictures wait per admin. "
-            + "Stored 7 days, re-encoded at 1600 px without metadata")
+            + "Stored 90 days, re-encoded at 1600 px without metadata")
     public List<AiFiles.FileDto> upload(@RequestParam("file") MultipartFile file) {
         try {
             return files.upload(file.getOriginalFilename(), file.getBytes());

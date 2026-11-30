@@ -20822,7 +20822,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Upload one file (up to 10 MB; JPEG, PNG, WEBP or PDF of up to 10 pages — the type is read from the bytes). Answers with its pictures: a PDF gives one per page. At most 10 pictures wait per admin. Stored 7 days, re-encoded at 1600 px without metadata",
+        "summary" : "Upload one file (up to 10 MB; JPEG, PNG, WEBP or PDF of up to 10 pages — the type is read from the bytes). Answers with its pictures: a PDF gives one per page. At most 10 pictures wait per admin. Stored 90 days, re-encoded at 1600 px without metadata",
         "tags" : [
           "Admin AI Files"
         ]
@@ -30445,7 +30445,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Drafts (open or accepted, of the last 7 days) that already have these invoice files uploaded again",
+        "summary" : "Drafts (open or accepted, of the last 90 days) that already have these invoice files uploaded again",
         "tags" : [
           "Admin Preorders"
         ]

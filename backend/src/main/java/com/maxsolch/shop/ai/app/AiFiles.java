@@ -28,7 +28,7 @@ import java.util.function.LongFunction;
 
 /**
  * The pictures of documents for the supply reader: upload (checked and re-encoded by {@link AiImagePrep}, stored in the
- * bucket of their own), delete, hand to a task, read by the task, and the nightly removal of what is older than 7 days.
+ * bucket of their own), delete, hand to a task, read by the task, and the nightly removal of what is past its time.
  * One task reads at most {@value #MAX_IMAGES} pictures (a PDF page is one picture): the cost and the answer length grow
  * with every one, and an invoice of more pages is read in two goes. Files are the admin's own: nobody else lists,
  * previews, deletes or attaches them.
@@ -97,7 +97,7 @@ public class AiFiles {
 
     /**
      * Other stored pictures with the same content as these (the same file uploaded again): what a supply checks to say
-     * «this invoice is already in draft №N». Only files still kept (7 days) and stored since V95 take part.
+     * «this invoice is already in draft №N». Only files still kept (90 days) and stored since V95 take part.
      */
     @Transactional(readOnly = true)
     public Set<Long> sameContentAs(Collection<Long> ids) {
@@ -193,6 +193,25 @@ public class AiFiles {
     private ImagePart image(AiFile f) {
         byte[] bytes = objects.get(f.getObjectKey());
         return bytes == null ? null : new ImagePart(f.getMime(), bytes);
+    }
+
+    /**
+     * Sets when these files are deleted (missing ids are skipped): a supply draft holds its invoice while it is open
+     * and lets it go for {@link AiFile#KEEP} once it is accepted or deleted.
+     */
+    @Transactional
+    public void keepUntil(Collection<Long> ids, Instant until) {
+        if (ids != null && !ids.isEmpty()) {
+            List<AiFile> found = files.findByIdIn(ids);
+            found.forEach(f -> f.keepUntil(until));
+            files.saveAll(found);
+        }
+    }
+
+    /** Nothing holds these files any more: they live the usual {@link AiFile#KEEP} from now. */
+    @Transactional
+    public void release(Collection<Long> ids) {
+        keepUntil(ids, clock.instant().plus(AiFile.KEEP));
     }
 
     /** Deletes the rows and objects past their time; returns how many. Called by the nightly job, repeated until none are left. */

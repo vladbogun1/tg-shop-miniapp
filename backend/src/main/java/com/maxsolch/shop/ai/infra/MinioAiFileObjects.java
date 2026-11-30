@@ -19,7 +19,7 @@ import java.io.InputStream;
 
 /**
  * {@link AiFileObjects} over the MinIO client of the media module (its connect and read timeouts apply), in the bucket
- * {@code app.ai.files.bucket}. The bucket is created at start when missing; production gets its 7-day lifetime rule
+ * {@code app.ai.files.bucket}. The bucket is created at start when missing; production gets its 180-day lifetime rule
  * from {@code infra/ai-files-bucket.sh}, which the application does not do itself (it has no admin rights on the bucket).
  */
 @Slf4j

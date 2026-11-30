@@ -62,7 +62,7 @@ public enum AiError implements ErrorCode {
     /** An upload that would take the waiting pictures over 10: how many wait and how many the file gives. */
     FILES_OVER("AI_FILES_OVER"),
     FILE_NOT_FOUND("AI_FILE_NOT_FOUND"),
-    /** The files of the task were deleted (kept 7 days) or none were attached. */
+    /** The files of the task were deleted (kept 90 days) or none were attached. */
     FILES_GONE("AI_FILES_GONE");
 
     private final String code;

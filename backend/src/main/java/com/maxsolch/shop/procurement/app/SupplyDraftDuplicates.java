@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * «Эта накладная уже в черновике №N»: before the AI is paid for reading a file, the start screen asks whether the same
  * file (by its content, uploaded again) is in a draft the admin can open — still being checked or already accepted
- * into a batch. A deleted draft does not count: deleting it means «read it again». Only files still kept (7 days)
+ * into a batch. A deleted draft does not count: deleting it means «read it again». Only files still kept (90 days)
  * take part, so the question covers the last days.
  */
 @Service

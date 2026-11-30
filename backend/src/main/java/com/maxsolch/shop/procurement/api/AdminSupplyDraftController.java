@@ -49,7 +49,7 @@ public class AdminSupplyDraftController {
     }
 
     @GetMapping("/same-invoice")
-    @Operation(summary = "Drafts (open or accepted, of the last 7 days) that already have these invoice files uploaded again")
+    @Operation(summary = "Drafts (open or accepted, of the last 90 days) that already have these invoice files uploaded again")
     public List<SameInvoice> sameInvoice(@RequestParam List<Long> fileIds) {
         return duplicates.sameInvoice(fileIds);
     }

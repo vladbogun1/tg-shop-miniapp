@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * The 7-day rule on a real MySQL: a file past its time leaves the table and the storage, a fresh one stays.
+ * The keep rule ({@link AiFile#KEEP}) on a real MySQL: a file past its time leaves the table and the storage, a fresh one stays.
  * The storage is a double (there is no MinIO in the integration tests): it only has to see the delete.
  */
 class AiFilesIT extends AbstractMysqlIT {
@@ -75,5 +76,23 @@ class AiFilesIT extends AbstractMysqlIT {
         assertThat(repo.findById(fresh.getId())).isPresent();
         assertThat(bucket.get(fresh.getObjectKey())).isNotNull();
         repo.deleteById(fresh.getId());
+    }
+
+    @Test
+    void aHeldFileOutlivesTheTermAndAReleasedOneGetsTheUsualTermFromNow() {
+        MemoryObjects bucket = new MemoryObjects();
+        Instant now = Instant.now();
+        AiFiles files = new AiFiles(repo, bucket, new AiImagePrep(new Workers()), mock(CurrentActor.class), Clock.systemUTC());
+        AiFile held = stored(bucket, now.minus(AiFile.KEEP).minus(Duration.ofDays(1)));
+        AiFile released = stored(bucket, now.minus(AiFile.KEEP).minus(Duration.ofDays(1)));
+        files.keepUntil(List.of(held.getId(), released.getId()), now.plus(Duration.ofDays(3650)));
+        files.release(List.of(released.getId()));
+
+        files.purgeExpired();
+
+        assertThat(repo.findById(held.getId())).isPresent();
+        assertThat(repo.findById(released.getId())).get()
+                .satisfies(f -> assertThat(f.getExpiresAt()).isAfter(now.plus(AiFile.KEEP).minus(Duration.ofMinutes(1))));
+        repo.deleteAllById(List.of(held.getId(), released.getId()));
     }
 }

@@ -746,7 +746,7 @@ export interface paths {
         /** My uploaded pictures that no task has taken yet */
         get: operations["AdminAiFilesController_waiting"];
         put?: never;
-        /** Upload one file (up to 10 MB; JPEG, PNG, WEBP or PDF of up to 10 pages — the type is read from the bytes). Answers with its pictures: a PDF gives one per page. At most 10 pictures wait per admin. Stored 7 days, re-encoded at 1600 px without metadata */
+        /** Upload one file (up to 10 MB; JPEG, PNG, WEBP or PDF of up to 10 pages — the type is read from the bytes). Answers with its pictures: a PDF gives one per page. At most 10 pictures wait per admin. Stored 90 days, re-encoded at 1600 px without metadata */
         post: operations["AdminAiFilesController_upload"];
         delete?: never;
         options?: never;
@@ -4211,7 +4211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Drafts (open or accepted, of the last 7 days) that already have these invoice files uploaded again */
+        /** Drafts (open or accepted, of the last 90 days) that already have these invoice files uploaded again */
         get: operations["AdminSupplyDraftController_sameInvoice"];
         put?: never;
         post?: never;

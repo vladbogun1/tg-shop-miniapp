@@ -62,7 +62,7 @@ class SupplyDraftDuplicatesIT extends AbstractMysqlIT {
         long accepted = draft(ME, "ACCEPTED", file(ME, SHA), "2 day");
         draft(ME, "READY", file(ME, "b".repeat(64)), "1 hour");
         draft(OTHER, "READY", file(OTHER, SHA), "1 hour");
-        draft(ME, "READY", file(ME, SHA), "9 day");
+        draft(ME, "READY", file(ME, SHA), "91 day");
         long again = file(ME, SHA);
 
         List<SameInvoice> found = duplicates.sameInvoice(List.of(again));

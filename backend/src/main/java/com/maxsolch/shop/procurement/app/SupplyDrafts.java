@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,12 @@ public class SupplyDrafts {
 
     private static final List<Status> OPEN = List.of(Status.RUNNING, Status.READY, Status.FAILED);
 
+    /**
+     * The invoice pictures of an open draft are not deleted however long it waits for the check (10 years = until it
+     * is accepted or deleted); then they live the usual term ({@link AiFiles#release}) so the batch can be checked.
+     */
+    private static final Duration HELD_WHILE_OPEN = Duration.ofDays(3650);
+
     private final SupplyDraftRepository drafts;
     private final SupplyDraftJson json;
     private final SupplyDraftAi ai;
@@ -47,14 +54,15 @@ public class SupplyDrafts {
     private final SupplyDraftReading reading;
     private final SupplyDraftAccept acceptance;
     private final AiJobs aiJobs;
+    private final AiFiles aiFiles;
     private final CurrentActor actor;
     private final AdminAccess access;
     private final AdminAuditService audit;
     private final Clock clock;
 
     SupplyDrafts(SupplyDraftRepository drafts, SupplyDraftJson json, SupplyDraftAi ai, SupplyDraftView view,
-                 SupplyDraftReading reading, SupplyDraftAccept acceptance, AiJobs aiJobs, CurrentActor actor, AdminAccess access,
-                 AdminAuditService audit, Clock clock) {
+                 SupplyDraftReading reading, SupplyDraftAccept acceptance, AiJobs aiJobs, AiFiles aiFiles, CurrentActor actor,
+                 AdminAccess access, AdminAuditService audit, Clock clock) {
         this.drafts = drafts;
         this.json = json;
         this.ai = ai;
@@ -62,6 +70,7 @@ public class SupplyDrafts {
         this.reading = reading;
         this.acceptance = acceptance;
         this.aiJobs = aiJobs;
+        this.aiFiles = aiFiles;
         this.actor = actor;
         this.access = access;
         this.audit = audit;
@@ -80,6 +89,7 @@ public class SupplyDrafts {
         DraftState s = new DraftState();
         s.setVerifyBudget(SupplyVerify.AUTO_ATTEMPTS);
         s.setReadJob(ai.read(d.getId(), adminId, ids, SupplyExtract.PROMPT, SupplyExtract.PROMPT_VERSION));
+        aiFiles.keepUntil(ids, clock.instant().plus(HELD_WHILE_OPEN));
         d.write(json.write(s), null, clock.instant());
         audit.record("SUPPLY_DRAFT_CREATE", "SUPPLY_DRAFT", String.valueOf(d.getId()), "Поставка с ИИ: черновик, файлов " + ids.size());
         return view.of(drafts.saveAndFlush(d), finance());
@@ -215,6 +225,7 @@ public class SupplyDrafts {
         DraftState s = json.read(d.getState());
         cancelAll(s);
         ai.settle(s, false);
+        letFilesGo(d);
         drafts.delete(d);
         audit.record("SUPPLY_DRAFT_DELETE", "SUPPLY_DRAFT", String.valueOf(id), "Поставка с ИИ: черновик удалён");
     }
@@ -231,7 +242,12 @@ public class SupplyDrafts {
         DraftState s = json.read(d.getState());
         DraftAcceptResult result = acceptance.accept(d, s, finance());
         ai.settle(s, true);
+        letFilesGo(d);
         return result;
+    }
+
+    private void letFilesGo(SupplyDraft d) {
+        aiFiles.release(d.fileIdList());
     }
 
     private void cancelAll(DraftState s) {

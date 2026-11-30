@@ -79,7 +79,7 @@ function GalleryImage({ file }: { file: AiFile }) {
 
 /**
  * Исходные скрины рядом с таблицей: на ПК колонка миниатюр (тап — крупно), на телефоне одна кнопка, по тапу —
- * все файлы подряд. Файлы лежат на сервере 7 дней.
+ * все файлы подряд. Файлы лежат на сервере 90 дней.
  */
 export function SourceShots({ files }: { files: AiFile[] }) {
   const [big, setBig] = useState<string | null>(null);

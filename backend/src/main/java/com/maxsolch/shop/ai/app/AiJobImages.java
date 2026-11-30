@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * The pictures a running task shows to the model: none for the features that work on text, the attached (or, for a
  * retry, the repeated task's) files for reading an invoice. An invoice task with no picture left (deleted after the
- * 7 days) is not asked blind: the model would invent lines, so it ends as «files gone» before any money is reserved.
+ * 90 days) is not asked blind: the model would invent lines, so it ends as «files gone» before any money is reserved.
  */
 @Service
 public class AiJobImages {

@@ -24,8 +24,12 @@ import java.time.Instant;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AiFile {
 
-    /** How long a file lives, whatever happens to the task. */
-    public static final Duration KEEP = Duration.ofDays(7);
+    /**
+     * How long a file lives after upload, or after the owner of the file lets it go ({@link #keepUntil}): long enough to
+     * check an invoice against what the AI read months later. MinIO's own rule on the bucket is longer
+     * (infra/ai-files-bucket.sh) — it is the backstop, this is the clock.
+     */
+    public static final Duration KEEP = Duration.ofDays(90);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -88,5 +92,10 @@ public class AiFile {
 
     public boolean attached() {
         return jobId != null;
+    }
+
+    /** Moves the deletion time: later while something still needs the file, back to the usual term once it does not. */
+    public void keepUntil(Instant until) {
+        this.expiresAt = until;
     }
 }

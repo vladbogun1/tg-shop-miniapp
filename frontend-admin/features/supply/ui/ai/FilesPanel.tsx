@@ -11,7 +11,7 @@ import { ACCEPT, MAX_PICTURES, type PendingUpload, type SupplyFiles } from "./us
 /**
  * Загрузчик файлов документа: выбрать, перетащить (ПК), вставить скрин из буфера (Ctrl+V), «Снять камерой» на
  * телефоне; миниатюры с крестиком, очередь загрузки с процентами, счётчик «N из 10 картинок». Всё, что загружено,
- * лежит на сервере 7 дней и удаляется само — об этом подпись под полем.
+ * лежит на сервере 90 дней (у непринятого черновика — пока его не примут) и удаляется само — об этом подпись под полем.
  */
 export function FilesPanel({ files, locked }: { files: SupplyFiles; locked: boolean }) {
   const pick = useRef<HTMLInputElement>(null);
@@ -94,7 +94,7 @@ export function FilesPanel({ files, locked }: { files: SupplyFiles; locked: bool
           ))}
         </div>
       )}
-      <p className="text-[12px] text-[var(--text-muted)]">Файлы хранятся 7 дней и удаляются сами.</p>
+      <p className="text-[12px] text-[var(--text-muted)]">Файлы хранятся 90 дней и удаляются сами; у непринятого черновика — пока его не примут.</p>
       <Lightbox src={big} onClose={() => setBig(null)} />
     </div>
   );
