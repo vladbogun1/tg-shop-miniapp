@@ -78,7 +78,7 @@ test("скрин → «Прочитать с ИИ» → шесть строк �
   await expect(modal).toBeVisible();
 
   await modal.getByTestId("supply-ai-file-input").setInputFiles({ name: "order.png", mimeType: "image/png", buffer: screenshotPng() });
-  await expect(modal.getByText("Файлы хранятся 7 дней и удаляются сами")).toBeVisible();
+  await expect(modal.getByText("Файлы хранятся 90 дней и удаляются сами")).toBeVisible();
   const read = modal.getByRole("button", { name: "Прочитать с ИИ" });
   await expect(read).toBeEnabled();
   await shot(page, "uploader");
