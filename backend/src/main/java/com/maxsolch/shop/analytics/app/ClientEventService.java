@@ -44,7 +44,7 @@ public class ClientEventService {
      * This is a journal, not analytics storage — it is not kept forever. What outlives it is the
      * daily roll-up in {@code analytics_daily*} (written by {@link AnalyticsAggregationService}).
      */
-    static final Duration RETENTION = Duration.ofDays(30);
+    static final Duration RETENTION = Duration.ofDays(90);
 
     private static final Pattern ANON_ID = Pattern.compile("[A-Za-z0-9_-]{8,64}");
 

@@ -33,7 +33,7 @@ public class AdminTelemetry {
     /** Per admin: at most this many events stored in {@link #RATE_WINDOW}. */
     public static final int RATE_LIMIT = 300;
     public static final Duration RATE_WINDOW = Duration.ofMinutes(10);
-    public static final int RETENTION_DAYS = 30;
+    public static final int RETENTION_DAYS = 90;
     public static final int LIST_DEFAULT = 100;
     public static final int LIST_MAX = 500;
 

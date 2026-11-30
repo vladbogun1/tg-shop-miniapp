@@ -49,6 +49,10 @@ dc config -q </dev/null || die "docker compose не читает конфиг �
 
 exec 9>/tmp/maxsolch-deploy.lock
 flock -n 9 || die "уже идёт другая выкатка (/tmp/maxsolch-deploy.lock)"
+# Логи пересоздаваемых контейнеров (keep_logs) — сюда, по папке на сервис; старше LOG_KEEP_DAYS удаляются.
+LOG_ARCHIVE="${DEPLOY_LOG_ARCHIVE:-$HOME/logs/maxsolch-v2}"
+LOG_KEEP_DAYS="${DEPLOY_LOG_KEEP_DAYS:-90}"
+find "$LOG_ARCHIVE" -name '*.log.gz' -mtime +"$LOG_KEEP_DAYS" -delete 2>/dev/null || true
 
 PROBER=$(main_ctr nginx)
 [ -n "$PROBER" ] || die "не нашёл запущенный контейнер nginx (через него проверяется готовность)"
@@ -116,6 +120,25 @@ main_ctr() {
   return 0
 }
 
+# A container's logs are deleted with it, and a release recreates the app containers: copy them to the archive first.
+# Never fails the release — a missing archive is worse than nothing only for the investigation, not for the shop.
+keep_logs() {
+  local ctr="$1" svc="$2" name dir
+  [ -n "$ctr" ] || return 0
+  name=$(docker inspect -f '{{.Name}}' "$ctr" 2>/dev/null) || return 0
+  name="${name#/}"; dir="$LOG_ARCHIVE/$svc"
+  mkdir -p "$dir" \
+    && docker logs --timestamps "$ctr" 2>&1 | gzip > "$dir/$name-$(date -u +%Y%m%d-%H%M%S).log.gz" \
+    || log "$svc: логи $name не сохранил — продолжаю"
+}
+
+# Will `compose up` recreate the service's container: its definition (image, config, logging…) differs from the running one.
+will_recreate() {
+  local ctr="$1" svc="$2" want
+  want=$(dc config --hash "$svc" 2>/dev/null | awk '{print $2}')
+  [ -z "$want" ] || [ "$want" != "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$ctr")" ]
+}
+
 # port, path that answers 200 when the instance is ready, seconds to wait
 probe_spec() {
   case "$1" in
@@ -164,6 +187,7 @@ rollout_one() {
   fi
   if [ -n "$PLAIN" ] || [ -z "$old" ] || [ "$(docker inspect -f '{{.State.Running}}' "$old")" != true ]; then
     log "$svc: пересоздаю без копии${PLAIN:+ (--plain)}"
+    keep_logs "$old" "$svc"
     dc up -d --no-deps --no-build --pull never "$svc" </dev/null
     wait_ready "$(main_ctr "$svc")" "$svc" || die "$svc не поднялся: docker logs $(main_ctr "$svc")"
     return 0
@@ -171,19 +195,21 @@ rollout_one() {
 
   name=$(docker inspect -f '{{.Name}}' "$old"); name="${name#/}"
   shadow="${name}_next"
-  docker rm -f "$shadow" >/dev/null 2>&1 || true
+  keep_logs "$shadow" "$svc"; docker rm -f "$shadow" >/dev/null 2>&1 || true
   local extra=()
   [ "$svc" = backend ] && extra=(-e TELEGRAM_POLLING=false)
   log "$svc: временная копия $shadow на новом образе"
   dc run -d --no-deps --use-aliases --pull never --name "$shadow" "${extra[@]}" "$svc" </dev/null >/dev/null
   if ! wait_ready "$shadow" "$svc"; then
     docker logs --tail 40 "$shadow" 2>&1 | sed 's/^/    /'
+    keep_logs "$shadow" "$svc"
     docker rm -f "$shadow" >/dev/null
     die "$svc: новая версия не поднялась. Этот сервис остался на старой версии и работает; копия удалена"
   fi
   sleep "$SETTLE"   # шлюзы перечитали DNS и знают адрес копии
 
   log "$svc: пересоздаю основной $name (отвечает копия)"
+  keep_logs "$old" "$svc"
   local fr=()
   [ -n "$force" ] && fr=(--force-recreate)
   dc up -d --no-deps --no-build --pull never "${fr[@]}" "$svc" </dev/null
@@ -194,7 +220,7 @@ rollout_one() {
 
   # Spring finishes in-flight requests for up to 30 s; the rest exit at once or ignore SIGTERM as PID 1 (cutout).
   local grace=10; [ "$svc" = backend ] && grace=35
-  docker stop -t "$grace" "$shadow" >/dev/null && docker rm "$shadow" >/dev/null
+  docker stop -t "$grace" "$shadow" >/dev/null && keep_logs "$shadow" "$svc" && docker rm "$shadow" >/dev/null
   log "$svc: готово"
 }
 
@@ -206,6 +232,7 @@ refresh_infra() {
     [ -n "$(main_ctr "$svc")" ] || continue
     if git diff --quiet "$from" "$to" -- "$file" 2>/dev/null; then
       # Same file: a no-op unless the compose definition itself changed.
+      will_recreate "$(main_ctr "$svc")" "$svc" && keep_logs "$(main_ctr "$svc")" "$svc"
       dc up -d --no-deps --no-build --pull never "$svc" </dev/null
       continue
     fi
@@ -216,6 +243,7 @@ refresh_infra() {
         || die "$file не проходит nginx -t — $svc не трогал (работает со старым конфигом)"
     fi
     log "$svc: поменялся $file — пересоздаю (≈1 с без ответа)"
+    keep_logs "$(main_ctr "$svc")" "$svc"
     dc up -d --no-deps --no-build --pull never --force-recreate "$svc" </dev/null
   done
 }

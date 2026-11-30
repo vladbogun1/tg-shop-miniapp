@@ -35,6 +35,15 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
+# The shop's own services and gateways: logs are read for investigations weeks later, so they keep more (up to
+# 1 GB each; the busiest, gateway-site, writes ≈ 40 MB a day → about 25 days, the others months). A release recreates
+# the app containers and their logs go with them — infra/deploy/deploy.sh archives them first (~/logs/maxsolch-v2, 90 days).
+x-logging-long: &logging_long
+  driver: json-file
+  options:
+    max-size: "100m"
+    max-file: "10"
+
 # Memory limits are sized against the server (11.9 GB shared with other projects, see
 # docs/DEPLOY-SERVER.md §4): about 2x of what each container uses at rest. Without a limit one
 # leaking JVM could make the kernel OOM-killer shoot a neighbour project.
@@ -70,13 +79,13 @@ services:
   gateway:
     ports: !override
       - "127.0.0.1:8090:80"
-    logging: *logging
+    logging: *logging_long
     mem_limit: 128m
 
   gateway-admin:
     ports: !override
       - "127.0.0.1:8091:80"
-    logging: *logging
+    logging: *logging_long
     mem_limit: 128m
 
   # Public website gateway: loopback only; the host's edge Caddy (80/443) serves
@@ -84,7 +93,7 @@ services:
   gateway-site:
     ports: !override
       - "127.0.0.1:8092:80"
-    logging: *logging
+    logging: *logging_long
     mem_limit: 128m
 
   # Pin to pre-built registry images (override the build: from base/public).
@@ -103,7 +112,7 @@ services:
     # Spring finishes in-flight requests for up to 30 s on SIGTERM (server.shutdown: graceful);
     # compose's default 10 s would SIGKILL a slow one mid-way during a deploy.
     stop_grace_period: 35s
-    logging: *logging
+    logging: *logging_long
     mem_limit: 1536m
     # Internal-only in prod (gateways reach it as backend:8080; host 8080 is taken).
     ports: !override []
@@ -111,19 +120,19 @@ services:
   frontend-public:
     image: ${DOCKERHUB_USERNAME:-vladbogun1}/maxsolch2-frontend:${IMAGE_TAG:-latest}
     pull_policy: always
-    logging: *logging
+    logging: *logging_long
     mem_limit: 512m
 
   frontend-admin-public:
     image: ${DOCKERHUB_USERNAME:-vladbogun1}/maxsolch2-admin:${IMAGE_TAG:-latest}
     pull_policy: always
-    logging: *logging
+    logging: *logging_long
     mem_limit: 512m
 
   site-public:
     image: ${DOCKERHUB_USERNAME:-vladbogun1}/maxsolch2-site:${IMAGE_TAG:-latest}
     pull_policy: always
-    logging: *logging
+    logging: *logging_long
     mem_limit: 512m
 
   caddy:
@@ -150,7 +159,7 @@ services:
   cutout:
     image: ${DOCKERHUB_USERNAME:-vladbogun1}/maxsolch2-cutout:${IMAGE_TAG:-latest}
     pull_policy: always
-    logging: *logging
+    logging: *logging_long
     mem_limit: 2g
 
   # SearXNG for the AI: ~150 MB at rest.
