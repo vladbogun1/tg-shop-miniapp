@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 public final class MatchPrompt {
 
     /** Step 2 prompt version - in the task of the built-in AI, so metrics tell text changes apart. */
-    public static final String PROMPT_VERSION = "supply-match-3";
+    public static final String PROMPT_VERSION = "supply-match-4";
 
     private static final String HEAD = """
             Ты — контент-менеджер магазина игровой периферии ChiSetup. Ниже весь наш каталог и строки документа поставки (накладная или заказ из китайского магазина), которые я не смог уверенно сопоставить с каталогом. К каждой строке — подсказка поиска: до 8 похожих товаров.
@@ -42,6 +42,7 @@ public final class MatchPrompt {
                - "category": slug категории из списка ниже.
                - "source": ссылка на страницу, по которой ты опознал модель, или null.
             4. Не уверен, есть ли модель у нас → "choose" с самыми близкими товарами. Уверен, что модели нет, но не уверен в названии → "new" с лучшим названием и пояснение в "notes". Ничего не выдумывай.
+            5. В строке не видно бренда и модели (только тип товара — «мышь», «коврик» — или код варианта «A», «B») → никогда не "product" и не "new": только "choose" с самыми близкими товарами, в "notes" — «модель не видна». Цвет, версию и тип связи (проводная / беспроводная) бери только из строки, не из подсказки поиска.
 
             ## Категории (slug — название)
             """;
