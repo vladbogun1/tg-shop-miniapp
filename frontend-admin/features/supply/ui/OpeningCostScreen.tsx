@@ -20,7 +20,19 @@ import { OpeningLine } from "./OpeningLine";
 
 const rowKey = (r: Pick<OpeningRow, "productId" | "variantId">) => `${r.productId}|${r.variantId ?? ""}`;
 
-/** Экран «Начальная себестоимость». */
+/** Строки одним столбиком: Enter в поле переводит фокус на следующую строку этого же списка. */
+function OpeningList({ rows, picked, onToggle }: { rows: OpeningRow[]; picked: Set<string>; onToggle: (r: OpeningRow) => void }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {rows.map((r) => (
+        <OpeningLine key={rowKey(r)} row={r} selected={picked.has(rowKey(r))} onToggle={() => onToggle(r)} />
+      ))}
+    </div>
+  );
+}
+
+/** Экран «Начальная себестоимость». Архивные товары — отдельным блоком: их остаток тоже без себестоимости. */
 export function OpeningCostScreen() {
   const q = useOpeningRows();
   const [onlyMissing, setOnlyMissing] = useState(true);
@@ -35,6 +47,8 @@ export function OpeningCostScreen() {
   const rows = (onlyMissing ? all.filter((r) => r.unitCostMinor == null) : all).filter(
     (r) => !needle || lineTitle(r.title, r.variantName).toLowerCase().includes(needle),
   );
+  const live = rows.filter((r) => !r.archived);
+  const archived = rows.filter((r) => r.archived);
   const chosen = all.filter((r) => picked.has(rowKey(r)));
   const toggle = (r: OpeningRow) =>
     setPicked((s) => {
@@ -103,11 +117,21 @@ export function OpeningCostScreen() {
         {rows.length === 0 ? (
           <EmptyState icon={Check} title={onlyMissing ? "У всего старого остатка есть себестоимость" : "Старого остатка нет"} />
         ) : (
-          <div className="flex min-w-0 flex-col gap-2">
-            {rows.map((r) => (
-              <OpeningLine key={rowKey(r)} row={r} selected={picked.has(rowKey(r))} onToggle={() => toggle(r)} />
-            ))}
-          </div>
+          <>
+            <OpeningList rows={live} picked={picked} onToggle={toggle} />
+            {archived.length > 0 && (
+              <section aria-label="Товары в архиве" className="mt-6">
+                <h2 className="text-[14px] font-semibold text-[var(--text)]">
+                  В архиве — {archived.reduce((s, r) => s + r.units, 0)} шт.
+                </h2>
+                <p className="mb-2 text-[12.5px] text-[var(--text-faint)]">
+                  Товар скрыт с витрины, но остаток в карточке остался — он тоже входит в «нет себестоимости» в метриках. Если
+                  штуки реально на складе — впишите цену; если их нет — обнулите остаток в карточке товара.
+                </p>
+                <OpeningList rows={archived} picked={picked} onToggle={toggle} />
+              </section>
+            )}
+          </>
         )}
         {chosen.length > 0 && <BulkOpeningBar rows={chosen} onClear={() => setPicked(new Set())} />}
       </QueryState>

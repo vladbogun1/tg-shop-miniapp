@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -75,6 +76,22 @@ class StockLotCostingTest {
         when(queue.productsOf(any())).thenReturn(Map.of(UuidUtil.toString(p.getId()), p));
 
         assertThat(costing.opening()).singleElement().extracting(OpeningRowDto::unitCostMinor).isNull();
+    }
+
+    @Test
+    void opening_keepsArchivedProducts_markedArchived_soTheMarginWarningCanBeFixed() {
+        Product live = product("Килимок", 2);
+        Product old = product("Рукав", 40);
+        old.archive(true);
+        when(ledger.lotsOnShelf()).thenReturn(List.of(
+                lot(live, StockLot.Kind.OPENING, 2, null),
+                lot(old, StockLot.Kind.OPENING, 40, null)));
+        when(queue.productsOf(any())).thenReturn(Map.of(
+                UuidUtil.toString(live.getId()), live, UuidUtil.toString(old.getId()), old));
+
+        assertThat(costing.opening())
+                .extracting(OpeningRowDto::title, OpeningRowDto::archived, OpeningRowDto::units)
+                .containsExactly(tuple("Килимок", false, 2), tuple("Рукав", true, 40));
     }
 
     @Test
