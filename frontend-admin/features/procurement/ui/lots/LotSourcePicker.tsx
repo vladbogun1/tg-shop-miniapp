@@ -70,25 +70,36 @@ function Option({ on, disabled, title, hint, onPick, children }: { on: boolean; 
   );
 }
 
+const CAPTION = "flex w-[140px] flex-col gap-1 text-[11px] font-medium text-[var(--text-muted)]";
+
+// Подписи над полями: подставленная прошлая цена прячет placeholder, и без них не видно, где закупка, где доставка.
 function CostInputs({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
   return (
     <>
-      <input
-        className={cn(FIELD, "w-[140px]")}
-        inputMode="decimal"
-        placeholder="закупка/шт, ₴ *"
-        aria-label="Закупка за штуку, ₴"
-        value={d.purchase}
-        onChange={(e) => set({ purchase: e.target.value })}
-      />
-      <input
-        className={cn(FIELD, "w-[140px]")}
-        inputMode="decimal"
-        placeholder="доставка/шт, ₴"
-        aria-label="Доставка за штуку, ₴"
-        value={d.extra}
-        onChange={(e) => set({ extra: e.target.value })}
-      />
+      <label className={CAPTION}>
+        <span>
+          Закупка за шт, ₴ <span className="text-[var(--accent)]">*</span>
+        </span>
+        <input
+          className={FIELD}
+          inputMode="decimal"
+          placeholder="0.00"
+          aria-label="Закупка за штуку, ₴"
+          value={d.purchase}
+          onChange={(e) => set({ purchase: e.target.value })}
+        />
+      </label>
+      <label className={CAPTION}>
+        <span>Доставка за шт, ₴</span>
+        <input
+          className={FIELD}
+          inputMode="decimal"
+          placeholder="0.00"
+          aria-label="Доставка за штуку, ₴"
+          value={d.extra}
+          onChange={(e) => set({ extra: e.target.value })}
+        />
+      </label>
     </>
   );
 }
