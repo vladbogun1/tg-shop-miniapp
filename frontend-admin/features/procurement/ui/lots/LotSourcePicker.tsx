@@ -44,7 +44,7 @@ function Option({ on, disabled, title, hint, onPick, children }: { on: boolean; 
   return (
     <div
       className={cn(
-        "grid grid-cols-[20px_1fr] items-start gap-2.5 rounded-[var(--r-md)] border px-3 py-2.5",
+        "grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2.5 rounded-[var(--r-md)] border px-3 py-2.5",
         on ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--line)] bg-[var(--surface)]",
         disabled && "opacity-55"
       )}
@@ -192,7 +192,7 @@ export function LotSourcePicker({ units, title, lines, shelf = [], priceMinor, s
           onPick={() => set({ kind: "BATCH" })}
         >
           <select
-            className={cn(FIELD, "flex-[1_1_260px]")}
+            className={cn(FIELD, "min-w-0 max-w-full flex-[1_1_260px]")}
             aria-label="Поставка"
             value={d.batchItemId ?? ""}
             onChange={(e) => set({ batchItemId: Number(e.target.value) || null })}
