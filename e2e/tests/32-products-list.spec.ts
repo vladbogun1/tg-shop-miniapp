@@ -120,3 +120,22 @@ test("быстрая прибавка остатка спрашивает «Пр
   const actions = (await api.audit(`&entityId=${EXTRA_PRODUCT.thermos}`)).map((e) => e.action);
   expect(actions).toContain("STOCK_ARRIVAL");
 });
+
+test("на телефоне шторка «Остаток» уходит перед «Приход на склад», отмена возвращает её с тем же числом", async ({ page, api }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/products");
+  const row = productRow(page, "E2E Термос");
+  const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
+
+  await row.getByRole("button", { name: "Остаток: изменить" }).click();
+  const sheet = dialog(page, "Остаток · E2E Термос");
+  await sheet.getByLabel("Остаток", { exact: true }).fill(String(before + 1));
+  await sheet.getByRole("button", { name: "Сохранить" }).click();
+
+  const arrival = dialog(page, "Приход на склад");
+  await expect(sheet).toBeHidden();
+  await arrival.getByRole("button", { name: "Отмена" }).click();
+  await expect(arrival).toBeHidden();
+  await expect(sheet.getByLabel("Остаток", { exact: true })).toHaveValue(String(before + 1));
+  expect((await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before);
+});
