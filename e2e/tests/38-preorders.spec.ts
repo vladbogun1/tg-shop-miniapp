@@ -164,10 +164,23 @@ test("блок «Закупка и расходы»: расход партии, 
   await expect(costs.getByRole("cell", { name: money(PRICE_FX_CENTS * FX_RATE) }).first()).toBeVisible();
   await expect(costs.getByText("Расходов пока нет")).toBeVisible();
 
+  // The modal asks the NBU for the rate on its own and puts it over the batch rate; a slow answer must not
+  // overwrite a rate typed meanwhile. The NBU is stubbed: CI reached the real one, and whether its answer came
+  // before or after the typing decided the expense rate (40 or the day's NBU rate).
+  let nbuAnswered = false;
+  await page.route("**/nbu-rate?**", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.fulfill({ json: { currency: "USD", date: "2026-01-01", rate: 45.035 } });
+    nbuAnswered = true;
+  });
   await costs.getByRole("button", { name: "Добавить расход" }).click();
   const modal = dialog(page, "Добавить расход");
   await modal.getByPlaceholder("напр. 120.00").fill(String(EXPENSE_USD));
-  await modal.getByPlaceholder("напр. 41.5").fill(String(FX_RATE));
+  const rateInput = modal.getByPlaceholder("напр. 41.5");
+  await rateInput.fill("41"); // the batch rate (40) is already there: change it, so it counts as typed
+  await expect.poll(() => nbuAnswered).toBe(true);
+  await expect(rateInput).toHaveValue("41");
+  await rateInput.fill(String(FX_RATE));
   await modal.getByPlaceholder("напр. DHL, накладная 123").fill("DHL e2e");
   await modal.getByRole("button", { name: "Сохранить" }).click();
   await expect(toast(page, "Расход добавлен")).toBeVisible();
