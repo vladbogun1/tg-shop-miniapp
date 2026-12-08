@@ -13,7 +13,6 @@ import {
   firstCreateError,
   isCompareAtInvalid,
   stockDrop,
-  stockRaises,
   type ProductForm,
 } from "../../model/form";
 import { S } from "../../model/steps";
@@ -27,7 +26,6 @@ import {
   useSetCardStatus,
   useUpdateProduct,
 } from "../../queries";
-import { offerRelease } from "../../release-offer";
 import { usePublishGate } from "../PublishGate";
 import { useStockReason, type StockReason } from "./StockReasonDialog";
 import { useStockSources } from "./use-stock-sources";
@@ -202,7 +200,6 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
     if (!sources) return;
     stockSourcesRef.current = sources;
     if (!(await askReasonIfLowered())) return;
-    const raised = stockRaises(f, baseStockRef.current);
     setSaving(true);
     try {
       const turningOn = f.active && p.active === false;
@@ -216,7 +213,6 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
       toast.success("Сохранено");
       // Новые партии и их закупка: «Склад по партиям» и окно прихода читают заново.
       void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot() });
-      void offerRelease(qc, p.id, raised);
       onSaved();
       onClose();
     } catch (e) {

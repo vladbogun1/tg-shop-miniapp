@@ -18,7 +18,6 @@ import { effStock } from "../../model/stock";
 import type { AdminProduct } from "../../model/types";
 import { productKeys } from "../../keys";
 import { fetchFreshProduct } from "../../queries";
-import { offerRelease } from "../../release-offer";
 import { money } from "@/lib/money";
 import { procurementKeys, useStockArrival } from "@/features/procurement";
 import { useStockReason } from "../modal/StockReasonDialog";
@@ -90,7 +89,6 @@ export function useQuickEdit(refresh: () => void) {
     } else {
       toast.success(`Остаток «${p.title}»: ${edit.stock} шт`);
       if (source) void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot() });
-      void offerRelease(qc, p.id, plan.raised);
     }
     return true;
   }

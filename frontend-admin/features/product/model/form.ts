@@ -134,15 +134,6 @@ export function stockRaiseRows(f: ProductForm, base: StockBase): LotRaise[] {
   });
 }
 
-/** Строки (id варианта или null для товара без вариантов), у которых форма поднимает остаток. */
-export function stockRaises(f: ProductForm, base: StockBase): (string | null)[] {
-  if (!hasVariants(f)) return (Number(f.stock) || 0) > base.stock ? [null] : [];
-  return f.variants.flatMap((v) => {
-    const was = v.id ? base.variants[v.id] : undefined;
-    return v.id && was !== undefined && (Number(v.stock) || 0) > was ? [v.id] : [];
-  });
-}
-
 // ---- тела запросов ----------------------------------------------------------------------------
 
 function brandFields(f: ProductForm, onEmpty: { brandId: string } | Record<string, never>) {

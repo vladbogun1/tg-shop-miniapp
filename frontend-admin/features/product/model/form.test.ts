@@ -13,7 +13,6 @@ import {
   stockBaseOf,
   stockDrop,
   stockRaiseRows,
-  stockRaises,
 } from "./form";
 import { S } from "./steps";
 import { product } from "./test-helpers";
@@ -66,14 +65,6 @@ describe("остатки", () => {
     const fv = initialForm(full);
     fv.variants[0].stock = 1;
     expect(stockDrop(fv, stockBaseOf(initialForm(full)))).toBe(2);
-  });
-  it("stockRaises: null — товар без вариантов, иначе id варианта", () => {
-    const f = { ...initialForm(product({ stock: 5 })), stock: "8" };
-    expect(stockRaises(f, { stock: 5, variants: {} })).toEqual([null]);
-    const fv = initialForm(full);
-    fv.variants[0].stock = 9;
-    expect(stockRaises(fv, { stock: 4, variants: { v1: 3 } })).toEqual(["v1"]);
-    expect(stockRaises(initialForm(full), { stock: 4, variants: { v1: 3 } })).toEqual([]);
   });
   it("stockRaiseRows: товар без вариантов, выросший вариант и новый вариант с названием", () => {
     const f = { ...initialForm(product({ stock: 5 })), stock: "8" };

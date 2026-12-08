@@ -48,8 +48,6 @@ export type QuickPlan =
       drop: number;
       /** Сколько штук пришло (0 — не прибавка): нужен источник и закупка («Приход на склад»). */
       raise: number;
-      /** Строки, у которых остаток поднят: после сохранения можно предложить раздать брони. */
-      raised: (string | null)[];
       body: (reason: { reason: string; note?: string } | null, source?: QuickBody["stockSource"] | null) => QuickBody;
     };
 
@@ -63,7 +61,6 @@ export function planQuickEdit(p: AdminProduct, edit: QuickEdit): QuickPlan {
       noop: edit.priceMinor === p.priceMinor,
       drop: 0,
       raise: 0,
-      raised: [],
       body: () => ({ priceMinor: edit.priceMinor, expectedPriceMinor: p.priceMinor }),
     };
   }
@@ -74,7 +71,6 @@ export function planQuickEdit(p: AdminProduct, edit: QuickEdit): QuickPlan {
     noop: edit.stock === was,
     drop: Math.max(0, was - edit.stock),
     raise: Math.max(0, edit.stock - was),
-    raised: edit.stock > was ? [null] : [],
     body: (reason, source) => ({
       stock: edit.stock,
       expectedStock: was,

@@ -23,7 +23,6 @@ describe("planQuickEdit", () => {
     const plan = planQuickEdit(product({ stock: 5 }), { kind: "stock", stock: 2 });
     if (!plan.ok) throw new Error("ожидали ok");
     expect(plan.drop).toBe(3);
-    expect(plan.raised).toEqual([]);
     expect(plan.body({ reason: "DEFECT", note: "брак" })).toEqual({ stock: 2, expectedStock: 5, stockReason: "DEFECT", stockNote: "брак" });
   });
   it("увеличение остатка: причины нет, спрашиваем приход только про разницу (было 1, ввели 4 → +3)", () => {
@@ -31,7 +30,6 @@ describe("planQuickEdit", () => {
     if (!plan.ok) throw new Error("ожидали ok");
     expect(plan.drop).toBe(0);
     expect(plan.raise).toBe(3);
-    expect(plan.raised).toEqual([null]);
     const source = { source: "NEW", units: 3, purchaseMinor: 45000 };
     expect(plan.body(null, source)).toEqual({ stock: 4, expectedStock: 1, stockSource: source });
   });
