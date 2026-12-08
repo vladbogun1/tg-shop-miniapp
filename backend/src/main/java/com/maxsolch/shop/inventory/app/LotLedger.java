@@ -134,8 +134,11 @@ public class LotLedger {
         lots.save(from);
     }
 
-    /** How far the lots of one line (a variant, or the product when {@code variantId} is null) moved. */
-    public record LineChange(byte[] variantId, int diff) {
+    /**
+     * How far the lots of one line (a variant, or the product when {@code variantId} is null) moved;
+     * {@code added} = the MANUAL lot a raise made (null for a cut).
+     */
+    public record LineChange(byte[] variantId, int diff, StockLot added) {
     }
 
     /**
@@ -151,12 +154,12 @@ public class LotLedger {
         if (variants) {
             for (ProductVariant v : p.getVariants()) {
                 if (v.getId() != null) {
-                    note(moved, v.getId(), sync(p.getId(), v.getId(), v.getStock()));
+                    note(moved, line(p.getId(), v.getId(), v.getStock()));
                     live.add(Arrays.toString(v.getId()));
                 }
             }
         } else {
-            note(moved, null, sync(p.getId(), null, p.getStock()));
+            note(moved, line(p.getId(), null, p.getStock()));
         }
         for (StockLot lot : lots.findOfProduct(p.getId())) {
             boolean stale = variants
@@ -170,22 +173,27 @@ public class LotLedger {
         return moved;
     }
 
-    private static void note(List<LineChange> moved, byte[] variantId, int diff) {
-        if (diff != 0) {
-            moved.add(new LineChange(variantId, diff));
+    private static void note(List<LineChange> moved, LineChange c) {
+        if (c.diff() != 0) {
+            moved.add(c);
         }
     }
 
     /** Σ qtyLeft of one key becomes {@code stock}; returns by how much it moved. */
     public int sync(byte[] productId, byte[] variantId, int stock) {
+        return line(productId, variantId, stock).diff();
+    }
+
+    private LineChange line(byte[] productId, byte[] variantId, int stock) {
         int onLots = lots.findKey(productId, variantId).stream().mapToInt(StockLot::getQtyLeft).sum();
         int diff = Math.max(0, stock) - onLots;
+        StockLot added = null;
         if (diff > 0) {
-            lots.save(newLot(productId, variantId, StockLot.Kind.MANUAL, diff));
+            added = lots.save(newLot(productId, variantId, StockLot.Kind.MANUAL, diff));
         } else if (diff < 0) {
             take(productId, variantId, -diff, null);
         }
-        return diff;
+        return new LineChange(variantId, diff, added);
     }
 
     // ------------------------------------------------------------------ reads for procurement and finance

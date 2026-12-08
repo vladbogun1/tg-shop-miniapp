@@ -24,12 +24,15 @@ public class CatalogStock implements ProductStock {
     private final StockWriteoffs writeoffs;
     private final AdminAuditService audit;
     private final StockHolds holds;
+    private final ManualArrivals arrivals;
 
-    public CatalogStock(LotLedger ledger, StockWriteoffs writeoffs, AdminAuditService audit, StockHolds holds) {
+    public CatalogStock(LotLedger ledger, StockWriteoffs writeoffs, AdminAuditService audit, StockHolds holds,
+                        ManualArrivals arrivals) {
         this.ledger = ledger;
         this.writeoffs = writeoffs;
         this.audit = audit;
         this.holds = holds;
+        this.arrivals = arrivals;
     }
 
     @Override
@@ -40,16 +43,19 @@ public class CatalogStock implements ProductStock {
     /**
      * The lots follow the typed stock, and the pre-order queue follows the lots: units added by hand go to the
      * people waiting as holds (as after an arrival), units taken by hand give back holds the shelf no longer
-     * covers. The caller holds the product row lock.
+     * covers. Every raise is priced by the source the admin chose ({@link ManualArrivals}). The caller holds the
+     * product row lock.
      */
     @Override
-    public void syncLots(Product product) {
+    public void syncLots(Product product, List<StockRaise> raises) {
+        arrivals.check(product, raises);
         for (LotLedger.LineChange c : ledger.syncProduct(product)) {
             ProductVariant variant = c.variantId() == null ? null : product.variant(c.variantId());
             if (c.variantId() != null && variant == null) {
                 continue;
             }
             if (c.diff() > 0) {
+                arrivals.apply(product, c, raises);
                 holds.onStockReturned(product, variant);
             } else {
                 holds.onStockTaken(product, variant, variant != null ? variant.getStock() : product.getStock());

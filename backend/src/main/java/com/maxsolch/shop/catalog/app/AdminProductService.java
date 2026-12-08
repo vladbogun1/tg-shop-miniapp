@@ -86,9 +86,9 @@ public class AdminProductService {
         }
     }
 
-    private void syncLots(Product p) {
+    private void syncLots(Product p, List<ProductStock.StockRaise> raises) {
         productRepository.flush(); // new variants get their ids before the lots refer to them
-        stock.syncLots(p);
+        stock.syncLots(p, raises);
     }
 
     @Transactional(readOnly = true)
@@ -147,15 +147,19 @@ public class AdminProductService {
             throw new DomainException.BadRequest(CatalogError.CATEGORY_REQUIRED);
         }
         Product p = new Product();
-        applyScalars(p, req);
+        int delta = applyScalars(p, req);
         dropFiles(ProductImagesEditor.apply(p, req));
         CatalogSnapshot catalog = catalogDirectory.load();
         List<SpecsValidator.Issue> issues = applyCatalog(p, req, catalog);
         // Unfinished until the card is done: hidden, DRAFT — whatever the form asked for.
         p.startAsDraft();
-        ProductVariantsEditor.apply(p, req, stock, null);
+        List<ProductStock.StockRaise> raises = new ArrayList<>();
+        ProductVariantsEditor.apply(p, req, stock, null, raises);
+        if (delta > 0 && p.getVariants().isEmpty()) {
+            raises.add(new ProductStock.StockRaise(null, delta, req.stockSource()));
+        }
         Product created = productRepository.save(p);
-        syncLots(created);
+        syncLots(created, raises);
         return AdminProductDto.of(created, catalogDirectory.load()).withSpecIssues(issues);
     }
 
@@ -185,7 +189,7 @@ public class AdminProductService {
             throw new DomainException.BadRequest(CatalogError.PRODUCT_TITLE_TAKEN);
         }
         boolean wasActive = p.isActive();
-        int productDrop = applyScalars(p, req);
+        int productDelta = applyScalars(p, req);
         dropFiles(ProductImagesEditor.apply(p, req));
         CatalogSnapshot catalog = catalogDirectory.load();
         List<SpecsValidator.Issue> issues = applyCatalog(p, req, catalog);
@@ -194,17 +198,22 @@ public class AdminProductService {
         }
         ProductPublishing.syncUnfinished(p);
         List<ProductStock.StockDrop> drops = new ArrayList<>();
-        List<byte[]> removedVariants = ProductVariantsEditor.apply(p, req, stock, drops);
-        // With variants the product stock is their rollup: only the variant drops count then.
-        if (productDrop > 0 && (p.getVariants().isEmpty() || req.variants() == null)) {
-            drops.add(new ProductStock.StockDrop(null, null, productDrop));
+        List<ProductStock.StockRaise> raises = new ArrayList<>();
+        List<byte[]> removedVariants = ProductVariantsEditor.apply(p, req, stock, drops, raises);
+        // With variants the product stock is their rollup: only the variant drops and raises count then.
+        if (p.getVariants().isEmpty() || req.variants() == null) {
+            if (productDelta < 0) {
+                drops.add(new ProductStock.StockDrop(null, null, -productDelta));
+            } else if (productDelta > 0) {
+                raises.add(new ProductStock.StockRaise(null, productDelta, req.stockSource()));
+            }
         }
         stock.recordDrops(p, drops, req.stockReason(), req.stockNote());
         if (wasActive && !p.isActive()) {
             closeQueues(p);
         }
         Product stored = productRepository.save(p);
-        syncLots(stored);
+        syncLots(stored, raises);
         AdminProductDto saved = AdminProductDto.of(stored, catalogDirectory.load()).withSpecIssues(issues);
         // Removed variants are hard-deleted (orphanRemoval); their translations have no FK.
         translationService.deleteForEntities(TranslationEntityType.VARIANT, removedVariants);
@@ -275,9 +284,9 @@ public class AdminProductService {
 
     // ----- internals -----
 
-    /** @return how many units the product stock dropped by (0 when it did not decrease). */
+    /** @return how far the product stock moved (+ raised, − dropped, 0 untouched). */
     private int applyScalars(Product p, ProductUpsertRequest req) {
-        int drop = 0;
+        int delta = 0;
         if (req.title() != null) {
             p.retitle(req.title().trim());
         }
@@ -290,14 +299,14 @@ public class AdminProductService {
         // null = the admin did not touch the field, so units sold meanwhile are not overwritten.
         if (req.stock() != null) {
             ProductVariantsEditor.checkStock(p.getStock(), req.stock(), req.expectedStock(), p.getTitle());
-            drop = Math.max(0, p.getStock() - req.stock());
+            delta = req.stock() - p.getStock();
             stock.overwrite(p, null, req.stock());
         }
         if (req.active() != null) {
             p.showInShop(req.active());
         }
         storefront.apply(p, req);
-        return drop;
+        return delta;
     }
 
     /**

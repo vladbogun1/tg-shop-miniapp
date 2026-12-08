@@ -4152,6 +4152,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stock-arrivals/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arrived batch lines, people waiting and (with «Финансы») the last cost of each line */
+        get: operations["AdminStockArrivalController_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/stock-writeoffs": {
         parameters: {
             query?: never;
@@ -9083,6 +9100,14 @@ export interface components {
             count: number;
             language: string;
         };
+        /** @description Empty without «Финансы» */
+        LastCostDto: {
+            /** Format: int64 */
+            extraMinor: number | null;
+            /** Format: int64 */
+            purchaseMinor: number;
+            variantId: string | null;
+        };
         LastLogin: {
             /** Format: date-time */
             at: string;
@@ -10353,6 +10378,7 @@ export interface components {
             stock?: number;
             stockNote?: string;
             stockReason?: string;
+            stockSource?: components["schemas"]["StockSource"];
         };
         ProductSize: {
             categoryId: string;
@@ -10388,6 +10414,7 @@ export interface components {
             stock?: number;
             stockNote?: string;
             stockReason?: string;
+            stockSource?: components["schemas"]["StockSource"];
             title: string;
             variants?: components["schemas"]["VariantInput"][];
         };
@@ -11284,6 +11311,16 @@ export interface components {
             reorder: components["schemas"]["Reorder"];
             topProducts: components["schemas"]["TopProduct"][];
         };
+        StockArrivalOptionsDto: {
+            batchLines: components["schemas"]["BatchLineOptionDto"][];
+            /** @description Empty without «Финансы» */
+            lastCosts: components["schemas"]["LastCostDto"][];
+            showCost: boolean;
+            /** Format: int32 */
+            waitingPeople: number;
+            /** Format: int32 */
+            waitingUnits: number;
+        };
         StockKpis: {
             /** Format: double */
             daysOfCover: number;
@@ -11303,6 +11340,18 @@ export interface components {
             stockUnits: number;
             /** Format: int64 */
             stockValueMinor: number;
+        };
+        StockSource: {
+            /** Format: int64 */
+            batchItemId?: number;
+            /** Format: int64 */
+            extraMinor?: number;
+            note?: string;
+            /** Format: int64 */
+            purchaseMinor?: number;
+            source?: string;
+            /** Format: int32 */
+            units?: number;
         };
         Street: {
             name: string;
@@ -11750,6 +11799,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             stock?: number;
+            stockSource?: components["schemas"]["StockSource"];
         };
         VariantSize: {
             id: string;
@@ -18387,6 +18437,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminSpecGroupDto"][];
+                };
+            };
+        };
+    };
+    AdminStockArrivalController_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockArrivalOptionsDto"];
                 };
             };
         };

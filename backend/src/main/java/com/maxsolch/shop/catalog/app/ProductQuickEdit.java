@@ -47,13 +47,11 @@ public class ProductQuickEdit {
         if (req.priceMinor() != null) {
             changePrice(p, req.priceMinor(), req.expectedPriceMinor());
         }
-        if (req.stock() != null) {
-            changeStock(p, req);
-        }
+        List<ProductStock.StockRaise> raises = req.stock() == null ? List.of() : changeStock(p, req);
         ProductPublishing.syncUnfinished(p);
         Product stored = products.save(p);
         products.flush();
-        stock.syncLots(stored);
+        stock.syncLots(stored, raises);
         return AdminProductDto.of(stored, catalogDirectory.load());
     }
 
@@ -65,19 +63,22 @@ public class ProductQuickEdit {
         p.reprice(price);
     }
 
-    private void changeStock(Product p, ProductQuickEditRequest req) {
+    /** @return the raise, when the stock went up. */
+    private List<ProductStock.StockRaise> changeStock(Product p, ProductQuickEditRequest req) {
         if (!p.getVariants().isEmpty()) {
             throw new DomainException.BadRequest(CatalogError.QUICK_STOCK_HAS_VARIANTS);
         }
         int next = req.stock();
         ProductVariantsEditor.checkStock(p.getStock(), next, req.expectedStock(), p.getTitle());
         int drop = Math.max(0, p.getStock() - next);
+        int raise = Math.max(0, next - p.getStock());
         if (drop > 0) {
             // Refused before anything moves: a drop without a reason must leave the stock as it was.
             stock.recordDrops(p, List.of(new ProductStock.StockDrop(null, null, drop)), req.stockReason(),
                     req.stockNote());
         }
         stock.overwrite(p, null, next);
+        return raise == 0 ? List.of() : List.of(new ProductStock.StockRaise(null, raise, req.stockSource()));
     }
 
     private static byte[] toBytes(String id) {

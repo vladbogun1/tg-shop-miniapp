@@ -9793,6 +9793,30 @@
         ],
         "type" : "object"
       },
+      "LastCostDto" : {
+        "description" : "Empty without «Финансы»",
+        "properties" : {
+          "extraMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "purchaseMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "variantId" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "extraMinor",
+          "purchaseMinor",
+          "variantId"
+        ],
+        "type" : "object"
+      },
       "LastLogin" : {
         "properties" : {
           "at" : {
@@ -14125,6 +14149,9 @@
           },
           "stockReason" : {
             "type" : "string"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "type" : "object"
@@ -14249,6 +14276,9 @@
           },
           "stockReason" : {
             "type" : "string"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           },
           "title" : {
             "maxLength" : 255,
@@ -17228,6 +17258,42 @@
         ],
         "type" : "object"
       },
+      "StockArrivalOptionsDto" : {
+        "properties" : {
+          "batchLines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BatchLineOptionDto"
+            },
+            "type" : "array"
+          },
+          "lastCosts" : {
+            "description" : "Empty without «Финансы»",
+            "items" : {
+              "$ref" : "#/components/schemas/LastCostDto"
+            },
+            "type" : "array"
+          },
+          "showCost" : {
+            "type" : "boolean"
+          },
+          "waitingPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "waitingUnits" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "batchLines",
+          "lastCosts",
+          "showCost",
+          "waitingPeople",
+          "waitingUnits"
+        ],
+        "type" : "object"
+      },
       "StockKpis" : {
         "properties" : {
           "daysOfCover" : {
@@ -17278,6 +17344,35 @@
           "stockUnits",
           "stockValueMinor"
         ],
+        "type" : "object"
+      },
+      "StockSource" : {
+        "properties" : {
+          "batchItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "extraMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "purchaseMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "Street" : {
@@ -18768,6 +18863,9 @@
           "stock" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "required" : [
@@ -30258,6 +30356,42 @@
         ]
       }
     },
+    "/api/admin/stock-arrivals/{productId}" : {
+      "get" : {
+        "operationId" : "AdminStockArrivalController_options",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "productId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockArrivalOptionsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Arrived batch lines, people waiting and (with «Финансы») the last cost of each line",
+        "tags" : [
+          "Admin Stock Arrivals"
+        ]
+      }
+    },
     "/api/admin/stock-writeoffs" : {
       "get" : {
         "operationId" : "AdminStockWriteoffController_list",
@@ -35229,6 +35363,10 @@
     {
       "description" : "Admin token refresh and logout",
       "name" : "Admin Session"
+    },
+    {
+      "description" : "Where units added by hand came from",
+      "name" : "Admin Stock Arrivals"
     },
     {
       "description" : "The gift for the order sum / the gift case",
