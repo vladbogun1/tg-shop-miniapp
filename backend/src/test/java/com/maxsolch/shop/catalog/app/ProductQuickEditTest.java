@@ -8,6 +8,7 @@ import com.maxsolch.shop.catalog.infra.ProductRepository;
 import com.maxsolch.shop.inventory.app.CatalogStock;
 import com.maxsolch.shop.inventory.app.LotLedger;
 import com.maxsolch.shop.inventory.app.StockWriteoffs;
+import com.maxsolch.shop.inventory.domain.StockHolds;
 import com.maxsolch.shop.inventory.domain.StockWriteoff;
 import com.maxsolch.shop.inventory.infra.StockWriteoffRepository;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -21,11 +22,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -40,6 +44,7 @@ class ProductQuickEditTest {
     @Mock CatalogDirectory catalogDirectory;
     @Mock StockWriteoffRepository writeoffRepository;
     @Mock AdminAuditService audit;
+    @Mock StockHolds holds;
     LotLedger ledger = mock(LotLedger.class);
 
     ProductQuickEdit quick;
@@ -49,7 +54,7 @@ class ProductQuickEditTest {
     @BeforeEach
     void setUp() {
         quick = new ProductQuickEdit(productRepository,
-                new CatalogStock(ledger, new StockWriteoffs(writeoffRepository, Clock.systemUTC()), audit),
+                new CatalogStock(ledger, new StockWriteoffs(writeoffRepository, Clock.systemUTC()), audit, holds),
                 catalogDirectory);
         lenient().when(audit.currentAdminName()).thenReturn("Влад");
         lenient().when(catalogDirectory.load()).thenReturn(CatalogSnapshot.EMPTY);
@@ -141,6 +146,33 @@ class ProductQuickEditTest {
         verify(writeoffRepository).save(cap.capture());
         assertThat(cap.getValue().getQuantity()).isEqualTo(2);
         assertThat(product.getStock()).isEqualTo(3);
+    }
+
+    @Test
+    void unitsAddedByHandGoToThePeopleWaitingInTheQueue() {
+        when(ledger.syncProduct(product)).thenReturn(List.of(new LotLedger.LineChange(null, 3)));
+
+        quick.apply(id, stock(8, 5, null, null));
+
+        verify(holds).onStockReturned(product, null);
+        verify(holds, never()).onStockTaken(any(), any(), anyInt());
+    }
+
+    @Test
+    void unitsTakenByHandGiveBackHoldsTheShelfNoLongerCovers() {
+        when(ledger.syncProduct(product)).thenReturn(List.of(new LotLedger.LineChange(null, -2)));
+
+        quick.apply(id, stock(3, 5, "DEFECT", null));
+
+        verify(holds).onStockTaken(product, null, 3);
+        verify(holds, never()).onStockReturned(any(), any());
+    }
+
+    @Test
+    void aPriceOnlyEditLeavesTheQueueAlone() {
+        quick.apply(id, price(80_000L, 90_000L));
+
+        verifyNoInteractions(holds);
     }
 
     @Test

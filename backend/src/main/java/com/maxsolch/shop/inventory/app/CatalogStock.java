@@ -4,6 +4,8 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.inventory.domain.InventoryError;
 import com.maxsolch.shop.catalog.app.ProductStock;
 import com.maxsolch.shop.catalog.domain.Product;
+import com.maxsolch.shop.catalog.domain.ProductVariant;
+import com.maxsolch.shop.inventory.domain.StockHolds;
 import com.maxsolch.shop.inventory.domain.StockWriteoff;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import org.springframework.stereotype.Component;
@@ -21,21 +23,38 @@ public class CatalogStock implements ProductStock {
     private final LotLedger ledger;
     private final StockWriteoffs writeoffs;
     private final AdminAuditService audit;
+    private final StockHolds holds;
 
-    public CatalogStock(LotLedger ledger, StockWriteoffs writeoffs, AdminAuditService audit) {
+    public CatalogStock(LotLedger ledger, StockWriteoffs writeoffs, AdminAuditService audit, StockHolds holds) {
         this.ledger = ledger;
         this.writeoffs = writeoffs;
         this.audit = audit;
+        this.holds = holds;
     }
 
     @Override
-    public void overwrite(Product product, com.maxsolch.shop.catalog.domain.ProductVariant variant, int units) {
+    public void overwrite(Product product, ProductVariant variant, int units) {
         Stock.overwrite(product, variant, units);
     }
 
+    /**
+     * The lots follow the typed stock, and the pre-order queue follows the lots: units added by hand go to the
+     * people waiting as holds (as after an arrival), units taken by hand give back holds the shelf no longer
+     * covers. The caller holds the product row lock.
+     */
     @Override
     public void syncLots(Product product) {
-        ledger.syncProduct(product);
+        for (LotLedger.LineChange c : ledger.syncProduct(product)) {
+            ProductVariant variant = c.variantId() == null ? null : product.variant(c.variantId());
+            if (c.variantId() != null && variant == null) {
+                continue;
+            }
+            if (c.diff() > 0) {
+                holds.onStockReturned(product, variant);
+            } else {
+                holds.onStockTaken(product, variant, variant != null ? variant.getStock() : product.getStock());
+            }
+        }
     }
 
     @Override

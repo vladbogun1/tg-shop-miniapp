@@ -69,7 +69,8 @@ class AdminProductServiceTest {
                 translationService, catalogDirectory, brandService,
                 new com.maxsolch.shop.inventory.app.CatalogStock(
                         org.mockito.Mockito.mock(com.maxsolch.shop.inventory.app.LotLedger.class),
-                        new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepository, java.time.Clock.systemUTC()), audit),
+                        new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepository, java.time.Clock.systemUTC()), audit,
+                        org.mockito.Mockito.mock(com.maxsolch.shop.inventory.domain.StockHolds.class)),
                 queues, org.mockito.Mockito.mock(com.maxsolch.shop.platform.tx.DomainEvents.class),
                 java.time.Clock.systemUTC());
         lenient().when(audit.currentAdminName()).thenReturn("Влад");
