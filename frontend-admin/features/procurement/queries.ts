@@ -40,7 +40,8 @@ export function useProductCost(productId: string | null | undefined, enabled = t
 
 /**
  * Варианты окна «Приход на склад». У нового товара (ещё без id) запроса нет: поставок у него не бывает, а деньги
- * видны по праву «Финансы». undefined — ещё грузится.
+ * видны по праву «Финансы». undefined — ещё грузится. Запрос упал — пустые варианты без денег: вопрос всё равно
+ * рисуется, закупку вписывают руками (иначе сохранение ждёт ответа, а спросить негде).
  */
 export function useStockArrivalOptions(productId: string | null | undefined): StockArrivalOptions | undefined {
   const finance = useFinanceAccess();
@@ -52,6 +53,7 @@ export function useStockArrivalOptions(productId: string | null | undefined): St
     retry: false,
   });
   if (!productId) return { showCost: finance, waitingPeople: 0, waitingUnits: 0, batchLines: [], lastCosts: [] };
+  if (q.isError) return { showCost: false, waitingPeople: 0, waitingUnits: 0, batchLines: [], lastCosts: [] };
   return q.data;
 }
 
