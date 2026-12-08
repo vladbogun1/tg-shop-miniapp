@@ -10,7 +10,7 @@ import { isAuthenticated } from "@/lib/session";
 import { costingApi, preordersApi } from "./api";
 import { procurementKeys } from "./keys";
 import { releaseSummary, sumReleases } from "./model/demand";
-import type { Batch, BatchRequest, Demand, LotCostRequest, LotSourceRequest, ProductCost, Supplier } from "./model/types";
+import type { Batch, BatchRequest, Demand, LotCostRequest, LotSourceRequest, ProductCost, StockArrivalOptions, Supplier } from "./model/types";
 
 const DEMAND_STALE_MS = 60_000;
 
@@ -36,6 +36,23 @@ export function useProductCost(productId: string | null | undefined, enabled = t
     retry: false,
   });
   return finance ? q.data : undefined;
+}
+
+/**
+ * Варианты окна «Приход на склад». У нового товара (ещё без id) запроса нет: поставок у него не бывает, а деньги
+ * видны по праву «Финансы». undefined — ещё грузится.
+ */
+export function useStockArrivalOptions(productId: string | null | undefined): StockArrivalOptions | undefined {
+  const finance = useFinanceAccess();
+  const q = useQuery({
+    queryKey: procurementKeys.arrival(productId as string),
+    queryFn: () => costingApi.arrivalOptions(productId as string),
+    enabled: !!productId && isAuthenticated(),
+    staleTime: QUERY_PRESETS.list.staleTime,
+    retry: false,
+  });
+  if (!productId) return { showCost: finance, waitingPeople: 0, waitingUnits: 0, batchLines: [], lastCosts: [] };
+  return q.data;
 }
 
 /** May the caller see money. Until the answer arrives (or on error) — no: money blocks stay hidden. */

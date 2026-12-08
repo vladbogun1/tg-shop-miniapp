@@ -33,6 +33,7 @@ export {
   useFinanceAccess,
   useProductCost,
   useSetLotCost,
+  useStockArrivalOptions,
   useSupplierAliases,
   useSuppliers,
 } from "./queries";
@@ -42,7 +43,9 @@ export {
   lotSourceProblem,
   lotSourceRequest,
   lotSourceSummary,
+  prefilledAnswer,
   raiseLabel,
+  stockSourceOf,
   shelfLots,
   stockSummary,
   type LotRaise,
@@ -57,6 +60,7 @@ export { FactoryOrderLine } from "./ui/FactoryOrder";
 export { ProductLotsPanel } from "./ui/lots/ProductLotsPanel";
 export { StockLotsBlock } from "./ui/lots/StockLotsBlock";
 export { RaiseQuestions } from "./ui/lots/RaiseQuestions";
+export { useStockArrival, type StockArrivalAsk } from "./ui/lots/StockArrivalDialog";
 export { ReleaseButton, useReleaseAction } from "./ui/ReleaseButton";
 export { SubscribersList } from "./ui/SubscribersList";
 export { SupplierModal } from "./ui/SupplierModal";

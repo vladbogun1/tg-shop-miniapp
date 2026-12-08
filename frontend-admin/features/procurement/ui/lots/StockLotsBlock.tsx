@@ -4,7 +4,8 @@
  * Шаг «Цена и склад» в редакторе товара: вместо одного поля «Остаток» — склад по партиям. Счётчик штук, полоса
  * состава, таблица партий и, когда штук стало больше, вопрос «Откуда +N шт?» (по умолчанию — новое поступление).
  * У товара с вариантами штуки правятся в вариантах, и вопросы по ним стоят под вариантами (`RaiseQuestions`), здесь —
- * только итог. Без права «Финансы» (или пока себестоимость не загружена) — обычное поле (`fallback`).
+ * только итог. Без права «Финансы» (или пока себестоимость не загружена) — обычное поле (`fallback`), а под ним
+ * тот же вопрос «Откуда +N шт?»: закупку при прибавке вписывают все админы.
  */
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
@@ -65,10 +66,17 @@ function restingHead(s: StockSummary, total: number) {
 
 export function StockLotsBlock({ stock, total, base, onStock, fallback, ...q }: StockLotsBlockProps) {
   const cost = useProductCost(q.productId);
-  if (!cost) return <>{fallback}</>;
+  if (!cost) {
+    return (
+      <>
+        {fallback}
+        {stock != null && <RaiseQuestions {...q} />}
+      </>
+    );
+  }
   const shelf = shelfLots(cost.lots);
   const s = stockSummary(shelf, q.priceMinor);
-  const { headline, sub } = q.raises.length ? { headline: `${base} → ${total} шт`, sub: raisesSummary(cost, q.raises, q.answers) } : restingHead(s, total);
+  const { headline, sub } = q.raises.length ? { headline: `${base} → ${total} шт`, sub: raisesSummary(cost.batchLines, q.raises, q.answers) } : restingHead(s, total);
   return (
     <section aria-label="Склад по партиям" className="overflow-hidden rounded-[var(--r-lg)] border border-[var(--line)] bg-[var(--surface-2)]">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5">

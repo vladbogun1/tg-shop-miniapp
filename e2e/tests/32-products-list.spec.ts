@@ -4,7 +4,7 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { EXTRA_PRODUCT } from "../lib/seed";
-import { expect, test, toast } from "../lib/test";
+import { dialog, expect, test, toast } from "../lib/test";
 
 function productRow(page: Page, title: string): Locator {
   return page.locator("div.card").filter({ has: page.getByRole("heading", { level: 3, name: title, exact: true }) });
@@ -88,4 +88,35 @@ test("быстрая правка цены в списке: Enter сохраня
   await page.keyboard.press("Enter");
   await expect(toast(page, "Цена «E2E Термос»")).toBeVisible();
   await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).priceMinor).toBe(77700);
+});
+
+test("быстрая прибавка остатка спрашивает «Приход на склад» только про разницу и без закупки не пускает", async ({ page, api }) => {
+  await page.goto("/products");
+  const row = productRow(page, "E2E Термос");
+  const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
+
+  await row.getByRole("button", { name: "Остаток: изменить" }).click();
+  const field = row.getByLabel("Остаток", { exact: true });
+  await field.fill(String(before + 2));
+  await field.press("Enter");
+
+  const arrival = dialog(page, "Приход на склад");
+  await expect(arrival.getByRole("heading", { name: "Откуда +2 шт?" })).toBeVisible();
+  const purchase = arrival.getByLabel("Закупка за штуку, ₴");
+  await purchase.fill("");
+  await expect(arrival.getByRole("button", { name: "Добавить 2 шт" })).toBeDisabled();
+  await expect(arrival.getByText("Впишите закупку за штуку")).toBeVisible();
+
+  // «Отмена» — ничего не сохраняется.
+  await arrival.getByRole("button", { name: "Отмена" }).click();
+  await expect(arrival).toBeHidden();
+  expect((await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before);
+
+  await field.press("Enter");
+  await arrival.getByLabel("Закупка за штуку, ₴").fill("150");
+  await arrival.getByRole("button", { name: "Добавить 2 шт" }).click();
+  await expect(toast(page, `Остаток «E2E Термос»: ${before + 2} шт`)).toBeVisible();
+  await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before + 2);
+  const actions = (await api.audit(`&entityId=${EXTRA_PRODUCT.thermos}`)).map((e) => e.action);
+  expect(actions).toContain("STOCK_ARRIVAL");
 });

@@ -26,12 +26,18 @@ describe("planQuickEdit", () => {
     expect(plan.raised).toEqual([]);
     expect(plan.body({ reason: "DEFECT", note: "брак" })).toEqual({ stock: 2, expectedStock: 5, stockReason: "DEFECT", stockNote: "брак" });
   });
-  it("увеличение остатка: причины нет, брони можно раздать", () => {
+  it("увеличение остатка: причины нет, спрашиваем приход только про разницу (было 1, ввели 4 → +3)", () => {
     const plan = planQuickEdit(product({ stock: 1 }), { kind: "stock", stock: 4 });
     if (!plan.ok) throw new Error("ожидали ok");
     expect(plan.drop).toBe(0);
+    expect(plan.raise).toBe(3);
     expect(plan.raised).toEqual([null]);
-    expect(plan.body(null)).toEqual({ stock: 4, expectedStock: 1 });
+    const source = { source: "NEW", units: 3, purchaseMinor: 45000 };
+    expect(plan.body(null, source)).toEqual({ stock: 4, expectedStock: 1, stockSource: source });
+  });
+  it("уменьшение — прихода нет", () => {
+    const plan = planQuickEdit(product({ stock: 5 }), { kind: "stock", stock: 2 });
+    expect(plan).toMatchObject({ ok: true, raise: 0 });
   });
   it("правка цены шлёт только цену и ту, что видел админ", () => {
     const plan = planQuickEdit(product({ stock: 5, priceMinor: 10000 }), { kind: "price", priceMinor: 12000 });

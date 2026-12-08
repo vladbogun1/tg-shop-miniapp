@@ -38,6 +38,8 @@ test("конфликт остатка: 409 с понятным сообщени�
   await api.setProductStock(PRODUCT.scarf, 9);
 
   await stock.fill("20");
+  // +8 шт: откуда и почём (без закупки сохранить нельзя).
+  await modal.getByLabel("Закупка за штуку, ₴").fill("100");
   const saved = page.waitForResponse(
     (r) => r.url().endsWith(`/api/admin/products/${PRODUCT.scarf}`) && r.request().method() === "PATCH"
   );
