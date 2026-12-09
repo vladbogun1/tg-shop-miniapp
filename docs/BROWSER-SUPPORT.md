@@ -67,6 +67,21 @@ Safari до 16.2 не знает `color-mix()` и выбрасывает **вс�
 `color-mix` разбирается парсером; смотреть надо на сборку: `grep -c color-mix` по `.next/static/css` и стоящую перед
 ним строку `rgba(…)`, плюс скриншоты с удалёнными строками `color-mix` (см. `_shots/fix-10`).
 
+## Next 16 / Turbopack
+
+Next 16 заявляет минимум Chrome 111 / Safari 16.4 и собирает под него (в частности, оставляет `static { }` в собственном
+рантайме). Наш минимум ниже, поэтому в `site/package.json` и `frontend/package.json` задан `browserslist`
+(chrome 92, safari / ios_saf 15.4, firefox 90, samsung 16): Turbopack ему следует и опускает синтаксис до этих целей.
+**Не убирать и не поднимать** — без него сайт и Mini App падают на iOS 15.4–16.3.
+
+Проверка собранного: `check-browser-compat.mjs` печатает, сколько чанков и CSS просмотрено, и падает, если их слишком мало
+(сборщик поменял раскладку — проверка стала бы пустой). Помимо регулярных правил выше она прогоняет каждый чанк через
+esbuild с целью Chrome 92 / Safari 15.4: если сборщик оставил синтаксис новее, проверка падает. Чанк полифиллов
+(`polyfillFiles` в `build-manifest.json`, грузится только без ES-модулей) пропускается.
+
+Turbopack не умеет относительные пути в `postcss.config`: плагин `color-mix-fallback` подключён как
+`@shop/ui/postcss/color-mix-fallback`.
+
 ## Ещё правила
 
 - **Ничего «умного» на верхнем уровне модулей** в общих файлах (`packages/`, layout, провайдеры): регулярки
@@ -75,7 +90,7 @@ Safari до 16.2 не знает `color-mix()` и выбрасывает **вс�
 - Поля событий не считать всегда заполненными: `KeyboardEvent.key` бывает `undefined` (автозаполнение
   на Android) — `e.key?.startsWith(…)`.
 - После каждого релиза старый HTML может встретиться с новыми чанками. Защита: `CHUNK_RECOVERY_SCRIPT`
-  (`packages/core/src/chunk-recovery.ts`, первым в `<head>` обоих приложений) и `Cache-Control: no-cache` на HTML
+  (`packages/core/src/chunk-recovery.ts`, первым в `<head>` обоих приложений; знает сигнатуры webpack и Turbopack: `ChunkLoadError`, «Failed to load chunk», «module factory is not available», 404 на `<script>` из `/_next/static/`; тест — `chunk-recovery.test.ts`) и `Cache-Control: no-cache` на HTML
   в `infra/gateway*.conf`. Не убирать.
 - Проверять глазами на WebKit (Playwright `webkit`, профиль iPhone) — скилл `shop-ui-qa`. Настоящий старый
   iPhone эмуляция не заменяет: её WebKit свежий, поэтому скрипт выше обязателен.

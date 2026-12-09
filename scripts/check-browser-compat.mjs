@@ -16,6 +16,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { transformSync } from "esbuild";
 
 // Minimum: iOS Safari 15.4, Chrome/Android WebView 92. Each rule: what it is, the first Safari
 // that has it, and a pattern over minified code.
@@ -34,6 +35,19 @@ const RULES = [
 
 const SKIP_FILE = /(^|[\\/])polyfills-[^\\/]*\.js$/; // Next's own nomodule polyfills
 const MIN_JS_CHUNKS = 10;
+/** Syntax floor for the chunks we ship: Chrome 92 / Safari (iOS) 15.4 / Firefox 90 (docs/BROWSER-SUPPORT.md). */
+const SYNTAX_TARGET = ["chrome92", "safari15.4", "ios15.4", "firefox90"];
+
+/**
+ * Syntax the bundler left in a chunk although the target browsers cannot parse it (the regex rules below only know
+ * runtime APIs). esbuild lowers whatever it can for SYNTAX_TARGET: the output differs from the untouched one exactly
+ * when the chunk contains newer syntax (static blocks, top-level await, ...), and warns about what it cannot lower.
+ */
+function syntaxAboveTarget(src) {
+  const base = transformSync(src, { loader: "js", target: "esnext", logLevel: "silent" });
+  const low = transformSync(src, { loader: "js", target: SYNTAX_TARGET, logLevel: "silent" });
+  return base.code !== low.code || low.warnings.length > 0;
+}
 const MIN_CSS_FILES = 1;
 /**
  * Turbopack (Next 16) hashes the polyfills chunk's name, so the file name no longer gives it away.
@@ -163,6 +177,11 @@ for (const app of apps) {
     }
     const src = fs.readFileSync(file, "utf8");
     scannedBytes += src.length;
+    if (syntaxAboveTarget(src)) {
+      findings++;
+      console.log(`✖ syntax-above-target (${SYNTAX_TARGET.join(", ")}) ${path.relative(".", file)}
+    → set browserslist in the app's package.json lower or remove the syntax`);
+    }
     for (const rule of RULES) {
       for (const m of src.matchAll(rule.re)) {
         const before = src.slice(Math.max(0, m.index - 80), m.index);
