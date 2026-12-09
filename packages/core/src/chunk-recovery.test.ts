@@ -7,7 +7,7 @@ import { CHUNK_RECOVERY_SCRIPT } from "./chunk-recovery";
 type Listener = (e: unknown) => void;
 
 /** Runs the inline script against a fake window and returns how many reloads it asked for. */
-function run(events: Array<{ type: "error" | "unhandledrejection"; event: unknown }>, storedAt?: number) {
+function run(events: Array<{ type: "error" | "unhandledrejection" | "pagehide" | "beforeunload"; event: unknown }>, storedAt?: number) {
   const listeners: Record<string, Listener[]> = {};
   const store = new Map<string, string>(storedAt === undefined ? [] : [["cs-chunk-reload", String(storedAt)]]);
   let reloads = 0;
@@ -42,6 +42,12 @@ describe("CHUNK_RECOVERY_SCRIPT", () => {
   it("webpack: старые сигнатуры продолжают работать", () => {
     expect(run([{ type: "error", event: { message: "undefined is not an object (evaluating 'e[n].call')" } }])).toBe(1);
     expect(run([{ type: "error", event: { message: "Loading chunk 42 failed." } }])).toBe(1);
+  });
+
+  it("страница уже уходит (pagehide/beforeunload): отмена загрузки скрипта не перезагружает старый URL", () => {
+    const scriptError = { type: "error" as const, event: { target: { tagName: "SCRIPT", src: "https://shop.test/_next/static/chunks/x.js" } } };
+    expect(run([{ type: "pagehide", event: {} }, scriptError])).toBe(0);
+    expect(run([{ type: "beforeunload", event: {} }, scriptError])).toBe(0);
   });
 
   it("чужая ошибка и чужой <script> не перезагружают страницу", () => {
