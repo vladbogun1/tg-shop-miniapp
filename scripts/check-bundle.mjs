@@ -2,9 +2,9 @@
 /**
  * Бюджет бандла (docs/ARCHITECTURE-FRONT.md, 2.7.7): First Load JS каждого маршрута Mini App и сайта.
  *
- * После `next build` читает `.next/app-build-manifest.json`: для маршрута `/x/page` берёт все JS-чанки страницы и
- * её layout-ов (`/layout`, `/x/layout`), считает сумму gzip-размеров уникальных файлов — то же, что печатает Next
- * в колонке «First Load JS». Сравнивает с `scripts/bundle-baseline.txt` (`<приложение> <маршрут> <байт>`).
+ * После `next build` читает `*_client-reference-manifest.js` из `.next/server/app` и `.next/build-manifest.json` (Turbopack): для маршрута
+ * берёт общие чанки корня и чанки страницы и её layout-ов, считает сумму gzip-размеров уникальных файлов
+ * (близко к «First Load JS» старого Next). Сравнивает с `scripts/bundle-baseline.txt` (`<приложение> <маршрут> <байт>`).
  *   - маршрут вырос больше чем на 3 %  -> exit 1 (защита производительности на iOS);
  *   - маршрут уменьшился более чем на 3 % -> подсказка понизить baseline;
  *   - маршрут без baseline (новый)       -> сообщение, не падение: добавьте его `--update`.
@@ -14,6 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
@@ -22,24 +23,50 @@ const BASELINE = path.join(ROOT, "scripts/bundle-baseline.txt");
 const APPS = ["frontend", "site"];
 const TOLERANCE = 0.03;
 
+/** Все *_client-reference-manifest.js под server/app (Next 16 / Turbopack больше не пишет app-build-manifest.json). */
+function findManifests(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) findManifests(full, out);
+    else if (e.name.endsWith("page_client-reference-manifest.js")) out.push(full);
+  }
+  return out;
+}
+
+/** Выполняет манифест в песочнице: он кладёт объект в globalThis.__RSC_MANIFEST[<маршрут>/page]. */
+function loadClientManifest(file) {
+  const sandbox = { globalThis: null, __RSC_MANIFEST: {} };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox);
+  return sandbox.__RSC_MANIFEST;
+}
+
+/**
+ * First Load JS маршрута = общие чанки корня (rootMainFiles) + чанки страницы и её layout-ов из entryJSFiles
+ * (без error / not-found / global-error — они не грузятся на обычном просмотре). Сумма gzip уникальных файлов.
+ */
 function routeSizes(app) {
   const next = path.join(ROOT, app, ".next");
-  const manifestFile = path.join(next, "app-build-manifest.json");
-  if (!fs.existsSync(manifestFile)) throw new Error(`${app}: нет ${path.relative(ROOT, manifestFile)} — сначала npm run build -w ${app}`);
-  const pages = JSON.parse(fs.readFileSync(manifestFile, "utf8")).pages;
+  const serverApp = path.join(next, "server", "app");
+  if (!fs.existsSync(serverApp)) throw new Error(`${app}: нет ${path.relative(ROOT, serverApp)} — сначала npm run build -w ${app}`);
+  const rootMain = JSON.parse(fs.readFileSync(path.join(next, "build-manifest.json"), "utf8")).rootMainFiles ?? [];
   const gzip = new Map();
   const size = (file) => {
     if (!gzip.has(file)) gzip.set(file, zlib.gzipSync(fs.readFileSync(path.join(next, file)), { level: 9 }).length);
     return gzip.get(file);
   };
   const result = new Map();
-  for (const key of Object.keys(pages)) {
-    if (!key.endsWith("/page")) continue;
-    const route = key.slice(0, -"/page".length) || "/";
-    const segments = route.split("/").filter(Boolean);
-    const layouts = ["/layout", ...segments.map((_, i) => `/${segments.slice(0, i + 1).join("/")}/layout`)];
-    const files = new Set([...pages[key], ...layouts.flatMap((l) => pages[l] ?? [])].filter((f) => f.endsWith(".js")));
-    result.set(route, [...files].reduce((sum, f) => sum + size(f), 0));
+  for (const file of findManifests(serverApp)) {
+    for (const [key, manifest] of Object.entries(loadClientManifest(file))) {
+      if (!key.endsWith("/page")) continue;
+      const route = key.slice(0, -"/page".length) || "/";
+      const files = new Set(rootMain);
+      for (const [entry, list] of Object.entries(manifest.entryJSFiles ?? {})) {
+        if (entry !== `[project]/${app}/app${key}` && !entry.endsWith("/layout")) continue;
+        for (const f of list) if (typeof f === "string" && f.endsWith(".js")) files.add(f.replace(/^\/_next\//, ""));
+      }
+      result.set(route, [...files].reduce((sum, f) => sum + size(f), 0));
+    }
   }
   return result;
 }

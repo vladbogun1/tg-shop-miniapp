@@ -33,6 +33,19 @@ const RULES = [
 ];
 
 const SKIP_FILE = /(^|[\\/])polyfills-[^\\/]*\.js$/; // Next's own nomodule polyfills
+/**
+ * Turbopack (Next 16) hashes the polyfills chunk's name, so the file name no longer gives it away.
+ * Next lists it in build-manifest.json as `polyfillFiles`; it is emitted as <script noModule>, which
+ * iOS 15.4+/Chrome 92+ never load.
+ */
+function nomodulePolyfills(app) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(app, ".next", "build-manifest.json"), "utf8"));
+    return new Set((manifest.polyfillFiles ?? []).map((f) => path.resolve(app, ".next", f)));
+  } catch {
+    return new Set();
+  }
+}
 const GUARD = /typeof\s+[\w$.]+|["'][\w$]+["']\s+in\s+[\w$.]+|\?\.\s*$/;
 
 function walk(dir, out = [], ext = ".js") {
@@ -133,12 +146,14 @@ if (!apps.length) {
 let findings = 0;
 for (const app of apps) {
   const chunks = path.join(app, ".next", "static", "chunks");
+  const polyfills = nomodulePolyfills(app);
   const files = walk(chunks);
   if (!files.length) {
     console.error(`✖ ${app}: no built chunks in ${chunks} — run \`next build\` first`);
     process.exit(2);
   }
   for (const file of files) {
+    if (polyfills.has(path.resolve(file))) continue;
     const src = fs.readFileSync(file, "utf8");
     for (const rule of RULES) {
       for (const m of src.matchAll(rule.re)) {
@@ -159,7 +174,8 @@ for (const app of apps) {
       console.log(`✖ color-mix-in-js (Safari 16.2+) ${path.relative(".", file)}\n    …${src.slice(Math.max(0, m.index - 50), m.index + 60)}…\n    → use tint()/tintOver() from @shop/ui/tint`);
     }
   }
-  const cssFiles = walk(path.join(app, ".next", "static", "css"), [], ".css");
+  // webpack put CSS in static/css, Turbopack (Next 16) puts it next to the JS in static/chunks
+  const cssFiles = [path.join(app, ".next", "static", "css"), chunks].flatMap((d) => walk(d, [], ".css"));
   for (const file of cssFiles) {
     for (const f of cssMixFindings(parseCss(fs.readFileSync(file, "utf8")), file)) {
       findings++;
