@@ -1,8 +1,8 @@
 /**
  * Old brand slugs. A brand has no page of its own: it is the `?brand=a,b` filter of /catalog,
  * /catalog/<category> and /search. When the admin renames a brand's slug, links with the old one
- * (bookmarks, indexed URLs) answer 301 to the same URL with the new slug — see middleware.ts.
- * Pure, so it is safe in the edge middleware.
+ * (bookmarks, indexed URLs) answer 301 to the same URL with the new slug — see proxy.ts.
+ * Pure, so it is safe in the proxy (Node runtime).
  */
 
 /** Of the `brand` query value (`a,b`), the slugs worth asking the backend about. */

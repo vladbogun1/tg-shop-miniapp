@@ -2,12 +2,12 @@
  * Locale routing.
  *
  *   /…        → Ukrainian (default, no prefix) — rewritten to /uk/… by next.config.ts, NOT here:
- *               a middleware rewrite turns ISR off for the page (see the comment there)
+ *               a proxy rewrite turns ISR off for the page (see the comment there)
  *   /ru/…     → Russian
  *   /en/…     → English
  *   /uk/…     → permanent redirect to the unprefixed URL (one canonical address per page)
  *
- * So the middleware only redirects, and only runs for /uk… and product/category paths.
+ * So the proxy only redirects, and only runs for /uk… and product/category paths.
  *
  * It also answers an OLD brand slug (`/catalog?brand=<old>`, a renamed brand) with a 301 to the new one.
  * That asks the backend, so it happens only when the URL carries `brand` — never on a plain page view.
@@ -52,7 +52,7 @@ async function brandRedirect(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.redirect(url, 301);
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   if (pathname === "/uk" || pathname.startsWith("/uk/")) {

@@ -14,7 +14,7 @@
  * the admin's language switches, check-i18n) takes it from here. The backend has the same list in
  * `platform/i18n/AppLocale.java`, and `scripts/check-locales-sync.mjs` (in `npm run arch:front`)
  * fails when the two, the gateway config or the files that cannot import it (the site's
- * `middleware` matcher, `next.config.ts`) disagree. Why here and not in `packages/customer`: the
+ * `proxy` matcher, `next.config.ts`) disagree. Why here and not in `packages/customer`: the
  * admin panel needs it too and does not depend on `customer`.
  */
 export const LOCALES = ["uk", "ru", "en"] as const;

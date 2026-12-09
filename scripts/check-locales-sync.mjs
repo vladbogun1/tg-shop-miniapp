@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Список языков должен быть один. Источник на фронтах — `LOCALES` в `packages/core/src/i18n.ts`; на бэкенде —
- * enum `AppLocale`. Часть мест не может импортировать список (matcher в `middleware`, `next.config.ts`,
+ * enum `AppLocale`. Часть мест не может импортировать список (matcher в `proxy`, `next.config.ts`,
  * nginx-конфиг шлюза) — их эта проверка сверяет с источником. Входит в `npm run arch:front` (CI). Без сборки.
  *
  *   node scripts/check-locales-sync.mjs
@@ -34,15 +34,15 @@ for (const f of ["site/next.config.ts", "infra/gateway-site.conf"]) {
   for (const g of groups) if (key(g) !== want) problems.push(`${f}: список «${g.join("|")}» ≠ LOCALES: ${want}`);
 }
 
-// 3. matcher в middleware: путь на каждый язык (кроме тех, что без префикса — fallback обслуживает uk-редирект).
-const mw = read("site/middleware.ts");
+// 3. matcher в proxy: путь на каждый язык (кроме тех, что без префикса — fallback обслуживает uk-редирект).
+const mw = read("site/proxy.ts");
 const matcher = mw.slice(mw.indexOf("matcher:"));
 const prefixes = [...matcher.matchAll(/"\/([a-z]{2})(?=[/:"])/g)].map((m) => m[1]);
-if (key(prefixes) !== want) problems.push(`site/middleware.ts matcher: ${key(prefixes)} ≠ LOCALES: ${want}`);
+if (key(prefixes) !== want) problems.push(`site/proxy.ts matcher: ${key(prefixes)} ≠ LOCALES: ${want}`);
 // Регэксп про регистр slug-а перечисляет только языки С префиксом (у fallback его нет).
 const prefixedKey = key(source.filter((l) => l !== fallback));
 for (const m of mw.matchAll(/\(\?:([a-z]{2}(?:\|[a-z]{2})+)\)/g)) {
-  if (key(m[1].split("|")) !== prefixedKey) problems.push(`site/middleware.ts: регэксп «${m[1]}» ≠ языки с префиксом: ${prefixedKey}`);
+  if (key(m[1].split("|")) !== prefixedKey) problems.push(`site/proxy.ts: регэксп «${m[1]}» ≠ языки с префиксом: ${prefixedKey}`);
 }
 
 if (problems.length > 0) {
