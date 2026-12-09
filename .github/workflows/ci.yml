@@ -517,12 +517,10 @@ jobs:
           if [ -z "$RANGE" ]; then echo "нет диапазона (новая ветка): только дерево"; exit 0; fi
           ./gitleaks git --log-opts="$RANGE" --config .gitleaks.toml --redact --no-banner
 
-  # Зависимости рантайма. Сейчас КРАСНЫЙ (next / postcss / sharp / source-map-js), поэтому пока режим отчёта:
-  # continue-on-error, результат — в сводке прогона. Починить обновлением зависимостей и убрать continue-on-error.
+  # Зависимости рантайма: уязвимости уровня high и выше валят CI.
   npm-audit:
-    name: npm audit (report only)
+    name: npm audit
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
