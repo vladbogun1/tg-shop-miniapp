@@ -33,6 +33,8 @@ const RULES = [
 ];
 
 const SKIP_FILE = /(^|[\\/])polyfills-[^\\/]*\.js$/; // Next's own nomodule polyfills
+const MIN_JS_CHUNKS = 10;
+const MIN_CSS_FILES = 1;
 /**
  * Turbopack (Next 16) hashes the polyfills chunk's name, so the file name no longer gives it away.
  * Next lists it in build-manifest.json as `polyfillFiles`; it is emitted as <script noModule>, which
@@ -152,9 +154,15 @@ for (const app of apps) {
     console.error(`✖ ${app}: no built chunks in ${chunks} — run \`next build\` first`);
     process.exit(2);
   }
+  let skipped = 0;
+  let scannedBytes = 0;
   for (const file of files) {
-    if (polyfills.has(path.resolve(file))) continue;
+    if (polyfills.has(path.resolve(file))) {
+      skipped++;
+      continue;
+    }
     const src = fs.readFileSync(file, "utf8");
+    scannedBytes += src.length;
     for (const rule of RULES) {
       for (const m of src.matchAll(rule.re)) {
         const before = src.slice(Math.max(0, m.index - 80), m.index);
@@ -186,7 +194,12 @@ for (const app of apps) {
     findings++;
     console.log(`✖ rgb-twin-drift ${f.file}: ${f.where} ${f.prop}`);
   }
-  console.log(`${app}: ${files.length} JS chunks, ${cssFiles.length} CSS files checked`);
+  console.log(`${app}: scanned ${files.length - skipped} JS chunks (${(scannedBytes / 1024).toFixed(0)} kB), ${skipped} nomodule polyfill chunk(s) skipped, ${cssFiles.length} CSS files`);
+  // A check that scans (almost) nothing passes by accident: the bundler layout changed under it once already.
+  if (files.length - skipped < MIN_JS_CHUNKS || cssFiles.length < MIN_CSS_FILES) {
+    console.error(`✖ ${app}: too little scanned (JS ${files.length - skipped} < ${MIN_JS_CHUNKS} or CSS ${cssFiles.length} < ${MIN_CSS_FILES}) — the build output layout probably changed, fix the checker`);
+    process.exit(2);
+  }
 }
 
 if (findings) {
