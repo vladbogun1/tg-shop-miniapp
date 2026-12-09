@@ -22,6 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = path.join(ROOT, "scripts/bundle-baseline.txt");
 const APPS = ["frontend", "site"];
 const TOLERANCE = 0.03;
+const MIN_ROUTES = 30;
 
 /** Все *_client-reference-manifest.js под server/app (Next 16 / Turbopack больше не пишет app-build-manifest.json). */
 function findManifests(dir, out = []) {
@@ -89,6 +90,9 @@ function main() {
   const update = process.argv.includes("--update");
   const current = new Map();
   for (const app of APPS) for (const [route, bytes] of routeSizes(app)) current.set(`${app} ${route}`, bytes);
+  // A scan that finds a handful of routes has lost the build layout (it happened once with Turbopack): do not pass silently.
+  if (current.size < MIN_ROUTES) throw new Error(`найдено маршрутов: ${current.size} (< ${MIN_ROUTES}) — раскладка сборки изменилась, чините скрипт`);
+  console.log(`Просмотрено маршрутов: ${current.size}`);
 
   if (update) {
     const lines = [...current].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k} ${v}`);
