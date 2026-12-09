@@ -8,7 +8,7 @@ const ALLOW_RAW = ["next.config.ts", "public/sw.js", "lib/session.ts", "features
 
 /**
  * Lint was configured as `next lint` with no config file at all, so it never ran.
- * Flat config + next/core-web-vitals is what Next 15 expects.
+ * Flat config + next/core-web-vitals is what Next 16 expects.
  */
 const config = [
   { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },

@@ -1,6 +1,6 @@
 import { isLocale, type Locale } from "@shop/core/i18n";
 
-/** Route params as Next 15 passes them. */
+/** Route params as Next 16 passes them. */
 export type LocaleParams = Promise<{ locale: string }>;
 
 export async function localeOf(params: Promise<{ locale: string }>): Promise<Locale> {

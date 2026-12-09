@@ -5,7 +5,7 @@
 **[chisetup.com.ua](https://chisetup.com.ua)** — сайт · **app.chisetup.com.ua** — Mini App в Telegram
 (бот [@ChiSetupShop_bot](https://t.me/ChiSetupShop_bot)) · **admin.chisetup.com.ua** — админка.
 
-Java 21 / Spring Boot + Next.js 15, дизайн v3 ChiSetup (одна тёмная тема), self-hosted в Docker.
+Java 21 / Spring Boot + Next.js 16, дизайн v3 ChiSetup (одна тёмная тема), self-hosted в Docker.
 
 [![CI](https://github.com/vladbogun1/tg-shop-miniapp/actions/workflows/ci.yml/badge.svg)](https://github.com/vladbogun1/tg-shop-miniapp/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-orange)
@@ -64,7 +64,7 @@ Spring Boot ◀─▶ Telegram Bot API, monobank (вебхуки), Нова По
 `:667` отвечают только 301-редиректом.
 
 **Стек:** Java 21 · Spring Boot 3.4 (Security/JWT, WebSocket, Flyway, Actuator, Caffeine) ·
-MySQL 8.4 · Next.js 15 + TypeScript + Tailwind v4 + TanStack Query + framer-motion · MinIO +
+MySQL 8.4 · Next.js 16 + TypeScript + Tailwind v4 + TanStack Query + framer-motion · MinIO +
 imgproxy + nginx · Docker Compose.
 
 ---

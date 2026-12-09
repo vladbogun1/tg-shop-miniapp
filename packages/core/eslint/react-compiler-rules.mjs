@@ -1,6 +1,6 @@
 /**
  * eslint-config-next 16 pulls in eslint-plugin-react-hooks 7, whose "React Compiler" rules flag patterns
- * that Next 15's config never checked (setState inside an effect, ref reads during render, ...).
+ * that the Next 15 config never checked (setState inside an effect, ref reads during render, ...).
  * They are advisory for a codebase that does not use the compiler, and fixing them means rewriting
  * ~100 effects — a behaviour change that does not belong in a dependency upgrade (security fix).
  * rules-of-hooks and exhaustive-deps stay on (see each app's eslint.config.mjs).
