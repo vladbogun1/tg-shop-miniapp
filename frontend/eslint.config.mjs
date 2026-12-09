@@ -1,10 +1,8 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+import { reactCompilerRulesOff } from "../packages/core/eslint/react-compiler-rules.mjs";
 import { architectureLimits } from "../packages/core/eslint/architecture-limits.mjs";
 import { frontRules } from "../packages/core/eslint/front-rules.mjs";
-
-const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
 
 /**
  * Lint was configured as `next lint` with no config file at all, so it never ran.
@@ -12,7 +10,9 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
  */
 const config = [
   { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  ...nextVitals,
+  ...nextTs,
+  reactCompilerRulesOff,
   {
     rules: {
       // The custom <Image> builds imgproxy URLs itself; next/image cannot.

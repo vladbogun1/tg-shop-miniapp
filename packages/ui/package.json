@@ -18,6 +18,7 @@
     "./admin-button": "./src/primitives/AdminButton.tsx",
     "./look": "./src/look.tsx",
     "./motion-provider": "./src/motion-provider.tsx",
+    "./postcss/color-mix-fallback": "./postcss/color-mix-fallback.cjs",
     "./*": "./src/*.ts"
   },
   "peerDependencies": {

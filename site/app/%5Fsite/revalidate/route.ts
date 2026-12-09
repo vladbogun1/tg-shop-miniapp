@@ -43,8 +43,9 @@ export async function POST(req: NextRequest) {
   }
   if (!Array.isArray(paths)) return NextResponse.json({ ok: false, error: "paths must be an array" }, { status: 400 });
 
-  revalidateTag("catalog");
-  revalidateTag("payment-options");
+  // Next 16: the profile argument is mandatory; { expire: 0 } keeps the old behaviour (expire at once, no stale serving).
+  revalidateTag("catalog", { expire: 0 });
+  revalidateTag("payment-options", { expire: 0 });
   if (all) {
     // Every page under the root layout, in every locale.
     revalidatePath("/", "layout");
