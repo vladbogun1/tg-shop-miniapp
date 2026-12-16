@@ -1,0 +1,120 @@
+/* New Year 2027 overlay (site + Mini App). Everything here sits under html[data-event="newyear"],
+   which the head script from @shop/core/season sets only inside the season window (or on
+   ?season=newyear / SEASON_FORCE). Without the attribute this file changes nothing.
+   Layout is never touched: colours, backgrounds and pseudo-elements only. Animations are
+   opacity-only and stop under prefers-reduced-motion. No color-mix() here (iOS 15.4).
+   To remove the season: see tools/season/README.md. */
+
+/* ---- palette: a colder, blue-night page; orange stays the brand accent ---- */
+html[data-event="newyear"] {
+  --bg: #0A0F19;
+  --surface: #121A27;
+  --surface-2: #182233;
+  --surface-3: #1F2B3F;
+  --line: rgba(160, 205, 255, .10);
+  --line-strong: rgba(160, 205, 255, .20);
+  --ny-ice: #8FD8FF;
+  --ny-gold: #FFD27A;
+  --ny-red: #D4343A;
+  --ny-snow: #F4F7FF;
+  --ny-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23BFE7FF' stroke-linecap='round'%3E%3Cg stroke-width='1.4' opacity='.55'%3E%3Cpath d='M78 4v28M64 18h28M68 8l20 20M88 8 68 28'/%3E%3Cpath d='M74 8l4 4 4-4M74 28l4-4 4 4M68 14l4 4-4 4M88 14l-4 4 4 4'/%3E%3C/g%3E%3Cg stroke-width='1' opacity='.35'%3E%3Cpath d='M50 6v14M43 13h14M45 8l10 10M55 8 45 18'/%3E%3Cpath d='M88 44v12M82 50h12M84 46l8 8M92 46l-8 8'/%3E%3C/g%3E%3Cpath d='M96 0 60 0q8 10 4 22 12-4 18 6 2-12 14-10z' fill='%23BFE7FF' stroke='none' opacity='.06'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---- backdrop: northern lights under the header, cold diagonals instead of orange ---- */
+html[data-event="newyear"] .scene {
+  background-image:
+    radial-gradient(ellipse 55% 30% at 22% -4%, rgba(80, 220, 190, .13), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 70% -8%, rgba(120, 150, 255, .14), transparent 72%),
+    radial-gradient(ellipse 70% 30% at 50% 108%, rgba(255, 168, 80, .07), transparent 70%);
+}
+html[data-event="newyear"] .scene::after {
+  opacity: .22;
+  -webkit-filter: hue-rotate(185deg) saturate(.7);
+  filter: hue-rotate(185deg) saturate(.7);
+}
+/* Mini App: the snow canvas (frontend/shell/season) lives inside its static .scene */
+.ny-snow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; contain: strict; pointer-events: none; }
+
+/* ---- blocks (same layer as .nb so Tailwind utilities on the element still win) ---- */
+@layer components {
+  html[data-event="newyear"] .nb,
+  html[data-event="newyear"] .nb-lg {
+    background-image: var(--ny-frost);
+    background-repeat: no-repeat;
+    background-position: top right;
+    background-size: 96px 96px;
+  }
+  html[data-event="newyear"] .nb-chip-active {
+    background: rgba(143, 216, 255, .10);
+    border-color: var(--ny-ice);
+    color: var(--ny-ice);
+  }
+  html[data-event="newyear"] .eyebrow { color: #9CC9E6; }
+  html[data-event="newyear"] .cta-glow:hover { filter: drop-shadow(0 0 14px rgba(255, 210, 122, .55)); }
+  html[data-event="newyear"] .hud-frame::before { background: var(--ny-snow); }
+  html[data-event="newyear"] .hud-frame::after { background: var(--ny-gold); }
+}
+
+/* ---- site header: a garland of bulbs along the bottom edge ---- */
+html[data-event="newyear"] .site-header::before,
+html[data-event="newyear"] .site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 12px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 96px 12px;
+}
+/* wire + warm bulbs */
+html[data-event="newyear"] .site-header::before {
+  background-image:
+    radial-gradient(circle at 12px 8px, #FFD27A 0 2.5px, rgba(255, 210, 122, .35) 3px, transparent 6px),
+    radial-gradient(circle at 60px 8px, #FF6600 0 2.5px, rgba(255, 102, 0, .35) 3px, transparent 6px),
+    linear-gradient(transparent 0 3px, rgba(160, 205, 255, .25) 3px 4px, transparent 4px);
+  background-size: 96px 12px, 96px 12px, 48px 12px;
+}
+/* cold bulbs that breathe in turn with the warm ones */
+html[data-event="newyear"] .site-header::after {
+  background-image:
+    radial-gradient(circle at 36px 8px, #8FD8FF 0 2.5px, rgba(143, 216, 255, .35) 3px, transparent 6px),
+    radial-gradient(circle at 84px 8px, #D4343A 0 2.5px, rgba(212, 52, 58, .35) 3px, transparent 6px);
+  animation: ny-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes ny-twinkle { from { opacity: 1; } to { opacity: .25; } }
+
+/* ---- footer: a snowdrift along the top edge (site) ---- */
+html[data-event="newyear"] footer.chrome { background-color: #070B13; }
+html[data-event="newyear"] footer.chrome::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 16px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V9q20-9 44-3t40-1 46 1 38-2 40 2 32-3v13z' fill='%23E8F1FF' opacity='.92'/%3E%3Cpath d='M0 16v-3q30-4 60 0t60-1 60 1 60-1v4z' fill='%23B9CCE6' opacity='.55'/%3E%3C/svg%3E") repeat-x bottom / 240px 16px;
+}
+
+/* ---- Mini App tab bar: icy rim ---- */
+html[data-event="newyear"] .tabbar { border-color: rgba(143, 216, 255, .22); }
+
+/* ---- first-load overlay: the goat walks above the loading bar ---- */
+html[data-event="newyear"] #cs-preloader .cspl-in::before {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 10px;
+  background: url("/season/ny/preloader.webp") no-repeat 0 0 / 800% 100%;
+  image-rendering: pixelated;
+  animation: ny-walk .9s steps(7) infinite;
+}
+@keyframes ny-walk { to { background-position: 100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-event="newyear"] .site-header::after,
+  html[data-event="newyear"] #cs-preloader .cspl-in::before { animation: none; }
+}

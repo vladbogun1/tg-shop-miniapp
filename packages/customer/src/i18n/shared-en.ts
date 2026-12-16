@@ -362,4 +362,6 @@ export const sharedEn: SharedDictionary = {
   "support.disabled": "Support is temporarily unavailable. Write to us in the Telegram bot.",
   "support.empty.text": "Ask about a product, stock or delivery — we'll answer here and let you know in Telegram.",
   "support.new": "New request",
+  // ── season (New Year 2027 overlay, remove with tools/season) ─────────────
+  "season.ny.greeting": "Happy Year of the Goat!",
 };

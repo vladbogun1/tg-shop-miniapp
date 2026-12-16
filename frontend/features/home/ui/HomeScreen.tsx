@@ -6,6 +6,7 @@
  * mouse drag + wheel horizontal scroll on desktop.
  */
 import { toast } from "@shop/ui/toast";
+import { useSeason } from "@shop/ui/season/use-season";
 import { filterForCategory } from "@shop/core/catalog";
 import { EMPTY_FILTER } from "@shop/customer/catalog/model/filter";
 import { FilterSheet } from "@/features/catalog";
@@ -23,6 +24,7 @@ import { useHome } from "./use-home";
 
 export function HomeScreen() {
   const { t } = useI18n();
+  const season = useSeason();
   const h = useHome();
   const { selected, setSelected, search, setSearch, filter, setFilter, filtersOpen, setFiltersOpen, notifyFor, setNotifyFor, coming, mine, schema, items, category, showControls } = h;
   const fireToast = (msg: string) => toast.success(msg, { duration: 1800 });
@@ -43,8 +45,9 @@ export function HomeScreen() {
             <h1 className="leading-none" aria-label="ChiSetup">
               <Logo size="lg" />
             </h1>
-            <p className="mt-1.5 truncate text-[12px] font-medium text-[var(--muted)]">
-              {t("catalog.tagline")}
+            {/* New Year overlay: the greeting takes the tagline's place, same line, same height. */}
+            <p className={`mt-1.5 truncate text-[12px] font-medium ${season ? "text-[var(--ny-gold)]" : "text-[var(--muted)]"}`}>
+              {season ? t("season.ny.greeting") : t("catalog.tagline")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
