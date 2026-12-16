@@ -18,7 +18,7 @@ import { nowMs } from "./time";
 
 export { NY_SITE_ASSETS, NY_APP_ASSETS } from "./season-assets";
 
-import { SEASON_ATTR, type Season } from "./season-page";
+import { SEASON_ATTR, SEASON_GLOBAL, type Season } from "./season-page";
 
 export { SEASON_ATTR, pageSeason, type Season } from "./season-page";
 
@@ -62,7 +62,7 @@ export function seasonScript(force: SeasonForce = null): string {
     "if(m){document.cookie=C+'='+(m[1]==='auto'?';max-age=0':m[1]+';max-age=2592000')+';path=/;samesite=lax';}",
     "if(!f){var c=/(?:^|; )cs-season=(newyear|off)/.exec(document.cookie);if(m)c=m[1]==='auto'?null:[0,m[1]];f=c?c[1]:'';}",
     `var t=new Date().getTime();var on=f==='newyear'||(f!=='off'&&t>=${NEW_YEAR_FROM}&&t<${NEW_YEAR_UNTIL});`,
-    `if(on)document.documentElement.setAttribute('data-event','${SEASON_ATTR}');`,
+    `if(on){document.documentElement.setAttribute('data-event','${SEASON_ATTR}');window.${SEASON_GLOBAL}='${SEASON_ATTR}';}`,
     "}catch(e){}})();",
   ].join("");
 }

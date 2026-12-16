@@ -34,13 +34,16 @@ describe("seasonScript (inline <head>)", () => {
         return t;
       }
     }
-    new Function("document", "Date", "location", src)(doc, FakeDate, { search });
-    return { on: attrs["data-event"], cookie: doc.cookie };
+    const win: Record<string, unknown> = {};
+    new Function("document", "Date", "location", "window", src)(doc, FakeDate, { search }, win);
+    return { on: attrs["data-event"], cookie: doc.cookie, kept: win.__csSeason };
   };
 
   it("follows the visitor's clock", () => {
     expect(run(seasonScript(), NEW_YEAR_FROM - 1).on).toBeUndefined();
     expect(run(seasonScript(), NEW_YEAR_FROM).on).toBe("newyear");
+    // kept on window too, so pageSeason() can put the attribute back after a client re-render of <html>
+    expect(run(seasonScript(), NEW_YEAR_FROM).kept).toBe("newyear");
     expect(run(seasonScript(), NEW_YEAR_UNTIL).on).toBeUndefined();
   });
 
