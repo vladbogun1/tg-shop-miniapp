@@ -1,289 +1,541 @@
 {
- "peek_fire": {
-  "orig": "site/public/mascot/banner/peek_fire.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_fire.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: flexing the raised bicep with a fist (a hoof instead), fierce happy shout. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
- },
- "peek_laugh": {
-  "orig": "site/public/mascot/banner/peek_laugh.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_laugh.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: laughing with eyes closed. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
- },
- "peek_oh": {
-  "orig": "site/public/mascot/banner/peek_oh.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_oh.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: surprised, round open mouth. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
- },
- "peek_smile": {
-  "orig": "site/public/mascot/banner/peek_smile.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_smile.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: calm confident smile. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
- },
- "peek_thumb": {
-  "orig": "site/public/mascot/banner/peek_thumb.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_thumb.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: giving a thumbs-up with the raised hoof, big grin. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
- },
- "peek_wink": {
-  "orig": "site/public/mascot/banner/peek_wink.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_wink.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: winking with a sly smile. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
- },
- "peek_wave1": {
-  "orig": "site/public/mascot/banner/peek_wave1.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_wave1.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: waving the raised hoof, happy open-mouth grin. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
- },
- "peek_wave2": {
-  "orig": "site/public/mascot/banner/peek_wave2.webp",
-  "mode": "full",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/peek_wave2.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: waving the raised hoof, happy. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
- },
- "discord": {
-  "orig": "site/public/mascot/banner/discord.webp",
-  "refs": [
-   {
-    "path": "site/public/mascot/banner/discord.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat: wearing gaming headphones over the horns, laughing, a purple chat bubble with a game controller icon at the top right (no letters). Small Santa hat. Same framing and crop."
- },
- "scene_blower": {
-  "orig": "site/public/mascot/scenes/blower.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/blower.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: holding a small electric air blower aimed at keycaps; frames: aim, short blast of air, cloud of dust, clean keycaps with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_chair": {
-  "orig": "site/public/mascot/scenes/chair.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/chair.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: sitting in a black gaming chair: typing, adjusting headphones, leaning back with legs stretched, thumbs-up. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_headset": {
-  "orig": "site/public/mascot/scenes/headset.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/headset.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: arms crossed wearing headphones, eyes closed enjoying music, music notes appear more each frame, grin. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_keycaps": {
-  "orig": "site/public/mascot/scenes/keycaps.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/keycaps.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: pulling a single gold keycap from a keyboard with a keycap puller: grip, pull, the keycap lifts off, holds it up with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_mouse": {
-  "orig": "site/public/mascot/scenes/mouse.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/mouse.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: gripping a gaming mouse on a mousepad: calm, focused, fast flick with speed lines, confident smile with a spark. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_sleeve": {
-  "orig": "site/public/mascot/scenes/sleeve.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/sleeve.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: pulling a black compression arm sleeve onto the arm: holds sleeve, slides it on, adjusts it, flexes with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
- },
- "scene_cable": {
-  "orig": "site/public/mascot/scenes/cable.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "goat": false,
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/cable.webp",
-    "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
-   }
-  ],
-  "prompt": "Copy this exact 4-frame sprite strip (the orange robot coiling a USB cable), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
- },
- "scene_glass": {
-  "orig": "site/public/mascot/scenes/glass.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "goat": false,
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/glass.webp",
-    "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
-   }
-  ],
-  "prompt": "Copy this exact 4-frame sprite strip (the orange robot wiping a glass monitor panel with a cloth), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
- },
- "scene_glides": {
-  "orig": "site/public/mascot/scenes/glides.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "goat": false,
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/glides.webp",
-    "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
-   }
-  ],
-  "prompt": "Copy this exact 4-frame sprite strip (the orange robot fitting white glides on a mouse), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
- },
- "scene_mechanical": {
-  "orig": "site/public/mascot/scenes/mechanical.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "goat": false,
-  "refs": [
-   {
-    "path": "site/public/mascot/scenes/mechanical.webp",
-    "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
-   }
-  ],
-  "prompt": "Copy this exact 4-frame sprite strip (the orange robot typing on a keyboard), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
- },
- "s404": {
-  "orig": "site/public/mascot/404/search.webp",
-  "frames": 6,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/404/search.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 6-frame sprite strip (6 equal frames side by side with clear empty space between them) with the mascot as the full-body goat (standing, black pants with gold stripes, sneakers): searching with a magnifying glass, looking around, scratching the head, pointing at the cardboard box marked 404, shrugging, thumbs-up. Keep the 404 box in every frame. Red-white scarf."
- },
- "reader": {
-  "orig": "site/public/mascot/reviews/reader-hd.webp",
-  "frames": 4,
-  "aspect": "wide",
-  "refs": [
-   {
-    "path": "site/public/mascot/reviews/reader-hd.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact 4-frame sprite strip with clear empty space between the frames, the mascot as the goat reading reviews on a phone held in a hoof: reading, surprised, smiling, thumbs-up. Same phone with orange lines and stars. Red-white scarf."
- },
- "trust_devices": {
-  "orig": "site/public/mascot/trust/devices.webp",
-  "refs": [
-   {
-    "path": "site/public/mascot/trust/devices.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): inspecting a gaming mouse with a magnifying glass. Same framing. Red-white scarf."
- },
- "trust_dm": {
-  "orig": "site/public/mascot/trust/dm.webp",
-  "refs": [
-   {
-    "path": "site/public/mascot/trust/dm.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): typing a message on a phone with a sly smile. Same framing. Red-white scarf."
- },
- "trust_don_ua": {
-  "orig": "site/public/mascot/trust/don_ua.webp",
-  "refs": [
-   {
-    "path": "site/public/mascot/trust/don_ua.webp",
-    "label": "the exact composition, pose, frame layout and pixel-art style to copy"
-   }
-  ],
-  "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): holding a big gold coin with a heart on it, smiling. Same framing. Red-white scarf."
- },
- "trust_hauler_box": {
-  "orig": "site/public/mascot/trust/hauler_box.webp",
-  "goat": false,
-  "refs": [
-   {
-    "path": "site/public/mascot/trust/hauler_box.webp",
-    "label": "the exact sprite to copy"
-   }
-  ],
-  "prompt": "Copy this exact sprite (the orange robot forklift carrying a box) identically, but the box is now a gift box wrapped in muted red with a gold ribbon bow, and the robot wears a small Santa hat."
- }
+  "peek_fire": {
+    "orig": "site/public/mascot/banner/peek_fire.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_fire.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: flexing the raised bicep with a fist (a hoof instead), fierce happy shout. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
+  },
+  "peek_laugh": {
+    "orig": "site/public/mascot/banner/peek_laugh.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_laugh.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: laughing with eyes closed. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
+  },
+  "peek_oh": {
+    "orig": "site/public/mascot/banner/peek_oh.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_oh.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: surprised, round open mouth. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
+  },
+  "peek_smile": {
+    "orig": "site/public/mascot/banner/peek_smile.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_smile.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: calm confident smile. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
+  },
+  "peek_thumb": {
+    "orig": "site/public/mascot/banner/peek_thumb.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_thumb.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: giving a thumbs-up with the raised hoof, big grin. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
+  },
+  "peek_wink": {
+    "orig": "site/public/mascot/banner/peek_wink.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_wink.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: winking with a sly smile. Keep the yellow motion lines if present. Festive touch: a small Santa hat between the horns."
+  },
+  "peek_wave1": {
+    "orig": "site/public/mascot/banner/peek_wave1.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_wave1.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: waving the raised hoof, happy open-mouth grin. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
+  },
+  "peek_wave2": {
+    "orig": "site/public/mascot/banner/peek_wave2.webp",
+    "mode": "full",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/peek_wave2.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: same framing (leaning in from the right edge, body cut by the right and bottom edges), same expression and gesture: waving the raised hoof, happy. Keep the yellow motion lines if present. Festive touch: a red-and-white knitted scarf."
+  },
+  "discord": {
+    "orig": "site/public/mascot/banner/discord.webp",
+    "refs": [
+      {
+        "path": "site/public/mascot/banner/discord.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat: wearing gaming headphones over the horns, laughing, a purple chat bubble with a game controller icon at the top right (no letters). Small Santa hat. Same framing and crop."
+  },
+  "scene_blower": {
+    "orig": "site/public/mascot/scenes/blower.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/blower.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: holding a small electric air blower aimed at keycaps; frames: aim, short blast of air, cloud of dust, clean keycaps with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_chair": {
+    "orig": "site/public/mascot/scenes/chair.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/chair.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: sitting in a black gaming chair: typing, adjusting headphones, leaning back with legs stretched, thumbs-up. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_headset": {
+    "orig": "site/public/mascot/scenes/headset.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/headset.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: arms crossed wearing headphones, eyes closed enjoying music, music notes appear more each frame, grin. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_keycaps": {
+    "orig": "site/public/mascot/scenes/keycaps.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/keycaps.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: pulling a single gold keycap from a keyboard with a keycap puller: grip, pull, the keycap lifts off, holds it up with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_mouse": {
+    "orig": "site/public/mascot/scenes/mouse.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/mouse.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: gripping a gaming mouse on a mousepad: calm, focused, fast flick with speed lines, confident smile with a spark. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_sleeve": {
+    "orig": "site/public/mascot/scenes/sleeve.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/sleeve.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip (4 equal frames side by side with clear empty space between them) with the mascot as the goat: pulling a black compression arm sleeve onto the arm: holds sleeve, slides it on, adjusts it, flexes with a sparkle. Same positions and props in each frame, same pixel size. Small Santa hat between the horns in every frame."
+  },
+  "scene_cable": {
+    "orig": "site/public/mascot/scenes/cable.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "goat": false,
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/cable.webp",
+        "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
+      }
+    ],
+    "prompt": "Copy this exact 4-frame sprite strip (the orange robot coiling a USB cable), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
+  },
+  "scene_glass": {
+    "orig": "site/public/mascot/scenes/glass.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "goat": false,
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/glass.webp",
+        "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
+      }
+    ],
+    "prompt": "Copy this exact 4-frame sprite strip (the orange robot wiping a glass monitor panel with a cloth), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
+  },
+  "scene_glides": {
+    "orig": "site/public/mascot/scenes/glides.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "goat": false,
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/glides.webp",
+        "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
+      }
+    ],
+    "prompt": "Copy this exact 4-frame sprite strip (the orange robot fitting white glides on a mouse), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
+  },
+  "scene_mechanical": {
+    "orig": "site/public/mascot/scenes/mechanical.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "goat": false,
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/mechanical.webp",
+        "label": "the exact sprite strip to copy: same robot, frames, props, poses and pixel style"
+      }
+    ],
+    "prompt": "Copy this exact 4-frame sprite strip (the orange robot typing on a keyboard), identical in every detail, with clear empty space between the frames, and only add a small red Santa hat with a white pom-pom on the robot's head in every frame."
+  },
+  "s404": {
+    "orig": "site/public/mascot/404/search.webp",
+    "frames": 6,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/404/search.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 6-frame sprite strip (6 equal frames side by side with clear empty space between them) with the mascot as the full-body goat (standing, black pants with gold stripes, sneakers): searching with a magnifying glass, looking around, scratching the head, pointing at the cardboard box marked 404, shrugging, thumbs-up. Keep the 404 box in every frame. Red-white scarf."
+  },
+  "reader": {
+    "orig": "site/public/mascot/reviews/reader-hd.webp",
+    "frames": 4,
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/reviews/reader-hd.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact 4-frame sprite strip with clear empty space between the frames, the mascot as the goat reading reviews on a phone held in a hoof: reading, surprised, smiling, thumbs-up. Same phone with orange lines and stars. Red-white scarf."
+  },
+  "trust_devices": {
+    "orig": "site/public/mascot/trust/devices.webp",
+    "refs": [
+      {
+        "path": "site/public/mascot/trust/devices.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): inspecting a gaming mouse with a magnifying glass. Same framing. Red-white scarf."
+  },
+  "trust_dm": {
+    "orig": "site/public/mascot/trust/dm.webp",
+    "refs": [
+      {
+        "path": "site/public/mascot/trust/dm.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): typing a message on a phone with a sly smile. Same framing. Red-white scarf."
+  },
+  "trust_don_ua": {
+    "orig": "site/public/mascot/trust/don_ua.webp",
+    "refs": [
+      {
+        "path": "site/public/mascot/trust/don_ua.webp",
+        "label": "the exact composition, pose, frame layout and pixel-art style to copy"
+      }
+    ],
+    "prompt": "Redraw this exact sprite with the mascot as the goat (upper body): holding a big gold coin with a heart on it, smiling. Same framing. Red-white scarf."
+  },
+  "trust_hauler_box": {
+    "orig": "site/public/mascot/trust/hauler_box.webp",
+    "goat": false,
+    "refs": [
+      {
+        "path": "site/public/mascot/trust/hauler_box.webp",
+        "label": "the exact sprite to copy"
+      }
+    ],
+    "prompt": "Copy this exact sprite (the orange robot forklift carrying a box) identically, but the box is now a gift box wrapped in muted red with a gold ribbon bow, and the robot wears a small Santa hat."
+  },
+  "case_std_closed": {
+    "orig": "site/public/case/case-closed.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/case-closed.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/case-closed.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the standard black case with orange lights, closed, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_std_open": {
+    "orig": "site/public/case/case-open.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/case-open.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/case-open.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the standard black case with orange lights, open, lid up, with the same golden light burst and sparks pouring out of it as in the reference, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_std_sm": {
+    "orig": "site/public/case/case-closed-sm.webp",
+    "from": "case_std_closed",
+    "mode": "full",
+    "copies": [
+      "frontend/public/case-ny/case-closed-sm.webp"
+    ]
+  },
+  "case_bronze_closed": {
+    "orig": "site/public/case/bronze/case-closed.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/bronze/case-closed.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/bronze/case-closed.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the BRONZE tier: copper-bronze metal trim exactly like the reference, closed, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_bronze_open": {
+    "orig": "site/public/case/bronze/case-open.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/bronze/case-open.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/bronze/case-open.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the BRONZE tier: copper-bronze metal trim exactly like the reference, open, lid up, with the same golden light burst and sparks pouring out of it as in the reference, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_bronze_sm": {
+    "orig": "site/public/case/bronze/case-closed-sm.webp",
+    "from": "case_bronze_closed",
+    "mode": "full",
+    "copies": [
+      "frontend/public/case-ny/bronze/case-closed-sm.webp"
+    ]
+  },
+  "case_silver_closed": {
+    "orig": "site/public/case/silver/case-closed.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/silver/case-closed.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/silver/case-closed.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the SILVER tier: brushed silver trim exactly like the reference, closed, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_silver_open": {
+    "orig": "site/public/case/silver/case-open.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/silver/case-open.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/silver/case-open.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the SILVER tier: brushed silver trim exactly like the reference, open, lid up, with the same golden light burst and sparks pouring out of it as in the reference, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_silver_sm": {
+    "orig": "site/public/case/silver/case-closed-sm.webp",
+    "from": "case_silver_closed",
+    "mode": "full",
+    "copies": [
+      "frontend/public/case-ny/silver/case-closed-sm.webp"
+    ]
+  },
+  "case_gold_closed": {
+    "orig": "site/public/case/gold/case-closed.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/gold/case-closed.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/gold/case-closed.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the GOLD tier: polished gold trim exactly like the reference, closed, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_gold_open": {
+    "orig": "site/public/case/gold/case-open.webp",
+    "goat": false,
+    "pixel": false,
+    "mode": "full",
+    "aspect": "landscape",
+    "bible": "case_bible.txt",
+    "copies": [
+      "frontend/public/case-ny/gold/case-open.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/gold/case-open.webp",
+        "label": "the exact case to redraw: shape, angle, framing, materials, tier colour"
+      }
+    ],
+    "prompt": "Redraw this exact loot case, the GOLD tier: polished gold trim exactly like the reference, open, lid up, with the same golden light burst and sparks pouring out of it as in the reference, as its New Year gift-wrapped edition. Same position and size in the frame."
+  },
+  "case_gold_sm": {
+    "orig": "site/public/case/gold/case-closed-sm.webp",
+    "from": "case_gold_closed",
+    "mode": "full",
+    "copies": [
+      "frontend/public/case-ny/gold/case-closed-sm.webp"
+    ]
+  },
+  "case_scene_wide": {
+    "orig": "site/public/case/scene-wide.webp",
+    "goat": false,
+    "pixel": false,
+    "key": false,
+    "aspect": "wide",
+    "bible": "case_bible.txt",
+    "quality": 82,
+    "copies": [
+      "frontend/public/case-ny/scene-wide.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/scene-wide.webp",
+        "label": "the exact scene to redraw: composition, perspective, empty stage in the middle"
+      }
+    ],
+    "prompt": "Redraw this exact empty sci-fi stage background (no case, no objects in the middle) as a winter night: the same dark hall and orange neon edges, but soft snow falling, snow drifts along the walls and on the floor edges, frost on the dark panels, light from above now cold icy blue mixed with the warm orange glow on the floor spot, a few warm string lights. Keep the center empty and darker for an item to be placed on it. Photoreal 3D render, no text, no people, no characters."
+  },
+  "case_scene_tall": {
+    "orig": "site/public/case/scene-tall.webp",
+    "goat": false,
+    "pixel": false,
+    "key": false,
+    "aspect": "tall",
+    "bible": "case_bible.txt",
+    "quality": 82,
+    "copies": [
+      "frontend/public/case-ny/scene-tall.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/case/scene-tall.webp",
+        "label": "the exact scene to redraw: composition, perspective, empty stage in the middle"
+      }
+    ],
+    "prompt": "Redraw this exact empty sci-fi stage background (no case, no objects in the middle) as a winter night: the same dark hall and orange neon edges, but soft snow falling, snow drifts along the walls and on the floor edges, frost on the dark panels, light from above now cold icy blue mixed with the warm orange glow on the floor spot, a few warm string lights. Keep the center empty and darker for an item to be placed on it. Photoreal 3D render, no text, no people, no characters."
+  },
+  "ny_preloader": {
+    "out": "site/public/season/ny/preloader.webp",
+    "size": [
+      768,
+      96
+    ],
+    "frames": 8,
+    "aspect": "wide",
+    "copies": [
+      "frontend/public/season/ny/preloader.webp"
+    ],
+    "refs": [
+      {
+        "path": "site/public/mascot/404/search.webp",
+        "label": "pixel-art style and sprite size of the shop mascot"
+      }
+    ],
+    "prompt": "An 8-frame looping walk cycle sprite strip of the goat mascot, full body, side view facing right, wearing a small Santa hat, carrying a small red gift box with a gold ribbon under one arm. 8 equal frames side by side in one row with clear empty space between them, same size and baseline in every frame, smooth loop."
+  },
+  "ny_footer": {
+    "out": "site/public/season/ny/footer.webp",
+    "size": [
+      960,
+      64
+    ],
+    "frames": 1,
+    "anchor": "fill",
+    "aspect": "wide",
+    "refs": [
+      {
+        "path": "site/public/mascot/scenes/chair.webp",
+        "label": "pixel-art style of the shop sprites"
+      }
+    ],
+    "prompt": "A long, low horizontal pixel-art strip that tiles left-to-right seamlessly: a row of small snowy fir trees of different heights with tiny warm lights, a few wrapped gift boxes (muted red, gold, dark) half buried in snow, snow on the ground along the bottom. No characters. Very wide and short (about 15:1).",
+    "mode": "manual",
+    "note": "cropped to content and scaled to 64 px high by hand (tile repeat-x)"
+  }
 }

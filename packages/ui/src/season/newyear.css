@@ -92,10 +92,14 @@ html[data-event="newyear"] footer.chrome::before {
   position: absolute;
   left: 0;
   right: 0;
-  top: -14px;
-  height: 16px;
+  top: -58px;
+  height: 60px;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V9q20-9 44-3t40-1 46 1 38-2 40 2 32-3v13z' fill='%23E8F1FF' opacity='.92'/%3E%3Cpath d='M0 16v-3q30-4 60 0t60-1 60 1 60-1v4z' fill='%23B9CCE6' opacity='.55'/%3E%3C/svg%3E") repeat-x bottom / 240px 16px;
+  /* fir trees and gifts (tools/season/art: ny_footer) standing in the snowdrift */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V9q20-9 44-3t40-1 46 1 38-2 40 2 32-3v13z' fill='%23E8F1FF' opacity='.92'/%3E%3Cpath d='M0 16v-3q30-4 60 0t60-1 60 1 60-1v4z' fill='%23B9CCE6' opacity='.55'/%3E%3C/svg%3E") repeat-x left bottom / 240px 16px,
+    url("/season/ny/footer.webp") repeat-x left bottom 8px / auto 48px;
+  image-rendering: pixelated;
 }
 
 /* ---- Mini App tab bar: icy rim ---- */
@@ -108,11 +112,11 @@ html[data-event="newyear"] #cs-preloader .cspl-in::before {
   width: 96px;
   height: 96px;
   margin: 0 auto 10px;
-  background: url("/season/ny/preloader.webp") no-repeat 0 0 / 800% 100%;
+  background: url("/season/ny/preloader.webp") no-repeat 0 0 / 768px 96px;
   image-rendering: pixelated;
-  animation: ny-walk .9s steps(7) infinite;
+  animation: ny-walk .8s steps(8) infinite;
 }
-@keyframes ny-walk { to { background-position: 100% 0; } }
+@keyframes ny-walk { to { background-position: -768px 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-event="newyear"] .site-header::after,

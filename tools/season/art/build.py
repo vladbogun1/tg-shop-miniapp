@@ -28,9 +28,13 @@ def gen(name, spec):
     out = RAW / f"{name}.png"
     if out.exists():
         return f"{name}: exists"
-    cmd = [sys.executable, "-I", str(IMG), "gen", spec["prompt"] + " Flat pure green #00FF00 background, nothing else.",
-           "--bible", str(ART / spec.get("bible", "style_bible.txt")), "--key", "00ff00", "--pixel",
+    keyed = spec.get("key", True)
+    prompt = spec["prompt"] + (" Flat pure green #00FF00 background, nothing else." if keyed else "")
+    cmd = [sys.executable, "-I", str(IMG), "gen", prompt,
+           "--bible", str(ART / spec.get("bible", "style_bible.txt")),
            "--aspect", spec.get("aspect", "square"), "-o", str(out)]
+    cmd += ["--key", "00ff00"] if keyed else []
+    cmd += ["--pixel"] if spec.get("pixel", True) else []
     for r in spec.get("refs", []):
         cmd += ["--ref", f"{ROOT / r['path']}={r['label']}"]
     if spec.get("goat", True):
@@ -88,12 +92,29 @@ def place(art, cell, ref_cell, anchor):
     return out
 
 
+def cover(im, size):
+    """Scale to cover `size` and crop the middle (backgrounds without alpha)."""
+    k = max(size[0] / im.width, size[1] / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x, y = (im.width - size[0]) // 2, (im.height - size[1]) // 2
+    return im.crop((x, y, x + size[0], y + size[1]))
+
+
 def fit(name, spec):
-    src = ROOT / spec["orig"]
-    dst = ROOT / spec["orig"].replace("/mascot/", "/mascot-ny/").replace("/case/", "/case-ny/")
-    orig = Image.open(src).convert("RGBA")
-    raw = unkey(Image.open(RAW / f"{name}.png"))
+    if spec.get("mode") == "manual":
+        return f"{name}: manual, see the spec"
+    if "out" in spec:  # a new picture with no original: transparent canvas of the given size
+        dst = ROOT / spec["out"]
+        orig = Image.new("RGBA", tuple(spec["size"]), (0, 0, 0, 0))
+    else:
+        dst = ROOT / spec["orig"].replace("/mascot/", "/mascot-ny/").replace("/case/", "/case-ny/")
+        orig = Image.open(ROOT / spec["orig"]).convert("RGBA")
+    src_raw = RAW / f"{spec.get('from', name)}.png"
     frames = spec.get("frames", 1)
+    if spec.get("key", True) is False:  # opaque background: cover-crop, no keying
+        out = cover(Image.open(src_raw).convert("RGB"), orig.size)
+        return save(name, out, dst, spec)
+    raw = unkey(Image.open(src_raw))
     if spec.get("mode") == "full":  # the art IS the canvas (peeks cut by the edges)
         out = raw.resize(orig.size, Image.LANCZOS)
         out = unkey(out)
@@ -104,12 +125,19 @@ def fit(name, spec):
         for i, p in enumerate(parts):
             ref = orig.crop((i * fw, 0, (i + 1) * fw, orig.height))
             out.alpha_composite(place(p, (fw, orig.height), ref, spec.get("anchor", "center")), (i * fw, 0))
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.suffix == ".webp":
-        out.save(dst, "WEBP", lossless=False, quality=90, method=6)
-    else:
-        out.save(dst, optimize=True)
-    return f"{name}: {dst.relative_to(ROOT)} {out.size}"
+    return save(name, out, dst, spec)
+
+
+def save(name, out, dst, spec):
+    """Write the fitted picture, plus a byte-identical copy for every path in spec["copies"] (Mini App)."""
+    targets = [dst] + [ROOT / c for c in spec.get("copies", [])]
+    for t in targets:
+        t.parent.mkdir(parents=True, exist_ok=True)
+        if t.suffix == ".webp":
+            out.save(t, "WEBP", lossless=False, quality=spec.get("quality", 90), method=6)
+        else:
+            out.save(t, optimize=True)
+    return f"{name}: {dst.relative_to(ROOT)} {out.size}" + (f" +{len(targets) - 1} copies" if len(targets) > 1 else "")
 
 
 def main():
@@ -117,10 +145,11 @@ def main():
     RAW.mkdir(parents=True, exist_ok=True)
     if cmd == "gen":
         with ThreadPoolExecutor(int(os.environ.get("JOBS", "3"))) as ex:
-            for line in ex.map(lambda n: gen(n, SPECS[n]), names):
+            for line in ex.map(lambda n: gen(n, SPECS[n]), [n for n in names if "from" not in SPECS[n]]):
                 print(line, flush=True)
     elif cmd == "fit":
-        for n in names:
+        # derived pictures (spec "from") after their source
+        for n in sorted(names, key=lambda n: "from" in SPECS[n]):
             try:
                 print(fit(n, SPECS[n]))
             except Exception as e:  # noqa: BLE001 — report and go on with the rest

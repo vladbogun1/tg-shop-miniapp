@@ -28,12 +28,14 @@ export function Snow({ max = 140, className }: { max?: number; className?: strin
     let paint: Paint = () => {};
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const widthChanged = env.w !== window.innerWidth;
       env.w = window.innerWidth;
       env.h = window.innerHeight;
       cv.width = Math.round(env.w * dpr);
       cv.height = Math.round(env.h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paint = snowfall(ctx, env, max);
+      // phones resize on every address-bar show/hide (height only): keep the flakes, do not restart the snowfall
+      if (widthChanged) paint = snowfall(ctx, env, max);
     };
     size();
 
@@ -142,7 +144,7 @@ function snowfall(ctx: CanvasRenderingContext2D, env: Env, max: number): Paint {
       y: fresh ? Math.random() * env.h : -20,
       vy: 14 + depth * 38,
       r: 1.2 + depth * 3.6,
-      seed: Math.random() * 100,
+      seed: Math.random() * Math.PI * 2, // phase of the sway and spin
       depth,
       spin: (Math.random() - 0.5) * 0.8,
     };

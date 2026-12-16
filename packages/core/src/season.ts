@@ -18,15 +18,15 @@ import { nowMs } from "./time";
 
 export { NY_SITE_ASSETS, NY_APP_ASSETS } from "./season-assets";
 
-export type Season = "newyear";
+import { SEASON_ATTR, type Season } from "./season-page";
+
+export { SEASON_ATTR, pageSeason, type Season } from "./season-page";
 
 /** 20.12.2026 00:00 Kyiv (UTC+2). */
 export const NEW_YEAR_FROM = Date.parse("2026-12-19T22:00:00Z");
 /** 15.01.2027 00:00 Kyiv: the whole of 14.01 (Old New Year) is still festive. */
 export const NEW_YEAR_UNTIL = Date.parse("2027-01-14T22:00:00Z");
 
-/** `<html data-event>` value while the season runs. */
-export const SEASON_ATTR: Season = "newyear";
 
 export type SeasonForce = Season | "off" | null;
 
@@ -48,12 +48,6 @@ export const SEASON_COOKIE = "cs-season";
 /** Server env force, else the preview cookie: what overrides the dates for this request. */
 export function seasonOverride(env: string | undefined | null, cookie: string | undefined | null): SeasonForce {
   return parseSeasonForce(env) ?? parseSeasonForce(cookie);
-}
-
-/** Client side: the season the page shows (the attribute the head script set). */
-export function pageSeason(): Season | null {
-  if (typeof document === "undefined") return null;
-  return document.documentElement.dataset.event === SEASON_ATTR ? SEASON_ATTR : null;
 }
 
 /**

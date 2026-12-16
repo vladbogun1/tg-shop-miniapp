@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { pageSeason, type Season } from "@shop/core/season";
+import { pageSeason, type Season } from "@shop/core/season-page";
 
 /**
  * The season the page is dressed for (html[data-event], set by the head script of @shop/core/season),

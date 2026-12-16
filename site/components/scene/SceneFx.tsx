@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { pageSeason, type Season } from "@shop/core/season";
+import { pageSeason, type Season } from "@shop/core/season-page";
 import "./scene-fx.css";
 
 /** The sparks canvas (the heavy part) is a separate chunk loaded after hydration; the background itself is CSS. */
