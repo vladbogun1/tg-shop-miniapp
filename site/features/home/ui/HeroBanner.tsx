@@ -177,7 +177,7 @@ export function HeroBanner({ categories }: { categories: BannerCategory[] }) {
       }}
     >
       <span aria-hidden className="hb-bg" />
-      {/* New Year overlay (@shop/core/season): a gold sash across the top-right corner. */}
+      {/* New Year overlay (@shop/core/season): a gold greeting tag in the top-right corner. */}
       {season && <span className="hb-ny">{t("season.ny.greeting")}</span>}
 
       {layers.map((l) => {

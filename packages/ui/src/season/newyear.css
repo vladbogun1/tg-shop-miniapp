@@ -20,12 +20,15 @@ html[data-event="newyear"] {
   --ny-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23BFE7FF' stroke-linecap='round'%3E%3Cg stroke-width='1.4' opacity='.55'%3E%3Cpath d='M78 4v28M64 18h28M68 8l20 20M88 8 68 28'/%3E%3Cpath d='M74 8l4 4 4-4M74 28l4-4 4 4M68 14l4 4-4 4M88 14l-4 4 4 4'/%3E%3C/g%3E%3Cg stroke-width='1' opacity='.35'%3E%3Cpath d='M50 6v14M43 13h14M45 8l10 10M55 8 45 18'/%3E%3Cpath d='M88 44v12M82 50h12M84 46l8 8M92 46l-8 8'/%3E%3C/g%3E%3Cpath d='M96 0 60 0q8 10 4 22 12-4 18 6 2-12 14-10z' fill='%23BFE7FF' stroke='none' opacity='.06'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* ---- backdrop: northern lights under the header, cold diagonals instead of orange ---- */
+/* ---- backdrop: aurora over snowy mountains (season/ny/aurora.webp), fading into the page ---- */
 html[data-event="newyear"] .scene {
+  background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 55% 30% at 22% -4%, rgba(80, 220, 190, .13), transparent 70%),
-    radial-gradient(ellipse 50% 34% at 70% -8%, rgba(120, 150, 255, .14), transparent 72%),
-    radial-gradient(ellipse 70% 30% at 50% 108%, rgba(255, 168, 80, .07), transparent 70%);
+    linear-gradient(180deg, rgba(10, 15, 25, .25) 0, rgba(10, 15, 25, .15) 30vh, #0A0F19 64vh),
+    url("/season/ny/aurora.webp");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 100%, max(100%, 170vh) auto;
 }
 html[data-event="newyear"] .scene::after {
   opacity: .22;
@@ -121,4 +124,130 @@ html[data-event="newyear"] #cs-preloader .cspl-in::before {
 @media (prefers-reduced-motion: reduce) {
   html[data-event="newyear"] .site-header::after,
   html[data-event="newyear"] #cs-preloader .cspl-in::before { animation: none; }
+}
+
+/* ============================================================================
+   Ice and snow, after the ChatGPT mockups the owner picked. Pictures: season/ny/*.webp
+   (tools/season/art/decor.py). The .ny-deco spans live in site/app/[locale]/page.tsx and stay
+   hidden out of season.
+   Snow caps are three pieces (left end, middle repeated with `round`, right end) at a fixed height,
+   so nothing is ever stretched; --cap is the height, the ends are 1.25 × --cap wide.
+   Ice shards are glass: `screen` blend and partial opacity, always behind the content.
+   ============================================================================ */
+.ny-deco { display: none; }
+html[data-event="newyear"] .ny-deco {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+html[data-event="newyear"] .ny-hb-snow,
+html[data-event="newyear"] .cta-glow::after,
+html[data-event="newyear"] .mx-tile::before {
+  content: "";
+  position: absolute;
+  height: var(--cap);
+  padding: 0 calc(var(--cap) * 1.25);
+  box-sizing: border-box;
+  background:
+    url("/season/ny/cap-l.webp") left top / auto 100% no-repeat border-box,
+    url("/season/ny/cap-r.webp") right top / auto 100% no-repeat border-box,
+    url("/season/ny/cap-m.webp") left top / auto 100% round content-box;
+  pointer-events: none;
+}
+
+/* hero: glass shards at the screen edges, behind the copy */
+html[data-event="newyear"] .ny-hero { isolation: isolate; }
+html[data-event="newyear"] .ny-ice-l,
+html[data-event="newyear"] .ny-ice-r {
+  z-index: -1;
+  opacity: .5;
+  mix-blend-mode: screen;
+}
+html[data-event="newyear"] .ny-ice-l {
+  left: -44px;
+  top: 250px;
+  width: 112px;
+  height: 114px;
+  background-image: url("/season/ny/ice-fan.webp");
+}
+/* the right one may not stick out of the page (that would scroll sideways): the box ends at the
+   edge and only shows the tips of a wider picture; the mirror puts the cut base at the screen edge */
+html[data-event="newyear"] .ny-ice-r {
+  right: 0;
+  top: 40px;
+  width: 64px;
+  height: 112px;
+  background-image: url("/season/ny/ice-spikes.webp");
+  background-size: 104px 112px;
+  background-position: right top;
+  transform: scaleX(-1);
+}
+@media (min-width: 1024px) {
+  /* 50% - 50vw = the viewport edge, whatever the container width */
+  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw - 70px); top: auto; bottom: -20px; width: 150px; height: 153px; }
+  html[data-event="newyear"] .ny-ice-r { display: none; }
+}
+
+/* banner: a snow cap along the top edge, shards growing from behind two corners */
+html[data-event="newyear"] .hb { z-index: 1; }
+html[data-event="newyear"] .ny-hb-snow {
+  --cap: 36px;
+  z-index: 2;
+  left: -7px;
+  right: -7px;
+  top: -16px;
+}
+html[data-event="newyear"] .ny-hb-ice-a,
+html[data-event="newyear"] .ny-hb-ice-b { z-index: 0; opacity: .9; }
+html[data-event="newyear"] .ny-hb-ice-a {
+  left: -22px;
+  bottom: -22px;
+  width: 92px;
+  height: 94px;
+  background-image: url("/season/ny/ice-fan.webp");
+}
+html[data-event="newyear"] .ny-hb-ice-b {
+  right: -16px;
+  top: -46px;
+  width: 64px;
+  height: 69px;
+  background-image: url("/season/ny/ice-spikes.webp");
+}
+@media (min-width: 1024px) {
+  html[data-event="newyear"] .ny-hb-snow { --cap: 42px; left: -9px; right: -9px; top: -19px; }
+  html[data-event="newyear"] .ny-hb-ice-a { left: -44px; bottom: -36px; width: 140px; height: 143px; }
+  html[data-event="newyear"] .ny-hb-ice-b { right: -14px; top: -64px; width: 90px; height: 97px; }
+}
+@media (min-width: 1400px) {
+  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw - 36px); width: 230px; height: 234px; opacity: .55; }
+  html[data-event="newyear"] .ny-hb-ice-b { right: -36px; top: -70px; width: 100px; height: 107px; }
+}
+html[data-event="newyear"] .hb {
+  border-color: rgba(143, 216, 255, .45);
+  box-shadow: 0 0 0 1px rgba(143, 216, 255, .08), 0 0 28px rgba(143, 216, 255, .16);
+}
+
+/* main call to action: the snow sits on the wrapper (the button itself is clipped by .chamfer),
+   so it can hang over both ends like a real drift */
+html[data-event="newyear"] .cta-glow::after {
+  --cap: 34px;
+  z-index: 2;
+  left: -6px;
+  right: -6px;
+  top: -15px;
+}
+
+/* category tiles: icy edge and a cap inside the rounded top */
+html[data-event="newyear"] .mx-tile {
+  border-color: rgba(143, 216, 255, .32);
+  box-shadow: inset 0 0 22px rgba(143, 216, 255, .08);
+}
+html[data-event="newyear"] .mx-tile::before {
+  --cap: 22px;
+  z-index: 11;
+  left: 0;
+  right: 0;
+  top: -4px;
 }

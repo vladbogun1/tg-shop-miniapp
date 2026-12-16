@@ -13,14 +13,15 @@
 | Окно дат, принудительный режим, head-скрипт | `packages/core/src/season.ts` (+ `season.test.ts`) |
 | Список перерисованных картинок (генерируется) | `packages/core/src/season-assets.ts` ← `node tools/season/ny-manifest.mjs` |
 | Подмена `/mascot/*`, `/case/*` на `-ny` под тем же URL | `site/middleware.ts` (`seasonalAsset`), `frontend/middleware.ts` |
-| Тема: палитра, сияние, иней, гирлянда, сугроб, прелоадер | `packages/ui/src/season/newyear.css` |
+| Тема: палитра, фон с сиянием и горами, сугробы на кнопке/баннере/плитках, ледяные осколки, иней, гирлянда, сугроб, прелоадер | `packages/ui/src/season/newyear.css` |
+| Места для осколков и сугроба вокруг первого экрана | `.ny-deco` в `site/app/[locale]/page.tsx` (без сезона скрыты) |
 | Снег (canvas) | `packages/ui/src/season/Snow.tsx`; сайт — `site/components/scene/SceneFx.tsx`, Mini App — `frontend/shell/season/SeasonSnow.tsx` |
 | Хук `useSeason()` | `packages/ui/src/season/use-season.ts` |
 | Лента «З Новим роком Кози!» на баннере | `site/features/home/ui/HeroBanner.tsx` + `.hb-ny` в `hero-banner.css` |
 | Приветствие вместо подписи на главной Mini App | `frontend/features/home/ui/HomeScreen.tsx` |
 | Текст на 3 языках | ключ `season.ny.greeting` в `packages/customer/src/i18n/shared-{uk,ru,en}.ts` |
 | Картинки | `site/public/mascot-ny/**`, `site/public/case-ny/**`, `frontend/public/case-ny/**`, `{site,frontend}/public/season/ny/*` |
-| Как рисовали (ChatGPT, скилл gpt-image) | `tools/season/art/` — `style_bible.txt`, `case_bible.txt`, `specs.json`, `build.py gen|fit`, `sheet.py` |
+| Как рисовали (ChatGPT, скилл gpt-image) | `tools/season/art/` — `style_bible.txt`, `case_bible.txt`, `specs.json`, `build.py gen|fit`, `sheet.py`, `decor.py` (сияние, осколки, сугроб из трёх частей) |
 
 ## Как посмотреть до 20.12 и выключить вручную
 
@@ -44,6 +45,7 @@
    (вернуть `<div className="scene" aria-hidden />`).
 4. `SceneFx.tsx` вернуть к одним искрам (`git log -p site/components/scene/SceneFx.tsx`), убрать ленту из HeroBanner,
    приветствие из HomeScreen, ключ `season.ny.greeting`.
+   В `site/app/[locale]/page.tsx` убрать `ny-hero` и спаны `ny-deco` (обёртку вокруг `<HeroBanner />` можно оставить).
 5. Удалить картинки `mascot-ny`, `case-ny`, `public/season/` в обоих приложениях. `tools/season/` можно оставить как
    образец на следующий год или перенести в тег (как `halloween-2026-final`).
 6. `npm run lint && npm run typecheck && npm run test && npm run arch:front && npm run build`, `npm run check:bundle`.
