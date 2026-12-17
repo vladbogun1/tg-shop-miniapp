@@ -159,6 +159,8 @@ export const uk: RuDictionary = {
   "home.banner.sale.a": "Топ за півціни",
   "home.banner.sale.b": "Топ-девайси дешевше",
   "home.categories": "Категорії",
+  /** New Year 2027 overlay: gold tag on the hero banner (remove with tools/season). */
+  "season.ny.greeting": "З Новим роком Кози!",
   "home.hits": "Хіти",
   "home.new": "Новинки",
   "home.reviews.title": "Що кажуть покупці",

@@ -5,7 +5,6 @@ import { Preloader } from "@/shell/Preloader";
 import { PreloaderReady } from "@/shell/PreloaderReady";
 import { Providers } from "@/shell/Providers";
 import { TabBar } from "@/shell/TabBar";
-import { SeasonSnow } from "@/shell/season/SeasonSnow";
 // Fonts are bundled from npm (@fontsource-variable), not fetched from Google at build time:
 // a flaky fonts.googleapis.com used to break `next build`. Only the subsets in use are downloaded.
 import "@fontsource-variable/inter/wght.css";
@@ -120,9 +119,8 @@ export default function RootLayout({
             straight onto it. */}
         <Preloader />
         {/* Static ChiSetup backdrop: graphite + HUD grid + orange corner strips (DESIGN-V3 §4). */}
-        <div className="scene" aria-hidden>
-          <SeasonSnow />
-        </div>
+        {/* The home screen portals New Year snow into it (features/home/ui/SeasonSnow.tsx). */}
+        <div className="scene" aria-hidden />
         <Providers>
           <PreloaderReady />
           {/* Tsentrirovannyy container, max-width ~480px (design doc §8bis.1).

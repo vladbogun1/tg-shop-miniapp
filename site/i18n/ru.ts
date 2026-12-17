@@ -176,6 +176,8 @@ export const ru = {
   "home.banner.sale.a": "Топ за полцены",
   "home.banner.sale.b": "Топ-девайсы дешевле",
   "home.categories": "Категории",
+  /** New Year 2027 overlay: gold tag on the hero banner (remove with tools/season). */
+  "season.ny.greeting": "С Новым годом Козы!",
   "home.hits": "Хиты",
   "home.new": "Новинки",
   "home.reviews.title": "Что говорят покупатели",

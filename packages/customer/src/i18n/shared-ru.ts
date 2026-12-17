@@ -370,8 +370,6 @@ export const sharedRu = {
   "support.disabled": "Поддержка временно недоступна. Напишите нам в Telegram-бот.",
   "support.empty.text": "Спросите о товаре, наличии или доставке — ответим здесь и сообщим в Telegram.",
   "support.new": "Новое обращение",
-  // ── season (New Year 2027 overlay, remove with tools/season) ─────────────
-  "season.ny.greeting": "С Новым годом Козы!",
 } satisfies Dictionary;
 
 /** Контракт для остальных языков: те же ключи и тот же ТИП значения (фраза остаётся фразой, плюрал — плюралом). */

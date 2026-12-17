@@ -362,6 +362,4 @@ export const sharedUk: SharedDictionary = {
   "support.disabled": "Підтримка тимчасово недоступна. Напишіть нам у Telegram-бот.",
   "support.empty.text": "Запитайте про товар, наявність чи доставку — відповімо тут і повідомимо в Telegram.",
   "support.new": "Нове звернення",
-  // ── season (New Year 2027 overlay, remove with tools/season) ─────────────
-  "season.ny.greeting": "З Новим роком Кози!",
 };

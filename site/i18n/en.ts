@@ -159,6 +159,8 @@ export const en: RuDictionary = {
   "home.banner.sale.a": "Top gear at half price",
   "home.banner.sale.b": "Top gear, lower price",
   "home.categories": "Categories",
+  /** New Year 2027 overlay: gold tag on the hero banner (remove with tools/season). */
+  "season.ny.greeting": "Happy Year of the Goat!",
   "home.hits": "Best sellers",
   "home.new": "New arrivals",
   "home.reviews.title": "What customers say",
