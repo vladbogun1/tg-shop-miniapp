@@ -1,4 +1,4 @@
-"""New Year decor (v2, after the owner liked the ChatGPT mockups): aurora sky, ice shards, snow cap.
+"""New Year decor (v2, after the owner liked the ChatGPT mockups): aurora sky, ice crystals, snow cap.
 
 Raw pictures come from gpt-image (prompts: _tmp/ny2/gen.sh, style reference = the ChatGPT mockup);
 this script crops them and writes the webp files both apps serve. Run from the repo root:
@@ -33,8 +33,9 @@ def main() -> None:
     sky = Image.open(RAW / "aurora_1.png").convert("RGB")
     sky = sky.crop((0, 0, sky.width, round(sky.height * 0.66)))
     save(fit(sky, 1600), "aurora.webp", 72)
-    save(fit(trim(Image.open(RAW / "ice_2.png").convert("RGBA")), 360), "ice-fan.webp", 82)
-    save(fit(trim(Image.open(RAW / "ice_1.png").convert("RGBA")), 300), "ice-spikes.webp", 82)
+    # crystals: ChatGPT's own idea for where ice goes (mockups in _tmp/ny3), keyed on magenta
+    save(fit(trim(Image.open(RAW / "cluster.png").convert("RGBA")), 260), "ice-cluster.webp", 84)
+    save(fit(trim(Image.open(RAW / "sprig.png").convert("RGBA")), 120), "ice-sprig.webp", 84)
     snow_cap(trim(Image.open(RAW / "snowcap_3.png").convert("RGBA")))
 
 

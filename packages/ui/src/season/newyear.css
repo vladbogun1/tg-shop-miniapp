@@ -132,7 +132,7 @@ html[data-event="newyear"] #cs-preloader .cspl-in::before {
    hidden out of season.
    Snow caps are three pieces (left end, middle repeated with `round`, right end) at a fixed height,
    so nothing is ever stretched; --cap is the height, the ends are 1.25 × --cap wide.
-   Ice shards are glass: `screen` blend and partial opacity, always behind the content.
+   Ice: clear crystals growing out of the snow, placed as in ChatGPT's mockups (_tmp/ny3).
    ============================================================================ */
 .ny-deco { display: none; }
 html[data-event="newyear"] .ny-deco {
@@ -157,37 +157,49 @@ html[data-event="newyear"] .mx-tile::before {
   pointer-events: none;
 }
 
-/* hero: glass shards at the screen edges, behind the copy */
+/* hero (ChatGPT's layout, 17.12): from 1440 px, where the container leaves free margins, a cluster
+   of clear crystals sits in snow in each bottom corner of the first screen; below that there is no
+   room, so small sprigs grow out of the drift ends instead (left end of the main button, right end
+   of the banner) */
 html[data-event="newyear"] .ny-hero { isolation: isolate; }
 html[data-event="newyear"] .ny-ice-l,
-html[data-event="newyear"] .ny-ice-r {
-  z-index: -1;
-  opacity: .5;
-  mix-blend-mode: screen;
+html[data-event="newyear"] .ny-ice-r { display: none; }
+@media (min-width: 1440px) {
+  html[data-event="newyear"] .ny-ice-l,
+  html[data-event="newyear"] .ny-ice-r {
+    display: block;
+    z-index: -1;
+    top: auto;
+    bottom: -34px;
+    background-image: url("/season/ny/ice-cluster.webp");
+  }
+  /* 50% - 50vw = the left screen edge, whatever the container width */
+  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw); width: var(--ny-cl-w); height: var(--ny-cl-h); }
+  /* the right one may not stick out of the page (that would scroll sideways): 16px covers the scrollbar */
+  html[data-event="newyear"] .ny-ice-r {
+    right: calc(50% - 50vw + 16px);
+    width: calc(var(--ny-cl-w) * .55);
+    height: calc(var(--ny-cl-h) * .55);
+    transform: scaleX(-1);
+  }
 }
-html[data-event="newyear"] .ny-ice-l {
-  left: -44px;
-  top: 250px;
-  width: 112px;
-  height: 114px;
-  background-image: url("/season/ny/ice-fan.webp");
+.ny-hero { --ny-cl-w: 130px; --ny-cl-h: 171px; }
+html[data-event="newyear"] .cta-glow::before,
+html[data-event="newyear"] .ny-hb-snow::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  width: var(--ny-sp-w);
+  height: var(--ny-sp-h);
+  background: url("/season/ny/ice-sprig.webp") no-repeat 0 0 / 100% 100%;
+  pointer-events: none;
 }
-/* the right one may not stick out of the page (that would scroll sideways): the box ends at the
-   edge and only shows the tips of a wider picture; the mirror puts the cut base at the screen edge */
-html[data-event="newyear"] .ny-ice-r {
-  right: 0;
-  top: 40px;
-  width: 64px;
-  height: 112px;
-  background-image: url("/season/ny/ice-spikes.webp");
-  background-size: 104px 112px;
-  background-position: right top;
-  transform: scaleX(-1);
-}
-@media (min-width: 1024px) {
-  /* 50% - 50vw = the viewport edge, whatever the container width */
-  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw - 70px); top: auto; bottom: -20px; width: 150px; height: 153px; }
-  html[data-event="newyear"] .ny-ice-r { display: none; }
+.cta-glow, .ny-hb-snow { --ny-sp-w: 38px; --ny-sp-h: 41px; }
+html[data-event="newyear"] .cta-glow::before { left: -4px; top: -40px; }
+html[data-event="newyear"] .ny-hb-snow::after { right: 2px; bottom: calc(100% - 22px); transform: scaleX(-1); }
+@media (min-width: 1440px) {
+  html[data-event="newyear"] .cta-glow::before,
+  html[data-event="newyear"] .ny-hb-snow::after { display: none; }
 }
 
 /* banner: a snow cap along the top edge (no shards on its corners: the owner found them messy) */
@@ -201,9 +213,6 @@ html[data-event="newyear"] .ny-hb-snow {
 }
 @media (min-width: 1024px) {
   html[data-event="newyear"] .ny-hb-snow { --cap: 42px; left: -9px; right: -9px; top: -19px; }
-}
-@media (min-width: 1400px) {
-  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw - 36px); width: 230px; height: 234px; opacity: .55; }
 }
 html[data-event="newyear"] .hb {
   border-color: rgba(143, 216, 255, .45);
