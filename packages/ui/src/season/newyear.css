@@ -190,7 +190,7 @@ html[data-event="newyear"] .ny-ice-r {
   html[data-event="newyear"] .ny-ice-r { display: none; }
 }
 
-/* banner: a snow cap along the top edge, shards growing from behind two corners */
+/* banner: a snow cap along the top edge (no shards on its corners: the owner found them messy) */
 html[data-event="newyear"] .hb { z-index: 1; }
 html[data-event="newyear"] .ny-hb-snow {
   --cap: 36px;
@@ -199,30 +199,11 @@ html[data-event="newyear"] .ny-hb-snow {
   right: -7px;
   top: -16px;
 }
-html[data-event="newyear"] .ny-hb-ice-a,
-html[data-event="newyear"] .ny-hb-ice-b { z-index: 0; opacity: .9; }
-html[data-event="newyear"] .ny-hb-ice-a {
-  left: -22px;
-  bottom: -22px;
-  width: 92px;
-  height: 94px;
-  background-image: url("/season/ny/ice-fan.webp");
-}
-html[data-event="newyear"] .ny-hb-ice-b {
-  right: -16px;
-  top: -46px;
-  width: 64px;
-  height: 69px;
-  background-image: url("/season/ny/ice-spikes.webp");
-}
 @media (min-width: 1024px) {
   html[data-event="newyear"] .ny-hb-snow { --cap: 42px; left: -9px; right: -9px; top: -19px; }
-  html[data-event="newyear"] .ny-hb-ice-a { left: -44px; bottom: -36px; width: 140px; height: 143px; }
-  html[data-event="newyear"] .ny-hb-ice-b { right: -14px; top: -64px; width: 90px; height: 97px; }
 }
 @media (min-width: 1400px) {
   html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw - 36px); width: 230px; height: 234px; opacity: .55; }
-  html[data-event="newyear"] .ny-hb-ice-b { right: -36px; top: -70px; width: 100px; height: 107px; }
 }
 html[data-event="newyear"] .hb {
   border-color: rgba(143, 216, 255, .45);

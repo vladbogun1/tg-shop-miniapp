@@ -95,8 +95,6 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
           <div className="relative min-w-0">
             <HeroBanner categories={categories} />
             <span aria-hidden className="ny-deco ny-hb-snow" />
-            <span aria-hidden className="ny-deco ny-hb-ice-a" />
-            <span aria-hidden className="ny-deco ny-hb-ice-b" />
           </div>
         </div>
       </section>
