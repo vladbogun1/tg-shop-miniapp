@@ -170,7 +170,9 @@ html[data-event="newyear"] .ny-ice-r { display: none; }
     display: block;
     z-index: -1;
     top: auto;
-    bottom: -34px;
+    /* the snow under the crystals rests on the top edge of the brands strip, which starts 56px
+       below the hero (.bm-strip margin-top in brands-marquee.css); 2px tuck behind it */
+    bottom: -58px;
     background-image: url("/season/ny/ice-cluster.webp");
   }
   /* 50% - 50vw = the left screen edge, whatever the container width */
