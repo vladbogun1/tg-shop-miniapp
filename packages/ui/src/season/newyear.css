@@ -58,35 +58,43 @@ html[data-event="newyear"] .scene::after {
   html[data-event="newyear"] .hud-frame::after { background: var(--ny-gold); }
 }
 
-/* ---- site header: a garland of bulbs along the bottom edge ---- */
+/* ---- site header: a string of glass bulbs hanging from the bottom edge ----
+   garland.webp is one seamless repeat (two swags, tools/season/art/decor.py); the two glow layers
+   hold the halo of every other bulb: one stays lit, the other breathes, so the bulbs themselves
+   never fade.
+   On phones the search sits on its own row under the sticky bar (Header.tsx, .hdr-row2), so the
+   garland hangs from that row instead of cutting across the search field. */
+html[data-event="newyear"] .site-header,
+html[data-event="newyear"] .hdr-row2 { --ny-gl-h: 24px; }
+html[data-event="newyear"] .hdr-row2 { position: relative; }
+@media (min-width: 768px) { html[data-event="newyear"] .site-header { --ny-gl-h: 30px; } }
+@media (max-width: 767px) {
+  html[data-event="newyear"] .site-header::before,
+  html[data-event="newyear"] .site-header::after { display: none; }
+}
 html[data-event="newyear"] .site-header::before,
-html[data-event="newyear"] .site-header::after {
+html[data-event="newyear"] .site-header::after,
+html[data-event="newyear"] .hdr-row2::before,
+html[data-event="newyear"] .hdr-row2::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -7px;
-  height: 12px;
+  top: calc(100% - var(--ny-gl-h) * .12);
+  height: var(--ny-gl-h);
   pointer-events: none;
-  background-repeat: repeat-x;
-  background-size: 96px 12px;
+  background: url("/season/ny/garland.webp") repeat-x 0 0 / auto 100%;
 }
-/* wire + warm bulbs */
-html[data-event="newyear"] .site-header::before {
-  background-image:
-    radial-gradient(circle at 12px 8px, #FFD27A 0 2.5px, rgba(255, 210, 122, .35) 3px, transparent 6px),
-    radial-gradient(circle at 60px 8px, #FF6600 0 2.5px, rgba(255, 102, 0, .35) 3px, transparent 6px),
-    linear-gradient(transparent 0 3px, rgba(160, 205, 255, .25) 3px 4px, transparent 4px);
-  background-size: 96px 12px, 96px 12px, 48px 12px;
+html[data-event="newyear"] .site-header::before,
+html[data-event="newyear"] .hdr-row2::before {
+  background-image: url("/season/ny/garland.webp"), url("/season/ny/garland-glow-b.webp");
 }
-/* cold bulbs that breathe in turn with the warm ones */
-html[data-event="newyear"] .site-header::after {
-  background-image:
-    radial-gradient(circle at 36px 8px, #8FD8FF 0 2.5px, rgba(143, 216, 255, .35) 3px, transparent 6px),
-    radial-gradient(circle at 84px 8px, #D4343A 0 2.5px, rgba(212, 52, 58, .35) 3px, transparent 6px);
+html[data-event="newyear"] .site-header::after,
+html[data-event="newyear"] .hdr-row2::after {
+  background-image: url("/season/ny/garland-glow-a.webp");
   animation: ny-twinkle 2.6s ease-in-out infinite alternate;
 }
-@keyframes ny-twinkle { from { opacity: 1; } to { opacity: .25; } }
+@keyframes ny-twinkle { from { opacity: 1; } to { opacity: .35; } }
 
 /* ---- footer: a snowdrift along the top edge (site) ---- */
 html[data-event="newyear"] footer.chrome { background-color: #070B13; }
