@@ -62,7 +62,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
 
       {/* hero (DESIGN-V3 §6, after the brandboard's website example) */}
       <section className="ny-hero container-site relative pt-8 md:pt-14">
-        {/* New Year 2027 (@shop/ui/season/newyear.css): ice shards around the hero; hidden out of season */}
+        {/* New Year 2027 (@shop/ui/season/newyear.css): ice crystals around the hero; hidden out of season */}
         <span aria-hidden className="ny-deco ny-ice-l" />
         <span aria-hidden className="ny-deco ny-ice-r" />
         <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:grid-cols-[minmax(0,1fr)_520px]">

@@ -11,7 +11,6 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/exo-2/wght.css";
 import "@fontsource-variable/exo-2/wght-italic.css";
 import "./globals.css";
-import "@shop/ui/season/newyear.css";
 import { APP_META_DESCRIPTION } from "./metadata.data";
 
 

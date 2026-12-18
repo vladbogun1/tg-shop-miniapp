@@ -40,7 +40,7 @@
 1. Удалить `packages/core/src/season.ts`, `season-assets.ts`, `season.test.ts`, папку `packages/ui/src/season/`,
    экспорты `./season*` и `"sideEffects": ["*.css"]` → обратно `false` в `packages/ui/package.json`.
 2. `site/middleware.ts`: убрать `seasonalAsset` и `"/mascot/:path*", "/case/:path*"` из matcher. Удалить `frontend/middleware.ts`.
-3. Layout сайта и Mini App: убрать сезонный `<script>` и импорт `newyear.css`.
+3. Layout сайта и Mini App: убрать сезонный `<script>`; импорт `newyear.css` в `site/app/[locale]/layout.tsx` и `@import` в `frontend/app/globals.css`.
 4. `SceneFx.tsx` вернуть к одним искрам (`git log -p site/components/scene/SceneFx.tsx`), убрать ленту из HeroBanner,
    ключ `season.ny.greeting` из `site/i18n/*`.
    В `site/app/[locale]/page.tsx` убрать `ny-hero` и спаны `ny-deco` (обёртку вокруг `<HeroBanner />` можно оставить).
