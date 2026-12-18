@@ -36,7 +36,6 @@ html[data-event="newyear"] .scene::after {
   filter: hue-rotate(185deg) saturate(.7);
 }
 /* Mini App: the snow canvas (frontend/shell/season) lives inside its static .scene */
-.ny-snow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; contain: strict; pointer-events: none; }
 
 /* ---- blocks (same layer as .nb so Tailwind utilities on the element still win) ---- */
 @layer components {

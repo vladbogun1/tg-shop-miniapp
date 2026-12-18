@@ -15,10 +15,9 @@
 | Подмена `/mascot/*`, `/case/*` на `-ny` под тем же URL | `site/middleware.ts` (`seasonalAsset`), `frontend/middleware.ts` |
 | Тема: палитра, фон с сиянием и горами, сугробы на кнопке/баннере/плитках, ледяные осколки, иней, гирлянда, сугроб, прелоадер | `packages/ui/src/season/newyear.css` |
 | Места для осколков и сугроба вокруг первого экрана | `.ny-deco` в `site/app/[locale]/page.tsx` (без сезона скрыты) |
-| Снег (canvas) | `packages/ui/src/season/Snow.tsx`; сайт — `site/components/scene/SceneFx.tsx`, Mini App — `frontend/features/home/ui/SeasonSnow.tsx` (только на главной, портал в `.scene`: в общем layout не влезал в бюджет бандла) |
+| Снег (canvas) | `packages/ui/src/season/Snow.tsx`; сайт — `site/components/scene/SceneFx.tsx`; в Mini App снега нет (решение владельца 18.12): даже ссылка на отдельный чанк снега в загрузчике webpack роняла бюджет бандла кабинета |
 | Хук `useSeason()` | `packages/ui/src/season/use-season.ts` |
 | Лента «З Новим роком Кози!» на баннере | `site/features/home/ui/HeroBanner.tsx` + `.hb-ny` в `hero-banner.css` |
-| Приветствие вместо подписи на главной Mini App | `frontend/features/home/ui/HomeScreen.tsx` |
 | Текст на 3 языках | сайт — ключ `season.ny.greeting` в `site/i18n/{uk,ru,en}.ts`; в Mini App приветствия нет: словарь входит во все её страницы, а кабинет уже на пределе бюджета бандла |
 | Картинки | `site/public/mascot-ny/**`, `site/public/case-ny/**`, `frontend/public/case-ny/**`, `{site,frontend}/public/season/ny/*` |
 | Как рисовали (ChatGPT, скилл gpt-image) | `tools/season/art/` — `style_bible.txt`, `case_bible.txt`, `specs.json`, `build.py gen|fit`, `sheet.py`, `decor.py` (сияние, осколки, сугроб из трёх частей) |
@@ -41,9 +40,9 @@
 1. Удалить `packages/core/src/season.ts`, `season-assets.ts`, `season.test.ts`, папку `packages/ui/src/season/`,
    экспорты `./season*` и `"sideEffects": ["*.css"]` → обратно `false` в `packages/ui/package.json`.
 2. `site/middleware.ts`: убрать `seasonalAsset` и `"/mascot/:path*", "/case/:path*"` из matcher. Удалить `frontend/middleware.ts`.
-3. Layout сайта и Mini App: убрать сезонный `<script>` и импорт `newyear.css` (и комментарий над `.scene` в Mini App).
+3. Layout сайта и Mini App: убрать сезонный `<script>` и импорт `newyear.css`.
 4. `SceneFx.tsx` вернуть к одним искрам (`git log -p site/components/scene/SceneFx.tsx`), убрать ленту из HeroBanner,
-   из HomeScreen — `<SeasonSnow />` и файл `SeasonSnow.tsx`; ключ `season.ny.greeting` из `site/i18n/*`.
+   ключ `season.ny.greeting` из `site/i18n/*`.
    В `site/app/[locale]/page.tsx` убрать `ny-hero` и спаны `ny-deco` (обёртку вокруг `<HeroBanner />` можно оставить).
 5. Удалить картинки `mascot-ny`, `case-ny`, `public/season/` в обоих приложениях. `tools/season/` можно оставить как
    образец на следующий год или перенести в тег (как `halloween-2026-final`).

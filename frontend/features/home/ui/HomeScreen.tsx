@@ -20,7 +20,6 @@ import { CategoryRows } from "./CategoryRows";
 import { HomeList } from "./HomeList";
 import { SearchRow } from "./SearchRow";
 import { useHome } from "./use-home";
-import { SeasonSnow } from "./SeasonSnow";
 
 export function HomeScreen() {
   const { t } = useI18n();
@@ -30,7 +29,6 @@ export function HomeScreen() {
 
   return (
     <div className="min-h-full" style={{ marginTop: "calc(-1 * max(16px, var(--safe-top)))" }}>
-      <SeasonSnow />
       {/* ── HEADER ─────────────────────────────────────────────────────────
           Only the controls (search · sort · categories) stick. The brand row above them scrolls
           away with the list — it cost ~70px of a phone screen on every scroll position. Neither

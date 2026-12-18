@@ -119,7 +119,6 @@ export default function RootLayout({
             straight onto it. */}
         <Preloader />
         {/* Static ChiSetup backdrop: graphite + HUD grid + orange corner strips (DESIGN-V3 §4). */}
-        {/* The home screen portals New Year snow into it (features/home/ui/SeasonSnow.tsx). */}
         <div className="scene" aria-hidden />
         <Providers>
           <PreloaderReady />
