@@ -295,4 +295,20 @@ class SettingsServiceTest {
             assertThat(SettingNormalizer.normalize(d, typed)).as(d.key()).isEqualTo(d.defaultValue());
         }
     }
+
+    @Test
+    void aReadThatRacedASaveDoesNotCacheTheOldRows() {
+        // Another thread (a scheduled job) reads the table while a save commits: it gets the old rows, and the save's
+        // invalidation lands before that read puts them into the snapshot. Caching them would hide the save for MAX_AGE
+        // (the flaky giftCase IT: gift switched on, the next checkouts still saw it off).
+        when(repository.findAll())
+                .thenAnswer(inv -> {
+                    service.invalidate();
+                    return List.of(row(PromoSettings.PROMO_HOLD_MINUTES, "45"));
+                })
+                .thenReturn(List.of(row(PromoSettings.PROMO_HOLD_MINUTES, "77")));
+
+        assertThat(service.getInt(PromoSettings.PROMO_HOLD_MINUTES)).as("the racing read itself").isEqualTo(45);
+        assertThat(service.getInt(PromoSettings.PROMO_HOLD_MINUTES)).as("the next read sees the saved value").isEqualTo(77);
+    }
 }
