@@ -492,7 +492,7 @@ class ClientEndpointsLazyLoadingIT {
     void giftCase() throws Exception {
         assertThat(giftCaseOrders).isNotEmpty();
         Integer sealed = jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE gift_case_status = 'SEALED' AND user_id = ?", Integer.class, TG);
-        assertThat(sealed).as("the checkout gave the paid orders a sealed case").isPositive();
+        assertThat(sealed).as(() -> "the checkout gave the paid orders a sealed case; " + giftCaseDiagnostics()).isPositive();
         for (String lang : List.of("uk", "ru", "en")) {
             for (String id : giftCaseOrders) {
                 ok(get("/api/me/orders/" + id, token, lang));
@@ -855,6 +855,23 @@ class ClientEndpointsLazyLoadingIT {
 
     private static final List<String> LAZY_MARKERS = List.of("LazyInitializationException", "could not initialize proxy",
             "failed to lazily initialize", "Cannot lazily initialize", "no Session");
+
+    /** What the case orders and the case settings look like when a case is missing (the test was flaky in CI). */
+    private String giftCaseDiagnostics() {
+        StringBuilder out = new StringBuilder();
+        for (String id : giftCaseOrders) {
+            out.append("\norder ").append(id).append(' ').append(jdbc.queryForMap(
+                    "SELECT * FROM orders WHERE id = ?", UuidUtil.toBytes(id)));
+            out.append(" items ").append(jdbc.queryForList(
+                    "SELECT * FROM order_items WHERE order_id = ?",
+                    UuidUtil.toBytes(id)));
+        }
+        out.append("\ntiers ").append(jdbc.queryForList("SELECT * FROM gift_case_tiers"));
+        out.append("\nitems ").append(jdbc.queryForList(
+                "SELECT * FROM gift_case_items"));
+        out.append("\nsettings ").append(jdbc.queryForList("SELECT * FROM settings WHERE k LIKE 'gift%'"));
+        return out.toString();
+    }
 
     private void assertNoLazyFailures() {
         List<String> found = new ArrayList<>();
