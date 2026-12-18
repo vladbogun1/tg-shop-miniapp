@@ -869,7 +869,7 @@ class ClientEndpointsLazyLoadingIT {
         out.append("\ntiers ").append(jdbc.queryForList("SELECT * FROM gift_case_tiers"));
         out.append("\nitems ").append(jdbc.queryForList(
                 "SELECT * FROM gift_case_items"));
-        out.append("\nsettings ").append(jdbc.queryForList("SELECT * FROM settings WHERE k LIKE 'gift%'"));
+        out.append("\nsettings ").append(jdbc.queryForList("SELECT setting_key, setting_value FROM shop_settings WHERE setting_key LIKE 'gift%'"));
         return out.toString();
     }
 
