@@ -124,7 +124,9 @@ public class MarketplaceAccount {
             throw new DomainException.Conflict(MarketplaceError.NOT_CONNECTED);
         }
         if (mode == MarketplaceMode.OFF && newMode != MarketplaceMode.OFF && ordersCursor == null) {
-            // orders placed before the sync was switched on are history, not work: the first poll starts now
+            // orders placed before the sync was first switched on are history, not work: the first poll starts now.
+            // Switching OFF and on again keeps the old cursor, so the pause is read up (fine while read-only;
+            // the import stage must decide whether a paused window is imported).
             ordersCursor = now;
         }
         mode = newMode;
