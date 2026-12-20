@@ -1,8 +1,9 @@
-/** Чистые преобразования раздела «Розетка»: наценка в процентах ↔ базисных пунктах, подписи режимов и статусов. */
+/** Чистые преобразования раздела «Розетка»: проценты ↔ базисные пункты, подписи режимов и статусов. */
 import type { RozetkaMode } from "../api";
 
 export const MARKUP_MAX_PERCENT = 100;
-/** Наценка хранится в базисных пунктах (сотых долях процента) — это не деньги. */
+export const COMMISSION_MAX_PERCENT = 50;
+/** Комиссия и доплата хранятся в базисных пунктах (сотых долях процента) — это не деньги. */
 const BP_PER_PERCENT = 100;
 
 /** 1000 б.п. → «10»; 1050 → «10.5». */
@@ -10,12 +11,12 @@ export function percentOf(bp: number): string {
   return String(Math.round(bp) / BP_PER_PERCENT);
 }
 
-/** «10», «10,5» → 1000, 1050; пусто, мусор или вне 0…100 % → null. */
-export function bpOf(input: string): number | null {
+/** «10», «10,5» → 1000, 1050; пусто, мусор или вне 0…max % → null. */
+export function bpOf(input: string, maxPercent = MARKUP_MAX_PERCENT): number | null {
   const s = input.trim().replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const pct = Number(s);
-  if (pct > MARKUP_MAX_PERCENT) return null;
+  if (pct > maxPercent) return null;
   return Math.round(pct * BP_PER_PERCENT);
 }
 

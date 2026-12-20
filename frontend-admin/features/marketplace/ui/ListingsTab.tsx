@@ -10,6 +10,7 @@ import { QueryState } from "@/components/ui/QueryState";
 import { money } from "@/lib/money";
 import type { ListingRow, RozetkaItemRow } from "../api";
 import { usePauseListing, useRozetkaItems, useRozetkaListings, useUnlinkListing } from "../queries";
+import { ExtraMarkupField } from "./ExtraMarkupField";
 import { LinkFlow } from "./LinkFlow";
 
 /** «Товары»: что уже привязано (наша и розеточная сторона рядом) и товары магазина на Розетке для привязки. */
@@ -81,7 +82,8 @@ function LinkedRow({ row }: { row: ListingRow }) {
           {!row.active && <Badge tone="neutral">Пауза</Badge>}
         </div>
       </div>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ExtraMarkupField row={row} />
         <Button
           variant="ghost"
           size="sm"

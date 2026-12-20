@@ -66,16 +66,17 @@ public class MarketplaceAccountWrites {
     }
 
     @Transactional
-    public MarketplaceAccount settings(String channel, MarketplaceMode mode, Integer markupBp) {
+    public MarketplaceAccount settings(String channel, MarketplaceMode mode, Integer commissionBp) {
         MarketplaceAccount account = require(channel);
         StringBuilder what = new StringBuilder();
         if (mode != null && mode != account.getMode()) {
             what.append("режим ").append(account.getMode()).append(" → ").append(mode).append("; ");
             account.switchTo(mode, clock.instant());
         }
-        if (markupBp != null && markupBp != account.getMarkupBp()) {
-            what.append("наценка ").append(account.getMarkupBp() / 100.0).append(" % → ").append(markupBp / 100.0).append(" %");
-            account.changeMarkup(markupBp);
+        if (commissionBp != null && commissionBp != account.getCommissionBp()) {
+            what.append("комиссия ").append(account.getCommissionBp() / 100.0).append(" % → ")
+                    .append(commissionBp / 100.0).append(" %");
+            account.changeCommission(commissionBp);
         }
         if (!what.isEmpty()) {
             audit.record("MARKETPLACE_SETTINGS", "MARKETPLACE", channel, what.toString().trim());

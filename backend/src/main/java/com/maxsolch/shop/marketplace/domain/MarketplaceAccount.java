@@ -15,7 +15,7 @@ import lombok.Getter;
 import java.time.Instant;
 
 /**
- * The shop's seller account on a marketplace (V106): the login, the store it opens, the sync mode and the markup.
+ * The shop's seller account on a marketplace (V106): the login, the store it opens, the sync mode and the commission.
  * The password is kept encrypted ({@link CredentialCipher}); the buyers and raw API answers are not kept here.
  */
 @Getter
@@ -24,9 +24,9 @@ import java.time.Instant;
 public class MarketplaceAccount {
 
     public static final String ROZETKA = "ROZETKA";
-    /** Markup in basis points: 1000 = +10 % over the site price (the owner's default). */
-    public static final int DEFAULT_MARKUP_BP = 1000;
-    static final int MAX_MARKUP_BP = 10_000;
+    /** The marketplace's cut of the sale price, basis points: 1080 = 10.8 % (Rozetka's example tariff; check the category). */
+    public static final int DEFAULT_COMMISSION_BP = 1080;
+    static final int MAX_COMMISSION_BP = 5_000;
     static final int MAX_ERROR = 500;
 
     @Id
@@ -52,8 +52,8 @@ public class MarketplaceAccount {
     @Column(name = "mode", nullable = false, length = 16)
     private MarketplaceMode mode = MarketplaceMode.OFF;
 
-    @Column(name = "markup_bp", nullable = false)
-    private int markupBp = DEFAULT_MARKUP_BP;
+    @Column(name = "commission_bp", nullable = false)
+    private int commissionBp = DEFAULT_COMMISSION_BP;
 
     @Column(name = "orders_cursor")
     private Instant ordersCursor;
@@ -132,11 +132,11 @@ public class MarketplaceAccount {
         mode = newMode;
     }
 
-    public void changeMarkup(int bp) {
-        if (bp < 0 || bp > MAX_MARKUP_BP) {
-            throw new DomainException.BadRequest(MarketplaceError.BAD_MARKUP, MAX_MARKUP_BP / 100);
+    public void changeCommission(int bp) {
+        if (bp < 0 || bp > MAX_COMMISSION_BP) {
+            throw new DomainException.BadRequest(MarketplaceError.BAD_COMMISSION, MAX_COMMISSION_BP / 100);
         }
-        markupBp = bp;
+        commissionBp = bp;
     }
 
     public void recordCheck(boolean ok, String error, Instant at) {

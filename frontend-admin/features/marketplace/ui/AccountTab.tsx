@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { formatIsoOrNull } from "@/lib/format-iso";
 import type { RozetkaAccount } from "../api";
-import { bpOf, MODE_OPTIONS, percentOf } from "../model/format";
+import { bpOf, COMMISSION_MAX_PERCENT, MODE_OPTIONS, percentOf } from "../model/format";
 import { useCheckRozetka, useConnectRozetka, useDisconnectRozetka, useRozetkaSettings } from "../queries";
 
 /** «Кабинет»: вход в магазин на Розетке, режим синхронизации и наценка. */
@@ -18,7 +18,7 @@ export function AccountTab({ account }: { account: RozetkaAccount }) {
     <div className="flex min-w-0 flex-col gap-4">
       <ServerWarnings account={account} />
       {account.connected && <Connected account={account} />}
-      {account.connected && <ModeAndMarkup account={account} />}
+      {account.connected && <ModeAndCommission account={account} />}
       <CredentialsForm account={account} />
     </div>
   );
@@ -83,11 +83,11 @@ function Connected({ account }: { account: RozetkaAccount }) {
   );
 }
 
-function ModeAndMarkup({ account }: { account: RozetkaAccount }) {
+function ModeAndCommission({ account }: { account: RozetkaAccount }) {
   const save = useRozetkaSettings();
-  const [markup, setMarkup] = useState(percentOf(account.markupBp));
-  const bp = bpOf(markup);
-  const changed = bp !== null && bp !== account.markupBp;
+  const [commission, setCommission] = useState(percentOf(account.commissionBp));
+  const bp = bpOf(commission, COMMISSION_MAX_PERCENT);
+  const changed = bp !== null && bp !== account.commissionBp;
 
   return (
     <div className="panel flex min-w-0 flex-col gap-4 p-4">
@@ -102,17 +102,20 @@ function ModeAndMarkup({ account }: { account: RozetkaAccount }) {
       <div className="flex min-w-0 flex-wrap items-end gap-2">
         <div className="w-[140px]">
           <Input
-            label="Наценка, %"
+            label="Комиссия Розетки, %"
             inputMode="decimal"
-            value={markup}
-            onChange={(e) => setMarkup(e.target.value)}
-            error={bp === null ? "0…100" : undefined}
+            value={commission}
+            onChange={(e) => setCommission(e.target.value)}
+            error={bp === null ? `0…${COMMISSION_MAX_PERCENT}` : undefined}
           />
         </div>
-        <Button variant="surface" disabled={!changed} loading={save.isPending} onClick={() => bp !== null && save.mutate({ markupBp: bp })}>
+        <Button variant="surface" disabled={!changed} loading={save.isPending} onClick={() => bp !== null && save.mutate({ commissionBp: bp })}>
           Сохранить
         </Button>
-        <span className="pb-2.5 text-[12px] text-[var(--text-faint)]">Цена на Розетке = цена сайта + наценка, вверх до гривны</span>
+        <span className="min-w-0 basis-full text-[12px] leading-snug text-[var(--text-faint)]">
+          Цена на Розетке покрывает комиссию: после неё остаётся цена сайта (плюс доплата товара во вкладке «Товары»). 1000 ₴ при
+          10,8 % → 1122 ₴. Ставку своей категории смотрите в кабинете Розетки.
+        </span>
       </div>
     </div>
   );

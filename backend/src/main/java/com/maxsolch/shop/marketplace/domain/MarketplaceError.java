@@ -19,6 +19,7 @@ public enum MarketplaceError implements ErrorCode {
     /** The new login opens another store than the linked items belong to. */
     OTHER_MARKET,
     BAD_MARKUP,
+    BAD_COMMISSION,
     LISTING_NOT_FOUND,
     PRODUCT_NOT_FOUND,
     VARIANT_REQUIRED,

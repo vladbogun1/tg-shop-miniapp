@@ -16,8 +16,8 @@ CREATE TABLE marketplace_accounts (
     market_title      VARCHAR(255) NULL,
     -- OFF — ничего не ходит на площадку; SHADOW — только чтение (заказы и товары), без записи у нас и у них
     mode              VARCHAR(16)  NOT NULL DEFAULT 'OFF',
-    -- наценка к цене сайта в базисных пунктах: 1000 = +10 %
-    markup_bp         INT          NOT NULL DEFAULT 1000,
+    -- комиссия площадки с цены продажи, базисные пункты: 1080 = 10,8 %; цена на площадке её покрывает
+    commission_bp     INT          NOT NULL DEFAULT 1080,
     -- заказы площадки прочитаны по это время (changed_from следующего опроса минус перекрытие)
     orders_cursor     TIMESTAMP    NULL,
     last_check_at     TIMESTAMP    NULL,
@@ -47,6 +47,8 @@ CREATE TABLE marketplace_listings (
     external_stock        INT          NULL,
     external_price_minor  BIGINT       NULL,
     external_seen_at      TIMESTAMP    NULL,
+    -- доплата к цене этого товара на площадке сверх цены сайта, базисные пункты (0 = ровно цена сайта после комиссии)
+    extra_markup_bp       INT          NOT NULL DEFAULT 0,
     created_by_admin_id   BIGINT       NULL,
     version               BIGINT       NOT NULL DEFAULT 0,
     created_at            TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,

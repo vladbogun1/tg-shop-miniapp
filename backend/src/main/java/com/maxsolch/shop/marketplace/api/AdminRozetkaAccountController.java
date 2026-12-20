@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The Rozetka seller account: sign-in, mode, markup. Main admin only. The password is write-only: no answer ever
+ * The Rozetka seller account: sign-in, mode, commission. Main admin only. The password is write-only: no answer ever
  * carries it back.
  */
 @RestController
@@ -35,8 +35,8 @@ public class AdminRozetkaAccountController {
     }
 
     public record RozetkaSettingsRequest(@Nullable MarketplaceMode mode,
-                                  @Schema(description = "markup over the site price, basis points (1000 = +10 %)")
-                                  @Nullable Integer markupBp) {
+                                  @Schema(description = "Rozetka's cut of the sale price, basis points (1080 = 10.8 %)")
+                                  @Nullable Integer commissionBp) {
     }
 
     private final MarketplaceAccounts accounts;
@@ -46,7 +46,7 @@ public class AdminRozetkaAccountController {
     }
 
     @GetMapping
-    @Operation(summary = "The Rozetka account: connected store, mode, markup, last check and poll")
+    @Operation(summary = "The Rozetka account: connected store, mode, commission, last check and poll")
     public MarketplaceAccounts.AccountView get() {
         return accounts.view();
     }
@@ -64,9 +64,9 @@ public class AdminRozetkaAccountController {
     }
 
     @PutMapping("/settings")
-    @Operation(summary = "Change the sync mode and/or the markup")
+    @Operation(summary = "Change the sync mode and/or the commission")
     public MarketplaceAccounts.AccountView settings(@RequestBody RozetkaSettingsRequest body) {
-        return accounts.settings(body == null ? null : body.mode(), body == null ? null : body.markupBp());
+        return accounts.settings(body == null ? null : body.mode(), body == null ? null : body.commissionBp());
     }
 
     @DeleteMapping("/credentials")

@@ -39,11 +39,15 @@ class MarketplaceDomainTest {
     }
 
     @Test
-    void markupRaisesAndRoundsUpToWholeHryvnia() {
-        assertThat(Markup.price(100_000, 1000)).isEqualTo(110_000);
-        assertThat(Markup.price(99_950, 1000)).isEqualTo(110_000); // 1099.45 → 1100
-        assertThat(Markup.price(100_000, 0)).isEqualTo(100_000);
-        assertThat(Markup.price(0, 1000)).isZero();
+    void priceCoversTheCommissionAndAddsTheExtra() {
+        // 1000 ₴ on the site, 10.8 % cut: 1000 / 0.892 = 1121.08 → 1122; Rozetka keeps 121.18, 1000.82 is left
+        assertThat(Markup.price(100_000, 1080, 0)).isEqualTo(112_200);
+        assertThat(112_200 - Math.round(112_200 * 0.108)).isGreaterThanOrEqualTo(100_000);
+        // +5 % of our own on top: 1050 / 0.892 = 1177.13 → 1178
+        assertThat(Markup.price(100_000, 1080, 500)).isEqualTo(117_800);
+        assertThat(Markup.price(100_000, 0, 0)).isEqualTo(100_000);
+        assertThat(Markup.price(99_950, 0, 1000)).isEqualTo(110_000); // 1099.45 → 1100
+        assertThat(Markup.price(0, 1080, 0)).isZero();
     }
 
     @Test
@@ -105,7 +109,7 @@ class MarketplaceDomainTest {
         a.disconnect();
         assertThat(a.connected()).isFalse();
         assertThat(a.getMode()).isEqualTo(MarketplaceMode.OFF);
-        assertThatThrownBy(() -> a.changeMarkup(-1)).isInstanceOf(DomainException.BadRequest.class);
+        assertThatThrownBy(() -> a.changeCommission(-1)).isInstanceOf(DomainException.BadRequest.class);
     }
 
     private static RozetkaGateway.Order order(int status, RozetkaGateway.Purchase... purchases) {

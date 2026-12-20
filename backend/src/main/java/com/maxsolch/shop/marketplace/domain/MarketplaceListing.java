@@ -1,5 +1,6 @@
 package com.maxsolch.shop.marketplace.domain;
 
+import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,6 +24,7 @@ public class MarketplaceListing {
 
     public static final String ACTIVE = "ACTIVE";
     public static final String PAUSED = "PAUSED";
+    static final int MAX_EXTRA_MARKUP_BP = 10_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -57,6 +59,9 @@ public class MarketplaceListing {
 
     @Column(name = "external_seen_at")
     private Instant externalSeenAt;
+
+    @Column(name = "extra_markup_bp", nullable = false)
+    private int extraMarkupBp;
 
     @Column(name = "created_by_admin_id")
     private Long createdByAdminId;
@@ -95,6 +100,14 @@ public class MarketplaceListing {
 
     public void pause(boolean paused) {
         status = paused ? PAUSED : ACTIVE;
+    }
+
+    /** The shop's own extra for this item over the site price (after the marketplace's cut). */
+    public void changeExtraMarkup(int bp) {
+        if (bp < 0 || bp > MAX_EXTRA_MARKUP_BP) {
+            throw new DomainException.BadRequest(MarketplaceError.BAD_MARKUP, MAX_EXTRA_MARKUP_BP / 100);
+        }
+        extraMarkupBp = bp;
     }
 
     /** What the marketplace showed on the last read: kept for the comparison only, our stock never takes it. */

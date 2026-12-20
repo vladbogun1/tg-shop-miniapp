@@ -97,6 +97,18 @@ public class MarketplaceListingWrites {
     }
 
     @Transactional
+    public void extraMarkup(long listingId, int bp) {
+        MarketplaceListing l = require(listingId);
+        if (l.getExtraMarkupBp() == bp) {
+            return;
+        }
+        String was = l.getExtraMarkupBp() / 100.0 + " %";
+        l.changeExtraMarkup(bp);
+        audit.record("MARKETPLACE_EXTRA_MARKUP", "PRODUCT", UuidUtil.toString(l.getProductId()),
+                "Розетка #" + l.getExternalItemId() + ": доплата " + was + " → " + bp / 100.0 + " %");
+    }
+
+    @Transactional
     public void unlink(long listingId) {
         MarketplaceListing l = require(listingId);
         listings.delete(l);

@@ -16,12 +16,13 @@ export const marketplaceApi = {
   /** Пароль уходит только сюда и обратно не возвращается. */
   connect: (username: string, password: string) => apiPut<RozetkaAccount>(`${BASE}/credentials`, { username, password }),
   check: () => apiPost<RozetkaAccount>(`${BASE}/check`, {}),
-  settings: (body: { mode?: RozetkaMode; markupBp?: number }) => apiPut<RozetkaAccount>(`${BASE}/settings`, body),
+  settings: (body: { mode?: RozetkaMode; commissionBp?: number }) => apiPut<RozetkaAccount>(`${BASE}/settings`, body),
   disconnect: () => apiDelete<RozetkaAccount>(`${BASE}/credentials`),
   items: (page: number) => apiGet<RozetkaItemPage>(`${BASE}/items?page=${page}`),
   listings: () => apiGet<ListingRow[]>(`${BASE}/listings`),
   link: (body: LinkRequest) => apiPost<{ id: number }>(`${BASE}/listings`, body),
   pause: (id: number, paused: boolean) => apiPut<void>(`${BASE}/listings/${id}/pause`, { paused }),
+  extraMarkup: (id: number, extraMarkupBp: number) => apiPut<void>(`${BASE}/listings/${id}/extra-markup`, { extraMarkupBp }),
   unlink: (id: number) => apiDelete<void>(`${BASE}/listings/${id}`),
   orders: (state: string | null) => apiGet<ShadowOrderRow[]>(`${BASE}/orders?limit=100${state ? `&state=${state}` : ""}`),
 };

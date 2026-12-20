@@ -28,10 +28,10 @@ import java.util.stream.Collectors;
 @Service
 public class MarketplaceListings {
 
-    /** A linked SKU with both sides. {@code suggestedPriceMinor} = our price + the markup. */
+    /** A linked SKU with both sides. {@code suggestedPriceMinor}: see {@link Markup}. */
     public record ListingRow(long id, long externalItemId, @Nullable String externalTitle, String productId, @Nullable String variantId,
                          @Nullable String productTitle, @Nullable String variantName, @Nullable Integer ourStock, @Nullable Long ourPriceMinor,
-                         long suggestedPriceMinor, @Nullable Integer externalStock, @Nullable Long externalPriceMinor,
+                         int extraMarkupBp, long suggestedPriceMinor, @Nullable Integer externalStock, @Nullable Long externalPriceMinor,
                          @Nullable Instant externalSeenAt, boolean active) {
     }
 
@@ -85,12 +85,12 @@ public class MarketplaceListings {
                 .collect(Collectors.toMap(AdminProductDto::id, Function.identity(), (a, b) -> a));
         List<ListingRow> out = new ArrayList<>(rows.size());
         for (MarketplaceListing l : rows) {
-            out.add(linked(l, byId.get(UuidUtil.toString(l.getProductId())), account.getMarkupBp()));
+            out.add(linked(l, byId.get(UuidUtil.toString(l.getProductId())), account.getCommissionBp()));
         }
         return out;
     }
 
-    private static ListingRow linked(MarketplaceListing l, AdminProductDto p, int markupBp) {
+    private static ListingRow linked(MarketplaceListing l, AdminProductDto p, int commissionBp) {
         String variantId = l.getVariantId() == null ? null : UuidUtil.toString(l.getVariantId());
         ProductVariantDto variant = null;
         if (p != null && variantId != null && p.variants() != null) {
@@ -103,7 +103,8 @@ public class MarketplaceListings {
         Long price = p == null ? null : p.priceMinor();
         return new ListingRow(l.getId(), l.getExternalItemId(), l.getExternalTitle(), UuidUtil.toString(l.getProductId()),
                 variantId, p == null ? null : p.title(), variant == null ? null : variant.name(), stock, price,
-                price == null ? 0 : Markup.price(price, markupBp), l.getExternalStock(), l.getExternalPriceMinor(),
+                l.getExtraMarkupBp(), price == null ? 0 : Markup.price(price, commissionBp, l.getExtraMarkupBp()),
+                l.getExternalStock(), l.getExternalPriceMinor(),
                 l.getExternalSeenAt(), l.active());
     }
 }

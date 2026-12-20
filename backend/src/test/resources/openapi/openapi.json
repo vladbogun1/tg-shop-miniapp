@@ -45,6 +45,10 @@
       },
       "AccountView" : {
         "properties" : {
+          "commissionBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "conflicts" : {
             "format" : "int64",
             "type" : "integer"
@@ -82,10 +86,6 @@
             "nullable" : true,
             "type" : "string"
           },
-          "markupBp" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
           "masterKeySet" : {
             "type" : "boolean"
           },
@@ -102,6 +102,7 @@
           }
         },
         "required" : [
+          "commissionBp",
           "conflicts",
           "connected",
           "httpEnabled",
@@ -111,7 +112,6 @@
           "lastPollAt",
           "marketId",
           "marketTitle",
-          "markupBp",
           "masterKeySet",
           "mode",
           "username"
@@ -10081,6 +10081,10 @@
             "nullable" : true,
             "type" : "string"
           },
+          "extraMarkupBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "id" : {
             "format" : "int64",
             "type" : "integer"
@@ -10122,6 +10126,7 @@
           "externalSeenAt",
           "externalStock",
           "externalTitle",
+          "extraMarkupBp",
           "id",
           "ourPriceMinor",
           "ourStock",
@@ -15924,6 +15929,15 @@
         },
         "type" : "object"
       },
+      "RozetkaExtraMarkupRequest" : {
+        "properties" : {
+          "extraMarkupBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RozetkaItemPage" : {
         "properties" : {
           "page" : {
@@ -16035,8 +16049,8 @@
       },
       "RozetkaSettingsRequest" : {
         "properties" : {
-          "markupBp" : {
-            "description" : "markup over the site price, basis points (1000 = +10 %)",
+          "commissionBp" : {
+            "description" : "Rozetka's cut of the sale price, basis points (1080 = 10.8 %)",
             "format" : "int32",
             "type" : "integer"
           },
@@ -24817,7 +24831,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "The Rozetka account: connected store, mode, markup, last check and poll",
+        "summary" : "The Rozetka account: connected store, mode, commission, last check and poll",
         "tags" : [
           "Admin Marketplace"
         ]
@@ -25040,6 +25054,46 @@
         ]
       }
     },
+    "/api/admin/marketplace/rozetka/listings/{id}/extra-markup" : {
+      "put" : {
+        "operationId" : "AdminRozetkaListingsController_extraMarkup",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RozetkaExtraMarkupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The shop's own extra for one item over the site price, after Rozetka's cut (basis points)",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
     "/api/admin/marketplace/rozetka/listings/{id}/pause" : {
       "put" : {
         "operationId" : "AdminRozetkaListingsController_pause",
@@ -25159,7 +25213,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Change the sync mode and/or the markup",
+        "summary" : "Change the sync mode and/or the commission",
         "tags" : [
           "Admin Marketplace"
         ]

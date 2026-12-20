@@ -50,7 +50,7 @@ export function useCheckRozetka() {
 
 export function useRozetkaSettings() {
   return useApiMutation({
-    mutationFn: (v: { mode?: RozetkaMode; markupBp?: number }) => marketplaceApi.settings(v),
+    mutationFn: (v: { mode?: RozetkaMode; commissionBp?: number }) => marketplaceApi.settings(v),
     invalidate: ALL,
     success: "Сохранено",
   });
@@ -68,6 +68,14 @@ export function usePauseListing() {
   return useApiMutation({
     mutationFn: (v: { id: number; paused: boolean }) => marketplaceApi.pause(v.id, v.paused),
     invalidate: ALL,
+  });
+}
+
+export function useExtraMarkup() {
+  return useApiMutation({
+    mutationFn: (v: { id: number; bp: number }) => marketplaceApi.extraMarkup(v.id, v.bp),
+    invalidate: ALL,
+    success: "Доплата сохранена",
   });
 }
 

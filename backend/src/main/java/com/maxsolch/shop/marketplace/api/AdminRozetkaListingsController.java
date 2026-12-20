@@ -36,6 +36,9 @@ public class AdminRozetkaListingsController {
     public record RozetkaPauseRequest(boolean paused) {
     }
 
+    public record RozetkaExtraMarkupRequest(int extraMarkupBp) {
+    }
+
     public record RozetkaListingId(long id) {
     }
 
@@ -73,6 +76,13 @@ public class AdminRozetkaListingsController {
     @Operation(summary = "Pause or resume the sync of one linked item")
     public ResponseEntity<Void> pause(@PathVariable long id, @RequestBody RozetkaPauseRequest body) {
         writes.pause(id, body != null && body.paused());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/listings/{id}/extra-markup")
+    @Operation(summary = "The shop's own extra for one item over the site price, after Rozetka's cut (basis points)")
+    public ResponseEntity<Void> extraMarkup(@PathVariable long id, @RequestBody RozetkaExtraMarkupRequest body) {
+        writes.extraMarkup(id, body == null ? 0 : body.extraMarkupBp());
         return ResponseEntity.noContent().build();
     }
 

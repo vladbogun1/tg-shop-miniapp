@@ -2097,7 +2097,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Rozetka account: connected store, mode, markup, last check and poll */
+        /** The Rozetka account: connected store, mode, commission, last check and poll */
         get: operations["AdminRozetkaAccountController_get"];
         put?: never;
         post?: never;
@@ -2194,6 +2194,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/marketplace/rozetka/listings/{id}/extra-markup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The shop's own extra for one item over the site price, after Rozetka's cut (basis points) */
+        put: operations["AdminRozetkaListingsController_extraMarkup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/marketplace/rozetka/listings/{id}/pause": {
         parameters: {
             query?: never;
@@ -2236,7 +2253,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change the sync mode and/or the markup */
+        /** Change the sync mode and/or the commission */
         put: operations["AdminRozetkaAccountController_settings"];
         post?: never;
         delete?: never;
@@ -6346,6 +6363,8 @@ export interface components {
             accessToken: string;
         };
         AccountView: {
+            /** Format: int32 */
+            commissionBp: number;
             /** Format: int64 */
             conflicts: number;
             connected: boolean;
@@ -6359,8 +6378,6 @@ export interface components {
             /** Format: int64 */
             marketId: number | null;
             marketTitle: string | null;
-            /** Format: int32 */
-            markupBp: number;
             masterKeySet: boolean;
             /** @enum {string} */
             mode: "OFF" | "SHADOW";
@@ -9344,6 +9361,8 @@ export interface components {
             /** Format: int32 */
             externalStock: number | null;
             externalTitle: string | null;
+            /** Format: int32 */
+            extraMarkupBp: number;
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -11077,6 +11096,10 @@ export interface components {
             password?: string;
             username?: string;
         };
+        RozetkaExtraMarkupRequest: {
+            /** Format: int32 */
+            extraMarkupBp?: number;
+        };
         RozetkaItemPage: {
             /** Format: int32 */
             page: number;
@@ -11115,9 +11138,9 @@ export interface components {
         RozetkaSettingsRequest: {
             /**
              * Format: int32
-             * @description markup over the site price, basis points (1000 = +10 %)
+             * @description Rozetka's cut of the sale price, basis points (1080 = 10.8 %)
              */
-            markupBp?: number;
+            commissionBp?: number;
             /** @enum {string} */
             mode?: "OFF" | "SHADOW";
         };
@@ -15487,6 +15510,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRozetkaListingsController_extraMarkup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RozetkaExtraMarkupRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

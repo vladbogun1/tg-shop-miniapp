@@ -17,4 +17,9 @@ describe("наценка Розетки", () => {
     expect(bpOf("100.01")).toBeNull();
     expect(bpOf("10.555")).toBeNull();
   });
+
+  it("комиссия ограничена своим пределом", () => {
+    expect(bpOf("10,8", 50)).toBe(1080);
+    expect(bpOf("50.01", 50)).toBeNull();
+  });
 });

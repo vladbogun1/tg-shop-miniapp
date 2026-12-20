@@ -64,11 +64,16 @@ class MarketplaceShadowIT extends AbstractMysqlIT {
         Product product = product(100_000, 3);
         long linkedItem = ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_000_000_000L);
         long strangerItem = linkedItem + 1;
-        listingWrites.link(linkedItem, "Миша на Розетці", id(product), null);
+        long listingId = listingWrites.link(linkedItem, "Миша на Розетці", id(product), null).getId();
         assertThat(listings.linked()).anySatisfy(l -> {
             assertThat(l.externalItemId()).isEqualTo(linkedItem);
             assertThat(l.ourStock()).isEqualTo(3);
-            assertThat(l.suggestedPriceMinor()).isEqualTo(110_000);
+            assertThat(l.suggestedPriceMinor()).isEqualTo(112_200); // 1000 ₴ / (1 − 10.8 %)
+        });
+        listingWrites.extraMarkup(listingId, 500);
+        assertThat(listings.linked()).filteredOn(l -> l.id() == listingId).singleElement().satisfies(l -> {
+            assertThat(l.extraMarkupBp()).isEqualTo(500);
+            assertThat(l.suggestedPriceMinor()).isEqualTo(117_800); // 1050 ₴ / (1 − 10.8 %)
         });
 
         accounts.settings(MarketplaceMode.SHADOW, null);
