@@ -112,6 +112,9 @@ public class RozetkaApiClient implements RozetkaGateway {
             log.warn("Rozetka {} failed: {}", what, e.getClass().getSimpleName());
             throw MarketplaceException.unavailable("Розетка не ответила (" + what + "): " + e.getClass().getSimpleName());
         }
+        if (read && resp.statusCode() == 401) {
+            throw MarketplaceException.tokenExpired();
+        }
         if (resp.statusCode() >= 500 || resp.statusCode() == 429) {
             throw MarketplaceException.unavailable("Розетка ответила HTTP " + resp.statusCode() + " (" + what + ")");
         }

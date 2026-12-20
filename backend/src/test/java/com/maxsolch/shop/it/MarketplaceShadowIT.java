@@ -102,6 +102,19 @@ class MarketplaceShadowIT extends AbstractMysqlIT {
         assertThat(accounts.view().lastPollAt()).isNotNull();
         assertThat(accounts.view().lastError()).isNull();
 
+        // the same order comes back with a new status and the same purchase ids: lines are replaced, not doubled
+        RozetkaGateway.Order okShipped = new RozetkaGateway.Order(okId, 3, 2, ok.totalMinor(), ok.created(),
+                ok.changed().plusHours(1), ok.purchases());
+        when(rozetka.orders(eq("tok"), any(LocalDateTime.class), anyInt()))
+                .thenReturn(new RozetkaGateway.Chunk<>(List.of(okShipped), 1));
+        poll.pollAll();
+        assertThat(shadow.list(null, 200)).filteredOn(r -> r.externalOrderId() == okId).singleElement()
+                .satisfies(r -> {
+                    assertThat(r.status()).isEqualTo(3);
+                    assertThat(r.lines()).hasSize(1);
+                });
+        assertThat(accounts.view().lastError()).isNull();
+
         accounts.settings(MarketplaceMode.OFF, null);
     }
 

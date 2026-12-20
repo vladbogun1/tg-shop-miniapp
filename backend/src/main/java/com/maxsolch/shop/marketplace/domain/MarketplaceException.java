@@ -20,6 +20,10 @@ public final class MarketplaceException {
         return new DomainException.Unavailable(MarketplaceError.UNAVAILABLE, why == null ? "" : why);
     }
 
+    public static DomainException keyMismatch() {
+        return new DomainException.Conflict(MarketplaceError.KEY_MISMATCH);
+    }
+
     public static DomainException tokenExpired() {
         // not Unauthorized: a 401 would sign the admin out of the shop
         return new DomainException.Unavailable(MarketplaceError.TOKEN_EXPIRED);

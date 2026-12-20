@@ -7,6 +7,7 @@ public enum MarketplaceError implements ErrorCode {
 
     /** MARKETPLACE_MASTER_KEY is not set on this server: a password cannot be stored or read. */
     NO_MASTER_KEY,
+    KEY_MISMATCH,
     /** Real calls to the marketplace are switched off on this server (demo, local copy of prod). */
     HTTP_DISABLED,
     NOT_CONNECTED,

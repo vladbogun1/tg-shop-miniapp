@@ -248,6 +248,10 @@ services:
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       # false = the key stays (usage on the screen) but the background job sends nothing (a stand sharing the key).
       TRANSLATIONS_AUTO_ENABLED: ${TRANSLATIONS_AUTO_ENABLED:-true}
+      # Rozetka store (marketplace module). Empty key = the password cannot be saved; HTTP off by default.
+      MARKETPLACE_MASTER_KEY: ${MARKETPLACE_MASTER_KEY:-}
+      ROZETKA_HTTP_ENABLED: ${ROZETKA_HTTP_ENABLED:-false}
+      ROZETKA_POLL_CRON: ${ROZETKA_POLL_CRON:-0 */2 * * * *}
     ports:
       - "8080:8080"
     # /actuator/health answers 503 when the DB is down. A hung backend (exhausted pool, deadlock)

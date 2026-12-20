@@ -50,7 +50,12 @@ public class RozetkaSessions {
             throw new DomainException.Conflict(MarketplaceError.NOT_CONNECTED);
         }
         return CacheConfig.load(tokens, account.getId(), () -> {
-            String password = keys.require().decrypt(account.getPasswordEnc(), account.getChannel(), account.getId());
+            String password;
+            try {
+                password = keys.require().decrypt(account.getPasswordEnc(), account.getChannel(), account.getId());
+            } catch (IllegalStateException e) {
+                throw MarketplaceException.keyMismatch();
+            }
             return rozetka.login(account.getUsername(), password).token();
         });
     }

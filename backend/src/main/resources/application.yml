@@ -182,7 +182,7 @@ app:
       api-key: ${DEEPL_API_KEY:}
     auto:
       enabled: ${TRANSLATIONS_AUTO_ENABLED:true}
-  # Marketplaces (docs/rozetka-sync-plan.md). Both switches are environment-only: stands run on a copy of the prod
+  # Marketplaces (module marketplace). Both switches are environment-only: stands run on a copy of the prod
   # database, and a copied account row must not make them call Rozetka. Prod .env sets both; demo/local set neither.
   marketplace:
     master-key: ${MARKETPLACE_MASTER_KEY:}

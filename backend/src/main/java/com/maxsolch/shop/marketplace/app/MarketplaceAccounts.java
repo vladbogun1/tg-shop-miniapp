@@ -74,7 +74,8 @@ public class MarketplaceAccounts {
             sessions.call(account, token -> token);
             return view(writes.recordCheck(CHANNEL, true, null));
         } catch (DomainException e) {
-            if (e.errorCode() == MarketplaceError.NO_MASTER_KEY || e.errorCode() == MarketplaceError.HTTP_DISABLED) {
+            if (e.errorCode() == MarketplaceError.NO_MASTER_KEY || e.errorCode() == MarketplaceError.HTTP_DISABLED
+                    || e.errorCode() == MarketplaceError.KEY_MISMATCH) {
                 throw e;
             }
             return view(writes.recordCheck(CHANNEL, false, e.getMessage()));

@@ -44,13 +44,18 @@ public class MarketplaceOrderItem {
 
     static MarketplaceOrderItem of(ShadowReview.Line line) {
         MarketplaceOrderItem i = new MarketplaceOrderItem();
-        RozetkaGateway.Purchase p = line.purchase();
-        i.externalPurchaseId = p.id();
-        i.externalItemId = p.itemId();
-        i.title = p.name() == null || p.name().length() <= 500 ? p.name() : p.name().substring(0, 500);
-        i.quantity = p.quantity();
-        i.priceMinor = p.priceMinor();
-        i.listingId = line.listingId();
+        i.externalPurchaseId = line.purchase().id();
+        i.refresh(line);
         return i;
+    }
+
+    /** The same purchase seen again: everything but its id may have changed. */
+    void refresh(ShadowReview.Line line) {
+        RozetkaGateway.Purchase p = line.purchase();
+        externalItemId = p.itemId();
+        title = p.name() == null || p.name().length() <= 500 ? p.name() : p.name().substring(0, 500);
+        quantity = p.quantity();
+        priceMinor = p.priceMinor();
+        listingId = line.listingId();
     }
 }

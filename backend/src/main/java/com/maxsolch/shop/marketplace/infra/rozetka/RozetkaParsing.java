@@ -23,6 +23,9 @@ final class RozetkaParsing {
     static RozetkaGateway.Chunk<RozetkaGateway.Item> items(JsonNode content) {
         List<RozetkaGateway.Item> rows = new ArrayList<>();
         for (JsonNode i : content.path("items")) {
+            if (!i.path("id").canConvertToLong() || i.path("id").asLong() <= 0) {
+                continue;
+            }
             rows.add(new RozetkaGateway.Item(i.path("id").asLong(), text(i, "name_ua", "name"), text(i, "article"),
                     minor(i.path("price")), i.path("stock_quantity").asInt(0), text(i, "url"), text(i, "photo_preview")));
         }
@@ -32,6 +35,9 @@ final class RozetkaParsing {
     static RozetkaGateway.Chunk<RozetkaGateway.Order> orders(JsonNode content) {
         List<RozetkaGateway.Order> rows = new ArrayList<>();
         for (JsonNode o : content.path("orders")) {
+            if (!o.path("id").canConvertToLong() || o.path("id").asLong() <= 0) {
+                continue;
+            }
             List<RozetkaGateway.Purchase> purchases = new ArrayList<>();
             for (JsonNode p : o.path("purchases")) {
                 purchases.add(new RozetkaGateway.Purchase(p.path("id").asLong(), p.path("item_id").asLong(),

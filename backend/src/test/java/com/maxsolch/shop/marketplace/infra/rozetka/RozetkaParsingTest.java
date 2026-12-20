@@ -64,5 +64,8 @@ class RozetkaParsingTest {
         assertThat(RozetkaParsing.tokenError("wrong password")).isFalse();
         assertThat(RozetkaParsing.minor(mapper.readTree("\"abc\""))).isZero();
         assertThat(RozetkaParsing.time(mapper.readTree("\"20.12.2026\""))).isNull();
+        // a row without an id is skipped, never journalled as #0
+        assertThat(RozetkaParsing.orders(mapper.readTree("{\"orders\":[{\"status\":1},{\"id\":0}]}")).rows()).isEmpty();
+        assertThat(RozetkaParsing.items(mapper.readTree("{\"items\":[{\"name\":\"x\"}]}")).rows()).isEmpty();
     }
 }

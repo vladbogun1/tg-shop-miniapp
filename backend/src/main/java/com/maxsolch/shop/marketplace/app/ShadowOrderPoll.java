@@ -92,6 +92,10 @@ public class ShadowOrderPoll {
         } catch (DomainException e) {
             log.warn("rozetka shadow poll failed: {}", e.getMessage());
             accountWrites.pollFailed(account.getId(), e.getMessage());
+        } catch (RuntimeException e) {
+            // a bug or a database failure: the cursor stays, the admin sees that the poll stopped
+            log.warn("rozetka shadow poll crashed", e);
+            accountWrites.pollFailed(account.getId(), "внутренняя ошибка опроса: " + e.getClass().getSimpleName());
         }
     }
 }

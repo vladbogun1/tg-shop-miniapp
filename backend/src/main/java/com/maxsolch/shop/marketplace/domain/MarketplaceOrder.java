@@ -17,7 +17,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * An order of the marketplace store as the shop saw it (V106). At the shadow stage it is a journal only: no order of
@@ -112,10 +114,25 @@ public class MarketplaceOrder {
         conflictReason = review.reason() == null || review.reason().length() <= MAX_REASON ? review.reason()
                 : review.reason().substring(0, MAX_REASON);
         snapshotHash = review.hash();
-        items.clear();
-        for (ShadowReview.Line line : review.lines()) {
+        mergeLines(review.lines());
+        return true;
+    }
+
+    /**
+     * Lines are matched by the marketplace's purchase id and updated in place: Hibernate inserts new rows before it
+     * deletes orphans, so clearing and re-adding the same purchase would hit the unique key.
+     */
+    private void mergeLines(List<ShadowReview.Line> lines) {
+        Map<Long, ShadowReview.Line> byPurchase = new LinkedHashMap<>();
+        for (ShadowReview.Line line : lines) {
+            byPurchase.put(line.purchase().id(), line);
+        }
+        items.removeIf(i -> !byPurchase.containsKey(i.getExternalPurchaseId()));
+        for (MarketplaceOrderItem i : items) {
+            i.refresh(byPurchase.remove(i.getExternalPurchaseId()));
+        }
+        for (ShadowReview.Line line : byPurchase.values()) {
             items.add(MarketplaceOrderItem.of(line));
         }
-        return true;
     }
 }

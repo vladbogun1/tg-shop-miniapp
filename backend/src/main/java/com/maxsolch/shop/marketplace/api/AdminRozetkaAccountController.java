@@ -28,6 +28,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminRozetkaAccountController {
 
     public record RozetkaCredentialsRequest(String username, String password) {
+        @Override
+        public String toString() {
+            return "RozetkaCredentialsRequest[username=" + username + ", password=***]";
+        }
     }
 
     public record RozetkaSettingsRequest(@Nullable MarketplaceMode mode,
