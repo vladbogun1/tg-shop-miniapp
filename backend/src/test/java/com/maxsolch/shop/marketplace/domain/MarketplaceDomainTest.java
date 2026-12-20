@@ -59,6 +59,8 @@ class MarketplaceDomainTest {
         ShadowReview paused = ShadowReview.of(order, Map.of(111L, new ShadowReview.ListingRef(7, true),
                 222L, new ShadowReview.ListingRef(8, false)));
 
+        assertThat(ShadowReview.ours(order, Map.of(111L, new ShadowReview.ListingRef(7, false)))).isTrue();
+        assertThat(ShadowReview.ours(order, Map.of(999L, new ShadowReview.ListingRef(7, true)))).isFalse();
         assertThat(linked.state()).isEqualTo(ShadowReview.SHADOW);
         assertThat(linked.reason()).isNull();
         assertThat(linked.lines()).extracting(l -> l.purchase().id()).containsExactly(1L, 2L);

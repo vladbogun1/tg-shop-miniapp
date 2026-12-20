@@ -11,7 +11,8 @@ import java.util.Map;
 
 /**
  * How the shop reads one marketplace order at the shadow stage: which lines are linked to our SKUs and whether the
- * order could be taken. One unlinked or paused line makes the whole order a CONFLICT — an order is never taken in
+ * order could be taken. Orders with none of our items are skipped before this ({@link #ours}); one unlinked or
+ * paused line in an order of ours makes the whole order a CONFLICT — an order is never taken in
  * part (stock, sum, waybill and margin would drift apart).
  *
  * @param state  {@link #SHADOW} or {@link #CONFLICT}
@@ -29,6 +30,14 @@ public record ShadowReview(String state, String reason, String hash, List<Line> 
 
     /** What the review needs of a listing. */
     public record ListingRef(long listingId, boolean active) {
+    }
+
+    /**
+     * Whether the order is the shop's at all: at least one line is a linked item (active or paused). The cabinet may be
+     * shared with another seller (ChiTech: Evgeny's laptops) — an order of only their items is not read or stored.
+     */
+    public static boolean ours(RozetkaGateway.Order order, Map<Long, ListingRef> listings) {
+        return order.purchases().stream().anyMatch(p -> listings.containsKey(p.itemId()));
     }
 
     /** @param listings listings of the account by the marketplace item id */

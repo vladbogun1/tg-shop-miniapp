@@ -83,8 +83,11 @@ class MarketplaceShadowIT extends AbstractMysqlIT {
         RozetkaGateway.Order conflict = order(conflictId,
                 new RozetkaGateway.Purchase(2, linkedItem, "Миша", 1, 110_000),
                 new RozetkaGateway.Purchase(3, strangerItem, "Чужий", 1, 5_000));
+        // another seller's order in the shared cabinet (only their item): not stored at all
+        long foreignId = linkedItem + 9;
+        RozetkaGateway.Order foreign = order(foreignId, new RozetkaGateway.Purchase(4, strangerItem, "Ноутбук", 1, 3_000_000));
         when(rozetka.orders(eq("tok"), any(LocalDateTime.class), anyInt()))
-                .thenReturn(new RozetkaGateway.Chunk<>(List.of(ok, conflict), 1));
+                .thenReturn(new RozetkaGateway.Chunk<>(List.of(ok, conflict, foreign), 1));
         int ordersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM orders", Integer.class);
 
         poll.pollAll();
@@ -102,6 +105,8 @@ class MarketplaceShadowIT extends AbstractMysqlIT {
         });
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketplace_orders WHERE external_order_id IN (?, ?)",
                 Integer.class, okId, conflictId)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketplace_orders WHERE external_order_id = ?",
+                Integer.class, foreignId)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders", Integer.class)).isEqualTo(ordersBefore);
         assertThat(stockOf(product)).isEqualTo(3);
         assertThat(accounts.view().lastPollAt()).isNotNull();

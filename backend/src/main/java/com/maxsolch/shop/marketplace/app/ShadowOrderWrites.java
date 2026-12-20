@@ -20,7 +20,8 @@ import java.util.Set;
 /**
  * One page of Rozetka orders into the shadow journal, in one transaction: a page is either written whole or not at
  * all, so the poll cursor moves only after every page of a run is in. Reading the same order again is harmless (the
- * snapshot hash makes it a no-op). Nothing outside the marketplace tables is touched: no order, stock or notification.
+ * snapshot hash makes it a no-op). An order without any of our linked items is skipped (a shared cabinet).
+ * Nothing outside the marketplace tables is touched: no order, stock or notification.
  */
 @Service
 public class ShadowOrderWrites {
@@ -56,6 +57,9 @@ public class ShadowOrderWrites {
         Instant now = clock.instant();
         int changed = 0;
         for (RozetkaGateway.Order o : page) {
+            if (!known.containsKey(o.id()) && !ShadowReview.ours(o, refs)) {
+                continue; // another seller's order in a shared cabinet: nothing of it is stored
+            }
             MarketplaceOrder row = known.computeIfAbsent(o.id(), id -> MarketplaceOrder.seen(accountId, id, now));
             if (row.take(o, ShadowReview.of(o, refs), now)) {
                 changed++;
