@@ -43,6 +43,81 @@
         ],
         "type" : "object"
       },
+      "AccountView" : {
+        "properties" : {
+          "conflicts" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "httpEnabled" : {
+            "type" : "boolean"
+          },
+          "lastCheckAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "lastCheckOk" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "lastError" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "lastPollAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "marketId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "marketTitle" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "markupBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "masterKeySet" : {
+            "type" : "boolean"
+          },
+          "mode" : {
+            "enum" : [
+              "OFF",
+              "SHADOW"
+            ],
+            "type" : "string"
+          },
+          "username" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "conflicts",
+          "connected",
+          "httpEnabled",
+          "lastCheckAt",
+          "lastCheckOk",
+          "lastError",
+          "lastPollAt",
+          "marketId",
+          "marketTitle",
+          "markupBp",
+          "masterKeySet",
+          "mode",
+          "username"
+        ],
+        "type" : "object"
+      },
       "Accuracy" : {
         "properties" : {
           "backtests" : {
@@ -9978,6 +10053,86 @@
         ],
         "type" : "object"
       },
+      "ListingRow" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "externalItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "externalPriceMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "externalSeenAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "externalStock" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "externalTitle" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ourPriceMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "ourStock" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "productTitle" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "suggestedPriceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "variantId" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "variantName" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "active",
+          "externalItemId",
+          "externalPriceMinor",
+          "externalSeenAt",
+          "externalStock",
+          "externalTitle",
+          "id",
+          "ourPriceMinor",
+          "ourStock",
+          "productId",
+          "productTitle",
+          "suggestedPriceMinor",
+          "variantId",
+          "variantName"
+        ],
+        "type" : "object"
+      },
       "LoginLogEntry" : {
         "properties" : {
           "at" : {
@@ -15758,6 +15913,143 @@
         ],
         "type" : "object"
       },
+      "RozetkaCredentialsRequest" : {
+        "properties" : {
+          "password" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RozetkaItemPage" : {
+        "properties" : {
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pageCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RozetkaItemRow"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "page",
+          "pageCount",
+          "rows"
+        ],
+        "type" : "object"
+      },
+      "RozetkaItemRow" : {
+        "properties" : {
+          "article" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "listingId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "stock" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "url" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "article",
+          "id",
+          "listingId",
+          "name",
+          "photo",
+          "priceMinor",
+          "stock",
+          "url"
+        ],
+        "type" : "object"
+      },
+      "RozetkaLinkRequest" : {
+        "properties" : {
+          "externalItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "externalTitle" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RozetkaListingId" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "id"
+        ],
+        "type" : "object"
+      },
+      "RozetkaPauseRequest" : {
+        "properties" : {
+          "paused" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "RozetkaSettingsRequest" : {
+        "properties" : {
+          "markupBp" : {
+            "description" : "markup over the site price, basis points (1000 = +10 %)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mode" : {
+            "enum" : [
+              "OFF",
+              "SHADOW"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SameInvoice" : {
         "properties" : {
           "batchId" : {
@@ -16262,6 +16554,104 @@
             "type" : "object"
           }
         },
+        "type" : "object"
+      },
+      "ShadowOrderLine" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "listingId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "purchaseId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "itemId",
+          "listingId",
+          "priceMinor",
+          "purchaseId",
+          "quantity",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "ShadowOrderRow" : {
+        "properties" : {
+          "changedAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "conflictReason" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "externalOrderId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ShadowOrderLine"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "statusGroup" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "totalMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "changedAt",
+          "conflictReason",
+          "createdAt",
+          "externalOrderId",
+          "id",
+          "lines",
+          "state",
+          "status",
+          "statusGroup",
+          "totalMinor"
+        ],
         "type" : "object"
       },
       "ShipmentBatchRequest" : {
@@ -24404,6 +24794,374 @@
         "summary" : "Revoke every token of the current admin (token_version + 1)",
         "tags" : [
           "Admin Session"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka" : {
+      "get" : {
+        "operationId" : "AdminRozetkaAccountController_get",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The Rozetka account: connected store, mode, markup, last check and poll",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/check" : {
+      "post" : {
+        "operationId" : "AdminRozetkaAccountController_check",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Sign in again with the saved password («Проверить вход»)",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/credentials" : {
+      "delete" : {
+        "operationId" : "AdminRozetkaAccountController_disconnect",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Forget the password and switch the sync off; links and the order journal stay",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminRozetkaAccountController_connect",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RozetkaCredentialsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Sign in at Rozetka with these credentials; saved (encrypted) only when Rozetka accepts them",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/items" : {
+      "get" : {
+        "operationId" : "AdminRozetkaListingsController_remote",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "page",
+            "required" : false,
+            "schema" : {
+              "default" : 1,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RozetkaItemPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "One page of the store's items as Rozetka shows them now, with their link",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/listings" : {
+      "get" : {
+        "operationId" : "AdminRozetkaListingsController_linked",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ListingRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Linked items: our SKU, stock and price next to Rozetka's last known ones",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      },
+      "post" : {
+        "operationId" : "AdminRozetkaListingsController_link",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RozetkaLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RozetkaListingId"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Link a Rozetka item to our product (or its variant); nothing is written to Rozetka",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/listings/{id}" : {
+      "delete" : {
+        "operationId" : "AdminRozetkaListingsController_unlink",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Remove the link (the item stays at Rozetka as it is)",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/listings/{id}/pause" : {
+      "put" : {
+        "operationId" : "AdminRozetkaListingsController_pause",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RozetkaPauseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Pause or resume the sync of one linked item",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/orders" : {
+      "get" : {
+        "operationId" : "AdminRozetkaListingsController_orders",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "state",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 50,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShadowOrderRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Rozetka orders as the shop read them (shadow journal), newest first",
+        "tags" : [
+          "Admin Marketplace"
+        ]
+      }
+    },
+    "/api/admin/marketplace/rozetka/settings" : {
+      "put" : {
+        "operationId" : "AdminRozetkaAccountController_settings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RozetkaSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Change the sync mode and/or the markup",
+        "tags" : [
+          "Admin Marketplace"
         ]
       }
     },
@@ -35477,6 +36235,10 @@
     {
       "description" : "Public site revalidation",
       "name" : "Admin Site"
+    },
+    {
+      "description" : "Rozetka store: account, linked items, shadow orders",
+      "name" : "Admin Marketplace"
     },
     {
       "description" : "Nova Poshta waybills and labels",

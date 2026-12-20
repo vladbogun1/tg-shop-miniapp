@@ -2090,6 +2090,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/marketplace/rozetka": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Rozetka account: connected store, mode, markup, last check and poll */
+        get: operations["AdminRozetkaAccountController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in again with the saved password («Проверить вход») */
+        post: operations["AdminRozetkaAccountController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sign in at Rozetka with these credentials; saved (encrypted) only when Rozetka accepts them */
+        put: operations["AdminRozetkaAccountController_connect"];
+        post?: never;
+        /** Forget the password and switch the sync off; links and the order journal stay */
+        delete: operations["AdminRozetkaAccountController_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of the store's items as Rozetka shows them now, with their link */
+        get: operations["AdminRozetkaListingsController_remote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Linked items: our SKU, stock and price next to Rozetka's last known ones */
+        get: operations["AdminRozetkaListingsController_linked"];
+        put?: never;
+        /** Link a Rozetka item to our product (or its variant); nothing is written to Rozetka */
+        post: operations["AdminRozetkaListingsController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the link (the item stays at Rozetka as it is) */
+        delete: operations["AdminRozetkaListingsController_unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/listings/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pause or resume the sync of one linked item */
+        put: operations["AdminRozetkaListingsController_pause"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rozetka orders as the shop read them (shadow journal), newest first */
+        get: operations["AdminRozetkaListingsController_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketplace/rozetka/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the sync mode and/or the markup */
+        put: operations["AdminRozetkaAccountController_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/metrics/customers": {
         parameters: {
             query?: never;
@@ -6190,6 +6345,27 @@ export interface components {
         AccessTokenResponse: {
             accessToken: string;
         };
+        AccountView: {
+            /** Format: int64 */
+            conflicts: number;
+            connected: boolean;
+            httpEnabled: boolean;
+            /** Format: date-time */
+            lastCheckAt: string | null;
+            lastCheckOk: boolean | null;
+            lastError: string | null;
+            /** Format: date-time */
+            lastPollAt: string | null;
+            /** Format: int64 */
+            marketId: number | null;
+            marketTitle: string | null;
+            /** Format: int32 */
+            markupBp: number;
+            masterKeySet: boolean;
+            /** @enum {string} */
+            mode: "OFF" | "SHADOW";
+            username: string | null;
+        };
         Accuracy: {
             /** Format: int32 */
             backtests: number;
@@ -9157,6 +9333,30 @@ export interface components {
             trackingUrl: string;
             ttn: string;
         };
+        ListingRow: {
+            active: boolean;
+            /** Format: int64 */
+            externalItemId: number;
+            /** Format: int64 */
+            externalPriceMinor: number | null;
+            /** Format: date-time */
+            externalSeenAt: string | null;
+            /** Format: int32 */
+            externalStock: number | null;
+            externalTitle: string | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            ourPriceMinor: number | null;
+            /** Format: int32 */
+            ourStock: number | null;
+            productId: string;
+            productTitle: string | null;
+            /** Format: int64 */
+            suggestedPriceMinor: number;
+            variantId: string | null;
+            variantName: string | null;
+        };
         LoginLogEntry: {
             /** Format: date-time */
             at: string;
@@ -10873,6 +11073,54 @@ export interface components {
             count: number;
             distribution: number[];
         };
+        RozetkaCredentialsRequest: {
+            password?: string;
+            username?: string;
+        };
+        RozetkaItemPage: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageCount: number;
+            rows: components["schemas"]["RozetkaItemRow"][];
+        };
+        RozetkaItemRow: {
+            article: string | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            listingId: number | null;
+            name: string;
+            photo: string | null;
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: int32 */
+            stock: number;
+            url: string | null;
+        };
+        RozetkaLinkRequest: {
+            /** Format: int64 */
+            externalItemId?: number;
+            externalTitle?: string;
+            productId?: string;
+            variantId?: string;
+        };
+        RozetkaListingId: {
+            /** Format: int64 */
+            id: number;
+        };
+        RozetkaPauseRequest: {
+            paused?: boolean;
+        };
+        RozetkaSettingsRequest: {
+            /**
+             * Format: int32
+             * @description markup over the site price, basis points (1000 = +10 %)
+             */
+            markupBp?: number;
+            /** @enum {string} */
+            mode?: "OFF" | "SHADOW";
+        };
         SameInvoice: {
             /** Format: int64 */
             batchId: number | null;
@@ -11021,6 +11269,38 @@ export interface components {
             values?: {
                 [key: string]: unknown;
             };
+        };
+        ShadowOrderLine: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int64 */
+            listingId: number | null;
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: int64 */
+            purchaseId: number;
+            /** Format: int32 */
+            quantity: number;
+            title: string;
+        };
+        ShadowOrderRow: {
+            /** Format: date-time */
+            changedAt: string | null;
+            conflictReason: string | null;
+            /** Format: date-time */
+            createdAt: string | null;
+            /** Format: int64 */
+            externalOrderId: number;
+            /** Format: int64 */
+            id: number;
+            lines: components["schemas"]["ShadowOrderLine"][];
+            state: string;
+            /** Format: int32 */
+            status: number;
+            /** Format: int32 */
+            statusGroup: number | null;
+            /** Format: int64 */
+            totalMinor: number;
         };
         ShipmentBatchRequest: {
             orderIds?: string[];
@@ -15044,6 +15324,247 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AdminRozetkaAccountController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    AdminRozetkaAccountController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    AdminRozetkaAccountController_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RozetkaCredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    AdminRozetkaAccountController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    AdminRozetkaListingsController_remote: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RozetkaItemPage"];
+                };
+            };
+        };
+    };
+    AdminRozetkaListingsController_linked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingRow"][];
+                };
+            };
+        };
+    };
+    AdminRozetkaListingsController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RozetkaLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RozetkaListingId"];
+                };
+            };
+        };
+    };
+    AdminRozetkaListingsController_unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRozetkaListingsController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RozetkaPauseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRozetkaListingsController_orders: {
+        parameters: {
+            query?: {
+                state?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShadowOrderRow"][];
+                };
+            };
+        };
+    };
+    AdminRozetkaAccountController_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RozetkaSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
             };
         };
     };

@@ -63,6 +63,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
 | `journal` | журнал «Бот и сайт» (`ActivityLog`): события бота и сайта |
 | `analytics` | события клиентов, воронка, метрики |
 | `finance` | маржа, P&L, отчёты по деньгам (`MarginService`, «Финансы») |
+| `marketplace` | магазины на маркетплейсах (Rozetka): кабинет, привязки товаров к нашим SKU, теневой журнал заказов; позже — импорт заказов и выгрузка остатков |
 
 ### 2.2. Внутри каждого модуля — один и тот же шаблон
 
@@ -83,7 +84,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
   или через интерфейс, который объявляет вызывающий модуль (пример: `order` объявляет «расширение оформления заказа»,
   `gift` его реализует — так уходит цикл gift↔order).
 - Направление модулей (сверху вниз, нижние не знают о верхних):
-  `finance, analytics, inbox` → `review, support, gift` → `returns, payment, delivery` → `order` → `cart, promo` →
+  `finance, analytics, inbox` → `marketplace` → `review, support, gift` → `returns, payment, delivery` → `order` → `cart, promo` →
   `preorder` → `procurement` → `inventory` → `catalog` → `customer, staff` → `translation, media, site, notification` → `settings` → `audit, journal` → `platform`.
 
 ### 2.3. Сознательные компромиссы (чтобы не было «архитектуры ради архитектуры»)

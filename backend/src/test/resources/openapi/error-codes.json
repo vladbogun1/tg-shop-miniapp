@@ -107,6 +107,7 @@
       "STOCK_SOURCE_MISMATCH" : "STOCK_SOURCE_MISMATCH",
       "STOCK_SOURCE_REQUIRED" : "STOCK_SOURCE_REQUIRED"
     },
+    "MarketplaceError" : { },
     "MediaError" : { },
     "NotificationError" : {
       "PUSH_BAD_ENDPOINT" : "PUSH_BAD_ENDPOINT",
