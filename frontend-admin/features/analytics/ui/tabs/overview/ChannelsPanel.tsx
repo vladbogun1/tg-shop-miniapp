@@ -3,7 +3,7 @@ import { num, pct, uah, uahShort } from "../../../model/format";
 import type { Overview } from "../../../model/types";
 import { Panel, TableWrap } from "../../kit";
 
-const SOURCE_LABEL: Record<string, string> = { MINIAPP: "Mini App", WEB: "Сайт", ADMIN: "Админка" };
+const SOURCE_LABEL: Record<string, string> = { MINIAPP: "Mini App", WEB: "Сайт", ADMIN: "Админка", ROZETKA: "Розетка" };
 
 export function ChannelsPanel({ channels }: { channels: Overview["channels"] }) {
   return (

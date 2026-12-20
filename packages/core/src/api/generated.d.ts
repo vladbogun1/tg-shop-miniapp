@@ -9821,7 +9821,7 @@ export interface components {
             returningUnits: number;
             shipmentStage: string | null;
             /** @enum {string} */
-            source: "MINIAPP" | "WEB" | "ADMIN";
+            source: "MINIAPP" | "WEB" | "ADMIN" | "ROZETKA";
             /** @enum {string} */
             status: "NEW" | "APPROVED" | "SHIPPED" | "DELIVERED" | "REJECTED";
             /** Format: int64 */
@@ -9916,7 +9916,7 @@ export interface components {
             /** Format: date-time */
             shippedAt: string | null;
             /** @enum {string} */
-            source: "MINIAPP" | "WEB" | "ADMIN";
+            source: "MINIAPP" | "WEB" | "ADMIN" | "ROZETKA";
             /** @enum {string} */
             status: "NEW" | "APPROVED" | "SHIPPED" | "DELIVERED" | "REJECTED";
             /** Format: int64 */

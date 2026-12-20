@@ -12096,7 +12096,8 @@
             "enum" : [
               "MINIAPP",
               "WEB",
-              "ADMIN"
+              "ADMIN",
+              "ROZETKA"
             ],
             "type" : "string"
           },
@@ -12445,7 +12446,8 @@
             "enum" : [
               "MINIAPP",
               "WEB",
-              "ADMIN"
+              "ADMIN",
+              "ROZETKA"
             ],
             "type" : "string"
           },

@@ -272,10 +272,10 @@ public final class OverviewCalculator {
         return out;
     }
 
-    /** Mini App vs website (and admin-entered orders when there are any), regardless of the filter. */
+    /** Mini App vs website (and admin-entered or Rozetka orders when there are any), regardless of the filter. */
     List<ChannelRow> channels(List<OrderFact> orders, MetricsPeriod period, Map<String, Long> visitors) {
         List<ChannelRow> out = new ArrayList<>();
-        for (String source : List.of("MINIAPP", "WEB", "ADMIN")) {
+        for (String source : List.of("MINIAPP", "WEB", "ADMIN", "ROZETKA")) {
             long count = 0;
             long sold = 0;
             long created = 0;
@@ -297,7 +297,7 @@ public final class OverviewCalculator {
                     buyers.add(o.tgUserId());
                 }
             }
-            if ("ADMIN".equals(source) && created == 0) {
+            if (!"MINIAPP".equals(source) && !"WEB".equals(source) && created == 0) {
                 continue;
             }
             Long v = visitors == null ? null : visitors.get(source);
