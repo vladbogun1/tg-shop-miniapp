@@ -10,9 +10,10 @@ const item = (key: string, group: string, label: string, subgroup: string | null
   ({ key, group, label, description: "", subgroup, type: "BOOL", value: true, defaultValue: true, overridden: false }) as unknown as SettingItem;
 
 describe("разделы настроек", () => {
-  it("порядок как в макете; «Админы» только главному", () => {
-    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "orders", "stock", "bot", "reviews", "support", "ai", "gift", "site", "admins", "system"]);
+  it("порядок как в макете; «Розетка» и «Админы» только главному", () => {
+    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "orders", "stock", "bot", "reviews", "support", "ai", "gift", "site", "rozetka", "admins", "system"]);
     expect(ids(ALL_GROUPS, false)).not.toContain("admins");
+    expect(ids(ALL_GROUPS, false)).not.toContain("rozetka");
     expect(ids(ALL_GROUPS, undefined)).not.toContain("admins");
   });
 

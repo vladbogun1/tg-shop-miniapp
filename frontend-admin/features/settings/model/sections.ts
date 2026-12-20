@@ -12,6 +12,7 @@ import {
   LifeBuoy,
   type LucideIcon,
   Server,
+  ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 
 /** Панели, которые живут в разделе рядом с полями настроек (или вместо них). */
-export type SectionPanel = "payment-methods" | "np" | "gift-link" | "site" | "admins" | "system";
+export type SectionPanel = "payment-methods" | "np" | "gift-link" | "site" | "rozetka" | "admins" | "system";
 
 export type SectionBlock = "shop" | "team";
 
@@ -142,6 +143,16 @@ export const SECTIONS: readonly SettingsSection[] = [
     description: "Сайт обновляет страницы сам; кнопка — если нужно сразу.",
     groups: [],
     panels: ["site"],
+    block: "shop",
+  },
+  {
+    id: "rozetka",
+    title: "Розетка",
+    icon: ShoppingBag,
+    description: "Отдельный магазин на Розетке: вход в кабинет, наценка, привязка товаров и заказы. Только для главного админа.",
+    groups: [],
+    panels: ["rozetka"],
+    superOnly: true,
     block: "shop",
   },
   {

@@ -164,6 +164,13 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   SUPPLY_DRAFT_CREATE: "Черновик поставки с ИИ",
   SUPPLY_DRAFT_DELETE: "Черновик поставки удалён",
   SUPPLY_DRAFT_REREAD: "Черновик поставки: перечитать накладную",
+  MARKETPLACE_CONNECT: "Розетка: вход в кабинет",
+  MARKETPLACE_DISCONNECT: "Розетка: кабинет отключён",
+  MARKETPLACE_SETTINGS: "Розетка: режим / наценка",
+  MARKETPLACE_LINK: "Розетка: товар привязан",
+  MARKETPLACE_UNLINK: "Розетка: привязка снята",
+  MARKETPLACE_PAUSE: "Розетка: товар на паузе",
+  MARKETPLACE_RESUME: "Розетка: товар снова в синхронизации",
 };
 
 export const AUDIT_ENTITY_LABEL: Record<string, string> = {
@@ -190,6 +197,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   SUPPLY_DRAFT: "Черновик поставки",
   NP_BOX: "Коробка НП",
   USER: "Покупатель",
+  MARKETPLACE: "Маркетплейс",
 };
 
 /** Actions worth a red/amber marker in the log (money, deletions, failed logins). */
@@ -232,6 +240,7 @@ export function auditEntityHref(entityType: string, entityId?: string | null): s
   if (entityType === "PRODUCT") return `/products?edit=${entityId}`;
   if (entityType === "CATEGORY") return `/categories?edit=${entityId}`;
   if (entityType === "BRAND") return "/brands";
+  if (entityType === "MARKETPLACE") return "/rozetka";
   return null;
 }
 
