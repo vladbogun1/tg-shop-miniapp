@@ -47,6 +47,12 @@ public class AdminReviews {
         return r;
     }
 
+    public AdminReview removePhoto(long id, long photoId) {
+        AdminReview r = moderation.removePhoto(id, photoId);
+        audit.record("REVIEW_PHOTO_DELETE", ENTITY, String.valueOf(id), describe(r));
+        return r;
+    }
+
     public void delete(long id) {
         AdminReview r = moderation.delete(id);
         audit.record("REVIEW_DELETE", ENTITY, String.valueOf(id), describe(r));

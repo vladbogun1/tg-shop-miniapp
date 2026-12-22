@@ -12,7 +12,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Gift, PartyPopper } from "lucide-react";
 import { useState } from "react";
 import { useReviewForm, type ReviewFormPolicy } from "@shop/customer/review/use-review-form";
+import { AddPhotos, ReviewPhotoField } from "@shop/customer/review/photos";
+import { useReviewPhotos } from "@shop/customer/review/use-review-photos";
 import { reviewBonusText } from "@shop/core/bonuses";
+import type { ReviewBonusOffers } from "@shop/core/types";
 import { Button } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
 import { formatDate } from "@/lib/format";
@@ -34,11 +37,26 @@ import { StarInput } from "@/features/reviews/ui/Stars";
 /** The Mini App: «Send» stays disabled until stars + enough text are in; the text is clamped while typing. */
 const REVIEW_FORM_POLICY: ReviewFormPolicy = { maxLength: REVIEW_MAX_LENGTH, countCharacters: false, gateSubmit: true, clampInput: true };
 
+/** After a review or its photos were sent: a haptic tick and fresh lists. */
+export function useRefreshReviews(productId?: string) {
+  const queryClient = useQueryClient();
+  return (res: SubmitReviewResult) => {
+    hapticSuccess();
+    void queryClient.invalidateQueries({ queryKey: reviewKeys.pendingAll });
+    void queryClient.invalidateQueries({ queryKey: reviewKeys.mine() });
+    void queryClient.invalidateQueries({ queryKey: reviewKeys.bonuses });
+    const pid = productId ?? res.review.productId;
+    if (pid) void queryClient.invalidateQueries({ queryKey: reviewKeys.product(pid) });
+  };
+}
+
 export function ReviewForm({
   orderItemId,
   productId,
   initialRating = 0,
   initialText = "",
+  photoCount = 0,
+  offers,
   submitLabel,
   onDone,
   onCancel,
@@ -47,27 +65,28 @@ export function ReviewForm({
   productId?: string;
   initialRating?: number;
   initialText?: string;
+  /** Photos the review already has (editing). */
+  photoCount?: number;
+  /** What this review will earn; absent when editing. */
+  offers?: ReviewBonusOffers;
   submitLabel?: string;
   onDone: (result: SubmitReviewResult) => void;
   onCancel?: () => void;
 }) {
   const t = useT();
-  const queryClient = useQueryClient();
+  const refresh = useRefreshReviews(productId);
+  const photos = useReviewPhotos({ api: reviewsApi, taken: photoCount, failedText: t("reviews.photos.failed") });
   const { rating, setRating, text, setText, busy, err, len, tooShort, canSubmit, submit } = useReviewForm({
     api: reviewsApi,
     orderItemId,
     initialRating,
     initialText,
     policy: REVIEW_FORM_POLICY,
+    photos,
     messages: { ratingRequired: "", failed: t("reviews.form.failed") },
     onStart: haptic,
     onDone: (res) => {
-      hapticSuccess();
-      void queryClient.invalidateQueries({ queryKey: reviewKeys.pendingAll });
-      void queryClient.invalidateQueries({ queryKey: reviewKeys.mine() });
-      void queryClient.invalidateQueries({ queryKey: reviewKeys.bonuses });
-      const pid = productId ?? res.review.productId;
-      if (pid) void queryClient.invalidateQueries({ queryKey: reviewKeys.product(pid) });
+      refresh(res);
       onDone(res);
     },
   });
@@ -97,6 +116,7 @@ export function ReviewForm({
           {text.length}/{REVIEW_MAX_LENGTH}
         </span>
       </div>
+      <ReviewPhotoField photos={photos} offers={offers} taken={photoCount} disabled={busy} t={t} money={money} />
       {err && (
         <p role="alert" className="text-[12px] font-bold text-[var(--danger)]">
           {err}
@@ -153,11 +173,11 @@ export function PendingReviewCard({ line, index = 0 }: { line: PendingReviewLine
       <AnimatePresence mode="wait" initial={false}>
         {result ? (
           <motion.div key="done" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-            <ReviewThanks result={result} />
+            <ReviewThanks result={result} onPhotos={setResult} />
           </motion.div>
         ) : (
           <motion.div key="form" exit={{ opacity: 0 }}>
-            <ReviewForm orderItemId={line.orderItemId} productId={line.productId} onDone={setResult} />
+            <ReviewForm orderItemId={line.orderItemId} productId={line.productId} offers={line.offers} onDone={setResult} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -166,8 +186,9 @@ export function PendingReviewCard({ line, index = 0 }: { line: PendingReviewLine
 }
 
 /** "Thanks!" + moderation note + the bonus code when the server issued one right away. */
-export function ReviewThanks({ result }: { result: SubmitReviewResult }) {
+export function ReviewThanks({ result, onPhotos }: { result: SubmitReviewResult; onPhotos: (r: SubmitReviewResult) => void }) {
   const t = useT();
+  const refresh = useRefreshReviews();
   const pending = result.review.status === "PENDING";
   return (
     <div className="flex flex-col gap-2">
@@ -179,6 +200,19 @@ export function ReviewThanks({ result }: { result: SubmitReviewResult }) {
         {pending ? t("reviews.thanksModeration") : t("reviews.thanksPublished")}
       </p>
       {result.bonus && <BonusCodeCard bonus={result.bonus} highlight />}
+      {result.review.photos.length === 0 && (
+        <AddPhotos
+          api={reviewsApi}
+          review={result.review}
+          t={t}
+          money={money}
+          onDone={(res) => {
+            refresh(res);
+            // The code issued a moment ago stays on screen when the photos did not change it.
+            onPhotos({ ...res, bonus: res.bonus ?? result.bonus });
+          }}
+        />
+      )}
     </div>
   );
 }

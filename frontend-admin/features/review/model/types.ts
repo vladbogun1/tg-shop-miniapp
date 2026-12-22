@@ -18,6 +18,8 @@ export interface ReviewListParams {
   ratings?: number[];
   /** Только без публичного ответа магазина. */
   unanswered?: boolean;
+  /** Только с фото покупателя. */
+  withPhotos?: boolean;
   page: number;
   size?: number;
 }
@@ -27,6 +29,7 @@ export interface ReviewExtraFilters {
   q: string;
   ratings: number[];
   unanswered: boolean;
+  withPhotos: boolean;
 }
 
-export type ReviewAction = "publish" | "hide" | "reply" | "delete";
+export type ReviewAction = "publish" | "hide" | "reply" | "delete" | "deletePhoto";

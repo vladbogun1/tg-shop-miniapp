@@ -2,10 +2,14 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.order.domain.DeliveredOrder;
 import com.maxsolch.shop.order.infra.OrderReviewStore;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What the review module may do with an order: take its once-only "bonus issued" and "reminder sent" marks, and ask
@@ -23,6 +27,11 @@ public class OrderReviewMarks {
     /** Takes the order's review bonus: true exactly once per order, even for concurrent callers. */
     public boolean claimBonus(byte[] orderId, Instant now) {
         return store.claimBonus(orderId, now);
+    }
+
+    /** Which of these orders have had their review bonus (ids as UUID strings). */
+    public Set<String> withBonus(Collection<byte[]> orderIds) {
+        return store.withBonus(orderIds).stream().map(UuidUtil::toString).collect(Collectors.toSet());
     }
 
     /** Takes the order's review reminder: true exactly once per order. */

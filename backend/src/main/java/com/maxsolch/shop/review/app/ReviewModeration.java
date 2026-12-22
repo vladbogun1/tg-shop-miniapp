@@ -26,13 +26,15 @@ public class ReviewModeration {
     private final ProductReviewRepository reviews;
     private final ReviewMapper mapper;
     private final ReviewPublishing publishing;
+    private final ReviewPhotos photos;
     private final Clock clock;
 
     public ReviewModeration(ProductReviewRepository reviews, ReviewMapper mapper, ReviewPublishing publishing,
-                            Clock clock) {
+                            ReviewPhotos photos, Clock clock) {
         this.reviews = reviews;
         this.mapper = mapper;
         this.publishing = publishing;
+        this.photos = photos;
         this.clock = clock;
     }
 
@@ -109,11 +111,23 @@ public class ReviewModeration {
         return mapper.toAdmin(List.of(r)).get(0);
     }
 
+    /** Takes one photo off a review for good; the bonus it earned stays with the customer. */
+    @Transactional
+    public AdminReview removePhoto(long id, long photoId) {
+        ProductReview r = load(id);
+        photos.remove(id, photoId);
+        if (r.getStatus() == ReviewStatus.PUBLISHED) {
+            publishing.ratingChanged(r.getProductId());
+        }
+        return mapper.toAdmin(List.of(r)).get(0);
+    }
+
     /** @return the deleted review (for the audit line) */
     @Transactional
     public AdminReview delete(long id) {
         ProductReview r = load(id);
         AdminReview before = mapper.toAdmin(List.of(r)).get(0);
+        photos.removeAll(id);
         reviews.delete(r);
         reviews.flush();
         if (r.getStatus() == ReviewStatus.PUBLISHED) {

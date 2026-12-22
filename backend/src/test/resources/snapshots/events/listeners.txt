@@ -43,8 +43,10 @@ PreorderNotifier.onHoldGranted(HoldGranted) phase=AFTER_COMMIT fallback=true tx=
 PreorderNotifier.onStillWaiting(StillWaiting) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
 PreorderNotifier.onSubscribed(Subscribed) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
 ReviewCacheReset.on(RatingChanged) phase=AFTER_COMMIT fallback=true
+ReviewNotifier.on(BonusGrown) phase=AFTER_COMMIT fallback=true
 ReviewNotifier.on(BonusIssued) phase=AFTER_COMMIT fallback=true
 ReviewNotifier.on(PendingForModeration) phase=AFTER_COMMIT fallback=true
+ReviewPhotos.on(PhotosDeleted) phase=AFTER_COMMIT fallback=true
 SettingsService.onTransactionCompleted(SettingsSaved) phase=AFTER_COMPLETION fallback=false
 ShipmentOrderListener.onArchived(Archived) phase=AFTER_COMMIT fallback=true
 ShipmentOrderListener.onEdited(Edited) phase=AFTER_COMMIT fallback=true

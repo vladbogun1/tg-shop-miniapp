@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/context";
 import { useAccessToken } from "@/lib/auth";
 import { reviewKeys, reviewsApi } from "@/features/reviews/api";
-import { PendingReviewList } from "@/features/reviews/ui/PendingReviewList";
+import { PendingReviewList } from "@/features/reviews/ui/lazy";
 
 export function OrderReviewsCard({ orderId }: { orderId: string }) {
   const t = useT();

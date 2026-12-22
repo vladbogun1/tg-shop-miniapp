@@ -103,7 +103,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     id: "reviews",
     title: "Отзывы",
     icon: Star,
-    description: "Модерация, бонус за отзыв и напоминания покупателю.",
+    description: "Модерация, бонус за отзыв с фото и без, напоминания покупателю.",
     groups: ["reviews"],
     panels: [],
     block: "shop",

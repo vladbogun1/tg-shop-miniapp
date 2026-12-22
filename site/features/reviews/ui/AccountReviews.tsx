@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isCaseBonus, reviewBonusText } from "@shop/core/bonuses";
 import { type BonusCode, type MyReview, type PendingReviewLine, type ReviewStatus, type SubmitReviewResult } from "@shop/core/types";
+import { AddPhotos } from "@shop/customer/review/photos";
 import { reviewKeys } from "@shop/customer/review/keys";
 import { Button } from "@shop/ui/primitives";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -21,6 +22,7 @@ import { Image } from "@/lib/image";
 import { useFmt } from "@/lib/use-fmt";
 import { ShopReply } from "./ProductReviews";
 import { ReviewForm } from "./ReviewForm";
+import { ReviewPhotoList } from "./ReviewPhotoList";
 import { Stars } from "./Stars";
 import { tint } from "@shop/ui/tint";
 
@@ -57,7 +59,7 @@ export function AccountReviews() {
   return (
     <div className="flex flex-col gap-8">
       <div ref={topRef} className="scroll-mt-[calc(var(--header-h)+24px)]">
-        {last && <Thanks result={last} onClose={() => setLast(null)} />}
+        {last && <Thanks result={last} onPhotos={(r) => done({ ...r, bonus: r.bonus ?? last.bonus })} onClose={() => setLast(null)} />}
       </div>
 
       <Section icon={<MessageSquareText className="h-5 w-5" />} title={t("reviews.pending.title")} id="pending">
@@ -192,7 +194,7 @@ function PendingItem({
       </ProductHead>
       {open ? (
         <div className="mt-4 border-t border-[var(--line)] pt-4">
-          <ReviewForm orderItemId={line.orderItemId} onDone={onDone} onCancel={() => setOpen(false)} />
+          <ReviewForm orderItemId={line.orderItemId} offers={line.offers} onDone={onDone} onCancel={() => setOpen(false)} />
         </div>
       ) : (
         <Button variant="accent" size="sm" className="mt-3" onClick={() => setOpen(true)}>
@@ -236,6 +238,7 @@ function MyReviewItem({ review, onDone }: { review: MyReview; onDone: (r: Submit
             orderItemId={review.orderItemId}
             initialRating={review.rating}
             initialText={review.text}
+            photoCount={review.photos.length}
             edit
             onDone={(r) => {
               setEditing(false);
@@ -263,7 +266,14 @@ function MyReviewItem({ review, onDone }: { review: MyReview; onDone: (r: Submit
             )}
           </div>
           {review.text && <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#D4D4D8]">{review.text}</p>}
+          <ReviewPhotoList photos={review.photos} />
           {review.adminReply && <ShopReply text={review.adminReply} />}
+          {/* While editable, photos are added in the form. */}
+          {!review.editable && review.canAddPhotos && (
+            <div className="mt-3">
+              <AddPhotos api={api.reviews} review={review} t={t} money={(m) => fmt.money(m)} onDone={onDone} />
+            </div>
+          )}
         </>
       )}
     </li>
@@ -305,7 +315,7 @@ function BonusItem({ bonus }: { bonus: BonusCode }) {
   );
 }
 
-function Thanks({ result, onClose }: { result: SubmitReviewResult; onClose: () => void }) {
+function Thanks({ result, onPhotos, onClose }: { result: SubmitReviewResult; onPhotos: (r: SubmitReviewResult) => void; onClose: () => void }) {
   const { t } = useI18n();
   const fmt = useFmt();
   const bonus = result.bonus;
@@ -331,6 +341,9 @@ function Thanks({ result, onClose }: { result: SubmitReviewResult; onClose: () =
             {bonus.expiresAt && <> {t("reviews.bonus.until", { date: fmt.date(bonus.expiresAt) })}</>}
           </p>
         </div>
+      )}
+      {result.review.photos.length === 0 && (
+        <AddPhotos key={result.review.id} api={api.reviews} review={result.review} t={t} money={(m) => fmt.money(m)} onDone={onPhotos} />
       )}
       <Button variant="surface" size="sm" className="self-start" onClick={onClose}>
         {t("common.close")}

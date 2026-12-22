@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Star, X } from "lucide-react";
+import { Camera, Search, Star, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { cn } from "@/lib/cn";
@@ -67,6 +67,7 @@ export function ReviewFilters({
   onSearch,
   onRatings,
   onUnanswered,
+  onWithPhotos,
   onResetExtra,
   onClearProduct,
 }: {
@@ -79,6 +80,7 @@ export function ReviewFilters({
   onSearch: (q: string) => void;
   onRatings: (r: number[]) => void;
   onUnanswered: (v: boolean) => void;
+  onWithPhotos: (v: boolean) => void;
   onResetExtra: () => void;
   onClearProduct: () => void;
 }) {
@@ -115,6 +117,15 @@ export function ReviewFilters({
           className={cn(CHIP, extra.unanswered ? CHIP_ON : CHIP_OFF)}
         >
           Без ответа
+        </button>
+        <button
+          type="button"
+          aria-pressed={extra.withPhotos}
+          onClick={() => onWithPhotos(!extra.withPhotos)}
+          className={cn(CHIP, extra.withPhotos ? CHIP_ON : CHIP_OFF)}
+        >
+          <Camera className="h-3.5 w-3.5" aria-hidden />
+          С фото
         </button>
         {active > 0 && (
           <button type="button" onClick={onResetExtra} className="focusable text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text)]">

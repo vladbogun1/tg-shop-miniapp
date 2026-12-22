@@ -7,7 +7,7 @@ import { pickAfterRemoval } from "../model/moderation";
 import type { AdminReviewPage, ReviewFilter } from "../model/types";
 
 /**
- * Фильтр экрана (статус, товар, поиск, оценки, «Без ответа», страница), синхронный с URL: читается один раз при
+ * Фильтр экрана (статус, товар, поиск, оценки, «Без ответа», «С фото», страница), синхронный с URL: читается один раз при
  * открытии (без useSearchParams — он потребовал бы Suspense) и пишется обратно через replaceState, чтобы перезагрузка
  * и ссылка сохраняли фильтр. Поиск уходит на сервер с задержкой (`q`), а в поле (`search`) обновляется сразу.
  * Любое изменение фильтра возвращает на первую страницу.
@@ -19,6 +19,7 @@ export function useReviewFilterState() {
   const [search, setSearch] = useState("");
   const [ratings, setRatings] = useState<number[]>([]);
   const [unanswered, setUnanswered] = useState(false);
+  const [withPhotos, setWithPhotos] = useState(false);
   const [page, setPage] = useState(0);
   const q = useDebounced(search.trim());
   const ratingsKey = ratings.join(",");
@@ -32,18 +33,19 @@ export function useReviewFilterState() {
     setSearch(sp.get("q") ?? "");
     setRatings(parseRatings(sp.get("ratings")));
     setUnanswered(sp.get("unanswered") === "1");
+    setWithPhotos(sp.get("photos") === "1");
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    window.history.replaceState(null, "", window.location.pathname + reviewsSearch(status, productId, { q, ratings, unanswered }));
-  }, [ready, status, productId, q, ratings, unanswered]);
+    window.history.replaceState(null, "", window.location.pathname + reviewsSearch(status, productId, { q, ratings, unanswered, withPhotos }));
+  }, [ready, status, productId, q, ratings, unanswered, withPhotos]);
 
-  // Новый поисковый запрос, оценки или «Без ответа» — страница с номером прошлой выдачи уже не имеет смысла.
+  // Новый поисковый запрос, оценки, «Без ответа» или «С фото» — страница с номером прошлой выдачи уже не имеет смысла.
   useEffect(() => {
     setPage(0);
-  }, [q, ratingsKey, unanswered]);
+  }, [q, ratingsKey, unanswered, withPhotos]);
 
   return {
     ready,
@@ -58,6 +60,8 @@ export function useReviewFilterState() {
     setRatings,
     unanswered,
     setUnanswered,
+    withPhotos,
+    setWithPhotos,
     page,
     setPage,
   };

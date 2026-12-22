@@ -9,6 +9,7 @@ function qs(p: ReviewListParams): string {
   if (p.q?.trim()) sp.set("q", p.q.trim());
   for (const r of p.ratings ?? []) sp.append("ratings", String(r));
   if (p.unanswered) sp.set("unanswered", "true");
+  if (p.withPhotos) sp.set("withPhotos", "true");
   sp.set("page", String(p.page));
   sp.set("size", String(p.size ?? REVIEWS_PAGE_SIZE));
   return sp.toString();
@@ -21,5 +22,6 @@ export const reviewsApi = {
   hide: (id: number) => apiPost<AdminReview>(`/api/admin/reviews/${id}/hide`),
   /** Пустой текст убирает ответ. */
   reply: (id: number, text: string) => apiPost<AdminReview>(`/api/admin/reviews/${id}/reply`, { text }),
+  removePhoto: (id: number, photoId: number) => apiDelete<AdminReview>(`/api/admin/reviews/${id}/photos/${photoId}`),
   remove: (id: number) => apiDelete<void>(`/api/admin/reviews/${id}`),
 };

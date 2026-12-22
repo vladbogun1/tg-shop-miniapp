@@ -6,6 +6,6 @@ const ROOT = ["admin", "reviews"] as const;
 export const reviewKeys = {
   all: () => ROOT,
   list: (p: ReviewListParams) =>
-    [...ROOT, p.status, p.productId ?? null, p.q?.trim() ?? "", (p.ratings ?? []).join(","), !!p.unanswered, p.page] as const,
+    [...ROOT, p.status, p.productId ?? null, p.q?.trim() ?? "", (p.ratings ?? []).join(","), !!p.unanswered, !!p.withPhotos, p.page] as const,
   pendingCount: () => [...ROOT, "pending-count"] as const,
 };

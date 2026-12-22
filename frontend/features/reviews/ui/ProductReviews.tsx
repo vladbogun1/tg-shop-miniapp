@@ -6,6 +6,7 @@
  * reply) and "Show more" pagination. Public endpoint — works before the Telegram sign-in finishes.
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
+import type { ReviewBonusOffers } from "@shop/core/types";
 import { toPercent } from "@shop/core/percent";
 import { STALE_TIME } from "@shop/core/query";
 import { MessageSquareText, Store } from "lucide-react";
@@ -14,7 +15,10 @@ import { useT } from "@/i18n/context";
 import { formatDate } from "@/lib/format";
 import { reviewKeys, reviewsApi, type PublicReview, type ReviewSummary } from "@/features/reviews/api";
 import { haptic } from "@/platform/telegram";
+import { ReviewPhotoList } from "@/features/reviews/ui/ReviewPhotoList";
 import { formatRating, Stars } from "@/features/reviews/ui/Stars";
+import { bonusOffersPhrase } from "@shop/customer/review/texts";
+import { money } from "@/lib/money";
 
 export function ProductReviews({ productId }: { productId: string }) {
   const t = useT();
@@ -57,12 +61,14 @@ export function ProductReviews({ productId }: { productId: string }) {
           <MessageSquareText className="h-6 w-6 text-[var(--accent)]" strokeWidth={2.25} />
           <p className="font-display text-[14px] font-bold text-[var(--ink)]">{t("reviews.empty.title")}</p>
           <p className="max-w-[280px] text-[12px] text-[var(--muted)]">{t("reviews.empty.text")}</p>
+          <OffersNote offers={first.offers} className="max-w-[300px]" />
         </div>
       )}
 
       {first && first.summary.count > 0 && (
         <>
           <SummaryCard summary={first.summary} />
+          <OffersNote offers={first.offers} className="mt-2 px-0.5" />
           <ul className="mt-3 flex flex-col gap-3">
             {items.map((r) => (
               <ReviewItem key={r.id} review={r} />
@@ -85,6 +91,13 @@ export function ProductReviews({ productId }: { productId: string }) {
       )}
     </section>
   );
+}
+
+/** What a review earns, with a photo and without; nothing when the shop gives no bonus. */
+function OffersNote({ offers, className }: { offers: ReviewBonusOffers; className: string }) {
+  const t = useT();
+  const text = bonusOffersPhrase(offers, t, money);
+  return text && <p className={`text-[12px] font-semibold text-[var(--accent-hi)] ${className}`}>{text}</p>;
 }
 
 function SummaryCard({ summary }: { summary: ReviewSummary }) {
@@ -153,6 +166,7 @@ function ReviewItem({ review }: { review: PublicReview }) {
       <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#C9C9CF]">
         {review.text}
       </p>
+      <ReviewPhotoList photos={review.photos} />
       {review.adminReply && <ShopReply text={review.adminReply} />}
     </li>
   );

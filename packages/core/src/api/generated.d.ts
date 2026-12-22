@@ -3885,7 +3885,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply). Status counters are counted under all filters except the status. */
+        /** Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply), withPhotos. Status counters are counted under all filters except the status. */
         get: operations["AdminReviewController_list"];
         put?: never;
         post?: never;
@@ -3924,6 +3924,23 @@ export interface paths {
         /** Hide from the product page */
         post: operations["AdminReviewController_hide"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reviews/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one photo of a review for good; the review and the bonus stay */
+        delete: operations["AdminReviewController_deletePhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5456,6 +5473,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/reviews/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a photo for my review (jpg, png, webp, heic); returns the id to send with the review */
+        post: operations["MeReviewController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add uploaded photos to my review; an unused review bonus grows to the photo size */
+        post: operations["MeReviewController_addPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/sessions": {
         parameters: {
             query?: never;
@@ -6211,6 +6262,9 @@ export interface components {
             quantity?: number;
             variantId?: string;
         };
+        AddPhotosRequest: {
+            photoIds?: number[];
+        };
         AdminBrandDto: {
             aliases: string[];
             id: string;
@@ -6459,6 +6513,7 @@ export interface components {
             id: number;
             orderId: string | null;
             orderShortId: string | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productId: string;
             productSlug: string | null;
             productTitle: string | null;
@@ -7234,6 +7289,16 @@ export interface components {
             source: string | null;
             /** @enum {string} */
             state: "ACTIVE" | "USED" | "EXPIRED";
+        };
+        BonusOffer: {
+            /** Format: int64 */
+            maxDiscountMinor: number;
+            /** Format: int32 */
+            percent: number;
+        };
+        BonusOffers: {
+            withPhoto: components["schemas"]["BonusOffer"] | null;
+            withoutPhoto: components["schemas"]["BonusOffer"] | null;
         };
         BooleanFlagRequest: {
             active?: boolean;
@@ -8613,6 +8678,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             imageUrl: string | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productSlug: string | null;
             productTitle: string;
             /** Format: date-time */
@@ -9576,6 +9642,7 @@ export interface components {
         };
         MyReview: {
             adminReply: string | null;
+            canAddPhotos: boolean;
             /** Format: date-time */
             createdAt: string;
             editable: boolean;
@@ -9585,6 +9652,8 @@ export interface components {
             orderId: string | null;
             /** Format: int64 */
             orderItemId: number;
+            photoOffer: components["schemas"]["BonusOffer"] | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productId: string;
             productSlug: string | null;
             /** Format: date-time */
@@ -10152,6 +10221,7 @@ export interface components {
             /** Format: date-time */
             deliveredAt: string | null;
             imageUrl: string | null;
+            offers: components["schemas"]["BonusOffers"];
             orderId: string;
             /** Format: int64 */
             orderItemId: number;
@@ -10552,6 +10622,7 @@ export interface components {
             createdAt: string;
             /** Format: int64 */
             id: number;
+            photos: components["schemas"]["ReviewPhoto"][];
             /** Format: date-time */
             publishedAt: string | null;
             /** Format: int32 */
@@ -10850,6 +10921,7 @@ export interface components {
         };
         ReviewPage: {
             items: components["schemas"]["PublicReview"][];
+            offers: components["schemas"]["BonusOffers"];
             /** Format: int32 */
             page: number;
             productId: string;
@@ -10860,6 +10932,11 @@ export interface components {
             total: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        ReviewPhoto: {
+            /** Format: int64 */
+            id: number;
+            key: string;
         };
         ReviewRow: {
             candidates: components["schemas"]["ProcurementCandidate"][];
@@ -11365,12 +11442,13 @@ export interface components {
         SubmitRequest: {
             /** Format: int64 */
             orderItemId?: number;
+            photoIds?: number[];
             /** Format: int32 */
             rating?: number;
             text?: string;
         };
         SubmitResult: {
-            bonus: components["schemas"]["Bonus"];
+            bonus: components["schemas"]["Bonus"] | null;
             review: components["schemas"]["MyReview"];
         };
         SubscriberDto: {
@@ -17992,6 +18070,7 @@ export interface operations {
                 q?: string;
                 ratings?: number[];
                 unanswered?: boolean;
+                withPhotos?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -18038,6 +18117,29 @@ export interface operations {
             header?: never;
             path: {
                 id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReview"];
+                };
+            };
+        };
+    };
+    AdminReviewController_deletePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
             };
             cookie?: never;
         };
@@ -20440,6 +20542,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PendingLine"][];
+                };
+            };
+        };
+    };
+    MeReviewController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewPhoto"];
+                };
+            };
+        };
+    };
+    MeReviewController_addPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPhotosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmitResult"];
                 };
             };
         };

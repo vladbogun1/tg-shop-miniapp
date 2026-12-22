@@ -9,11 +9,13 @@ import { Loader2, MessageSquareText, Store } from "lucide-react";
 import { toPercent } from "@shop/core/percent";
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "@shop/ui/use-latest";
-import type { PublicReview, ReviewPage, ReviewSummary } from "@shop/core/types";
+import type { PublicReview, ReviewBonusOffers, ReviewPage, ReviewSummary } from "@shop/core/types";
 import { REVIEWS_PAGE_SIZE } from "@shop/customer/review/api";
 import { useI18n } from "@/i18n/context";
 import { api, ApiError } from "@/lib/api";
 import { useFmt } from "@/lib/use-fmt";
+import { bonusOffersPhrase } from "@shop/customer/review/texts";
+import { ReviewPhotoList } from "./ReviewPhotoList";
 import { formatRating, Stars } from "./Stars";
 
 type TFn = ReturnType<typeof useI18n>["t"];
@@ -22,25 +24,28 @@ type TFn = ReturnType<typeof useI18n>["t"];
 function initialState(initial: ReviewPage | null) {
   return {
     summary: initial?.summary ?? null,
+    offers: initial?.offers ?? null,
     items: initial?.items ?? [],
     page: initial?.page ?? 0,
     totalPages: initial?.totalPages ?? 0,
   };
 }
 
-function EmptyReviews({ t }: { t: TFn }) {
+function EmptyReviews({ offers, t }: { offers: string | null; t: TFn }) {
   return (
     <div className="nb flex flex-col items-start gap-2 p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
       <MessageSquareText className="h-8 w-8 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
       <div>
         <p className="font-display text-[16px] font-bold uppercase tracking-[.04em] text-[var(--ink)]">{t("reviews.empty.title")}</p>
         <p className="mt-1 text-[14px] font-medium text-[var(--muted)]">{t("reviews.empty.text")}</p>
+        {offers && <p className="mt-1 text-[14px] font-semibold text-[var(--accent-hi)]">{offers}</p>}
       </div>
     </div>
   );
 }
 
 function ReviewsBody({
+  offers,
   summary,
   items,
   hasMore,
@@ -48,6 +53,7 @@ function ReviewsBody({
   onMore,
   t,
 }: {
+  offers: string | null;
   summary: ReviewSummary;
   items: PublicReview[];
   hasMore: boolean;
@@ -57,7 +63,10 @@ function ReviewsBody({
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
-      <Summary summary={summary} />
+      <div className="self-start">
+        <Summary summary={summary} />
+        {offers && <p className="mt-3 text-[13px] font-semibold leading-snug text-[var(--accent-hi)]">{offers}</p>}
+      </div>
       <div className="min-w-0">
         <ul className="flex flex-col gap-3">
           {items.map((r) => (
@@ -82,11 +91,13 @@ function ReviewsBody({
 
 export function ProductReviews({ slug, initial }: { slug: string; initial: ReviewPage | null }) {
   const { t } = useI18n();
+  const fmt = useFmt();
   const init = initialState(initial);
   const [summary, setSummary] = useState<ReviewSummary | null>(init.summary);
   const [items, setItems] = useState<PublicReview[]>(init.items);
   const [page, setPage] = useState(init.page);
   const [totalPages, setTotalPages] = useState(init.totalPages);
+  const [offers, setOffers] = useState<ReviewBonusOffers | null>(init.offers);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -96,6 +107,7 @@ export function ProductReviews({ slug, initial }: { slug: string; initial: Revie
     try {
       const res = await api.reviews.productReviews(slug, next, REVIEWS_PAGE_SIZE);
       setSummary(res.summary);
+      setOffers(res.offers);
       setItems((prev) => {
         const seen = new Set(prev.map((r) => r.id));
         return next === 0 ? res.items : [...prev, ...res.items.filter((r) => !seen.has(r.id))];
@@ -116,6 +128,7 @@ export function ProductReviews({ slug, initial }: { slug: string; initial: Revie
     if (needsFallback.current) void loadRef.current(0);
   }, [needsFallback, loadRef]);
 
+  const offersText = bonusOffersPhrase(offers, t, (m) => fmt.money(m));
   const count = summary?.count ?? 0;
   const hasMore = page + 1 < totalPages;
 
@@ -127,10 +140,10 @@ export function ProductReviews({ slug, initial }: { slug: string; initial: Revie
         {count > 0 && <span className="font-display text-[16px] font-bold tabular-nums text-[var(--muted)]">{count}</span>}
       </h2>
 
-      {count === 0 && !busy && !err && <EmptyReviews t={t} />}
+      {count === 0 && !busy && !err && <EmptyReviews offers={offersText} t={t} />}
 
       {summary && count > 0 && (
-        <ReviewsBody summary={summary} items={items} hasMore={hasMore} busy={busy} onMore={() => void load(page + 1)} t={t} />
+        <ReviewsBody offers={offersText} summary={summary} items={items} hasMore={hasMore} busy={busy} onMore={() => void load(page + 1)} t={t} />
       )}
 
       {busy && count === 0 && (
@@ -153,7 +166,7 @@ function Summary({ summary }: { summary: ReviewSummary }) {
   const value = formatRating(avg, tag);
   const max = Math.max(1, ...summary.distribution);
   return (
-    <div className="nb self-start p-5">
+    <div className="nb p-5">
       <div className="flex items-end gap-3">
         <span className="font-display text-[44px] font-extrabold leading-none tabular-nums text-[var(--ink)]">{value}</span>
         <div className="pb-1">
@@ -201,6 +214,7 @@ function ReviewItem({ review }: { review: PublicReview }) {
         </p>
       )}
       {review.text && <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#D4D4D8]">{review.text}</p>}
+      <ReviewPhotoList photos={review.photos} />
       {review.adminReply && <ShopReply text={review.adminReply} />}
     </li>
   );

@@ -18,7 +18,14 @@ public enum ReviewError implements ErrorCode {
     RATING_OUT_OF_RANGE,
     NOT_DELIVERED,
     TEXT_TOO_SHORT,
-    TEXT_TOO_LONG;
+    TEXT_TOO_LONG,
+    /** More than {0} photos in one review. */
+    TOO_MANY_PHOTOS,
+    /** Too many uploaded photos that no review took yet. */
+    TOO_MANY_UPLOADS,
+    PHOTO_NOT_FOUND,
+    /** The review is hidden, or premoderation is on and it is checked already. */
+    PHOTOS_NOT_ACCEPTED;
 
     private final String code;
 

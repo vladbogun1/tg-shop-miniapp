@@ -43,9 +43,10 @@ interface ReviewActionVars {
   review: AdminReview;
   action: ReviewAction;
   text?: string;
+  photoId?: number;
 }
 
-function call({ review, action, text }: ReviewActionVars): Promise<unknown> {
+function call({ review, action, text, photoId }: ReviewActionVars): Promise<unknown> {
   switch (action) {
     case "publish":
       return reviewsApi.publish(review.id);
@@ -55,6 +56,8 @@ function call({ review, action, text }: ReviewActionVars): Promise<unknown> {
       return reviewsApi.reply(review.id, text ?? "");
     case "delete":
       return reviewsApi.remove(review.id);
+    case "deletePhoto":
+      return reviewsApi.removePhoto(review.id, photoId!);
   }
 }
 
@@ -68,6 +71,8 @@ function successText({ review, action, text }: ReviewActionVars): string {
       return text ? "Ответ сохранён" : "Ответ убран";
     case "delete":
       return "Отзыв удалён";
+    case "deletePhoto":
+      return "Фото убрано";
   }
 }
 

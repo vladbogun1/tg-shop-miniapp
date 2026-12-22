@@ -22,7 +22,9 @@ public enum MediaError implements ErrorCode {
     IMAGE_NOT_ON_PAGE,
     /** Import by link: the picture is smaller than {0} px on its longer side. */
     IMAGE_TOO_SMALL,
-    /** Import by link: imgproxy could not render the square. */
+    /** The picture has more than {0} megapixels. */
+    IMAGE_TOO_LARGE,
+    /** imgproxy could not render the picture. */
     IMAGE_PROCESSING_FAILED;
 
     private final String code;

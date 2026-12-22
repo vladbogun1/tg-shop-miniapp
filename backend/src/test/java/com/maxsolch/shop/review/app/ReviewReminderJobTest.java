@@ -24,7 +24,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -37,6 +36,9 @@ class ReviewReminderJobTest {
 
     private static final Instant NOW = Instant.parse("2026-10-05T12:00:00Z");
 
+    private static final ReviewDtos.BonusOffers OFFERS = new ReviewDtos.BonusOffers(
+            new ReviewDtos.BonusOffer(5, 10_000), new ReviewDtos.BonusOffer(2, 4_000));
+
     @Mock
     OrderReviewMarks orders;
     @Mock
@@ -45,6 +47,8 @@ class ReviewReminderJobTest {
     Customers customers;
     @Mock
     SettingsService settings;
+    @Mock
+    ReviewBonus bonus;
     @Mock
     ReviewNotifier notifier;
 
@@ -55,14 +59,13 @@ class ReviewReminderJobTest {
 
     @BeforeEach
     void setUp() {
-        job = new ReviewReminderJob(orders, reviews, customers, settings, notifier, Clock.fixed(NOW, ZoneOffset.UTC));
+        job = new ReviewReminderJob(orders, reviews, customers, settings, bonus, notifier, Clock.fixed(NOW, ZoneOffset.UTC));
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_ENABLED), any(Boolean.class))).thenAnswer(i -> enabled);
         lenient().when(settings.get(eq(OrderSettings.NOTIFY_CUSTOMER_STATUS), any(Boolean.class)))
                 .thenAnswer(i -> notify);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_REMINDER_DAYS), any(Integer.class)))
                 .thenAnswer(i -> reminderDays);
-        lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_PERCENT), any(Integer.class))).thenReturn(5);
-        lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_MAX_UAH), any(Integer.class))).thenReturn(100);
+        lenient().when(bonus.offers()).thenReturn(OFFERS);
         lenient().when(notifier.enabled()).thenReturn(true);
     }
 
@@ -81,10 +84,10 @@ class ReviewReminderJobTest {
         DeliveredOrder claimedElsewhere = candidate(2L, Duration.ofDays(4));
         scanReturns(due, claimedElsewhere);
         when(orders.claimReminder(due.orderId(), NOW)).thenReturn(true, false);
-        when(notifier.reminder(1L, due.orderId(), 5, 10_000L)).thenReturn(true);
+        when(notifier.reminder(1L, due.orderId(), OFFERS)).thenReturn(true);
 
         assertThat(job.sendDue()).isEqualTo(1);
-        verify(notifier, never()).reminder(eq(2L), any(), anyInt(), anyLong());
+        verify(notifier, never()).reminder(eq(2L), any(), any());
     }
 
     @Test
@@ -92,7 +95,7 @@ class ReviewReminderJobTest {
         DeliveredOrder due = candidate(1L, Duration.ofDays(3));
         scanReturns(due);
         when(orders.claimReminder(due.orderId(), NOW)).thenReturn(true);
-        when(notifier.reminder(1L, due.orderId(), 5, 10_000L)).thenReturn(false);
+        when(notifier.reminder(1L, due.orderId(), OFFERS)).thenReturn(false);
 
         assertThat(job.sendDue()).isZero();
         verify(orders).releaseReminder(due.orderId(), NOW);
@@ -103,7 +106,7 @@ class ReviewReminderJobTest {
         DeliveredOrder due = candidate(1L, Duration.ofDays(3));
         scanReturns(due);
         when(orders.claimReminder(due.orderId(), NOW)).thenReturn(true);
-        when(notifier.reminder(1L, due.orderId(), 5, 10_000L)).thenReturn(true);
+        when(notifier.reminder(1L, due.orderId(), OFFERS)).thenReturn(true);
 
         assertThat(job.sendDue()).isEqualTo(1);
         verify(orders, never()).releaseReminder(any(), any());
@@ -120,12 +123,12 @@ class ReviewReminderJobTest {
         blockedUser.setBotBlocked(true);
         when(customers.findById(2L)).thenReturn(Optional.of(blockedUser));
         when(orders.claimReminder(any(), any())).thenReturn(true);
-        when(notifier.reminder(eq(3L), any(), anyInt(), anyLong())).thenReturn(true);
+        when(notifier.reminder(eq(3L), any(), any())).thenReturn(true);
 
         assertThat(job.sendDue()).isEqualTo(1);
         verify(orders).claimReminder(due.orderId(), NOW);
-        verify(notifier, never()).reminder(eq(1L), any(), anyInt(), anyLong());
-        verify(notifier, never()).reminder(eq(2L), any(), anyInt(), anyLong());
+        verify(notifier, never()).reminder(eq(1L), any(), any());
+        verify(notifier, never()).reminder(eq(2L), any(), any());
     }
 
     @Test

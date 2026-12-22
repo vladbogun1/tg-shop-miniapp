@@ -16,7 +16,7 @@ describe("ключи отзывов", () => {
 
 describe("api отзывов", () => {
   it("публичная лента без authed, остальное через него; страница по умолчанию 10", async () => {
-    const http = { get: vi.fn().mockResolvedValue({}), post: vi.fn().mockResolvedValue({}) };
+    const http = { get: vi.fn().mockResolvedValue({}), post: vi.fn().mockResolvedValue({}), upload: vi.fn().mockResolvedValue({}) };
     const spy = vi.fn();
     const authed = <T,>(call: () => Promise<T>) => {
       spy();
@@ -31,5 +31,12 @@ describe("api отзывов", () => {
     expect(http.get).toHaveBeenLastCalledWith("/api/me/reviews/pending?orderId=o%201");
     await api.mine();
     expect(spy).toHaveBeenCalledTimes(2);
+    await api.addPhotos(7, [1, 2]);
+    expect(http.post).toHaveBeenLastCalledWith("/api/me/reviews/7/photos", { photoIds: [1, 2] });
+    const file = new File(["x"], "a.jpg");
+    const progress = () => {};
+    await api.uploadPhoto(file, progress);
+    expect(http.upload).toHaveBeenLastCalledWith("/api/me/reviews/uploads", file, progress);
+    expect(spy).toHaveBeenCalledTimes(4);
   });
 });

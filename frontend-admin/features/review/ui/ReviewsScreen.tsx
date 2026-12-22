@@ -3,9 +3,9 @@
 /**
  * «Отзывы» (route "/reviews") — модерация отзывов о товарах: очередь слева, открытый отзыв справа.
  *
- *  - GET /api/admin/reviews?status=&productId=&q=&ratings=&unanswered=&page=&size=, новые первыми; счётчики на вкладках —
+ *  - GET /api/admin/reviews?status=&productId=&q=&ratings=&unanswered=&withPhotos=&page=&size=, новые первыми; счётчики на вкладках —
  *    из того же ответа (с учётом поиска, оценок и «Без ответа»). Поиск — на сервере, с задержкой.
- *  - Ссылки: /reviews?status=PENDING (из «Внимание»), /reviews?productId=<uuid> (один товар), ?q=, ?ratings=1,2, ?unanswered=1. Читаются один раз
+ *  - Ссылки: /reviews?status=PENDING (из «Внимание»), /reviews?productId=<uuid> (один товар), ?q=, ?ratings=1,2, ?unanswered=1, ?photos=1. Читаются один раз
  *    из URL (без useSearchParams: он потребовал бы Suspense) и синхронизируются через replaceState.
  *  - Действия: Опубликовать (первый опубликованный отзыв заказа может дать покупателю бонусный промокод — решает
  *    сервер), Скрыть, Ответить (публичный ответ; пустой = убрать), Удалить (главный админ, с подтверждением).
@@ -47,14 +47,14 @@ export function ReviewsScreen({
   const { busy, run, replyAndPublish } = useReviewActions();
   const { drafts, set: setDraft } = useReplyDrafts();
 
-  const { ready, status, setStatus, productId, setProductId, search, setSearch, q, ratings, setRatings, unanswered, setUnanswered, page, setPage } =
-    useReviewFilterState();
+  const { ready, status, setStatus, productId, setProductId, page, setPage, ...f } = useReviewFilterState();
+  const { search, setSearch, q, ratings, setRatings, unanswered, setUnanswered, withPhotos, setWithPhotos } = f;
   const [openOrderId, setOpenOrderId] = useState<string | null>(null);
   const replyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const list = useReviewsList({ status, productId, q, ratings, unanswered, page }, ready);
+  const list = useReviewsList({ status, productId, q, ratings, unanswered, withPhotos, page }, ready);
   const data = list.data;
-  const extraCount = extraFilterCount({ q, ratings, unanswered });
+  const extraCount = extraFilterCount({ q, ratings, unanswered, withPhotos });
   const items = useMemo(() => data?.items ?? [], [data]);
   const ids = useMemo(() => items.map((r) => r.id), [items]);
   const { selectedId, setSelectedId } = useReviewSelection(ids, desktop, data, page, setPage);
@@ -74,6 +74,7 @@ export function ReviewsScreen({
     setSearch("");
     setRatings([]);
     setUnanswered(false);
+    setWithPhotos(false);
     setSelectedId(null);
   }
 
@@ -120,11 +121,12 @@ export function ReviewsScreen({
         data={data}
         productId={productId}
         productTitle={productTitle}
-        extra={{ q: search, ratings, unanswered }}
+        extra={{ q: search, ratings, unanswered, withPhotos }}
         onStatus={pickStatus}
         onSearch={setSearch}
         onRatings={setRatings}
         onUnanswered={setUnanswered}
+        onWithPhotos={setWithPhotos}
         onResetExtra={resetExtra}
         onClearProduct={clearProduct}
       />

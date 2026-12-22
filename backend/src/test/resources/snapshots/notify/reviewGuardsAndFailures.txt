@@ -30,7 +30,7 @@ result: [false, false, false]
 result: [false, false]
 Journal
   chatId=101
-  details={bonusPercent=5}
+  details={bonusNoPhotoPercent=5, bonusPercent=5}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK

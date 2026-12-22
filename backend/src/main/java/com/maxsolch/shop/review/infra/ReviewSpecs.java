@@ -2,7 +2,10 @@ package com.maxsolch.shop.review.infra;
 
 import com.maxsolch.shop.review.domain.ProductReview;
 import com.maxsolch.shop.review.domain.ReviewStatus;
+import com.maxsolch.shop.review.domain.ReviewPhoto;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -39,6 +42,15 @@ public final class ReviewSpecs {
     /** No public reply of the shop yet (a blank reply is stored as null). */
     public static Specification<ProductReview> unanswered() {
         return (root, query, cb) -> cb.isNull(root.get("adminReply"));
+    }
+
+    /** At least one photo. */
+    public static Specification<ProductReview> withPhotos() {
+        return (root, query, cb) -> {
+            Subquery<Long> photo = query.subquery(Long.class);
+            Root<ReviewPhoto> p = photo.from(ReviewPhoto.class);
+            return cb.exists(photo.select(p.get("id")).where(cb.equal(p.get("reviewId"), root.get("id"))));
+        };
     }
 
     /**

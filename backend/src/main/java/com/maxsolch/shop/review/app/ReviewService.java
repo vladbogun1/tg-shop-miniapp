@@ -16,8 +16,10 @@ import com.maxsolch.shop.customer.domain.User;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.customer.app.Customers;
 import com.maxsolch.shop.review.app.ReviewDtos.Bonus;
+import com.maxsolch.shop.review.app.ReviewDtos.BonusOffers;
 import com.maxsolch.shop.review.app.ReviewDtos.MyReview;
 import com.maxsolch.shop.review.app.ReviewDtos.PendingLine;
+import com.maxsolch.shop.review.app.ReviewDtos.Photo;
 import com.maxsolch.shop.review.app.ReviewDtos.PublicReview;
 import com.maxsolch.shop.review.app.ReviewDtos.ReviewPage;
 import com.maxsolch.shop.review.app.ReviewDtos.SubmitRequest;
@@ -73,12 +75,14 @@ public class ReviewService {
     private final ReviewMapper mapper;
     private final ReviewPublishing publishing;
     private final ReviewBonus bonus;
+    private final ReviewPhotos photos;
     private final DomainEvents events;
     private final Clock clock;
 
     public ReviewService(ProductReviewRepository reviews, OrderLookup orders, OrderLines orderLines,
                          Customers users, ProductBriefs briefs, SettingsService settings, Messages messages,
-                         ReviewMapper mapper, ReviewPublishing publishing, ReviewBonus bonus, DomainEvents events,
+                         ReviewMapper mapper, ReviewPublishing publishing, ReviewBonus bonus, ReviewPhotos photos,
+                         DomainEvents events,
                          Clock clock) {
         this.reviews = reviews;
         this.orders = orders;
@@ -90,6 +94,7 @@ public class ReviewService {
         this.mapper = mapper;
         this.publishing = publishing;
         this.bonus = bonus;
+        this.photos = photos;
         this.events = events;
         this.clock = clock;
     }
@@ -108,13 +113,14 @@ public class ReviewService {
         Page<ProductReview> found = reviews.findByProductIdAndStatus(productId, ReviewStatus.PUBLISHED,
                 PageRequest.of(p, s, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"))));
         Map<Long, OrderItem> lines = mapper.linesOf(found.getContent());
+        Map<Long, List<Photo>> pictures = mapper.photosOf(found.getContent());
         List<PublicReview> items = found.getContent().stream()
                 .map(r -> new PublicReview(r.getId(), r.getAuthorName(), r.getRating(), r.getText(),
                         ReviewMapper.variantOf(lines.get(r.getOrderItemId())), r.getCreatedAt(), r.getPublishedAt(),
-                        r.getAdminReply(), r.getAdminReplyAt()))
+                        r.getAdminReply(), r.getAdminReplyAt(), pictures.getOrDefault(r.getId(), List.of())))
                 .toList();
         return new ReviewPage(UuidUtil.toString(productId), summary(productId), items, p, s,
-                found.getTotalPages(), found.getTotalElements());
+                found.getTotalPages(), found.getTotalElements(), bonus.offers());
     }
 
     /** Average, count and the 1★..5★ distribution of the published reviews. */
@@ -178,6 +184,7 @@ public class ReviewService {
         Set<Long> reviewed = new HashSet<>(reviews.reviewedItemIds(
                 candidates.stream().map(OrderItem::getId).toList()));
         Map<String, ProductBrief> infos = briefs.briefs(candidates.stream().map(OrderItem::getProductId).toList());
+        Map<String, BonusOffers> offers = bonus.offersFor(userId, delivered.stream().map(Order::getId).toList());
         List<PendingLine> out = new ArrayList<>();
         for (OrderItem i : candidates) {
             if (reviewed.contains(i.getId())) {
@@ -187,7 +194,8 @@ public class ReviewService {
             Order o = i.getOrder();
             out.add(new PendingLine(i.getId(), UuidUtil.toString(o.getId()), UuidUtil.toString(i.getProductId()),
                     info == null ? null : info.slug(), ReviewMapper.titleOf(i, info), i.getVariantNameSnapshot(),
-                    info == null ? null : info.imageUrl(), o.getDeliveredAt()));
+                    info == null ? null : info.imageUrl(), o.getDeliveredAt(),
+                    offers.get(UuidUtil.toString(o.getId()))));
         }
         return out;
     }
@@ -220,8 +228,8 @@ public class ReviewService {
             own.setRating(rating);
             own.setText(text);
             ProductReview saved = reviews.saveAndFlush(own);
-            OrderItem line = orderLines.find(req.orderItemId()).orElse(null);
-            return new SubmitResult(mapper.toMine(saved, line, mapper.infoOf(saved.getProductId())), null);
+            photos.attach(saved.getId(), userId, req.photoIds());
+            return new SubmitResult(mapper.toMine(saved), null);
         }
 
         OrderItem item = orderLines.find(req.orderItemId())
@@ -262,6 +270,7 @@ public class ReviewService {
             throw new DomainException.BadRequest(ReviewError.ALREADY_REVIEWED);
         }
 
+        photos.attach(saved.getId(), userId, req.photoIds());
         Bonus issued = null;
         if (status == ReviewStatus.PUBLISHED) {
             issued = publishing.afterPublish(saved);
@@ -270,7 +279,27 @@ public class ReviewService {
             long pending = reviews.countByStatus(ReviewStatus.PENDING);
             events.publish(new ReviewEvents.PendingForModeration(title, rating, pending));
         }
-        return new SubmitResult(mapper.toMine(saved, item, mapper.infoOf(saved.getProductId())), issued);
+        return new SubmitResult(mapper.toMine(saved), issued);
+    }
+
+    /**
+     * Adds photos to my review, also to a published one: they are visible at once and may earn the bonus or make the
+     * unused one bigger.
+     */
+    @Transactional
+    public SubmitResult addPhotos(long userId, long reviewId, List<Long> photoIds) {
+        if (!enabled()) {
+            throw new DomainException.BadRequest(ReviewError.REVIEWS_DISABLED);
+        }
+        ProductReview own = reviews.findByIdForUpdate(reviewId)
+                .filter(r -> r.getUserId() != null && r.getUserId() == userId)
+                .orElseThrow(() -> new DomainException.NotFound(ReviewError.REVIEW_NOT_FOUND));
+        if (!mapper.acceptsPhotos(own)) {
+            throw new DomainException.BadRequest(ReviewError.PHOTOS_NOT_ACCEPTED);
+        }
+        int added = photos.attach(reviewId, userId, photoIds);
+        Bonus earned = added > 0 && own.getStatus() == ReviewStatus.PUBLISHED ? publishing.afterPublish(own) : null;
+        return new SubmitResult(mapper.toMine(own), earned);
     }
 
     private void validate(int rating, String text) {

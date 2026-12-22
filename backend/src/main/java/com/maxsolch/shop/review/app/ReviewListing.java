@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * The admin list of «Отзывы» with its filters: status, product, search, ratings, «Без ответа». The status counters of the
+ * The admin list of «Отзывы» with its filters: status, product, search, ratings, «Без ответа», «С фото». The status counters of the
  * tabs are counted under every filter except the status, so the tabs add up to what the other filters let through.
  */
 @Service
@@ -30,7 +30,7 @@ public class ReviewListing {
 
     /** What the screen asked for; blank/null parts are not filters. */
     public record Query(String status, String productId, String q, List<Integer> ratings, boolean unanswered,
-                        int page, int size) {
+                        boolean withPhotos, int page, int size) {
     }
 
     /** A name search can match thousands of people or products: more than this are not looked at. */
@@ -82,6 +82,9 @@ public class ReviewListing {
         }
         if (in.unanswered()) {
             spec = spec.and(ReviewSpecs.unanswered());
+        }
+        if (in.withPhotos()) {
+            spec = spec.and(ReviewSpecs.withPhotos());
         }
         String q = in.q() == null ? "" : in.q().trim();
         if (!q.isEmpty()) {

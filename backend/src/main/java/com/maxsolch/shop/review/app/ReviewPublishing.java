@@ -25,28 +25,30 @@ public class ReviewPublishing {
     private final ProductBriefs products;
     private final ReviewMapper mapper;
     private final ReviewBonus bonus;
+    private final ReviewPhotos photos;
     private final SiteRevalidator siteRevalidator;
     private final DomainEvents events;
 
     public ReviewPublishing(ReviewStore store, ProductBriefs products, ReviewMapper mapper, ReviewBonus bonus,
-                            SiteRevalidator siteRevalidator, DomainEvents events) {
+                            ReviewPhotos photos, SiteRevalidator siteRevalidator, DomainEvents events) {
         this.store = store;
         this.products = products;
         this.mapper = mapper;
         this.bonus = bonus;
+        this.photos = photos;
         this.siteRevalidator = siteRevalidator;
         this.events = events;
     }
 
     /**
-     * A review just became visible: the product rating and every cached copy of it change, and the
-     * order's first published review earns the customer a personal code.
+     * A review became visible, or a visible one got photos: the product rating and every cached copy of it change,
+     * and the order's bonus is brought to what the review earns.
      *
-     * @return the bonus issued now, or null
+     * @return the bonus issued or grown now, or null
      */
     Bonus afterPublish(ProductReview review) {
         ratingChanged(review.getProductId());
-        return bonus.issueIfFirst(review);
+        return bonus.settle(review, photos.has(review.getId()));
     }
 
     /** Recompute the aggregate now; drop the catalog caches after commit and rebuild the site page. */

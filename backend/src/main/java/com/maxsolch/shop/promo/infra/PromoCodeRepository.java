@@ -38,6 +38,15 @@ public interface PromoCodeRepository extends JpaRepository<PromoCode, byte[]>, J
     @Query("select p from PromoCode p where p.id = :id")
     Optional<PromoCode> findByIdForUpdate(@Param("id") byte[] id);
 
+    /**
+     * The code issued to this customer for this order. Only the text: the row itself is then loaded under a lock
+     * ({@link #findByCodeForUpdate}), and an entity read before the lock would keep its stale {@code usesCount}.
+     */
+    @Query("select p.code from PromoCode p where p.ownerUserId = :owner and p.source = :source "
+            + "and p.sourceOrderId = :orderId order by p.createdAt desc")
+    List<String> codesIssuedFor(@Param("owner") Long owner, @Param("source") String source,
+                                @Param("orderId") byte[] orderId);
+
     List<PromoCode> findAllByOrderByCreatedAtDesc();
 
     /** Personal codes of one customer (review bonuses, V44), newest first. */

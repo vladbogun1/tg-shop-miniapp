@@ -13,7 +13,7 @@ import { Button } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
 import { spring } from "@/lib/motion";
 import { haptic } from "@/platform/telegram";
-import { ReviewsSections } from "./ReviewsSections";
+import { ReviewsSections } from "./lazy";
 import { useAccountReviews } from "./use-account-reviews";
 
 function ReviewsHeader() {

@@ -102,6 +102,7 @@ export const TYPE_LABEL: Record<string, string> = {
   SUPPORT_REQUEST: "Вопрос в поддержку",
   SUPPORT_MESSAGE: "Сообщение в поддержку",
   REVIEW_SUBMITTED: "Отзыв",
+  REVIEW_PHOTOS_ADDED: "Фото к отзыву",
   REVIEW_FAILED: "Отзыв не принят",
   // --- payment
   INVOICE_CREATED: "Счёт создан",

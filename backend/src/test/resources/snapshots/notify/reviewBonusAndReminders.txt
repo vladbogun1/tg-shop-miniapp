@@ -92,7 +92,7 @@ markup: [{Open the shop webapp=https://app.example.test}]
 result: true
 Journal
   chatId=101
-  details={bonusPercent=5}
+  details={bonusNoPhotoPercent=5, bonusPercent=5}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -109,7 +109,7 @@ markup: [{Залишити відгук webapp=https://app.example.test?startapp
 result: true
 Journal
   chatId=102
-  details={bonusPercent=5}
+  details={bonusNoPhotoPercent=5, bonusPercent=5}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -126,7 +126,7 @@ markup: [{Оставить отзыв webapp=https://app.example.test?startapp=v
 result: true
 Journal
   chatId=103
-  details={bonusPercent=5}
+  details={bonusNoPhotoPercent=5, bonusPercent=5}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -143,7 +143,7 @@ markup: [{Leave a review webapp=https://app.example.test?startapp=view_1a2b3c4d-
 result: true
 Journal
   chatId=101
-  details={bonusPercent=7}
+  details={bonusNoPhotoPercent=7, bonusPercent=7}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -160,7 +160,7 @@ markup: [{Залишити відгук webapp=https://app.example.test?startapp
 result: true
 Journal
   chatId=102
-  details={bonusPercent=7}
+  details={bonusNoPhotoPercent=7, bonusPercent=7}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -177,7 +177,7 @@ markup: [{Оставить отзыв webapp=https://app.example.test?startapp=v
 result: true
 Journal
   chatId=103
-  details={bonusPercent=7}
+  details={bonusNoPhotoPercent=7, bonusPercent=7}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -194,7 +194,7 @@ markup: [{Leave a review webapp=https://app.example.test?startapp=view_1a2b3c4d-
 result: true
 Journal
   chatId=101
-  details={bonusPercent=0}
+  details={bonusNoPhotoPercent=0, bonusPercent=0}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -211,7 +211,7 @@ markup: [{Залишити відгук webapp=https://app.example.test?startapp
 result: true
 Journal
   chatId=102
-  details={bonusPercent=0}
+  details={bonusNoPhotoPercent=0, bonusPercent=0}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -228,7 +228,7 @@ markup: [{Оставить отзыв webapp=https://app.example.test?startapp=v
 result: true
 Journal
   chatId=103
-  details={bonusPercent=0}
+  details={bonusNoPhotoPercent=0, bonusPercent=0}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK
@@ -240,6 +240,153 @@ SendMessage chat=103 thread=null parse=HTML
 <<<⭐ <b>How was order #1a2b3c4d?</b>
 Review the items — it helps other customers.>>>
 markup: [{Leave a review webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== uk / reminder with a bigger bonus for a photo
+result: true
+Journal
+  chatId=101
+  details={bonusNoPhotoPercent=2, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ Як вам замовлення #1a2b3c4d? Залиште відгук про товари — з фото отримаєте −5% (до 100 ₴) на наступну покупку, без фото −2% (до 40 ₴).
+  tgUserId=101
+  type=REVIEW_REMINDER
+SendMessage chat=101 thread=null parse=HTML
+<<<⭐ <b>Як вам замовлення #1a2b3c4d?</b>
+Залиште відгук про товари — з фото отримаєте −5% (до 100 ₴) на наступну покупку, без фото −2% (до 40 ₴).>>>
+markup: [{Залишити відгук webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== ru / reminder with a bigger bonus for a photo
+result: true
+Journal
+  chatId=102
+  details={bonusNoPhotoPercent=2, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ Как вам заказ #1a2b3c4d? Оставьте отзыв о товарах — с фото получите −5% (до 100 ₴) на следующую покупку, без фото −2% (до 40 ₴).
+  tgUserId=102
+  type=REVIEW_REMINDER
+SendMessage chat=102 thread=null parse=HTML
+<<<⭐ <b>Как вам заказ #1a2b3c4d?</b>
+Оставьте отзыв о товарах — с фото получите −5% (до 100 ₴) на следующую покупку, без фото −2% (до 40 ₴).>>>
+markup: [{Оставить отзыв webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== en / reminder with a bigger bonus for a photo
+result: true
+Journal
+  chatId=103
+  details={bonusNoPhotoPercent=2, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ How was order #1a2b3c4d? Leave a review of your items: with a photo you get −5% (up to 100 ₴) on your next purchase, without a photo −2% (up to 40 ₴).
+  tgUserId=103
+  type=REVIEW_REMINDER
+SendMessage chat=103 thread=null parse=HTML
+<<<⭐ <b>How was order #1a2b3c4d?</b>
+Leave a review of your items: with a photo you get −5% (up to 100 ₴) on your next purchase, without a photo −2% (up to 40 ₴).>>>
+markup: [{Leave a review webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== uk / reminder with a bonus for a photo only
+result: true
+Journal
+  chatId=101
+  details={bonusNoPhotoPercent=0, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ Як вам замовлення #1a2b3c4d? Залиште відгук із фото товару — і отримайте −5% (до 100 ₴) на наступну покупку.
+  tgUserId=101
+  type=REVIEW_REMINDER
+SendMessage chat=101 thread=null parse=HTML
+<<<⭐ <b>Як вам замовлення #1a2b3c4d?</b>
+Залиште відгук із фото товару — і отримайте −5% (до 100 ₴) на наступну покупку.>>>
+markup: [{Залишити відгук webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== ru / reminder with a bonus for a photo only
+result: true
+Journal
+  chatId=102
+  details={bonusNoPhotoPercent=0, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ Как вам заказ #1a2b3c4d? Оставьте отзыв с фото товара — и получите −5% (до 100 ₴) на следующую покупку.
+  tgUserId=102
+  type=REVIEW_REMINDER
+SendMessage chat=102 thread=null parse=HTML
+<<<⭐ <b>Как вам заказ #1a2b3c4d?</b>
+Оставьте отзыв с фото товара — и получите −5% (до 100 ₴) на следующую покупку.>>>
+markup: [{Оставить отзыв webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== en / reminder with a bonus for a photo only
+result: true
+Journal
+  chatId=103
+  details={bonusNoPhotoPercent=0, bonusPercent=5}
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=⭐ How was order #1a2b3c4d? Leave a review with a photo of the item and get −5% (up to 100 ₴) on your next purchase.
+  tgUserId=103
+  type=REVIEW_REMINDER
+SendMessage chat=103 thread=null parse=HTML
+<<<⭐ <b>How was order #1a2b3c4d?</b>
+Leave a review with a photo of the item and get −5% (up to 100 ₴) on your next purchase.>>>
+markup: [{Leave a review webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+
+=== uk / bonusGrown
+Journal
+  chatId=101
+  details={maxDiscountMinor=10000, percent=5}
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=Бонус за отзыв: фото добавлено, промокод теперь −5% (до 100 ₴) до 01.12.2026
+  tgUserId=101
+  type=REVIEW_BONUS
+SendMessage chat=101 thread=null parse=HTML
+<<<📸 <b>Дякуємо за фото!</b>
+Ваш промокод <code>REV-AB12</code> став більшим: тепер знижка 5% (до 100 ₴) на наступне замовлення. Діє до 01.12.2026, один раз.>>>
+markup: [{Відкрити магазин webapp=https://app.example.test}]
+
+=== ru / bonusGrown
+Journal
+  chatId=102
+  details={maxDiscountMinor=10000, percent=5}
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=Бонус за отзыв: фото добавлено, промокод теперь −5% (до 100 ₴) до 01.12.2026
+  tgUserId=102
+  type=REVIEW_BONUS
+SendMessage chat=102 thread=null parse=HTML
+<<<📸 <b>Спасибо за фото!</b>
+Ваш промокод <code>REV-AB12</code> стал больше: теперь скидка 5% (до 100 ₴) на следующий заказ. Действует до 01.12.2026, один раз.>>>
+markup: [{Открыть магазин webapp=https://app.example.test}]
+
+=== en / bonusGrown
+Journal
+  chatId=103
+  details={maxDiscountMinor=10000, percent=5}
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=Бонус за отзыв: фото добавлено, промокод теперь −5% (до 100 ₴) до 01.12.2026
+  tgUserId=103
+  type=REVIEW_BONUS
+SendMessage chat=103 thread=null parse=HTML
+<<<📸 <b>Thank you for the photo!</b>
+Your promo code <code>REV-AB12</code> just got bigger: it now gives 5% (up to 100 ₴) off your next order. Valid until 01.12.2026, one use.>>>
+markup: [{Open the shop webapp=https://app.example.test}]
 
 === uk / bonusExpiring
 result: true
@@ -356,7 +503,7 @@ markup: none
 result: true
 Journal
   chatId=101
-  details={bonusPercent=5}
+  details={bonusNoPhotoPercent=5, bonusPercent=5}
   orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
   recipient=CUSTOMER
   result=OK

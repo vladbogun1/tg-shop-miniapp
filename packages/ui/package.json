@@ -16,6 +16,7 @@
     "./form": "./src/form/index.ts",
     "./primitives": "./src/primitives/index.ts",
     "./admin-button": "./src/primitives/AdminButton.tsx",
+    "./review": "./src/review/index.ts",
     "./look": "./src/look.tsx",
     "./motion-provider": "./src/motion-provider.tsx",
     "./*": "./src/*.ts",

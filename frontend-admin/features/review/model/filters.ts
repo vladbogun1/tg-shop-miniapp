@@ -49,7 +49,7 @@ export function pageAfterEmptied(data: AdminReviewPage | undefined, page: number
 
 export const RATINGS = [1, 2, 3, 4, 5] as const;
 
-export const NO_EXTRA: ReviewExtraFilters = { q: "", ratings: [], unanswered: false };
+export const NO_EXTRA: ReviewExtraFilters = { q: "", ratings: [], unanswered: false, withPhotos: false };
 
 /** Нажали звезду: добавляем или убираем оценку, список всегда по возрастанию. */
 export function toggleRating(ratings: number[], r: number): number[] {
@@ -67,12 +67,12 @@ export function parseRatings(raw: string | null): number[] {
   return [...new Set(out)].sort((a, b) => a - b);
 }
 
-/** Сколько фильтров сверх статуса и товара включено (поиск, оценки и «Без ответа» — каждый за один). */
+/** Сколько фильтров сверх статуса и товара включено (поиск, оценки, «Без ответа» и «С фото» — каждый за один). */
 export function extraFilterCount(e: ReviewExtraFilters): number {
-  return (e.q.trim() ? 1 : 0) + (e.ratings.length > 0 ? 1 : 0) + (e.unanswered ? 1 : 0);
+  return (e.q.trim() ? 1 : 0) + (e.ratings.length > 0 ? 1 : 0) + (e.unanswered ? 1 : 0) + (e.withPhotos ? 1 : 0);
 }
 
-/** Ссылка экрана: `?status=` только не по умолчанию; `?productId=`, `?q=`, `?ratings=1,2`, `?unanswered=1`, если заданы. */
+/** Ссылка экрана: `?status=` только не по умолчанию; `?productId=`, `?q=`, `?ratings=1,2`, `?unanswered=1`, `?photos=1`, если заданы. */
 export function reviewsSearch(status: ReviewFilter, productId: string | null, extra: ReviewExtraFilters = NO_EXTRA): string {
   const sp = new URLSearchParams();
   if (status !== "PENDING") sp.set("status", status);
@@ -80,6 +80,7 @@ export function reviewsSearch(status: ReviewFilter, productId: string | null, ex
   if (extra.q.trim()) sp.set("q", extra.q.trim());
   if (extra.ratings.length > 0) sp.set("ratings", extra.ratings.join(","));
   if (extra.unanswered) sp.set("unanswered", "1");
+  if (extra.withPhotos) sp.set("photos", "1");
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
 }

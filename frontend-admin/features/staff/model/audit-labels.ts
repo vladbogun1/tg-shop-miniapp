@@ -90,6 +90,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   REVIEW_PUBLISH: "Отзыв опубликован",
   REVIEW_HIDE: "Отзыв скрыт",
   REVIEW_DELETE: "Отзыв удалён",
+  REVIEW_PHOTO_DELETE: "Фото из отзыва убрано",
   REVIEW_REPLY: "Ответ на отзыв",
   REVIEW_REPLY_REMOVE: "Ответ на отзыв убран",
   REPLY_TEMPLATE_CREATE: "Шаблон ответа создан",

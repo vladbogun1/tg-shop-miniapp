@@ -14,6 +14,7 @@ import com.maxsolch.shop.preorder.app.PreorderDtos.MyPreorderDto;
 import com.maxsolch.shop.preorder.app.PreorderNotifier;
 import com.maxsolch.shop.preorder.app.PreorderQueueReader;
 import com.maxsolch.shop.staff.infra.AdminUserRepository;
+import com.maxsolch.shop.review.app.ReviewDtos;
 import com.maxsolch.shop.review.app.ReviewNotifier;
 import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.support.domain.SupportEvents;
@@ -209,18 +210,24 @@ class NotifiersSnapshotTest {
         h.eachLang("bonusIssued, ceiling 100 UAH", (label, id) ->
                 h.scene(label, null, () -> n.bonusIssued(id, "REV-AB12", 5, 10_000, until)));
         h.eachLang("reminder with bonus", (label, id) ->
-                h.scene(label, null, () -> n.reminder(id, order, 5, 0)));
+                h.scene(label, null, () -> n.reminder(id, order, offers(5, 0, 5, 0))));
         h.eachLang("reminder with capped bonus", (label, id) ->
-                h.scene(label, null, () -> n.reminder(id, order, 7, 15_000)));
+                h.scene(label, null, () -> n.reminder(id, order, offers(7, 15_000, 7, 15_000))));
         h.eachLang("reminder without bonus", (label, id) ->
-                h.scene(label, null, () -> n.reminder(id, order, 0, 0)));
+                h.scene(label, null, () -> n.reminder(id, order, offers(0, 0, 0, 0))));
+        h.eachLang("reminder with a bigger bonus for a photo", (label, id) ->
+                h.scene(label, null, () -> n.reminder(id, order, offers(5, 10_000, 2, 4_000))));
+        h.eachLang("reminder with a bonus for a photo only", (label, id) ->
+                h.scene(label, null, () -> n.reminder(id, order, offers(5, 10_000, 0, 0))));
+        h.eachLang("bonusGrown", (label, id) ->
+                h.scene(label, null, () -> n.bonusGrown(id, "REV-AB12", 5, 10_000, until)));
         h.eachLang("bonusExpiring", (label, id) ->
                 h.scene(label, null, () -> n.bonusExpiring(id, "REV-AB12", 5, 0, until)));
         h.eachLang("bonusExpiring capped", (label, id) ->
                 h.scene(label, null, () -> n.bonusExpiring(id, "REV-AB12", 5, 10_000, until)));
         h.props.setWebappBaseUrl("http://localhost:3000");
         h.scene("web app url not https: no button", null, () -> n.bonusIssued(NotifyHarness.TG_UK, "C", 5, 0, until));
-        h.scene("web app url not https: reminder", null, () -> n.reminder(NotifyHarness.TG_UK, order, 5, 0));
+        h.scene("web app url not https: reminder", null, () -> n.reminder(NotifyHarness.TG_UK, order, offers(5, 0, 5, 0)));
         h.props.setWebappBaseUrl("https://app.example.test");
         h.assertSnapshot("reviewBonusAndReminders");
     }
@@ -232,17 +239,17 @@ class NotifiersSnapshotTest {
         byte[] order = UuidUtil.toBytes("1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9");
         for (Long tg : new Long[]{null, 0L, -5L}) {
             h.scene("tg_user_id=" + tg, null, () -> List.of(
-                    n.reminder(tg, order, 5, 0), n.bonusExpiring(tg, "C", 5, 0, until)));
+                    n.reminder(tg, order, offers(5, 0, 5, 0)), n.bonusExpiring(tg, "C", 5, 0, until)));
             h.scene("bonusIssued tg_user_id=" + tg, null, () -> n.bonusIssued(tg, "C", 5, 0, until));
         }
         h.props.getTelegram().setBotToken(" ");
-        h.scene("bot token blank", null, () -> List.of(n.enabled(), n.reminder(NotifyHarness.TG_UK, order, 5, 0),
+        h.scene("bot token blank", null, () -> List.of(n.enabled(), n.reminder(NotifyHarness.TG_UK, order, offers(5, 0, 5, 0)),
                 n.bonusExpiring(NotifyHarness.TG_UK, "C", 5, 0, until)));
         h.scene("bot token blank: bonusIssued", null, () -> n.bonusIssued(NotifyHarness.TG_UK, "C", 5, 0, until));
         h.props.getTelegram().setBotToken("test-token");
         h.failure = call -> new TelegramApiException("Forbidden: bot was blocked by the user");
         h.scene("Telegram fails: false, journaled", null, () -> List.of(
-                n.reminder(NotifyHarness.TG_UK, order, 5, 0), n.bonusExpiring(NotifyHarness.TG_UK, "C", 5, 0, until)));
+                n.reminder(NotifyHarness.TG_UK, order, offers(5, 0, 5, 0)), n.bonusExpiring(NotifyHarness.TG_UK, "C", 5, 0, until)));
         h.scene("Telegram fails: bonusIssued", null, () -> n.bonusIssued(NotifyHarness.TG_UK, "C", 5, 0, until));
         h.failure = call -> null;
         h.scene("push: moderation, 3 stars", null, () -> n.pendingForModeration("Lamzu <Atlantis>", 3, 4));
@@ -442,5 +449,10 @@ class NotifiersSnapshotTest {
             action.run();
             h.awaitEvents(events);
         });
+    }
+
+    private static ReviewDtos.BonusOffers offers(int photo, long photoMax, int text, long textMax) {
+        return new ReviewDtos.BonusOffers(photo == 0 ? null : new ReviewDtos.BonusOffer(photo, photoMax),
+                text == 0 ? null : new ReviewDtos.BonusOffer(text, textMax));
     }
 }

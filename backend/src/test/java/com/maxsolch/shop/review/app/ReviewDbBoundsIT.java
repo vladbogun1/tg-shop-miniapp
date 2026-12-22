@@ -87,8 +87,8 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
         byte[] order = orderOf(tg, p, 1);
         ProductReview r = reviews.findById(review(p, tg, order, itemOf(order), 5, "PUBLISHED", "ok")).orElseThrow();
 
-        var first = tx.execute(s -> bonus.issueIfFirst(r));
-        var second = tx.execute(s -> bonus.issueIfFirst(r));
+        var first = tx.execute(s -> bonus.settle(r, false));
+        var second = tx.execute(s -> bonus.settle(r, false));
 
         assertThat(first).isNotNull();
         assertThat(second).isNull();
@@ -106,7 +106,7 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
         ProductReview r = reviews.findById(review(p, tg, order, itemOf(order), 5, "PUBLISHED", "ok")).orElseThrow();
 
         tx.execute(s -> {
-            bonus.issueIfFirst(r);
+            bonus.settle(r, false);
             s.setRollbackOnly();
             return null;
         });
@@ -184,7 +184,7 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
     void reminderGoesOnceToDeliveredOrdersWithUnreviewedLinesAndNotToBlockedUsers() {
         reset(notifier);
         when(notifier.enabled()).thenReturn(true);
-        when(notifier.reminder(anyLong(), any(), anyInt(), anyLong())).thenReturn(true);
+        when(notifier.reminder(anyLong(), any(), any())).thenReturn(true);
         Product p = product(10_000, 20);
         Instant at = Instant.now().minus(Duration.ofDays(2)).minus(Duration.ofHours(1));
 
@@ -213,11 +213,11 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
         reminderJob.run();
         reminderJob.run();
 
-        verify(notifier).reminder(eq(due), eq(dueOrder), anyInt(), anyLong());
-        verify(notifier, never()).reminder(eq(blocked), any(), anyInt(), anyLong());
-        verify(notifier, never()).reminder(eq(reviewed), any(), anyInt(), anyLong());
-        verify(notifier, never()).reminder(eq(returned), any(), anyInt(), anyLong());
-        verify(notifier, never()).reminder(eq(notYet), any(), anyInt(), anyLong());
+        verify(notifier).reminder(eq(due), eq(dueOrder), any());
+        verify(notifier, never()).reminder(eq(blocked), any(), any());
+        verify(notifier, never()).reminder(eq(reviewed), any(), any());
+        verify(notifier, never()).reminder(eq(returned), any(), any());
+        verify(notifier, never()).reminder(eq(notYet), any(), any());
         assertThat(sentAt("review_reminder_sent_at", dueOrder)).isNotNull();
         assertThat(sentAt("review_reminder_sent_at", blockedOrder)).isNull();
         assertThat(sentAt("review_reminder_sent_at", reviewedOrder)).isNull();

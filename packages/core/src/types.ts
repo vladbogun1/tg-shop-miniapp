@@ -65,6 +65,13 @@ export interface Product extends CatalogFields {
 
 export type ReviewStatus = Schemas["MyReview"]["status"];
 
+/** A customer's photo in a review; `key` is a storage key for `resolveImageSrc`. */
+export type ReviewPhoto = Schemas["ReviewPhoto"];
+
+/** What a review earns towards the next order: a photo makes it bigger; null = nothing for that kind of review. */
+export type ReviewBonusOffers = Schemas["BonusOffers"];
+export type ReviewBonusOffer = Schemas["BonusOffer"];
+
 /** Rating summary; `distribution[0]` = number of 1★ reviews … `[4]` = 5★. */
 export type ReviewSummary = Schemas["ReviewSummary"];
 
@@ -94,9 +101,11 @@ export interface SubmitReviewRequest {
   orderItemId: number;
   rating: number;
   text: string;
+  /** Uploaded photos (`POST /api/me/reviews/uploads`) to add to the ones the review has. */
+  photoIds?: number[];
 }
 
-/** `POST /api/me/reviews` answer; `bonus` is set when this review earned the code right away. */
+/** Answer of `POST /api/me/reviews` and `…/{id}/photos`; `bonus` is set when it earned the code or made it bigger. */
 export interface SubmitReviewResult {
   review: MyReview;
   bonus?: BonusCode | null;
