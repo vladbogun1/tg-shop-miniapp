@@ -16,6 +16,9 @@ import com.maxsolch.shop.settings.app.SettingsService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -62,6 +65,11 @@ class ReviewPhotosIT extends AbstractMysqlIT {
     CustomerPhotos files;
     @MockitoSpyBean
     SettingsService settings;
+
+    @Autowired
+    com.maxsolch.shop.promo.app.PromoCodes promoCodes;
+    @Autowired
+    PlatformTransactionManager tx;
 
     private boolean premoderation;
     private int noPhotoPercent;
@@ -150,6 +158,29 @@ class ReviewPhotosIT extends AbstractMysqlIT {
         verify(notifier).on(any(com.maxsolch.shop.review.domain.ReviewEvents.BonusGrown.class));
         // the second photo changes nothing more
         assertThat(service.addPhotos(tg, text.review().id(), List.of(upload(tg))).bonus()).isNull();
+    }
+
+    /** Two lines of one order reviewed together: whoever comes second still finds the first one's code and grows it. */
+    @Test
+    void theSecondOfTwoSimultaneousReviewsSeesTheCodeIssuedAfterItsSnapshot() {
+        long photo = upload(tg);
+        SubmitResult text = new TransactionTemplate(tx).execute(outer -> {
+            jdbc.queryForObject("SELECT count(*) FROM promo_codes", Integer.class); // the snapshot is taken here
+            TransactionTemplate other = new TransactionTemplate(tx);
+            other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            SubmitResult first = other.execute(s -> submit());
+            assertThat(promoCodes.grow(tg, "REVIEW_BONUS", order, 5, 10_000, java.time.Instant.now())).isPresent();
+            return first;
+        });
+        assertThat(text.bonus().percent()).isEqualTo(2);
+        assertThat(service.bonuses(tg)).singleElement().satisfies(b -> assertThat(b.percent()).isEqualTo(5));
+        assertThat(service.addPhotos(tg, text.review().id(), List.of(photo)).bonus()).isNull();
+    }
+
+    @Test
+    void theTextBonusIsNotLostWhenThePhotoOneIsSwitchedOff() {
+        doAnswer(i -> 0).when(settings).get(eq(ReviewSettings.REVIEWS_BONUS_PERCENT), anyInt());
+        assertThat(submit(upload(tg)).bonus().percent()).isEqualTo(2);
     }
 
     @Test

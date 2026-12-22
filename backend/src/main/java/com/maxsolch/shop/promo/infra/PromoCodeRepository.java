@@ -41,9 +41,11 @@ public interface PromoCodeRepository extends JpaRepository<PromoCode, byte[]>, J
     /**
      * The code issued to this customer for this order. Only the text: the row itself is then loaded under a lock
      * ({@link #findByCodeForUpdate}), and an entity read before the lock would keep its stale {@code usesCount}.
+     * A locking read, so it sees a code committed after this transaction's snapshot: two reviews of one order sent
+     * together, the second waits for the first one's bonus and must find it.
      */
-    @Query("select p.code from PromoCode p where p.ownerUserId = :owner and p.source = :source "
-            + "and p.sourceOrderId = :orderId order by p.createdAt desc")
+    @Query(value = "select code from promo_codes where owner_user_id = :owner and source = :source "
+            + "and source_order_id = :orderId order by created_at desc for update", nativeQuery = true)
     List<String> codesIssuedFor(@Param("owner") Long owner, @Param("source") String source,
                                 @Param("orderId") byte[] orderId);
 

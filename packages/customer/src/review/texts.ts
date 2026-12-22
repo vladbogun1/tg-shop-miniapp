@@ -32,14 +32,14 @@ function discountText(offer: Parameters<typeof reviewBonusText>[0], t: LooseT, m
   return cap.length ? `${percent} (${cap.join(" (").replace(/ /g, "\u00a0")}` : percent;
 }
 
-/** «С фото −5% (до 100 ₴)» и «Без фото −2% (до 40 ₴)»; null — за этот отзыв бонуса не будет. */
-export function bonusTiersTexts(offers: ReviewBonusOffers, t: LooseT, money: Money): BonusTiersTexts | null {
-  const { withPhoto, withoutPhoto } = offers;
+/** «С фото −5% (до 100 ₴)» и «Без фото −2% (до 40 ₴)»; null — за этот отзыв бонуса не будет (или сервер прежней версии о нём молчит). */
+export function bonusTiersTexts(offers: ReviewBonusOffers | null | undefined, t: LooseT, money: Money): BonusTiersTexts | null {
+  const { withPhoto, withoutPhoto } = offers ?? {};
   if (!withPhoto && !withoutPhoto) return null;
   return {
     title: t("reviews.offer.title"),
-    withPhoto: withPhoto && { label: t("reviews.offer.withPhoto"), value: discountText(withPhoto, t, money) },
-    withoutPhoto: withoutPhoto && { label: t("reviews.offer.withoutPhoto"), value: discountText(withoutPhoto, t, money) },
+    withPhoto: withPhoto ? { label: t("reviews.offer.withPhoto"), value: discountText(withPhoto, t, money) } : null,
+    withoutPhoto: withoutPhoto ? { label: t("reviews.offer.withoutPhoto"), value: discountText(withoutPhoto, t, money) } : null,
   };
 }
 

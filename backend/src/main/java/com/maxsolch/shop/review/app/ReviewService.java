@@ -228,6 +228,7 @@ public class ReviewService {
             own.setRating(rating);
             own.setText(text);
             ProductReview saved = reviews.saveAndFlush(own);
+            reviews.findByIdForUpdate(saved.getId()); // two edits at once: the photo limit is counted one by one
             photos.attach(saved.getId(), userId, req.photoIds());
             return new SubmitResult(mapper.toMine(saved), null);
         }

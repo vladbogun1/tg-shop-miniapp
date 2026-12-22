@@ -7,9 +7,10 @@ import type { PhotoSrc, PhotoStripTexts } from "./types";
 /** Просмотр грузится при первом открытии фото. */
 const PhotoViewer = lazy(() => import("./PhotoViewer").then((m) => ({ default: m.PhotoViewer })));
 
-export function PhotoStrip({ photos, src, texts, className = "" }: { photos: { id: number; key: string }[]; src: PhotoSrc; texts: PhotoStripTexts; className?: string }) {
+export function PhotoStrip({ photos, src, texts, className = "" }: { photos?: { id: number; key: string }[]; src: PhotoSrc; texts: PhotoStripTexts; className?: string }) {
   const [open, setOpen] = useState<number | null>(null);
-  if (photos.length === 0) return null;
+  // Сервер прежней версии (откат) фото не присылает.
+  if (!photos?.length) return null;
   return (
     <>
       <ul className={`flex flex-wrap gap-2 ${className}`}>

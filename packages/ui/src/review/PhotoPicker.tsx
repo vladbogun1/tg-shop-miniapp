@@ -23,7 +23,7 @@ export interface PhotoPickerTexts {
 
 const TILE = "relative h-[76px] w-[76px] shrink-0 rounded-[var(--r)] border";
 
-function Tile({ item, texts, onRemove, onRetry }: { item: PhotoPickerItem; texts: PhotoPickerTexts; onRemove: () => void; onRetry: () => void }) {
+function Tile({ item, disabled, texts, onRemove, onRetry }: { item: PhotoPickerItem; disabled?: boolean; texts: PhotoPickerTexts; onRemove: () => void; onRetry: () => void }) {
   const failed = item.status === "failed";
   return (
     <li className={`${TILE} bg-[var(--surface-2)] ${failed ? "border-[var(--danger)]" : "border-[var(--line)]"}`}>
@@ -41,12 +41,12 @@ function Tile({ item, texts, onRemove, onRetry }: { item: PhotoPickerItem; texts
         </span>
       )}
       {failed && (
-        <button type="button" onClick={onRetry} aria-label={texts.retry} title={texts.retry} className="tap absolute inset-0 grid place-items-center rounded-[inherit] bg-black/45 text-white">
+        <button type="button" disabled={disabled} onClick={onRetry} aria-label={texts.retry} title={texts.retry} className="tap absolute inset-0 grid place-items-center rounded-[inherit] bg-black/45 text-white">
           <RotateCcw className="h-5 w-5" strokeWidth={2.5} aria-hidden />
         </button>
       )}
-      {/* Кружок маленький, нажимается вся зона 40×40 в углу. */}
-      <button type="button" onClick={onRemove} aria-label={texts.remove} className="tap absolute -right-3 -top-3 grid h-10 w-10 place-items-center">
+      {/* Кружок маленький, нажимается вся зона 40×40 в углу. Во время отправки не работает: фото уже уходит в отзыв. */}
+      <button type="button" disabled={disabled} onClick={onRemove} aria-label={texts.remove} className="tap disabled:opacity-40 absolute -right-3 -top-3 grid h-10 w-10 place-items-center">
         <span className="grid h-6 w-6 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface-3)] text-[var(--ink)]">
           <X className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden />
         </span>
@@ -89,7 +89,7 @@ export function PhotoPicker({
         {items.length > 0 && (
           <ul className="contents">
             {items.map((p) => (
-              <Tile key={p.id} item={p} texts={texts} onRemove={() => onRemove(p.id)} onRetry={() => onRetry(p.id)} />
+              <Tile key={p.id} item={p} disabled={disabled} texts={texts} onRemove={() => onRemove(p.id)} onRetry={() => onRetry(p.id)} />
             ))}
           </ul>
         )}

@@ -38,6 +38,8 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
   const [err, setErr] = useState<string | null>(null);
   const urls = useRef(new Map<string, string>());
   const alive = useRef(true);
+  /** Что сейчас на экране: убранное, пока сжималось или грузилось, дальше не идёт. */
+  const wanted = useRef(new Set<string>());
 
   useEffect(() => {
     const created = urls.current;
@@ -59,14 +61,14 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
       patch(id, { status: "ready", progress: 1, photo });
     } catch (e) {
       patch(id, { status: "failed" });
-      if (alive.current) setErr(e instanceof ApiError ? e.message : failedText);
+      if (alive.current && wanted.current.has(id)) setErr(e instanceof ApiError ? e.message : failedText);
     }
   }
 
   async function start(id: string, original: File) {
     // Уменьшение снимка нужно только тем, кто выбрал фото; не загрузилось — отправляем оригинал.
     const { file, viewable } = await import("./photo-file").then((m) => m.preparePhoto(original)).catch(() => ({ file: original, viewable: true }));
-    if (!alive.current) return;
+    if (!alive.current || !wanted.current.has(id)) return;
     const preview = viewable ? URL.createObjectURL(file) : null;
     if (preview) urls.current.set(id, preview);
     patch(id, { file, preview });
@@ -84,13 +86,17 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
       photo: null,
     }));
     setItems((list) => [...list, ...fresh]);
-    for (const p of fresh) void start(p.id, p.file);
+    for (const p of fresh) {
+      wanted.current.add(p.id);
+      void start(p.id, p.file);
+    }
   }
 
   function remove(id: string) {
     const url = urls.current.get(id);
     if (url) URL.revokeObjectURL(url);
     urls.current.delete(id);
+    wanted.current.delete(id);
     setErr(null);
     setItems((list) => list.filter((p) => p.id !== id));
   }
@@ -106,6 +112,7 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
   function clear() {
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     urls.current.clear();
+    wanted.current.clear();
     setItems([]);
   }
 

@@ -59,7 +59,7 @@ public class ReviewPhotos {
 
     /**
      * Adds uploaded photos to the author's review, after the ones it has. All or nothing: a photo that is not theirs
-     * or is taken already fails the whole transaction.
+     * or is taken already fails the whole transaction. The caller holds the lock of the review row.
      *
      * @return how many were added
      */
@@ -69,7 +69,7 @@ public class ReviewPhotos {
         if (ids.isEmpty()) {
             return 0;
         }
-        int position = (int) photos.countByReviewId(reviewId);
+        int position = (int) photos.countLatest(reviewId);
         if (position + ids.size() > ReviewPhoto.MAX_PER_REVIEW) {
             throw new DomainException.BadRequest(ReviewError.TOO_MANY_PHOTOS, ReviewPhoto.MAX_PER_REVIEW);
         }

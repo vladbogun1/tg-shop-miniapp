@@ -52,11 +52,12 @@ public class ReviewBonus {
 
     /** What a review of an order without a bonus yet earns now. */
     public BonusOffers offers() {
-        return new BonusOffers(
-                offer(settings.get(ReviewSettings.REVIEWS_BONUS_PERCENT, 5),
-                        settings.get(ReviewSettings.REVIEWS_BONUS_MAX_UAH, 100)),
-                offer(settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_PERCENT, 2),
-                        settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_MAX_UAH, 40)));
+        BonusOffer withPhoto = offer(settings.get(ReviewSettings.REVIEWS_BONUS_PERCENT, 5),
+                settings.get(ReviewSettings.REVIEWS_BONUS_MAX_UAH, 100));
+        BonusOffer withoutPhoto = offer(settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_PERCENT, 2),
+                settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_MAX_UAH, 40));
+        // The photo size switched off in the settings must not cost the customer the bonus for the text.
+        return new BonusOffers(withPhoto != null ? withPhoto : withoutPhoto, withoutPhoto);
     }
 
     private static BonusOffer offer(int percent, int maxUah) {
