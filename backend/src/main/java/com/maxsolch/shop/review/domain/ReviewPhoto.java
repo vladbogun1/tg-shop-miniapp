@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * A customer's photo (V108). It is uploaded before the review is sent, so it lives unattached ({@code review_id} null)
+ * A customer's photo (V106). It is uploaded before the review is sent, so it lives unattached ({@code review_id} null)
  * until the review takes it; one that nobody took is swept with its file.
  */
 @Getter

@@ -29,7 +29,7 @@ public class ReviewSettings implements SettingsContribution {
     public static final String REVIEWS_BONUS_PERCENT = "reviews.bonusPercent";
     /** Ceiling of the review bonus in ₴ (V63, promo_codes.max_discount_minor); 0 = no ceiling. */
     public static final String REVIEWS_BONUS_MAX_UAH = "reviews.bonusMaxDiscountUah";
-    /** The bonus of a review without photos; the two keys above are the bonus of one with a photo (V108). */
+    /** The bonus of a review without photos; the two keys above are the bonus of one with a photo (V106). */
     public static final String REVIEWS_BONUS_NO_PHOTO_PERCENT = "reviews.bonusNoPhotoPercent";
     public static final String REVIEWS_BONUS_NO_PHOTO_MAX_UAH = "reviews.bonusNoPhotoMaxDiscountUah";
     public static final String REVIEWS_BONUS_VALID_DAYS = "reviews.bonusValidDays";
