@@ -12,7 +12,7 @@ import type { AdminReview } from "../model/types";
  */
 export function ReviewPhotos({ review: r, busy, onRemove }: { review: AdminReview; busy: boolean; onRemove: (photoId: number) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (r.photos.length === 0) return null;
+  if (!r.photos?.length) return null;
   return (
     <>
       <ul className="flex flex-wrap gap-3" aria-label="Фото покупателя">

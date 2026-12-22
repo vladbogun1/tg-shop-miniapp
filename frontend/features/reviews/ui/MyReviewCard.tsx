@@ -72,7 +72,7 @@ export function MyReviewCard({ review, index }: { review: MyReview; index: numbe
             productId={review.productId}
             initialRating={review.rating}
             initialText={review.text}
-            photoCount={review.photos.length}
+            photoCount={review.photos?.length}
             submitLabel={t("reviews.form.save")}
             onCancel={() => setEditing(false)}
             onDone={() => setEditing(false)}

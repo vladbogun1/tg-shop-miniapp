@@ -20,10 +20,6 @@ public interface ReviewPhotoRepository extends JpaRepository<ReviewPhoto, Long> 
 
     long countByReviewId(Long reviewId);
 
-    /** The count as it is now, not as of this transaction's snapshot; the caller holds the lock of the review. */
-    @Query(value = "select count(*) from review_photos where review_id = :reviewId for update", nativeQuery = true)
-    long countLatest(@Param("reviewId") long reviewId);
-
     long countByUserIdAndReviewIdIsNull(Long userId);
 
     /**

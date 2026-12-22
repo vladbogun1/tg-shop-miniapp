@@ -46,7 +46,7 @@ function QueueRow({
           </span>
           <span className="mt-0.5 block truncate text-[12.5px] text-[var(--text-muted)]">{r.text || "Без текста"}</span>
           <span className="mt-0.5 block truncate text-[11.5px] text-[var(--text-faint)]">
-            {r.photos.length > 0 ? `фото: ${r.photos.length} · ` : ""}
+            {r.photos?.length ? `фото: ${r.photos.length} · ` : ""}
             {r.productTitle || "Товар"}
             {showStatus ? ` · ${REVIEW_STATUS_LABEL[r.status]}` : ""}
             {r.adminReply ? " · есть ответ" : ""}

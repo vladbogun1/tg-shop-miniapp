@@ -23,8 +23,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -175,6 +181,58 @@ class ReviewPhotosIT extends AbstractMysqlIT {
         assertThat(text.bonus().percent()).isEqualTo(2);
         assertThat(service.bonuses(tg)).singleElement().satisfies(b -> assertThat(b.percent()).isEqualTo(5));
         assertThat(service.addPhotos(tg, text.review().id(), List.of(photo)).bonus()).isNull();
+    }
+
+    /** Several customers send their first review with a photo at the same moment: none of them may lose to a deadlock. */
+    @Test
+    void differentCustomersSendingPhotosTogetherDoNotBlockEachOther() throws Exception {
+        int customers = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(customers);
+        try {
+            for (int round = 0; round < 5; round++) {
+                List<Callable<SubmitResult>> sends = new ArrayList<>();
+                CyclicBarrier together = new CyclicBarrier(customers);
+                for (int i = 0; i < customers; i++) {
+                    long who = user();
+                    byte[] id = checkout.createOrder(checkout(who, "+380991" + (who % 1_000_000), product, 1)).getId();
+                    jdbc.update("UPDATE orders SET status = 'DELIVERED', delivered_at = now(), user_id = ? WHERE id = ?",
+                            who, id);
+                    long item = jdbc.queryForObject("SELECT id FROM order_items WHERE order_id = ?", Long.class, id);
+                    long photo = upload(who);
+                    sends.add(() -> {
+                        together.await();
+                        return service.submit(who, new SubmitRequest(item, 5, TEXT, List.of(photo)));
+                    });
+                }
+                for (Future<SubmitResult> sent : pool.invokeAll(sends)) {
+                    assertThat(sent.get().bonus().percent()).isEqualTo(5);
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void parallelAddsDoNotExceedTheLimit() throws Exception {
+        long review = submit(upload(tg)).review().id();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            CyclicBarrier together = new CyclicBarrier(2);
+            List<Callable<SubmitResult>> adds = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                List<Long> three = List.of(upload(tg), upload(tg), upload(tg));
+                adds.add(() -> {
+                    together.await();
+                    return service.addPhotos(tg, review, three);
+                });
+            }
+            pool.invokeAll(adds);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM review_photos WHERE review_id = ?", Integer.class, review))
+                .isEqualTo(4);
     }
 
     @Test

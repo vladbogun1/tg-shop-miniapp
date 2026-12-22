@@ -200,7 +200,7 @@ export function ReviewThanks({ result, onPhotos }: { result: SubmitReviewResult;
         {pending ? t("reviews.thanksModeration") : t("reviews.thanksPublished")}
       </p>
       {result.bonus && <BonusCodeCard bonus={result.bonus} highlight />}
-      {result.review.photos.length === 0 && (
+      {!result.review.photos?.length && (
         <AddPhotos
           api={reviewsApi}
           review={result.review}

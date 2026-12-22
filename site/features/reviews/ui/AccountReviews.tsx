@@ -238,7 +238,7 @@ function MyReviewItem({ review, onDone }: { review: MyReview; onDone: (r: Submit
             orderItemId={review.orderItemId}
             initialRating={review.rating}
             initialText={review.text}
-            photoCount={review.photos.length}
+            photoCount={review.photos?.length}
             edit
             onDone={(r) => {
               setEditing(false);
@@ -342,7 +342,7 @@ function Thanks({ result, onPhotos, onClose }: { result: SubmitReviewResult; onP
           </p>
         </div>
       )}
-      {result.review.photos.length === 0 && (
+      {!result.review.photos?.length && (
         <AddPhotos key={result.review.id} api={api.reviews} review={result.review} t={t} money={(m) => fmt.money(m)} onDone={onPhotos} />
       )}
       <Button variant="surface" size="sm" className="self-start" onClick={onClose}>

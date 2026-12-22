@@ -37,6 +37,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -203,8 +204,10 @@ public class ReviewService {
     /**
      * Writes a review of one of my order lines — or edits my own review while it is still PENDING.
      * With premoderation off the review is published at once (and may earn the bonus).
+     * READ_COMMITTED: what a parallel request has just saved must be seen after waiting for its lock, and there are
+     * no gap locks for customers writing at the same moment to deadlock on.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SubmitResult submit(long userId, SubmitRequest req) {
         if (!enabled()) {
             throw new DomainException.BadRequest(ReviewError.REVIEWS_DISABLED);
@@ -285,9 +288,9 @@ public class ReviewService {
 
     /**
      * Adds photos to my review, also to a published one: they are visible at once and may earn the bonus or make the
-     * unused one bigger.
+     * unused one bigger. READ_COMMITTED for the same reason as {@link #submit}.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SubmitResult addPhotos(long userId, long reviewId, List<Long> photoIds) {
         if (!enabled()) {
             throw new DomainException.BadRequest(ReviewError.REVIEWS_DISABLED);
