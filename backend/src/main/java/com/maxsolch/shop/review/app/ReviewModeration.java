@@ -76,7 +76,7 @@ public class ReviewModeration {
                 r.setPublishedAt(clock.instant());
             }
             r = reviews.saveAndFlush(r);
-            publishing.afterPublish(r);
+            publishing.afterPublish(List.of(r));
         }
         return mapper.toAdmin(List.of(r)).get(0);
     }

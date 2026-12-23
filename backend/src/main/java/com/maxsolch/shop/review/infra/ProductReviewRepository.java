@@ -26,10 +26,16 @@ public interface ProductReviewRepository extends JpaRepository<ProductReview, Lo
 
     Optional<ProductReview> findByOrderItemId(Long orderItemId);
 
+    List<ProductReview> findByOrderItemIdIn(Collection<Long> orderItemIds);
+
+    /** Read without loading the review: whoever locks it next must see it fresh. */
+    @Query("select r.orderId from ProductReview r where r.id = :id")
+    Optional<byte[]> orderIdOf(@Param("id") long id);
+
     List<ProductReview> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    /** Reviews written by the customer since {@code since} — the {@code reviews.maxPerDay} limit. */
-    long countByUserIdAndCreatedAtAfter(Long userId, Instant since);
+    /** Reviews of other orders written by the customer since {@code since} — the {@code reviews.maxPerDay} limit. */
+    long countByUserIdAndCreatedAtAfterAndOrderIdNot(Long userId, Instant since, byte[] orderId);
 
     /** Lines of these orders that already have a review (any status). */
     @Query("select r.orderItemId from ProductReview r where r.orderItemId in :itemIds")

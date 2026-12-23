@@ -74,6 +74,35 @@ public final class ReviewDtos {
                               BonusOffers offers) {
     }
 
+    /** A size of the order's bonus: what so many of its products reviewed with a photo give; 0 = texts only. */
+    public record BonusStep(int photoReviews, BonusOffer offer) {
+    }
+
+    /**
+     * The promo code of a delivered order.
+     *
+     * @param code  the code the order has, or null
+     * @param steps the sizes it can have, from the smallest; empty = the reviews change nothing any more (the bonus is
+     *              switched off, or the code is used or expired)
+     * @param reached how many of the steps, from the first, the code already covers
+     */
+    public record OrderBonus(@Nullable Bonus code, List<BonusStep> steps, int reached) {
+    }
+
+    /** A product of a delivered order; {@code review}: what I wrote about it, or null. */
+    public record OrderReviewLine(long orderItemId, String productId, @Nullable String productSlug, String title,
+                                  @Nullable String variantName, @Nullable String imageUrl, @Nullable MyReview review) {
+    }
+
+    /** A delivered order as something to review: its products and its promo code. */
+    public record OrderReviews(String orderId, @Nullable Instant deliveredAt, List<OrderReviewLine> lines,
+                               OrderBonus bonus) {
+    }
+
+    /** {@code POST /api/me/reviews/orders/{orderId}}: reviews of any of the products, sent together. */
+    public record SubmitOrderRequest(List<SubmitRequest> items) {
+    }
+
     /**
      * One of my reviews, with its moderation status.
      *

@@ -24,8 +24,11 @@ public class ReviewPhoto {
 
     /** Photos one review may carry. */
     public static final int MAX_PER_REVIEW = 5;
-    /** Uploaded but not yet attached photos one customer may hold: a brake on using the shop as file storage. */
-    public static final int MAX_UNATTACHED = 20;
+    /**
+     * Uploaded but not yet attached photos one customer may hold: a brake on using the shop as file storage, with room
+     * for an order of ten products reviewed at once.
+     */
+    public static final int MAX_UNATTACHED = 50;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

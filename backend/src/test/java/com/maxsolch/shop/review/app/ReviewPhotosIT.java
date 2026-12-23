@@ -336,7 +336,7 @@ class ReviewPhotosIT extends AbstractMysqlIT {
 
     @Test
     void uploadsWithoutAReviewAreLimited() {
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < com.maxsolch.shop.review.domain.ReviewPhoto.MAX_UNATTACHED; i++) {
             upload(tg);
         }
         failsWith(ReviewError.TOO_MANY_UPLOADS, () -> upload(tg));

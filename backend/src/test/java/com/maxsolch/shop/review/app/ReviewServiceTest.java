@@ -120,8 +120,8 @@ class ReviewServiceTest {
         ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), photos, events, clock);
         ReviewMapper mapper = new ReviewMapper(briefs, orderLines, users, photos, bonus, settings);
         ReviewPublishing publishing = new ReviewPublishing(store, briefs, mapper, bonus, siteRevalidator, events);
-        service = new ReviewService(reviews, orders, orderLines, users, briefs, settings, messages, mapper, publishing,
-                bonus, photos, events, clock);
+        ReviewWriter writer = new ReviewWriter(reviews, orderLines, users, settings, bonus, photos, events, clock);
+        service = new ReviewService(reviews, orders, briefs, settings, writer, mapper, publishing, bonus, photos);
         moderation = new ReviewModeration(reviews, mapper, publishing, photos, clock);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_ENABLED), any(Boolean.class))).thenReturn(true);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_PREMODERATION), any(Boolean.class)))
@@ -311,7 +311,7 @@ class ReviewServiceTest {
         assertThatThrownBy(() -> service.submit(USER, new SubmitRequest(11L, 0, "Отличная мышь, рекомендую", null)))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode()).isEqualTo(ReviewError.RATING_OUT_OF_RANGE));
 
-        when(reviews.countByUserIdAndCreatedAtAfter(eq(USER), any())).thenReturn(10L);
+        when(reviews.countByUserIdAndCreatedAtAfterAndOrderIdNot(eq(USER), any(), any())).thenReturn(10L);
         assertThatThrownBy(() -> service.submit(USER, request())).isInstanceOf(DomainException.BadRequest.class);
         verify(reviews, never()).saveAndFlush(any());
     }

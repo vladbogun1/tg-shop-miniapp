@@ -3644,6 +3644,22 @@
         ],
         "type" : "object"
       },
+      "BonusStep" : {
+        "properties" : {
+          "offer" : {
+            "$ref" : "#/components/schemas/BonusOffer"
+          },
+          "photoReviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "offer",
+          "photoReviews"
+        ],
+        "type" : "object"
+      },
       "BooleanFlagRequest" : {
         "properties" : {
           "active" : {
@@ -12086,6 +12102,34 @@
         ],
         "type" : "object"
       },
+      "OrderBonus" : {
+        "properties" : {
+          "code" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/Bonus"
+              }
+            ],
+            "nullable" : true
+          },
+          "reached" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BonusStep"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "code",
+          "reached",
+          "steps"
+        ],
+        "type" : "object"
+      },
       "OrderCardDto" : {
         "properties" : {
           "amountDueMinor" : {
@@ -13062,6 +13106,78 @@
           "preliminary",
           "profitMinor",
           "revenueMinor"
+        ],
+        "type" : "object"
+      },
+      "OrderReviewLine" : {
+        "properties" : {
+          "imageUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "orderItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "productSlug" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "review" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/MyReview"
+              }
+            ],
+            "nullable" : true
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variantName" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "imageUrl",
+          "orderItemId",
+          "productId",
+          "productSlug",
+          "review",
+          "title",
+          "variantName"
+        ],
+        "type" : "object"
+      },
+      "OrderReviews" : {
+        "properties" : {
+          "bonus" : {
+            "$ref" : "#/components/schemas/OrderBonus"
+          },
+          "deliveredAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderReviewLine"
+            },
+            "type" : "array"
+          },
+          "orderId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "bonus",
+          "deliveredAt",
+          "lines",
+          "orderId"
         ],
         "type" : "object"
       },
@@ -17532,6 +17648,17 @@
           "editors",
           "fields"
         ],
+        "type" : "object"
+      },
+      "SubmitOrderRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SubmitRequest"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "SubmitRequest" : {
@@ -33724,6 +33851,91 @@
           }
         ],
         "summary" : "Review a line of my delivered order (or edit my review while it is PENDING)",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/orders" : {
+      "get" : {
+        "operationId" : "MeReviewController_orders",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "orderId",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderReviews"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "My delivered orders with something left to review, with their promo code (optionally one order)",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/orders/{orderId}" : {
+      "post" : {
+        "operationId" : "MeReviewController_submitOrder",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "orderId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderReviews"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send reviews of several products of my order together: all or none; answers with the order as it is now",
         "tags" : [
           "Me: reviews"
         ]

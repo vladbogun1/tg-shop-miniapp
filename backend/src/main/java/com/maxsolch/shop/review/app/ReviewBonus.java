@@ -8,6 +8,8 @@ import com.maxsolch.shop.promo.domain.PromoCode;
 import com.maxsolch.shop.review.app.ReviewDtos.Bonus;
 import com.maxsolch.shop.review.app.ReviewDtos.BonusOffer;
 import com.maxsolch.shop.review.app.ReviewDtos.BonusOffers;
+import com.maxsolch.shop.review.app.ReviewDtos.BonusStep;
+import com.maxsolch.shop.review.app.ReviewDtos.OrderBonus;
 import com.maxsolch.shop.review.domain.BonusLadder;
 import com.maxsolch.shop.review.domain.ProductReview;
 import com.maxsolch.shop.review.domain.ReviewEvents;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -89,12 +92,7 @@ public class ReviewBonus {
         Map<String, Long> photoReviews = photos.publishedWithPhoto(orderIds);
         BonusOffer textOnly = size(0);
         Set<String> claimed = orderMarks.withBonus(orderIds);
-        Map<String, PromoCode> codes = new HashMap<>();
-        if (!claimed.isEmpty()) {
-            promoCodes.ownedBy(userId).stream()
-                    .filter(p -> PromoCode.SOURCE_REVIEW_BONUS.equals(p.getSource()) && p.getSourceOrderId() != null)
-                    .forEach(p -> codes.put(UuidUtil.toString(p.getSourceOrderId()), p));
-        }
+        Map<String, PromoCode> codes = claimed.isEmpty() ? Map.of() : codesByOrder(userId);
         Instant now = clock.instant();
         Map<String, BonusOffers> out = new HashMap<>();
         for (byte[] orderId : orderIds) {
@@ -107,6 +105,48 @@ public class ReviewBonus {
                     : new BonusOffers(grows ? next : null, null));
         }
         return out;
+    }
+
+    /**
+     * The code of each order and the sizes it can have.
+     *
+     * @param photoReviews by order id (UUID string): how many of its products have or can get a photo
+     */
+    Map<String, OrderBonus> ofOrders(long userId, Map<String, Integer> photoReviews) {
+        Set<String> claimed = orderMarks.withBonus(photoReviews.keySet().stream().map(UuidUtil::toBytes).toList());
+        Map<String, PromoCode> codes = claimed.isEmpty() ? Map.of() : codesByOrder(userId);
+        Instant now = clock.instant();
+        Map<String, OrderBonus> out = new HashMap<>();
+        photoReviews.forEach((id, most) -> {
+            PromoCode code = codes.get(id);
+            Bonus given = code == null ? null : toBonus(code, now);
+            boolean open = given == null ? !claimed.contains(id) : "ACTIVE".equals(given.state());
+            List<BonusStep> steps = open ? steps(most) : List.of();
+            int reached = code == null ? 0 : (int) steps.stream()
+                    .filter(s -> !code.canGrowTo(s.offer().percent(), s.offer().maxDiscountMinor(), now)).count();
+            out.put(id, new OrderBonus(given, steps, reached));
+        });
+        return out;
+    }
+
+    /** The different sizes an order gets with 0, 1, … {@code most} products reviewed with a photo. */
+    private List<BonusStep> steps(int most) {
+        List<BonusStep> out = new ArrayList<>();
+        for (int n = 0; n <= most; n++) {
+            BonusOffer offer = size(n);
+            if (offer != null && (out.isEmpty() || !out.get(out.size() - 1).offer().equals(offer))) {
+                out.add(new BonusStep(n, offer));
+            }
+        }
+        return out;
+    }
+
+    private Map<String, PromoCode> codesByOrder(long userId) {
+        Map<String, PromoCode> codes = new HashMap<>();
+        promoCodes.ownedBy(userId).stream()
+                .filter(p -> PromoCode.SOURCE_REVIEW_BONUS.equals(p.getSource()) && p.getSourceOrderId() != null)
+                .forEach(p -> codes.put(UuidUtil.toString(p.getSourceOrderId()), p));
+        return codes;
     }
 
     // ================================================================== what is given

@@ -5456,6 +5456,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/reviews/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My delivered orders with something left to review, with their promo code (optionally one order) */
+        get: operations["MeReviewController_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send reviews of several products of my order together: all or none; answers with the order as it is now */
+        post: operations["MeReviewController_submitOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/reviews/pending": {
         parameters: {
             query?: never;
@@ -7299,6 +7333,11 @@ export interface components {
         BonusOffers: {
             withPhoto: components["schemas"]["BonusOffer"] | null;
             withoutPhoto: components["schemas"]["BonusOffer"] | null;
+        };
+        BonusStep: {
+            offer: components["schemas"]["BonusOffer"];
+            /** Format: int32 */
+            photoReviews: number;
         };
         BooleanFlagRequest: {
             active?: boolean;
@@ -9858,6 +9897,12 @@ export interface components {
                 [key: string]: number;
             };
         };
+        OrderBonus: {
+            code: components["schemas"]["Bonus"] | null;
+            /** Format: int32 */
+            reached: number;
+            steps: components["schemas"]["BonusStep"][];
+        };
         OrderCardDto: {
             /** Format: int64 */
             amountDueMinor: number;
@@ -10113,6 +10158,23 @@ export interface components {
             profitMinor: number;
             /** Format: int64 */
             revenueMinor: number;
+        };
+        OrderReviewLine: {
+            imageUrl: string | null;
+            /** Format: int64 */
+            orderItemId: number;
+            productId: string;
+            productSlug: string | null;
+            review: components["schemas"]["MyReview"] | null;
+            title: string;
+            variantName: string | null;
+        };
+        OrderReviews: {
+            bonus: components["schemas"]["OrderBonus"];
+            /** Format: date-time */
+            deliveredAt: string | null;
+            lines: components["schemas"]["OrderReviewLine"][];
+            orderId: string;
         };
         OrderSummaryDto: {
             /** Format: int64 */
@@ -11438,6 +11500,9 @@ export interface components {
         SubjectChanges: {
             editors: components["schemas"]["Editor"][];
             fields: components["schemas"]["Change"][];
+        };
+        SubmitOrderRequest: {
+            items?: components["schemas"]["SubmitRequest"][];
         };
         SubmitRequest: {
             /** Format: int64 */
@@ -20520,6 +20585,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SubmitResult"];
+                };
+            };
+        };
+    };
+    MeReviewController_orders: {
+        parameters: {
+            query?: {
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderReviews"][];
+                };
+            };
+        };
+    };
+    MeReviewController_submitOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderReviews"];
                 };
             };
         };
