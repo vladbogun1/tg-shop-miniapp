@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { OrderReviews } from "@shop/core/types";
 import { Button } from "@shop/ui/primitives";
 import type { DeckKit } from "./deck-kit";
+import { isOpenOrder } from "./order-draft";
 import { offerAmount } from "./OrderReviewCoupon";
 import { OrderReviewDeck } from "./OrderReviewDeck";
 
@@ -31,7 +32,7 @@ function OrderRow({ order, kit, onOpen }: { order: OrderReviews; kit: DeckKit; o
         </p>
       </div>
       <Button size="sm" onClick={onOpen}>
-        {t("reviews.deck.open")}
+        {t(order.lines.every((l) => l.review) ? "reviews.photos.add" : "reviews.deck.open")}
       </Button>
     </div>
   );
@@ -42,9 +43,11 @@ export function ReviewOrders({ orders, focus, kit, onChanged }: { orders: OrderR
   const [opened, setOpened] = useState<string[]>([]);
   const wanted = picked ?? focus;
   const active = orders.find((o) => o.orderId === wanted) ?? orders[0];
+  // Законченный заказ остаётся, пока открыт: на нём «спасибо» и промокод. Строкой его не показываем — оценивать нечего.
+  const listed = orders.filter((o) => o === active || isOpenOrder(o));
   return (
     <ul className="flex flex-col gap-3">
-      {orders.map((o) => {
+      {listed.map((o) => {
         const isActive = o === active;
         return (
           <li key={o.orderId} className="nb p-4">

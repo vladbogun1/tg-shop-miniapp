@@ -104,12 +104,12 @@ it("сохранённым считается только свой отзыв: 
   expect(isSaved(line(1, saved), { ...EMPTY, photos: [photo()] }, saved)).toBe(false);
 });
 
-it("заказ, пропавший из общего списка, перечитывается, а законченный — нет", async () => {
+it("заказ, пропавший из общего списка, перечитывается, а законченный остаётся как есть", async () => {
   const open = order([line(1)]);
   const done = order([line(1, review())]);
   expect(await withFinished([], [open], async () => [done])).toEqual([done]);
   expect(await withFinished([open], [open], async () => { throw new Error("лишний запрос"); })).toEqual([open]);
-  expect(await withFinished([], [done], async () => { throw new Error("лишний запрос"); })).toEqual([]);
+  expect(await withFinished([], [done], async () => { throw new Error("лишний запрос"); })).toEqual([done]);
 });
 
 it("заказ, где всё оценено, остаётся на экране, а новый закрытый не появляется", () => {

@@ -63,11 +63,12 @@ export function nextToFill(order: OrderReviews, draftOf: DraftOf, from: number):
 
 /**
  * Общий список приходит без заказов, где делать больше нечего. Те, что мы помним открытыми, перечитываем поимённо:
- * иначе заказ, законченный в другом месте, так и остался бы на экране неоценённым.
+ * иначе заказ, законченный в другом месте, так и остался бы на экране неоценённым. Уже законченные оставляем в данных
+ * как есть: экран может не успеть отрисовать их до следующего ответа и показал бы вместо них прежнюю, пустую форму.
  */
 export async function withFinished(fresh: OrderReviews[], known: OrderReviews[], load: (orderId: string) => Promise<OrderReviews[]>): Promise<OrderReviews[]> {
-  const gone = known.filter((o) => isOpenOrder(o) && !fresh.some((f) => f.orderId === o.orderId));
-  return [...fresh, ...(await Promise.all(gone.map((o) => load(o.orderId)))).flat()];
+  const gone = known.filter((o) => !fresh.some((f) => f.orderId === o.orderId));
+  return [...fresh, ...(await Promise.all(gone.map((o) => (isOpenOrder(o) ? load(o.orderId) : [o])))).flat()];
 }
 
 /** Заказы на экране: свежие данные вместо прежних; тот, где всё оценено, остаётся — на нём «спасибо» и промокод. */
