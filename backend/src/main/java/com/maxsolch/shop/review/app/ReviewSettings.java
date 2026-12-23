@@ -32,6 +32,9 @@ public class ReviewSettings implements SettingsContribution {
     /** The bonus of a review without photos; the two keys above are the bonus of one with a photo (V106). */
     public static final String REVIEWS_BONUS_NO_PHOTO_PERCENT = "reviews.bonusNoPhotoPercent";
     public static final String REVIEWS_BONUS_NO_PHOTO_MAX_UAH = "reviews.bonusNoPhotoMaxDiscountUah";
+    /** Each further product of the order reviewed with a photo raises the ceiling by this, up to the next key. */
+    public static final String REVIEWS_BONUS_NEXT_PHOTO_UAH = "reviews.bonusNextPhotoUah";
+    public static final String REVIEWS_BONUS_TOP_UAH = "reviews.bonusTopDiscountUah";
     public static final String REVIEWS_BONUS_VALID_DAYS = "reviews.bonusValidDays";
     public static final String REVIEWS_MIN_LENGTH = "reviews.minLength";
     public static final String REVIEWS_REMINDER_DAYS = "reviews.reminderDays";
@@ -73,6 +76,16 @@ public class ReviewSettings implements SettingsContribution {
                             + "100 ₴ дадут −100 ₴, а не −500 ₴. Действует на новые коды; покупатель видит "
                             + "«−5 % (до 100 ₴)». 0 — без потолка.",
                     100, 0, 100000, "₴"),
+            intSetting(REVIEWS_BONUS_NEXT_PHOTO_UAH, "reviews",
+                    "За каждый следующий товар с фото — ещё",
+                    "В заказе несколько товаров: на столько гривен растёт потолок того же промокода за второй, третий "
+                            + "и следующий отзыв с фото, пока промокод не использован. 0 — не растёт.",
+                    50, 0, 100000, "₴"),
+            intSetting(REVIEWS_BONUS_TOP_UAH, "reviews",
+                    "Бонус за весь заказ — не больше",
+                    "До какого потолка промокод может вырасти, когда покупатель отзывается о нескольких товарах заказа. "
+                            + "Меньше потолка за один отзыв с фото — не растёт.",
+                    200, 0, 100000, "₴"),
             intSetting(REVIEWS_BONUS_NO_PHOTO_PERCENT, "reviews",
                     "Бонус за отзыв без фото",
                     "Скидка личного промокода за первый опубликованный отзыв по заказу, если фото нет. "

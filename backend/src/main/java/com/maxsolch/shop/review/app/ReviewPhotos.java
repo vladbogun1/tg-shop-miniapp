@@ -5,6 +5,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.tx.OnCommitted;
 import com.maxsolch.shop.platform.web.UploadedFile;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.review.app.ReviewDtos.Photo;
 import com.maxsolch.shop.review.domain.ReviewError;
 import com.maxsolch.shop.review.domain.ReviewEvents;
@@ -82,8 +83,10 @@ public class ReviewPhotos {
         return ids.size();
     }
 
-    boolean has(long reviewId) {
-        return photos.countByReviewId(reviewId) > 0;
+    /** How many published reviews with a photo each order has (by UUID string); an order without any is not in the map. */
+    Map<String, Long> publishedWithPhoto(Collection<byte[]> orderIds) {
+        return photos.publishedWithPhoto(orderIds).stream()
+                .collect(Collectors.toMap(row -> UuidUtil.toString((byte[]) row[0]), row -> (Long) row[1]));
     }
 
     List<Photo> of(long reviewId) {

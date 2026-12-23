@@ -116,10 +116,10 @@ class ReviewServiceTest {
             }
         });
         OrderLines orderLines = new OrderLines(orderItems);
-        ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), events, clock);
         ReviewPhotos photos = new ReviewPhotos(photoRows, files, events, clock);
+        ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), photos, events, clock);
         ReviewMapper mapper = new ReviewMapper(briefs, orderLines, users, photos, bonus, settings);
-        ReviewPublishing publishing = new ReviewPublishing(store, briefs, mapper, bonus, photos, siteRevalidator, events);
+        ReviewPublishing publishing = new ReviewPublishing(store, briefs, mapper, bonus, siteRevalidator, events);
         service = new ReviewService(reviews, orders, orderLines, users, briefs, settings, messages, mapper, publishing,
                 bonus, photos, events, clock);
         moderation = new ReviewModeration(reviews, mapper, publishing, photos, clock);

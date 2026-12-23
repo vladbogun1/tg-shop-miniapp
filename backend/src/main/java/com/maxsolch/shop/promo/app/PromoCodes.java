@@ -5,7 +5,6 @@ import com.maxsolch.shop.promo.infra.PromoCodeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,17 +33,12 @@ public class PromoCodes {
     }
 
     /**
-     * Makes the unused code issued to {@code owner} for this order bigger, inside the caller's transaction. The row is
-     * locked, so a checkout taking the code at the same moment gets either the old size or the new one.
-     *
-     * @return the code when it grew; empty when there is none, it is used or expired, or it is not smaller
+     * The code issued to {@code owner} for this order, its row locked until the caller's transaction ends: a checkout
+     * taking the code at the same moment gets either the size before the caller's change or the one after it.
      */
-    public Optional<PromoCode> grow(long owner, String source, byte[] orderId, int percent, long maxDiscountMinor,
-                                    Instant now) {
+    public Optional<PromoCode> lockIssuedFor(long owner, String source, byte[] orderId) {
         return repository.codesIssuedFor(owner, source, orderId).stream().findFirst()
-                .flatMap(repository::findByCodeForUpdate)
-                .filter(code -> code.growTo(percent, maxDiscountMinor, now))
-                .map(repository::save);
+                .flatMap(repository::findByCodeForUpdate);
     }
 
     @Transactional(readOnly = true)

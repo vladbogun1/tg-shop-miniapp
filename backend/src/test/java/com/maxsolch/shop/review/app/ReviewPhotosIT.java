@@ -175,7 +175,8 @@ class ReviewPhotosIT extends AbstractMysqlIT {
             TransactionTemplate other = new TransactionTemplate(tx);
             other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
             SubmitResult first = other.execute(s -> submit());
-            assertThat(promoCodes.grow(tg, "REVIEW_BONUS", order, 5, 10_000, java.time.Instant.now())).isPresent();
+            assertThat(promoCodes.lockIssuedFor(tg, "REVIEW_BONUS", order).orElseThrow()
+                    .growTo(5, 10_000, java.time.Instant.now())).isTrue();
             return first;
         });
         assertThat(text.bonus().percent()).isEqualTo(2);

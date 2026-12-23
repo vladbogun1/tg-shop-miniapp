@@ -25,17 +25,15 @@ public class ReviewPublishing {
     private final ProductBriefs products;
     private final ReviewMapper mapper;
     private final ReviewBonus bonus;
-    private final ReviewPhotos photos;
     private final SiteRevalidator siteRevalidator;
     private final DomainEvents events;
 
     public ReviewPublishing(ReviewStore store, ProductBriefs products, ReviewMapper mapper, ReviewBonus bonus,
-                            ReviewPhotos photos, SiteRevalidator siteRevalidator, DomainEvents events) {
+                            SiteRevalidator siteRevalidator, DomainEvents events) {
         this.store = store;
         this.products = products;
         this.mapper = mapper;
         this.bonus = bonus;
-        this.photos = photos;
         this.siteRevalidator = siteRevalidator;
         this.events = events;
     }
@@ -48,7 +46,7 @@ public class ReviewPublishing {
      */
     Bonus afterPublish(ProductReview review) {
         ratingChanged(review.getProductId());
-        return bonus.settle(review, photos.has(review.getId()));
+        return bonus.settle(review);
     }
 
     /** Recompute the aggregate now; drop the catalog caches after commit and rebuild the site page. */

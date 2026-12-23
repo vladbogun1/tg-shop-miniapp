@@ -8,6 +8,7 @@ import com.maxsolch.shop.promo.domain.PromoCode;
 import com.maxsolch.shop.review.app.ReviewDtos.Bonus;
 import com.maxsolch.shop.review.app.ReviewDtos.BonusOffer;
 import com.maxsolch.shop.review.app.ReviewDtos.BonusOffers;
+import com.maxsolch.shop.review.domain.BonusLadder;
 import com.maxsolch.shop.review.domain.ProductReview;
 import com.maxsolch.shop.review.domain.ReviewEvents;
 import com.maxsolch.shop.review.domain.ReviewRules;
@@ -26,8 +27,9 @@ import java.util.Set;
 
 /**
  * The personal promo code an order earns with its published reviews: what is promised, what is given, and the
- * customer's list of such codes. There are two sizes, a smaller one for a text and a bigger one once a review of the
- * order has a photo; it is one code per order, which grows to the bigger size while it is unused.
+ * customer's list of such codes. It is one code per order, whose size follows from the published reviews of the order:
+ * small for a text, bigger once a product has a photo, with a higher ceiling for each further product with one
+ * ({@link BonusLadder}). While unused, the code grows with them; it never shrinks.
  */
 @Slf4j
 @Component
@@ -36,43 +38,56 @@ public class ReviewBonus {
     private final OrderReviewMarks orderMarks;
     private final SettingsService settings;
     private final PromoCodes promoCodes;
+    private final ReviewPhotos photos;
     private final DomainEvents events;
     private final Clock clock;
 
-    public ReviewBonus(OrderReviewMarks orderMarks, SettingsService settings, PromoCodes promoCodes, DomainEvents events,
-                       Clock clock) {
+    public ReviewBonus(OrderReviewMarks orderMarks, SettingsService settings, PromoCodes promoCodes, ReviewPhotos photos,
+                       DomainEvents events, Clock clock) {
         this.orderMarks = orderMarks;
         this.settings = settings;
         this.promoCodes = promoCodes;
+        this.photos = photos;
         this.events = events;
         this.clock = clock;
     }
 
     // ================================================================== what is promised
 
-    /** What a review of an order without a bonus yet earns now. */
+    /** What the first review of an order earns now. */
     public BonusOffers offers() {
-        BonusOffer withPhoto = offer(settings.get(ReviewSettings.REVIEWS_BONUS_PERCENT, 5),
-                settings.get(ReviewSettings.REVIEWS_BONUS_MAX_UAH, 100));
-        BonusOffer withoutPhoto = offer(settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_PERCENT, 2),
-                settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_MAX_UAH, 40));
-        // The photo size switched off in the settings must not cost the customer the bonus for the text.
-        return new BonusOffers(withPhoto != null ? withPhoto : withoutPhoto, withoutPhoto);
+        return new BonusOffers(size(1), size(0));
     }
 
-    private static BonusOffer offer(int percent, int maxUah) {
-        return ReviewRules.bonusEnabled(percent) ? new BonusOffer(percent, ReviewRules.bonusMaxMinor(maxUah)) : null;
+    /** The bonus of an order with this many products reviewed with a photo; 0 = texts only. Null = none. */
+    private BonusOffer size(long photoReviews) {
+        int photoPercent = settings.get(ReviewSettings.REVIEWS_BONUS_PERCENT, 5);
+        // The photo size switched off in the settings must not cost the customer the bonus for the text.
+        if (photoReviews == 0 || !ReviewRules.bonusEnabled(photoPercent)) {
+            int percent = settings.get(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_PERCENT, 2);
+            return ReviewRules.bonusEnabled(percent)
+                    ? new BonusOffer(percent, uahSetting(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_MAX_UAH, 40)) : null;
+        }
+        BonusLadder ladder = new BonusLadder(uahSetting(ReviewSettings.REVIEWS_BONUS_MAX_UAH, 100),
+                uahSetting(ReviewSettings.REVIEWS_BONUS_NEXT_PHOTO_UAH, 50),
+                uahSetting(ReviewSettings.REVIEWS_BONUS_TOP_UAH, 200));
+        return new BonusOffer(photoPercent, ladder.ceiling(photoReviews));
+    }
+
+    private long uahSetting(String key, int fallback) {
+        return ReviewRules.bonusMaxMinor(settings.get(key, fallback));
     }
 
     /**
-     * What each of the customer's orders can still earn, by order id (UUID string): both sizes before the first
-     * bonus; after it only the photo one, and only while the code would really grow.
+     * What the next review of each of the customer's orders earns, by order id (UUID string): both sizes before the
+     * first bonus; after it only the one with a photo, and only while the code would really grow.
      */
     Map<String, BonusOffers> offersFor(long userId, Collection<byte[]> orderIds) {
         if (orderIds.isEmpty()) {
             return Map.of();
         }
-        BonusOffers fresh = offers();
+        Map<String, Long> photoReviews = photos.publishedWithPhoto(orderIds);
+        BonusOffer textOnly = size(0);
         Set<String> claimed = orderMarks.withBonus(orderIds);
         Map<String, PromoCode> codes = new HashMap<>();
         if (!claimed.isEmpty()) {
@@ -84,10 +99,12 @@ public class ReviewBonus {
         Map<String, BonusOffers> out = new HashMap<>();
         for (byte[] orderId : orderIds) {
             String id = UuidUtil.toString(orderId);
+            BonusOffer next = size(photoReviews.getOrDefault(id, 0L) + 1);
             PromoCode code = codes.get(id);
-            boolean grows = code != null && fresh.withPhoto() != null
-                    && code.canGrowTo(fresh.withPhoto().percent(), fresh.withPhoto().maxDiscountMinor(), now);
-            out.put(id, !claimed.contains(id) ? fresh : new BonusOffers(grows ? fresh.withPhoto() : null, null));
+            boolean grows = code != null && next != null
+                    && code.canGrowTo(next.percent(), next.maxDiscountMinor(), now);
+            out.put(id, !claimed.contains(id) ? new BonusOffers(next, textOnly)
+                    : new BonusOffers(grows ? next : null, null));
         }
         return out;
     }
@@ -95,23 +112,28 @@ public class ReviewBonus {
     // ================================================================== what is given
 
     /**
-     * Brings the order's bonus to what its published review deserves: issues the code (once per order, an atomic flag
-     * on the order; personal, single use, valid {@code reviews.bonusValidDays}), or grows the one it has when the
-     * review has a photo. Safe to call again. The DM goes out after the commit.
+     * Brings the order's bonus to what its published reviews deserve: issues the code (once per order, an atomic flag
+     * on the order; personal, single use, valid {@code reviews.bonusValidDays}), or grows the one it has. Safe to call
+     * again. The DM goes out after the commit.
      *
-     * @param withPhoto whether the review has a photo
+     * <p>Runs in the caller's READ_COMMITTED transaction: the reviews are counted again once the order or the code is
+     * locked, so of two reviews sent together the second one counts both.
+     *
+     * @param review the review that has just been published or got photos
      * @return the bonus issued or grown now, or null when nothing changed
      */
-    Bonus settle(ProductReview review, boolean withPhoto) {
-        BonusOffer offer = withPhoto ? offers().withPhoto() : offers().withoutPhoto();
-        if (offer == null || review.getOrderId() == null) {
+    Bonus settle(ProductReview review) {
+        if (review.getOrderId() == null || earned(review) == null) {
             return null;
         }
         Instant now = clock.instant();
-        if (orderMarks.claimBonus(review.getOrderId(), now)) {
-            return issue(review, offer, now);
-        }
-        return withPhoto ? grow(review, offer, now) : null;
+        return orderMarks.claimBonus(review.getOrderId(), now) ? issue(review, earned(review), now) : grow(review, now);
+    }
+
+    /** What the published reviews of this review's order deserve at the moment. */
+    private BonusOffer earned(ProductReview review) {
+        return size(photos.publishedWithPhoto(List.of(review.getOrderId()))
+                .getOrDefault(UuidUtil.toString(review.getOrderId()), 0L));
     }
 
     private Bonus issue(ProductReview review, BonusOffer offer, Instant now) {
@@ -127,15 +149,18 @@ public class ReviewBonus {
                 UuidUtil.toString(review.getOrderId()), now, PromoCode.SOURCE_REVIEW_BONUS, 0, saved.getMaxDiscountMinor());
     }
 
-    private Bonus grow(ProductReview review, BonusOffer offer, Instant now) {
-        PromoCode grown = promoCodes.grow(review.getUserId(), PromoCode.SOURCE_REVIEW_BONUS, review.getOrderId(),
-                offer.percent(), offer.maxDiscountMinor(), now).orElse(null);
-        if (grown == null) {
+    private Bonus grow(ProductReview review, Instant now) {
+        PromoCode code = promoCodes.lockIssuedFor(review.getUserId(), PromoCode.SOURCE_REVIEW_BONUS, review.getOrderId())
+                .orElse(null);
+        BonusOffer offer = earned(review);
+        if (code == null || offer == null || !code.growTo(offer.percent(), offer.maxDiscountMinor(), now)) {
             return null;
         }
+        PromoCode grown = promoCodes.save(code);
         events.publish(new ReviewEvents.BonusGrown(chatOf(review), grown.getCode(), grown.getDiscountPercent(),
                 grown.getMaxDiscountMinor(), grown.getExpiresAt()));
-        log.info("Review bonus {} of {} grown to {}%", grown.getCode(), review.getUserId(), grown.getDiscountPercent());
+        log.info("Review bonus {} of {} grown to {}", grown.getCode(), review.getUserId(),
+                ReviewRules.discountRu(grown.getDiscountPercent(), grown.getMaxDiscountMinor()));
         return toBonus(grown, now);
     }
 

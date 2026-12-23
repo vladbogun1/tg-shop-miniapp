@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -65,8 +66,8 @@ public class ReviewModeration {
                 count.applyAsLong(ReviewStatus.HIDDEN));
     }
 
-    /** Publishes (also a hidden one). The first published review of an order earns the bonus. */
-    @Transactional
+    /** Publishes (also a hidden one) and settles the order's bonus, hence READ_COMMITTED: {@link ReviewBonus#settle}. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public AdminReview publish(long id) {
         ProductReview r = load(id);
         if (r.getStatus() != ReviewStatus.PUBLISHED) {
