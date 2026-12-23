@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ApiError } from "@shop/core/errors";
 import type { OrderReviewLine, OrderReviews } from "@shop/core/types";
 import type { ReviewApi } from "./api";
-import { isReady, isStarted, nextToFill, toItem, type LineDraft } from "./order-draft";
+import { isReady, isSaved, isStarted, nextToFill, toItem, type LineDraft } from "./order-draft";
 import { usePhotoDrafts } from "./use-review-photos";
 
 export interface OrderDeckOptions {
@@ -30,7 +30,8 @@ export function useOrderDeck({ api, order, messages, onChanged, onSent }: OrderD
   const drafts = usePhotoDrafts({ api, failedText: messages.photoFailed });
 
   const photosOf = (l: OrderReviewLine) => drafts.of(String(l.orderItemId), l.review?.photos.length ?? 0);
-  const draftOf = (l: OrderReviewLine): LineDraft => ({ ...(written[l.orderItemId] ?? BLANK), photos: photosOf(l).items });
+  // Отзыв мог появиться и с другого устройства: набранное здесь к нему уже не относится, добавить можно только фото.
+  const draftOf = (l: OrderReviewLine): LineDraft => ({ ...((!l.review && written[l.orderItemId]) || BLANK), photos: photosOf(l).items });
   const ready = order.lines.filter((l) => isReady(l, draftOf(l)));
   const unfinished = order.lines.filter((l) => isStarted(draftOf(l)) && !isReady(l, draftOf(l)));
   const line = order.lines.find((l) => l.orderItemId === current) ?? order.lines[0];
@@ -66,11 +67,9 @@ export function useOrderDeck({ api, order, messages, onChanged, onSent }: OrderD
     const text = e instanceof ApiError ? e.message : messages.failed;
     const fresh = (await api.orders(order.orderId).catch(() => []))[0];
     if (!fresh) return setErr(text);
-    const accepted = ready.filter((l) => {
-      const now = fresh.lines.find((f) => f.orderItemId === l.orderItemId)?.review;
-      return !!now && now.photos.length >= (l.review?.photos.length ?? 0) + draftOf(l).photos.length;
-    });
+    const accepted = ready.filter((l) => isSaved(l, draftOf(l), fresh.lines.find((f) => f.orderItemId === l.orderItemId)?.review));
     if (accepted.length === ready.length) return accept(fresh, accepted);
+    drop(accepted);
     onChanged(fresh);
     setErr(text);
   }

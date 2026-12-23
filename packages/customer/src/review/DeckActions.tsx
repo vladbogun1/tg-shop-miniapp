@@ -14,12 +14,12 @@ interface Props {
   kit: DeckKit;
 }
 
-/** На телефоне купон к этому месту уже прокручен вверх, поэтому цифра повторяется здесь. */
-function WillGet({ preview, kit }: { preview: BonusPreview | null; kit: DeckKit }) {
-  if (preview?.state !== "draft" || !preview.offer) return null;
+/** На телефоне купон к этому месту уже прокручен вверх, поэтому цифра повторяется здесь; `always` — и на широком экране, когда она меньше, чем на купоне. */
+function WillGet({ willGet, always, kit }: { willGet: BonusPreview | null; always: boolean; kit: DeckKit }) {
+  if (willGet?.state !== "draft" || !willGet.offer) return null;
   return (
-    <p className={`text-[14px] font-bold text-[var(--accent-hi)] ${kit.wide ? "lg:hidden" : ""}`}>
-      {kit.t("reviews.deck.willGet", { d: offerAmount(preview.offer, kit.t, kit.money) })}
+    <p className={`text-[14px] font-bold text-[var(--accent-hi)] ${kit.wide && !always ? "lg:hidden" : ""}`}>
+      {kit.t("reviews.deck.willGet", { d: offerAmount(willGet.offer, kit.t, kit.money) })}
     </p>
   );
 }
@@ -44,7 +44,7 @@ function sendLabel({ deck, kit }: Props): string {
   return deck.ready.length > 1 ? kit.t("reviews.deck.sendMany", { n: deck.ready.length }) : kit.t("reviews.form.submit");
 }
 
-export function DeckActions({ order, preview, deck, kit }: Props & { order: OrderReviews; preview: BonusPreview | null }) {
+export function DeckActions({ order, willGet, deck, kit }: Props & { order: OrderReviews; willGet: BonusPreview | null }) {
   const { line, next, ready, busy } = deck;
   const started = isStarted(deck.draftOf(line));
   if (order.lines.every((l) => l.review) && !started && ready.length === 0) return null;
@@ -52,7 +52,7 @@ export function DeckActions({ order, preview, deck, kit }: Props & { order: Orde
   const goOn = !!next && ready.includes(line) && !deck.confirming;
   return (
     <div className="flex flex-col gap-2.5">
-      <WillGet preview={preview} kit={kit} />
+      <WillGet willGet={willGet} always={deck.confirming} kit={kit} />
       <MissingHint deck={deck} kit={kit} />
       <div className="flex flex-wrap gap-2.5">
         {next && (

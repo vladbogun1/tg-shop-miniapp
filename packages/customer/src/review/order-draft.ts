@@ -4,7 +4,7 @@
  * «Начато» и «готово» — разное. Цифра на купоне меняется от первого же действия (звезда, фото), а отправить можно
  * только дописанное; что именно не дописано — говорит `missingIn`.
  */
-import type { OrderReviewItem, OrderReviewLine, OrderReviews, ReviewBonusOffer } from "@shop/core/types";
+import type { MyReview, OrderReviewItem, OrderReviewLine, OrderReviews, ReviewBonusOffer } from "@shop/core/types";
 import { allReady, readyIds, type DraftPhoto } from "./draft-photos";
 import { REVIEW_MIN_LENGTH } from "./use-review-form";
 
@@ -43,6 +43,12 @@ export function toItem(line: OrderReviewLine, d: LineDraft): OrderReviewItem {
   return line.review ? { orderItemId: line.orderItemId, photoIds } : { orderItemId: line.orderItemId, rating: d.rating, text: d.text.trim(), photoIds };
 }
 
+/** Сервер сохранил именно этот черновик (а не чужой отзыв о том же товаре, отправленный с другого устройства). */
+export function isSaved(line: OrderReviewLine, d: LineDraft, now: MyReview | null | undefined): boolean {
+  if (!now || now.photos.length < (line.review?.photos.length ?? 0) + d.photos.length) return false;
+  return !!line.review || (now.rating === d.rating && now.text === d.text.trim());
+}
+
 /** Осталось что оценить или есть отзыв, фото к которому ещё увеличит скидку. */
 export function isOpenOrder(order: OrderReviews): boolean {
   return order.lines.some((l) => !l.review || !!l.review.photoOffer);
@@ -53,6 +59,15 @@ export function nextToFill(order: OrderReviews, draftOf: DraftOf, from: number):
   const at = order.lines.findIndex((l) => l.orderItemId === from);
   const rest = [...order.lines.slice(at + 1), ...order.lines.slice(0, Math.max(0, at))];
   return rest.find((l) => !l.review && !isReady(l, draftOf(l))) ?? null;
+}
+
+/**
+ * Общий список приходит без заказов, где делать больше нечего. Те, что мы помним открытыми, перечитываем поимённо:
+ * иначе заказ, законченный в другом месте, так и остался бы на экране неоценённым.
+ */
+export async function withFinished(fresh: OrderReviews[], known: OrderReviews[], load: (orderId: string) => Promise<OrderReviews[]>): Promise<OrderReviews[]> {
+  const gone = known.filter((o) => isOpenOrder(o) && !fresh.some((f) => f.orderId === o.orderId));
+  return [...fresh, ...(await Promise.all(gone.map((o) => load(o.orderId)))).flat()];
 }
 
 /** Заказы на экране: свежие данные вместо прежних; тот, где всё оценено, остаётся — на нём «спасибо» и промокод. */

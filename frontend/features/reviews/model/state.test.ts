@@ -17,4 +17,7 @@ describe("reviewsScreenState", () => {
   it("failed when any query failed", () => {
     expect(reviewsScreenState({ ...base, queries: [idle, idle, { isLoading: false, isError: true }] })).toMatchObject({ failed: true, nothing: false });
   });
+  it("keeps the screen when only a background refetch failed", () => {
+    expect(reviewsScreenState({ ...base, queries: [{ ...idle, isError: true, data: [] }, idle, idle], showPending: true })).toMatchObject({ failed: false });
+  });
 });

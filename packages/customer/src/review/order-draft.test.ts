@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BonusCode, MyReview, OrderReviewLine, OrderReviews } from "@shop/core/types";
 import type { DraftPhoto } from "./draft-photos";
-import { isReady, mergeOrders, missingIn, nextToFill, previewBonus, toItem, type LineDraft } from "./order-draft";
+import { isReady, isSaved, mergeOrders, missingIn, nextToFill, previewBonus, toItem, withFinished, type LineDraft } from "./order-draft";
 
 const EMPTY: LineDraft = { rating: 0, text: "", photos: [] };
 const TEXT = "Отличная мышка, беру вторую";
@@ -92,6 +92,24 @@ describe("что отправляется", () => {
     expect(nextToFill(o, d, 4)?.orderItemId).toBe(1);
     expect(nextToFill(order([line(1)]), drafts({}), 1)).toBeNull();
   });
+});
+
+it("сохранённым считается только свой отзыв: тот же текст, оценка и все фото", () => {
+  const d = { rating: 5, text: ` ${TEXT} `, photos: [photo()] };
+  const saved = review({ rating: 5, text: TEXT, photos: [{ id: 1, key: "k" }] });
+  expect(isSaved(line(1), d, saved)).toBe(true);
+  expect(isSaved(line(1), d, null)).toBe(false);
+  expect(isSaved(line(1), { ...d, text: "Совсем другой отзыв" }, saved)).toBe(false);
+  expect(isSaved(line(1), d, review({ rating: 5, text: TEXT }))).toBe(false);
+  expect(isSaved(line(1, saved), { ...EMPTY, photos: [photo()] }, saved)).toBe(false);
+});
+
+it("заказ, пропавший из общего списка, перечитывается, а законченный — нет", async () => {
+  const open = order([line(1)]);
+  const done = order([line(1, review())]);
+  expect(await withFinished([], [open], async () => [done])).toEqual([done]);
+  expect(await withFinished([open], [open], async () => { throw new Error("лишний запрос"); })).toEqual([open]);
+  expect(await withFinished([], [done], async () => { throw new Error("лишний запрос"); })).toEqual([]);
 });
 
 it("заказ, где всё оценено, остаётся на экране, а новый закрытый не появляется", () => {

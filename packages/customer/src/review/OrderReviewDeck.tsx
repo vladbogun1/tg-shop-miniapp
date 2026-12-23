@@ -97,6 +97,7 @@ function photoGain(order: OrderReviews, line: OrderReviewLine, draftOf: DraftOf,
   if (!now || !withPhoto?.offer || withPhoto.expected <= now.expected) return null;
   return kit.t("reviews.deck.gain", { d: offerAmount(withPhoto.offer, kit.t, kit.money) });
 }
+const NOTHING: LineDraft = { rating: 0, text: "", photos: [] };
 const PROBE = { id: "probe", status: "uploading" } as LineDraft["photos"][number];
 
 export function OrderReviewDeck({ order, kit, onChanged }: { order: OrderReviews; kit: DeckKit; onChanged: (order: OrderReviews) => void }) {
@@ -115,6 +116,8 @@ export function OrderReviewDeck({ order, kit, onChanged }: { order: OrderReviews
   }, [sent]);
   const draft = deck.draftOf(line);
   const preview = previewBonus(order, deck.draftOf);
+  // Перед «Отправить без него» обещаем только то, что даст готовое, а не всё начатое.
+  const willGet = deck.confirming ? previewBonus(order, (l) => (deck.ready.includes(l) ? deck.draftOf(l) : NOTHING)) : preview;
   const gain = photoGain(order, line, deck.draftOf, kit);
   const canAddPhotos = !line.review || line.review.canAddPhotos;
   return (
@@ -150,7 +153,7 @@ export function OrderReviewDeck({ order, kit, onChanged }: { order: OrderReviews
             {deck.err}
           </p>
         )}
-        <DeckActions order={order} deck={deck} preview={preview} kit={kit} />
+        <DeckActions order={order} deck={deck} willGet={willGet} kit={kit} />
       </div>
     </div>
   );

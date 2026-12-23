@@ -119,7 +119,8 @@ function Loadable<T>({
 }) {
   const { t } = useI18n();
   if (q.isLoading) return <div className="shimmer h-24" />;
-  if (q.isError) {
+  // A failed background refetch must not take away what is shown: there may be an unsent review in it.
+  if (q.isError && !q.data?.length) {
     return (
       <div className="nb flex flex-col items-start gap-3 p-5">
         <p className="text-[14px] font-semibold text-[var(--danger)]">{t("reviews.error")}</p>

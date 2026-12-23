@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { OrderReviews } from "@shop/core/types";
 import type { ReviewApi } from "./api";
 import { reviewKeys } from "./keys";
-import { mergeOrders } from "./order-draft";
+import { mergeOrders, withFinished } from "./order-draft";
 
 export interface ReviewOrdersOptions {
   api: Pick<ReviewApi, "orders">;
@@ -20,13 +20,17 @@ export interface ReviewOrdersOptions {
 export function useReviewOrders({ api, orderId, locale, enabled }: ReviewOrdersOptions) {
   const qc = useQueryClient();
   const queryKey = reviewKeys.orders(orderId, locale);
-  const query = useQuery({ queryKey, queryFn: () => api.orders(orderId), enabled });
+  const load = async () => {
+    const fresh = await api.orders(orderId);
+    return orderId ? fresh : withFinished(fresh, qc.getQueryData<OrderReviews[]>(queryKey) ?? [], (id) => api.orders(id));
+  };
+  const query = useQuery({ queryKey, queryFn: load, enabled });
   const [shown, setShown] = useState<{ from?: OrderReviews[]; orders: OrderReviews[] }>({ orders: [] });
   if (query.data && query.data !== shown.from) setShown({ from: query.data, orders: mergeOrders(shown.orders, query.data) });
 
   /** Заказ изменился (отзывы ушли): показать его сразу и обновить остальные списки. */
   function changed(order: OrderReviews) {
-    qc.setQueryData<OrderReviews[]>(queryKey, (list) => (list ?? []).map((o) => (o.orderId === order.orderId ? order : o)));
+    qc.setQueriesData<OrderReviews[]>({ queryKey: reviewKeys.ordersAll }, (list) => list?.map((o) => (o.orderId === order.orderId ? order : o)));
     void qc.invalidateQueries({ queryKey: reviewKeys.allMine });
     void qc.invalidateQueries({ queryKey: reviewKeys.bonuses });
     order.lines.forEach((l) => void qc.invalidateQueries({ queryKey: reviewKeys.product(l.productId) }));
