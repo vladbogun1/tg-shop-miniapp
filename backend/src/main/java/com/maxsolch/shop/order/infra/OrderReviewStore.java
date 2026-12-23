@@ -20,6 +20,11 @@ public class OrderReviewStore {
         this.jdbc = jdbc;
     }
 
+    /** Row lock until the end of the transaction. */
+    public void lock(byte[] orderId) {
+        jdbc.queryForList("select id from orders where id = ? for update", byte[].class, (Object) orderId);
+    }
+
     /** True exactly once per order: the claim is one {@code ... where flag is null} update. */
     public boolean claimBonus(byte[] orderId, Instant now) {
         return jdbc.update("update orders set review_bonus_issued_at = ? "

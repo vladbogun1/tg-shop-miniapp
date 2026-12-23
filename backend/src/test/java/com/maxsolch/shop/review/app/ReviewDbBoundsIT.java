@@ -87,8 +87,8 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
         byte[] order = orderOf(tg, p, 1);
         ProductReview r = reviews.findById(review(p, tg, order, itemOf(order), 5, "PUBLISHED", "ok")).orElseThrow();
 
-        var first = tx.execute(s -> bonus.settle(r, false));
-        var second = tx.execute(s -> bonus.settle(r, false));
+        var first = tx.execute(s -> bonus.settle(r));
+        var second = tx.execute(s -> bonus.settle(r));
 
         assertThat(first).isNotNull();
         assertThat(second).isNull();
@@ -106,7 +106,7 @@ class ReviewDbBoundsIT extends AbstractMysqlIT {
         ProductReview r = reviews.findById(review(p, tg, order, itemOf(order), 5, "PUBLISHED", "ok")).orElseThrow();
 
         tx.execute(s -> {
-            bonus.settle(r, false);
+            bonus.settle(r);
             s.setRollbackOnly();
             return null;
         });

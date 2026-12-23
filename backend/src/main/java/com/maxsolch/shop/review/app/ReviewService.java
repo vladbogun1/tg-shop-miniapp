@@ -266,6 +266,7 @@ public class ReviewService {
         if (status == ReviewStatus.PUBLISHED) {
             review.setPublishedAt(now);
         }
+        bonus.lockOrder(order.getId());
         ProductReview saved;
         try {
             saved = reviews.saveAndFlush(review);

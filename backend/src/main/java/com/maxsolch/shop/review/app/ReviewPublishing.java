@@ -45,6 +45,7 @@ public class ReviewPublishing {
      * @return the bonus issued or grown now, or null
      */
     Bonus afterPublish(ProductReview review) {
+        bonus.lockOrder(review.getOrderId()); // before the product row: the same order of locks as in a new review
         ratingChanged(review.getProductId());
         return bonus.settle(review);
     }

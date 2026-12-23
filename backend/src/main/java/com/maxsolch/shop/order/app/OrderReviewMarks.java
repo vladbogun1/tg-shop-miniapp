@@ -24,6 +24,11 @@ public class OrderReviewMarks {
         this.store = store;
     }
 
+    /** Holds the order's row until the caller's transaction ends. */
+    public void lock(byte[] orderId) {
+        store.lock(orderId);
+    }
+
     /** Takes the order's review bonus: true exactly once per order, even for concurrent callers. */
     public boolean claimBonus(byte[] orderId, Instant now) {
         return store.claimBonus(orderId, now);

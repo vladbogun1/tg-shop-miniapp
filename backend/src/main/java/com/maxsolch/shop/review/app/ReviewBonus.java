@@ -112,6 +112,17 @@ public class ReviewBonus {
     // ================================================================== what is given
 
     /**
+     * Makes the reviews of one order wait for each other until the end of the transaction. Taken before the review is
+     * saved: its foreign key alone puts a shared lock on the order, and two reviews sent together would then deadlock
+     * on claiming the bonus.
+     */
+    void lockOrder(byte[] orderId) {
+        if (orderId != null) {
+            orderMarks.lock(orderId);
+        }
+    }
+
+    /**
      * Brings the order's bonus to what its published reviews deserve: issues the code (once per order, an atomic flag
      * on the order; personal, single use, valid {@code reviews.bonusValidDays}), or grows the one it has. Safe to call
      * again. The DM goes out after the commit.
