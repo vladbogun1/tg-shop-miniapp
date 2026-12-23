@@ -371,6 +371,7 @@ export const sharedEn: SharedDictionary = {
   "reviews.photos.retry": "Upload again",
   "reviews.photos.send": "Send photos",
   "reviews.photos.uploading": "Uploading the photo",
+  "reviews.pending.hint": "Review the products of an order and get a promo code for the next purchase. The more products with photos, the bigger the discount.",
   "status.APPROVED": "Approved",
   "status.DELIVERED": "Delivered",
   "status.REJECTED": "Rejected",

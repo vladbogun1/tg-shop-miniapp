@@ -379,6 +379,7 @@ export const sharedRu = {
   "reviews.photos.retry": "Загрузить ещё раз",
   "reviews.photos.send": "Отправить фото",
   "reviews.photos.uploading": "Загружаем фото",
+  "reviews.pending.hint": "Оцените товары из заказа — получите промокод на следующую покупку. Чем больше товаров с фото, тем больше скидка.",
   "status.APPROVED": "Одобрен",
   "status.DELIVERED": "Доставлен",
   "status.REJECTED": "Отклонён",

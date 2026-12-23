@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Фото черновика отзыва: выбрали — сразу уменьшаем и загружаем, до отправки можно убрать или повторить. К отзыву их
+ * Фото черновиков отзывов: выбрали — сразу уменьшаем и загружаем, до отправки можно убрать или повторить. К отзыву их
  * прикрепляет отправка (`ids`); брошенные загрузки сервер удаляет сам.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,11 +11,19 @@ import { allReady, patchDraft, readyIds, roomFor, type DraftPhoto, type DraftPho
 
 let nextId = 0;
 
-export interface ReviewPhotosOptions {
+export interface PhotoDraftsOptions {
   api: Pick<ReviewApi, "uploadPhoto">;
+  failedText: string;
+}
+
+export interface ReviewPhotosOptions extends PhotoDraftsOptions {
   /** Сколько фото у отзыва уже есть (правка, «добавить фото»). */
   taken?: number;
-  failedText: string;
+}
+
+/** Фото нескольких отзывов на одном экране: загрузка идёт дальше, даже когда открыт другой товар. */
+export interface PhotoDrafts {
+  of: (owner: string, taken?: number) => ReviewPhotosState;
 }
 
 export interface ReviewPhotosState {
@@ -33,9 +41,14 @@ export interface ReviewPhotosState {
   clear: () => void;
 }
 
-export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOptions): ReviewPhotosState {
+/** Фото одного отзыва. */
+export function useReviewPhotos({ taken, ...options }: ReviewPhotosOptions): ReviewPhotosState {
+  return usePhotoDrafts(options).of("", taken);
+}
+
+export function usePhotoDrafts({ api, failedText }: PhotoDraftsOptions): PhotoDrafts {
   const [items, setItems] = useState<DraftPhoto[]>([]);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<{ owner: string; text: string } | null>(null);
   const urls = useRef(new Map<string, string>());
   const alive = useRef(true);
   /** Что сейчас на экране: убранное, пока сжималось или грузилось, дальше не идёт. */
@@ -55,30 +68,31 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
     if (alive.current) setItems((list) => patchDraft(list, id, p));
   }, []);
 
-  async function upload(id: string, file: File) {
+  async function upload(owner: string, id: string, file: File) {
     try {
       const photo = await api.uploadPhoto(file, (sent) => patch(id, { progress: sent }));
       patch(id, { status: "ready", progress: 1, photo });
     } catch (e) {
       patch(id, { status: "failed" });
-      if (alive.current && wanted.current.has(id)) setErr(e instanceof ApiError ? e.message : failedText);
+      if (alive.current && wanted.current.has(id)) setErr({ owner, text: e instanceof ApiError ? e.message : failedText });
     }
   }
 
-  async function start(id: string, original: File) {
+  async function start(owner: string, id: string, original: File) {
     // Уменьшение снимка нужно только тем, кто выбрал фото; не загрузилось — отправляем оригинал.
     const { file, viewable } = await import("./photo-file").then((m) => m.preparePhoto(original)).catch(() => ({ file: original, viewable: true }));
     if (!alive.current || !wanted.current.has(id)) return;
     const preview = viewable ? URL.createObjectURL(file) : null;
     if (preview) urls.current.set(id, preview);
     patch(id, { file, preview });
-    await upload(id, file);
+    await upload(owner, id, file);
   }
 
-  function add(files: File[]) {
+  function add(owner: string, room: number, files: File[]) {
     setErr(null);
-    const fresh = files.slice(0, roomFor(items, taken)).map<DraftPhoto>((file) => ({
+    const fresh = files.slice(0, room).map<DraftPhoto>((file) => ({
       id: `p${++nextId}`,
+      owner,
       file,
       preview: null,
       status: "uploading",
@@ -88,7 +102,7 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
     setItems((list) => [...list, ...fresh]);
     for (const p of fresh) {
       wanted.current.add(p.id);
-      void start(p.id, p.file);
+      void start(owner, p.id, p.file);
     }
   }
 
@@ -106,15 +120,24 @@ export function useReviewPhotos({ api, taken = 0, failedText }: ReviewPhotosOpti
     if (!item) return;
     setErr(null);
     patch(id, { status: "uploading", progress: 0 });
-    void upload(id, item.file);
+    void upload(item.owner ?? "", id, item.file);
   }
 
-  function clear() {
-    urls.current.forEach((u) => URL.revokeObjectURL(u));
-    urls.current.clear();
-    wanted.current.clear();
-    setItems([]);
+  function of(owner: string, taken = 0): ReviewPhotosState {
+    const own = items.filter((p) => p.owner === owner);
+    const room = roomFor(own, taken);
+    return {
+      items: own,
+      room,
+      ids: readyIds(own),
+      ready: allReady(own),
+      err: err?.owner === owner ? err.text : null,
+      add: (files) => add(owner, room, files),
+      remove,
+      retry,
+      clear: () => own.forEach((p) => remove(p.id)),
+    };
   }
 
-  return { items, room: roomFor(items, taken), ids: readyIds(items), ready: allReady(items), err, add, remove, retry, clear };
+  return { of };
 }

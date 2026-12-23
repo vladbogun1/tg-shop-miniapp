@@ -7,6 +7,8 @@ export const REVIEW_MAX_PHOTOS = 5;
 export interface DraftPhoto {
   /** Ключ списка на экране; серверный id появляется в `photo`. */
   id: string;
+  /** Чей это снимок, когда на экране несколько отзывов сразу. */
+  owner?: string;
   file: File;
   /** blob:-ссылка миниатюры; null — браузер не умеет показать файл (HEIC), до загрузки вместо неё значок. */
   preview: string | null;

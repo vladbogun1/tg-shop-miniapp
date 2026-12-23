@@ -5,18 +5,17 @@
  * while it is still PENDING (same orderItemId). Server refusals (400) arrive already localized.
  */
 import { useId } from "react";
-import type { ReviewBonusOffers, SubmitReviewResult } from "@shop/core/types";
+import type { SubmitReviewResult } from "@shop/core/types";
 import { REVIEW_MIN_LENGTH, useReviewForm, type ReviewFormPolicy } from "@shop/customer/review/use-review-form";
 import { ReviewPhotoField } from "@shop/customer/review/photos";
 import { useReviewPhotos } from "@shop/customer/review/use-review-photos";
 import { Button } from "@shop/ui/primitives";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
-import { useFmt } from "@/lib/use-fmt";
 import { StarInput } from "./StarInput";
 
 /** The website text limit (ReviewRules.MAX_TEXT; the Mini App clamps to 2000); the server has the final word. */
-const REVIEW_MAX = 4000;
+export const REVIEW_MAX = 4000;
 
 /** The website: «Send» is active from the start and asks for the stars on click; length in characters. */
 const REVIEW_FORM_POLICY: ReviewFormPolicy = { maxLength: REVIEW_MAX, countCharacters: true, gateSubmit: true, clampInput: false };
@@ -26,7 +25,6 @@ export function ReviewForm({
   initialRating = 0,
   initialText = "",
   photoCount = 0,
-  offers,
   edit = false,
   onDone,
   onCancel,
@@ -36,15 +34,12 @@ export function ReviewForm({
   initialText?: string;
   /** Photos the review already has (editing). */
   photoCount?: number;
-  /** What this review will earn; absent when editing. */
-  offers?: ReviewBonusOffers;
   edit?: boolean;
   onDone: (result: SubmitReviewResult) => void;
   onCancel?: () => void;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const fmt = useFmt();
   const photos = useReviewPhotos({ api: api.reviews, taken: photoCount, failedText: t("reviews.photos.failed") });
   const { rating, setRating, text, setText, busy, err, len, canSubmit, submit } = useReviewForm({
     api: api.reviews,
@@ -93,7 +88,7 @@ export function ReviewForm({
           </span>
         </p>
       </div>
-      <ReviewPhotoField photos={photos} offers={offers} taken={photoCount} disabled={busy} t={t} money={(m) => fmt.money(m)} />
+      <ReviewPhotoField photos={photos} disabled={busy} t={t} />
       {err && (
         <p role="alert" className="text-[13px] font-semibold text-[var(--danger)]">
           {err}

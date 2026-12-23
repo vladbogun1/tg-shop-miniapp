@@ -10,6 +10,8 @@ export const reviewKeys = {
       : orderId === undefined
         ? ["me", "reviews", "pending", locale]
         : ["me", "reviews", "pending", locale, orderId]) as readonly string[],
+  /** Заказы для отзыва; внутри `allMine`, поэтому обновляются вместе с остальными списками. */
+  orders: (orderId?: string, locale?: string) => ["me", "reviews", "orders", locale ?? "", orderId ?? "all"] as const,
   pendingAll: ["me", "reviews", "pending"] as const,
   mine: (locale?: string) => (locale === undefined ? ["me", "reviews", "mine"] : ["me", "reviews", "mine", locale]) as readonly string[],
   bonuses: ["me", "bonuses"] as const,

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ACCOUNT → REVIEWS (Phase C): lines waiting for a review (with the form), "My reviews" with a
+ * ACCOUNT → REVIEWS (Phase C): orders waiting for reviews (with the form), "My reviews" with a
  * moderation status chip, the shop's reply and editing while still on moderation, and "My bonuses"
  * (personal review-bonus promo codes) with a copy button.
  */
@@ -101,7 +101,7 @@ export function AccountReviewsScreen() {
       {r.nothing && <ReviewsEmpty />}
 
       {!r.loading && !r.failed && !r.nothing && (
-        <ReviewsSections pending={r.pending} showPending={r.showPending} mine={r.mine} bonuses={r.bonuses} />
+        <ReviewsSections pending={r.pending} onPendingChanged={r.pendingChanged} mine={r.mine} bonuses={r.bonuses} />
       )}
     </div>
   );

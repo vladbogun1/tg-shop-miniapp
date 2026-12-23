@@ -111,6 +111,16 @@ export interface SubmitReviewResult {
   bonus?: BonusCode | null;
 }
 
+/** `GET /api/me/reviews/orders[?orderId=]` — a delivered order to review: its products and its promo code. */
+export type OrderReviews = Schemas["OrderReviews"];
+export type OrderReviewLine = Schemas["OrderReviewLine"];
+
+/** The order's promo code, the sizes it can have (`steps`) and how many of them it already covers (`reached`). */
+export type OrderReviewBonus = Schemas["OrderBonus"];
+
+/** A review sent with the whole order; without a rating the item only adds photos to the review the line has. */
+export type OrderReviewItem = Pick<SubmitReviewRequest, "orderItemId" | "photoIds"> & Partial<Pick<SubmitReviewRequest, "rating" | "text">>;
+
 /** Admin `GET /api/admin/reviews?status=&productId=&page=&size=` row. */
 export type AdminReview = Schemas["AdminReview"];
 export type AdminReviewPage = Schemas["AdminPage"];

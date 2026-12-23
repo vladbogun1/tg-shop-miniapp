@@ -1,33 +1,25 @@
 "use client";
 
 /**
- * «Залиште відгук — отримайте −5%» on a DELIVERED order: the order's lines still waiting for a
- * review, each with a compact form. The bot reminder deep-links to this page (startapp=view_<id>),
- * so the form has to be right here. Renders nothing when there is nothing left to review.
+ * «Залиште відгук — отримайте знижку» on a DELIVERED order: the review form of the whole order with its bonus coupon.
+ * The bot reminder deep-links to this page (startapp=view_<id>), so the form has to be right here. Renders nothing
+ * when there is nothing left to review.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useReviewOrders } from "@shop/customer/review/use-review-orders";
 import { motion } from "framer-motion";
 import { MessageSquareHeart } from "lucide-react";
 import { spring } from "@/lib/motion";
-import { useState } from "react";
 import { useT } from "@/i18n/context";
 import { useAccessToken } from "@/lib/auth";
-import { reviewKeys, reviewsApi } from "@/features/reviews/api";
-import { PendingReviewList } from "@/features/reviews/ui/lazy";
+import { reviewsApi } from "@/features/reviews/api";
+import { OrderDeck } from "@/features/reviews/ui/lazy";
 
 export function OrderReviewsCard({ orderId }: { orderId: string }) {
   const t = useT();
   const token = useAccessToken();
-  const { data } = useQuery({
-    queryKey: reviewKeys.pending(orderId),
-    queryFn: () => reviewsApi.pending(orderId),
-    enabled: !!token && !!orderId,
-  });
-  // Keep the card once it has been shown: after the last review the server returns [] but the
-  // card still holds the "thanks" and the bonus code.
-  const [hadLines, setHadLines] = useState(false);
-  if (data && data.length > 0 && !hadLines) setHadLines(true);
-  if (!data || (!hadLines && data.length === 0)) return null;
+  const { orders, changed } = useReviewOrders({ api: reviewsApi, orderId, enabled: !!token && !!orderId });
+  const order = orders[0];
+  if (!order) return null;
 
   return (
     <motion.section
@@ -41,8 +33,8 @@ export function OrderReviewsCard({ orderId }: { orderId: string }) {
         <MessageSquareHeart className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={2.25} aria-hidden />
         {t("reviews.order.title")}
       </h3>
-      <p className="mt-1 mb-3 text-[12px] text-[var(--muted)]">{t("reviews.order.text")}</p>
-      <PendingReviewList lines={data} />
+      <p className="mt-1 mb-3 text-[12px] text-[var(--muted)]">{t("reviews.pending.hint")}</p>
+      <OrderDeck order={order} onChanged={changed} />
     </motion.section>
   );
 }

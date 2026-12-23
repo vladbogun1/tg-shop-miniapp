@@ -371,6 +371,7 @@ export const sharedUk: SharedDictionary = {
   "reviews.photos.retry": "Завантажити ще раз",
   "reviews.photos.send": "Надіслати фото",
   "reviews.photos.uploading": "Завантажуємо фото",
+  "reviews.pending.hint": "Оцініть товари із замовлення — отримайте промокод на наступну покупку. Що більше товарів з фото, то більша знижка.",
   "status.APPROVED": "Підтверджено",
   "status.DELIVERED": "Доставлено",
   "status.REJECTED": "Відхилено",

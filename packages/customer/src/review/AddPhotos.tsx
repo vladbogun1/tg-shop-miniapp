@@ -30,7 +30,7 @@ export function AddPhotos({
           {t("reviews.offer.addPhoto", { d: reviewBonusText(review.photoOffer, t, money) })}
         </p>
       )}
-      <ReviewPhotoField photos={photos} disabled={busy} t={t} money={money} />
+      <ReviewPhotoField photos={photos} disabled={busy} t={t} />
       {err && (
         <p role="alert" className="text-[12px] font-semibold text-[var(--danger)]">
           {err}

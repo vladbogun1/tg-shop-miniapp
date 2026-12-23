@@ -3,3 +3,4 @@ export { PhotoPicker, type PhotoPickerItem, type PhotoPickerTexts } from "./Phot
 export { PhotoStrip } from "./PhotoStrip";
 export type { PhotoSrc, PhotoStripTexts } from "./types";
 export { BonusTiers, type BonusTiersTexts } from "./BonusTiers";
+export { BonusCoupon, type BonusCouponProps } from "./BonusCoupon";

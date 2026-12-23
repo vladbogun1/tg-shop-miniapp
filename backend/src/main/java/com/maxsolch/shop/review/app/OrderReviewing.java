@@ -71,7 +71,8 @@ public class OrderReviewing {
 
     /**
      * My delivered orders where something is left to do: a product without a review, or one whose photo would still
-     * make the code bigger. Newest first; {@code orderId} narrows to one order.
+     * make the code bigger. Newest first. With {@code orderId} — that order alone, finished or not: the page checks by
+     * it what was saved when an answer got lost.
      */
     @Transactional(readOnly = true)
     public List<OrderReviews> open(long userId, String orderId) {
@@ -83,7 +84,7 @@ public class OrderReviewing {
                 .filter(o -> o.getStatus() == OrderStatus.DELIVERED)
                 .filter(o -> only == null || Arrays.equals(o.getId(), only))
                 .toList()).stream()
-                .filter(o -> o.lines().stream().anyMatch(l -> l.review() == null || l.review().photoOffer() != null))
+                .filter(o -> only != null || o.lines().stream().anyMatch(l -> l.review() == null || l.review().photoOffer() != null))
                 .toList();
     }
 

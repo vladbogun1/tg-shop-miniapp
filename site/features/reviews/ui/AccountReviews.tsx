@@ -1,18 +1,20 @@
 "use client";
 
 /**
- * Account → Відгуки (V44): lines waiting for a review (with the form), my reviews (moderation status,
+ * Account → Відгуки (V44): orders waiting for reviews (the form with the bonus coupon), my reviews (moderation status,
  * shop reply, edit while PENDING) and my bonus codes (personal single-use promo codes).
- * `?order=<id>` (from the order page CTA) opens the forms of that order's lines first.
+ * `?order=<id>` (from the order page CTA) opens that order first.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, MessageSquareText, PartyPopper, Pencil, Ticket } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isCaseBonus, reviewBonusText } from "@shop/core/bonuses";
-import { type BonusCode, type MyReview, type PendingReviewLine, type ReviewStatus, type SubmitReviewResult } from "@shop/core/types";
+import { type BonusCode, type MyReview, type ReviewStatus, type SubmitReviewResult } from "@shop/core/types";
 import { AddPhotos } from "@shop/customer/review/photos";
 import { reviewKeys } from "@shop/customer/review/keys";
+import { useReviewOrders } from "@shop/customer/review/use-review-orders";
 import { Button } from "@shop/ui/primitives";
 import { CopyButton } from "@/components/ui/CopyButton";
 import type { MessageKey } from "@/i18n";
@@ -21,15 +23,18 @@ import { api } from "@/lib/api";
 import { Image } from "@/lib/image";
 import { useFmt } from "@/lib/use-fmt";
 import { ShopReply } from "./ProductReviews";
-import { ReviewForm } from "./ReviewForm";
 import { ReviewPhotoList } from "./ReviewPhotoList";
 import { Stars } from "./Stars";
 import { tint } from "@shop/ui/tint";
 
+const PendingOrders = dynamic(() => import("./PendingOrders").then((m) => m.PendingOrders), { loading: () => <div className="shimmer h-24" /> });
+/** Only to edit a review that is still being checked. */
+const ReviewForm = dynamic(() => import("./ReviewForm").then((m) => m.ReviewForm), { loading: () => <div className="shimmer h-24" /> });
+
 export function AccountReviews() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
-  const pending = useQuery({ queryKey: reviewKeys.pending(undefined, locale), queryFn: () => api.reviews.pending() });
+  const pending = useReviewOrders({ api: api.reviews, locale });
   const mine = useQuery({ queryKey: reviewKeys.mine(locale), queryFn: () => api.reviews.mine() });
   // Case prize codes live in their order and the cart offer, not among the review bonuses.
   const bonuses = useQuery({
@@ -52,10 +57,6 @@ export function AccountReviews() {
     window.setTimeout(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
-  const pendingLines = (pending.data ?? [])
-    .slice()
-    .sort((a, b) => Number(b.orderId === focusOrder) - Number(a.orderId === focusOrder));
-
   return (
     <div className="flex flex-col gap-8">
       <div ref={topRef} className="scroll-mt-[calc(var(--header-h)+24px)]">
@@ -63,13 +64,9 @@ export function AccountReviews() {
       </div>
 
       <Section icon={<MessageSquareText className="h-5 w-5" />} title={t("reviews.pending.title")} id="pending">
-        <p className="-mt-2 mb-3 text-[13px] font-medium text-[var(--muted)]">{t("reviews.pending.hint")}</p>
-        <Loadable q={pending} empty={t("reviews.pending.empty")}>
-          <ul className="flex flex-col gap-3">
-            {pendingLines.map((line) => (
-              <PendingItem key={line.orderItemId} line={line} startOpen={line.orderId === focusOrder} onDone={done} />
-            ))}
-          </ul>
+        <p className="-mt-2 mb-3 text-[14px] font-medium text-white/85">{t("reviews.pending.hint")}</p>
+        <Loadable q={{ ...pending.query, data: pending.orders }} empty={t("reviews.pending.empty")}>
+          <PendingOrders orders={pending.orders} focus={focusOrder} onChanged={pending.changed} />
         </Loadable>
       </Section>
 
@@ -169,39 +166,6 @@ function ProductHead({
         {children}
       </div>
     </div>
-  );
-}
-
-function PendingItem({
-  line,
-  startOpen,
-  onDone,
-}: {
-  line: PendingReviewLine;
-  startOpen: boolean;
-  onDone: (r: SubmitReviewResult) => void;
-}) {
-  const { t } = useI18n();
-  const fmt = useFmt();
-  const [open, setOpen] = useState(startOpen);
-  useEffect(() => {
-    if (startOpen) setOpen(true);
-  }, [startOpen]);
-  return (
-    <li className={`nb p-4 ${open ? "border-[var(--line-strong)]" : ""}`}>
-      <ProductHead title={line.title} slug={line.productSlug} variantName={line.variantName} imageUrl={line.imageUrl}>
-        {line.deliveredAt && <p className="text-[12px] font-medium text-[var(--faint)]">{fmt.date(line.deliveredAt)}</p>}
-      </ProductHead>
-      {open ? (
-        <div className="mt-4 border-t border-[var(--line)] pt-4">
-          <ReviewForm orderItemId={line.orderItemId} offers={line.offers} onDone={onDone} onCancel={() => setOpen(false)} />
-        </div>
-      ) : (
-        <Button variant="accent" size="sm" className="mt-3" onClick={() => setOpen(true)}>
-          {t("reviews.cta.button")}
-        </Button>
-      )}
-    </li>
   );
 }
 

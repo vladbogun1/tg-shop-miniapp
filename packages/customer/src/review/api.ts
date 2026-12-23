@@ -4,7 +4,7 @@
  * вызовы оборачиваются в «обнови сессию и повтори» (`authed`); публичная лента — нет.
  */
 import type { HttpClient } from "@shop/core/http";
-import type { BonusCode, MyReview, PendingReviewLine, ReviewPage, ReviewPhoto, SubmitReviewRequest, SubmitReviewResult } from "@shop/core/types";
+import type { BonusCode, MyReview, OrderReviewItem, OrderReviews, PendingReviewLine, ReviewPage, ReviewPhoto, SubmitReviewRequest, SubmitReviewResult } from "@shop/core/types";
 
 /** Размер страницы публичной ленты. */
 export const REVIEWS_PAGE_SIZE = 10;
@@ -14,6 +14,10 @@ export interface ReviewApi {
   productReviews(idOrSlug: string, page?: number, size?: number): Promise<ReviewPage>;
   /** Строки МОИХ доставленных заказов, ждущие отзыва (при `orderId` — одного заказа). */
   pending(orderId?: string): Promise<PendingReviewLine[]>;
+  /** МОИ доставленные заказы, где ещё есть что оценить, с промокодом (при `orderId` — один заказ). */
+  orders(orderId?: string): Promise<OrderReviews[]>;
+  /** Отзывы на несколько товаров заказа: принимаются все или ни один; ответ — заказ, каким он стал. */
+  submitOrder(orderId: string, items: OrderReviewItem[]): Promise<OrderReviews>;
   mine(): Promise<MyReview[]>;
   /** Создаёт отзыв или правит свой, пока он PENDING (тот же orderItemId). 400 приходит уже локализованным. */
   submit(body: SubmitReviewRequest): Promise<SubmitReviewResult>;
@@ -35,6 +39,10 @@ export function createReviewApi(
       authed(() =>
         http.get<PendingReviewLine[]>(`/api/me/reviews/pending${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ""}`),
       ),
+    orders: (orderId) =>
+      authed(() => http.get<OrderReviews[]>(`/api/me/reviews/orders${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ""}`)),
+    submitOrder: (orderId, items) =>
+      authed(() => http.post<OrderReviews>(`/api/me/reviews/orders/${encodeURIComponent(orderId)}`, { items })),
     mine: () => authed(() => http.get<MyReview[]>("/api/me/reviews")),
     submit: (body) => authed(() => http.post<SubmitReviewResult>("/api/me/reviews", body)),
     uploadPhoto: (file, onProgress) => authed(() => http.upload<ReviewPhoto>("/api/me/reviews/uploads", file, onProgress)),
