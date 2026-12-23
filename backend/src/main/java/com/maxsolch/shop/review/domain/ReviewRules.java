@@ -83,6 +83,11 @@ public final class ReviewRules {
         return !item.isGift() && item.getReturnedQty() < item.getQuantity();
     }
 
+    /** A photo added now may still raise the bonus: the product was delivered and not sent back. */
+    public static boolean earnsBonus(OrderItem item) {
+        return item != null && item.getOrder().getStatus() == OrderStatus.DELIVERED && isReviewableLine(item);
+    }
+
     /** Lines of a delivered order of this customer that still wait for a review. */
     public static boolean hasPendingLines(Order order, long userId, Predicate<Long> reviewed) {
         if (order.getUserId() == null || order.getUserId() != userId || order.getStatus() != OrderStatus.DELIVERED) {

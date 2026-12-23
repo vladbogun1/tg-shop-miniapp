@@ -12,6 +12,7 @@ import com.maxsolch.shop.review.app.ReviewDtos.MyReview;
 import com.maxsolch.shop.review.app.ReviewDtos.Photo;
 import com.maxsolch.shop.review.domain.ProductReview;
 import com.maxsolch.shop.review.domain.ReviewPhoto;
+import com.maxsolch.shop.review.domain.ReviewRules;
 import com.maxsolch.shop.review.domain.ReviewStatus;
 import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.catalog.app.ProductBriefs;
@@ -93,7 +94,8 @@ public class ReviewMapper {
     private MyReview toMine(ProductReview r, OrderItem line, ProductBrief info, List<Photo> pictures,
                             BonusOffers offers) {
         boolean canAdd = acceptsPhotos(r) && pictures.size() < ReviewPhoto.MAX_PER_REVIEW;
-        BonusOffer photoOffer = canAdd && pictures.isEmpty() && offers != null ? offers.withPhoto() : null;
+        BonusOffer photoOffer = canAdd && pictures.isEmpty() && offers != null && ReviewRules.earnsBonus(line)
+                ? offers.withPhoto() : null;
         return new MyReview(r.getId(), r.getOrderItemId() == null ? 0 : r.getOrderItemId(),
                 r.getOrderId() == null ? null : UuidUtil.toString(r.getOrderId()),
                 UuidUtil.toString(r.getProductId()), info == null ? null : info.slug(), titleOf(line, info),

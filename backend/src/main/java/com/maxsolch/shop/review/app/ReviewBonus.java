@@ -178,7 +178,7 @@ public class ReviewBonus {
             return null;
         }
         Instant now = clock.instant();
-        return orderMarks.claimBonus(review.getOrderId(), now) ? issue(review, earned(review), now) : grow(review, now);
+        return orderMarks.claimBonus(review.getOrderId(), now) ? issue(review, earned(review), now) : grow(review);
     }
 
     /** What the published reviews of this review's order deserve at the moment. */
@@ -200,9 +200,10 @@ public class ReviewBonus {
                 UuidUtil.toString(review.getOrderId()), now, PromoCode.SOURCE_REVIEW_BONUS, 0, saved.getMaxDiscountMinor());
     }
 
-    private Bonus grow(ProductReview review, Instant now) {
+    private Bonus grow(ProductReview review) {
         PromoCode code = promoCodes.lockIssuedFor(review.getUserId(), PromoCode.SOURCE_REVIEW_BONUS, review.getOrderId())
                 .orElse(null);
+        Instant now = clock.instant(); // after the wait for the lock: the code may have expired meanwhile
         BonusOffer offer = earned(review);
         if (code == null || offer == null || !code.growTo(offer.percent(), offer.maxDiscountMinor(), now)) {
             return null;

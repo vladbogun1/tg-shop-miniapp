@@ -112,7 +112,8 @@ public class OrderReviewing {
 
     /**
      * The items sorted by product: the rating of each is updated in this transaction, and two customers sending
-     * reviews of the same products in a different order would deadlock on the product rows.
+     * reviews of the same products in a different order would deadlock on the product rows. Unsigned = the order of the
+     * UUID strings, in which a checkout locks them.
      */
     private static List<SubmitRequest> inProductOrder(Order order, List<SubmitRequest> items) {
         if (items == null || items.isEmpty()) {
@@ -127,7 +128,7 @@ public class OrderReviewing {
             byLine.put(item.orderItemId(), item);
         }
         return byLine.values().stream()
-                .sorted(Comparator.comparing((SubmitRequest i) -> lines.get(i.orderItemId()).getProductId(), Arrays::compare)
+                .sorted(Comparator.comparing((SubmitRequest i) -> lines.get(i.orderItemId()).getProductId(), Arrays::compareUnsigned)
                         .thenComparing(SubmitRequest::orderItemId))
                 .toList();
     }

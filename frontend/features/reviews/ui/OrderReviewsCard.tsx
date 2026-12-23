@@ -12,7 +12,7 @@ import { spring } from "@/lib/motion";
 import { useT } from "@/i18n/context";
 import { useAccessToken } from "@/lib/auth";
 import { reviewsApi } from "@/features/reviews/api";
-import { OrderDeck } from "@/features/reviews/ui/lazy";
+import { OrderDeck } from "./OrderDeck";
 
 export function OrderReviewsCard({ orderId }: { orderId: string }) {
   const t = useT();

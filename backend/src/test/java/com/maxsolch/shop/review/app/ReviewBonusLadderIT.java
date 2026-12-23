@@ -119,6 +119,27 @@ class ReviewBonusLadderIT extends AbstractMysqlIT {
     }
 
     @Test
+    void aProductSentBackDoesNotRaiseTheCeilingAndPromisesNothing() {
+        SubmitResult returned = textOnly(0);
+        jdbc.update("UPDATE order_items SET returned_qty = quantity WHERE id = ?", lines.get(0));
+
+        assertThat(service.myReviews(tg).get(0).photoOffer()).isNull();
+        assertThat(service.addPhotos(tg, returned.review().id(), List.of(photos.upload(tg, null).id())).bonus()).isNull();
+        assertThat(ceiling()).isEqualTo(4_000);
+
+        assertThat(withPhoto(1).bonus().maxDiscountMinor()).isEqualTo(10_000);
+    }
+
+    @Test
+    void afterTheWholeOrderIsSentBackAPhotoGivesNothing() {
+        SubmitResult review = textOnly(0);
+        jdbc.update("UPDATE orders SET status = 'REJECTED' WHERE id = ?", (Object) order);
+
+        assertThat(service.addPhotos(tg, review.review().id(), List.of(photos.upload(tg, null).id())).bonus()).isNull();
+        assertThat(ceiling()).isEqualTo(4_000);
+    }
+
+    @Test
     void textsDoNotRaiseTheCeilingUntilTheyGetAPhoto() {
         SubmitResult first = textOnly(0);
         assertThat(first.bonus().maxDiscountMinor()).isEqualTo(4_000);

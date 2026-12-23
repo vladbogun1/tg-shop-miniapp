@@ -116,7 +116,7 @@ class ReviewServiceTest {
             }
         });
         OrderLines orderLines = new OrderLines(orderItems);
-        ReviewPhotos photos = new ReviewPhotos(photoRows, files, events, clock);
+        ReviewPhotos photos = new ReviewPhotos(photoRows, orderLines, files, events, clock);
         ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), photos, events, clock);
         ReviewMapper mapper = new ReviewMapper(briefs, orderLines, users, photos, bonus, settings);
         ReviewPublishing publishing = new ReviewPublishing(store, briefs, mapper, bonus, siteRevalidator, events);

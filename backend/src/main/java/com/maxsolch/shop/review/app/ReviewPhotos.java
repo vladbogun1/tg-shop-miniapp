@@ -1,6 +1,7 @@
 package com.maxsolch.shop.review.app;
 
 import com.maxsolch.shop.media.app.CustomerPhotos;
+import com.maxsolch.shop.order.app.OrderLines;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.tx.OnCommitted;
@@ -10,6 +11,7 @@ import com.maxsolch.shop.review.app.ReviewDtos.Photo;
 import com.maxsolch.shop.review.domain.ReviewError;
 import com.maxsolch.shop.review.domain.ReviewEvents;
 import com.maxsolch.shop.review.domain.ReviewPhoto;
+import com.maxsolch.shop.review.domain.ReviewRules;
 import com.maxsolch.shop.review.infra.ReviewPhotoRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -33,12 +35,15 @@ import java.util.stream.Collectors;
 public class ReviewPhotos {
 
     private final ReviewPhotoRepository photos;
+    private final OrderLines orderLines;
     private final CustomerPhotos files;
     private final DomainEvents events;
     private final Clock clock;
 
-    public ReviewPhotos(ReviewPhotoRepository photos, CustomerPhotos files, DomainEvents events, Clock clock) {
+    public ReviewPhotos(ReviewPhotoRepository photos, OrderLines orderLines, CustomerPhotos files, DomainEvents events,
+                        Clock clock) {
         this.photos = photos;
+        this.orderLines = orderLines;
         this.files = files;
         this.events = events;
         this.clock = clock;
@@ -83,10 +88,14 @@ public class ReviewPhotos {
         return ids.size();
     }
 
-    /** How many published reviews with a photo each order has (by UUID string); an order without any is not in the map. */
+    /**
+     * How many products of each order (by UUID string) are reviewed with a photo; an order without any is not in the
+     * map. A product sent back does not count: it must not make the promo code bigger.
+     */
     Map<String, Long> publishedWithPhoto(Collection<byte[]> orderIds) {
-        return photos.publishedWithPhoto(orderIds).stream()
-                .collect(Collectors.toMap(row -> UuidUtil.toString((byte[]) row[0]), row -> (Long) row[1]));
+        List<Long> reviewed = photos.linesPublishedWithPhoto(orderIds);
+        return reviewed.isEmpty() ? Map.of() : orderLines.findAll(reviewed).stream().filter(ReviewRules::earnsBonus)
+                .collect(Collectors.groupingBy(i -> UuidUtil.toString(i.getOrder().getId()), Collectors.counting()));
     }
 
     List<Photo> of(long reviewId) {

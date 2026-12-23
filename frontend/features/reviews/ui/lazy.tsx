@@ -9,5 +9,6 @@ import dynamic from "next/dynamic";
 const Loading = () => <div aria-hidden className="shimmer mt-6 h-[200px] rounded-[var(--r-card)]" />;
 
 export const ProductReviews = dynamic(() => import("./ProductReviews").then((m) => m.ProductReviews), { loading: Loading });
-export const OrderDeck = dynamic(() => import("./OrderDeck").then((m) => m.OrderDeck), { loading: Loading });
+/** Без заглушки: пока неизвестно, есть ли что оценивать, на месте карточки ничего нет. */
+export const OrderReviewsCard = dynamic(() => import("./OrderReviewsCard").then((m) => m.OrderReviewsCard));
 export const ReviewsSections = dynamic(() => import("./ReviewsSections").then((m) => m.ReviewsSections), { loading: Loading });

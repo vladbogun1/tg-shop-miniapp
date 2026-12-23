@@ -22,11 +22,11 @@ public interface ReviewPhotoRepository extends JpaRepository<ReviewPhoto, Long> 
 
     long countByUserIdAndReviewIdIsNull(Long userId);
 
-    /** Rows {@code [orderId, count]}: published reviews with at least one photo, for the orders that have any. */
-    @Query("select r.orderId, count(r) from ProductReview r where r.orderId in :orderIds "
+    /** The order line of each published review with at least one photo in these orders. */
+    @Query("select r.orderItemId from ProductReview r where r.orderId in :orderIds and r.orderItemId is not null "
             + "and r.status = com.maxsolch.shop.review.domain.ReviewStatus.PUBLISHED "
-            + "and exists (select 1 from ReviewPhoto p where p.reviewId = r.id) group by r.orderId")
-    List<Object[]> publishedWithPhoto(@Param("orderIds") Collection<byte[]> orderIds);
+            + "and exists (select 1 from ReviewPhoto p where p.reviewId = r.id)")
+    List<Long> linesPublishedWithPhoto(@Param("orderIds") Collection<byte[]> orderIds);
 
     /**
      * Gives an uploaded photo to a review. The condition is the check: 0 rows = somebody else's photo, one already

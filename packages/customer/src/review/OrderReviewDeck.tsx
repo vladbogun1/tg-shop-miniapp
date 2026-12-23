@@ -123,7 +123,7 @@ export function OrderReviewDeck({ order, kit, onChanged }: { order: OrderReviews
   return (
     <div ref={top} className={`flex scroll-mt-[calc(var(--header-h,72px)+32px)] flex-col gap-4 ${kit.wide ? "lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-7" : ""}`}>
       <div className={kit.wide ? "lg:sticky lg:top-[calc(var(--header-h)+16px)]" : undefined}>
-        <OrderReviewCoupon order={order} preview={preview} kit={kit} />
+        <OrderReviewCoupon order={order} preview={willGet} kit={kit} />
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         {deck.sent && (
