@@ -116,7 +116,7 @@ function PointPicker({
           badge={t("checkout.np.lastWarehouse")}
           action={
             <Button variant="surface" onClick={() => {
-                d.np.touched.current = true;
+                d.np.markTouched();
                 setEditing(true);
               }} icon={<MapPin className="h-4 w-4" strokeWidth={2.5} />}>
               {t("checkout.np.changeLast")}

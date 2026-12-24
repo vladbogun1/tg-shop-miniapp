@@ -65,7 +65,7 @@ export function usePaymentFlow({
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 120);
   }, []);
 
-  const poll = useCallback(async () => {
+  const poll = useCallback(async function run(): Promise<void> {
     timer.current = undefined;
     let fresh: OrderDetail | null = null;
     try {
@@ -83,7 +83,7 @@ export function usePaymentFlow({
       if (o.paid && !needsTopUp(o)) celebrate();
       return;
     }
-    timer.current = window.setTimeout(() => void poll(), POLL_EVERY_MS);
+    timer.current = window.setTimeout(() => void run(), POLL_EVERY_MS);
   }, [celebrate]);
 
   /** Starts (or extends) the refresh loop. Several resume events for one return are harmless. */

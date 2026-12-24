@@ -10,7 +10,7 @@ import { customerLabel, errorLabel, recipientText, resultLabel, sourceLabel, typ
 import { resultTone } from "../model/tone";
 import type { ActivityRow } from "../model/types";
 import { EventDetails } from "./EventDetails";
-import { sourceIcon } from "./source-icon";
+import { SourceIcon } from "./SourceIcon";
 import type { RowActions } from "./use-row-actions";
 
 /** Строки журнала; открыта может быть одна. */
@@ -34,7 +34,6 @@ export function EventList({ rows, actions, compact }: { rows: ActivityRow[]; act
 }
 
 function EventRow({ r, open, onToggle, actions }: { r: ActivityRow; open: boolean; onToggle: () => void; actions: RowActions }) {
-  const Icon = sourceIcon(r.source);
   return (
     <li>
       <button
@@ -50,7 +49,7 @@ function EventRow({ r, open, onToggle, actions }: { r: ActivityRow; open: boolea
           className="mt-0.5 grid h-7 w-7 place-items-center rounded-[var(--r-sm)] bg-[var(--surface-3)] text-[var(--text-muted)]"
           title={sourceLabel(r.source)}
         >
-          <Icon className="h-3.5 w-3.5" />
+          <SourceIcon source={r.source} className="h-3.5 w-3.5" />
         </span>
         <EventHeadline r={r} open={open} />
         <ResultCell r={r} />

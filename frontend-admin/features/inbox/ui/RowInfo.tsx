@@ -2,16 +2,16 @@ import { StatusBadge } from "@/components/ui/Badge";
 import { money } from "@shop/core/money";
 import { isOrderStatus } from "@shop/core/orders";
 import type { InboxItem } from "../model/types";
-import { groupIcon, groupTone, toneTile } from "./group-style";
+import { GroupIcon } from "./GroupIcon";
+import { groupTone, toneTile } from "./group-style";
 import { WaitChip } from "./WaitChip";
 
 /** Group icon tile; the unread count sits on it as a badge (chats), so it takes no place in the text. */
 export function RowIcon({ item }: { item: InboxItem }) {
-  const Icon = groupIcon(item.type);
   const unread = item.unread != null && item.unread > 0 ? item.unread : 0;
   return (
     <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[var(--r-md)] border" style={toneTile(groupTone(item.type))}>
-      <Icon className="h-[18px] w-[18px]" />
+      <GroupIcon type={item.type} className="h-[18px] w-[18px]" />
       {unread > 0 && (
         <span className="count-badge absolute -right-1.5 -top-1.5" title="Непрочитанные сообщения">
           {unread > 99 ? "99+" : unread}

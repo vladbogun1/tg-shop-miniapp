@@ -35,7 +35,7 @@ export function useDeliveryDraft(api: Pick<CheckoutApi, "npCities" | "npWarehous
 
   /** Вкладка выбрана покупателем; точка другого типа (відділення ↔ поштомат) сбрасывается, город остаётся. */
   function chooseTab(next: DeliveryTab) {
-    np.touched.current = true;
+    np.markTouched();
     setRawTab(next);
     if (np.warehouse && !keepsWarehouseOnTab(np.warehouse, next)) np.chooseWarehouse(null);
   }
