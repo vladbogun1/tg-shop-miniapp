@@ -16,6 +16,7 @@
     "test": "npm run test -w @shop/core -w @shop/ui -w @shop/customer -w frontend -w frontend-admin -w site",
     "arch:front": "node scripts/arch-front.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "test:scripts": "node --test scripts/check-bundle.test.mjs",
     "gen:api": "openapi-typescript backend/src/test/resources/openapi/openapi.json -o packages/core/src/api/generated.d.ts && node scripts/gen-error-codes.mjs",
     "check:golden-schema": "node scripts/check-golden-schema.mjs",
     "e2e": "npm run e2e -w e2e --"

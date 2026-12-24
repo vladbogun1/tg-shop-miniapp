@@ -444,6 +444,9 @@ jobs:
       # First Load JS per route of the Mini App and the website: growth > 3 % over scripts/bundle-baseline.txt fails.
       - name: Bundle budget
         run: npm run check:bundle
+      # The budget script itself: a lost route / a page without a chunk must fail, not read as «smaller».
+      - name: Bundle budget script tests
+        run: npm run test:scripts
 
   # Dockerfile ломался только при публикации тега (publish.yml). Здесь все четыре образа собираются без push,
   # чтобы сломанная сборка ловилась в PR. amd64 на ubuntu-latest: ловим ошибки Dockerfile, не архитектуры.

@@ -12,7 +12,7 @@
 |---|---|
 | Окно дат, принудительный режим, head-скрипт | `packages/core/src/season.ts` (+ `season.test.ts`) |
 | Список перерисованных картинок (генерируется) | `packages/core/src/season-assets.ts` ← `node tools/season/ny-manifest.mjs` |
-| Подмена `/mascot/*`, `/case/*` на `-ny` под тем же URL | `site/middleware.ts` (`seasonalAsset`), `frontend/middleware.ts` |
+| Подмена `/mascot/*`, `/case/*` на `-ny` под тем же URL | `site/proxy.ts` (`seasonalAsset`), `frontend/proxy.ts` |
 | Тема: палитра, фон с сиянием и горами, сугробы на кнопке/баннере/плитках, ледяные осколки, иней, гирлянда, сугроб, прелоадер | `packages/ui/src/season/newyear.css` |
 | Места для осколков и сугроба вокруг первого экрана | `.ny-deco` в `site/app/[locale]/page.tsx` (без сезона скрыты) |
 | Снег (canvas) | `packages/ui/src/season/Snow.tsx`; сайт — `site/components/scene/SceneFx.tsx`; в Mini App снега нет (решение владельца 18.12): даже ссылка на отдельный чанк снега в загрузчике webpack роняла бюджет бандла кабинета |
@@ -26,8 +26,8 @@
 
 - В браузере: `?season=newyear` (запоминается в cookie `cs-season` на 30 дней), `?season=off`, `?season=auto` — снова по датам.
 - На сервере: `SEASON_FORCE=newyear` или `off` в `.env` (сильнее cookie), затем пересоздать контейнеры сайта и Mini App.
-  - Подмена картинок (middleware) слушается переменной сразу.
-  - Mini App: его HTML статический, поэтому middleware кладёт `SEASON_FORCE` в cookie `cs-season` на сутки, а head-скрипт её читает.
+  - Подмена картинок (proxy) слушается переменной сразу.
+  - Mini App: его HTML статический, поэтому proxy кладёт `SEASON_FORCE` в cookie `cs-season` на сутки, а head-скрипт её читает.
   - Сайт: значение попадает в head-скрипт при рендере страницы (ISR). Главная подхватит за минуту, остальные страницы —
     когда перерендерятся. Чтобы аварийно выключить тему на сайте сразу: `SEASON_FORCE=off` + сброс кэша сайта
     (скилл shop-seo-check, `/_site/revalidate`). Иначе какое-то время возможна тема со старыми картинками.
@@ -39,7 +39,7 @@
 Одним коммитом:
 1. Удалить `packages/core/src/season.ts`, `season-assets.ts`, `season.test.ts`, папку `packages/ui/src/season/`,
    экспорты `./season*` и `"sideEffects": ["*.css"]` → обратно `false` в `packages/ui/package.json`.
-2. `site/middleware.ts`: убрать `seasonalAsset` и `"/mascot/:path*", "/case/:path*"` из matcher. Удалить `frontend/middleware.ts`.
+2. `site/proxy.ts`: убрать `seasonalAsset` и `"/mascot/:path*", "/case/:path*"` из matcher. Удалить `frontend/proxy.ts`.
 3. Layout сайта и Mini App: убрать сезонный `<script>`; импорт `newyear.css` в `site/app/[locale]/layout.tsx` и `@import` в `frontend/app/globals.css`.
 4. `SceneFx.tsx` вернуть к одним искрам (`git log -p site/components/scene/SceneFx.tsx`), убрать ленту из HeroBanner,
    ключ `season.ny.greeting` из `site/i18n/*`.

@@ -64,7 +64,7 @@ Safari до 16.2 не знает `color-mix()` и выбрасывает **вс�
 (inline-стили, CSS-в-строках без блока `@supports not`) — любое нарушение роняет CI. Админка (`frontend-admin`) не проверяется.
 
 Проверка без старого iPhone: в DevTools/Playwright отключить правило или подменить `CSS.supports` недостаточно, потому что
-`color-mix` разбирается парсером; смотреть надо на сборку: `grep -c color-mix` по `.next/static/css` и стоящую перед
+`color-mix` разбирается парсером; смотреть надо на сборку: `grep -c color-mix` по `.next/static/chunks/*.css` (Turbopack кладёт CSS рядом с JS) и стоящую перед
 ним строку `rgba(…)`, плюс скриншоты с удалёнными строками `color-mix` (см. `_shots/fix-10`).
 
 ## Next 16 / Turbopack

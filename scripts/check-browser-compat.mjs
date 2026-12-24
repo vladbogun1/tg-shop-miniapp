@@ -34,7 +34,7 @@ const RULES = [
 ];
 
 const SKIP_FILE = /(^|[\\/])polyfills-[^\\/]*\.js$/; // Next's own nomodule polyfills
-const MIN_JS_CHUNKS = 10;
+const MIN_JS_CHUNKS = 40; // really 56–64 per app (Next 16 build, 2026-12); 10 would let a half-lost scan pass
 /** Syntax floor for the chunks we ship: Chrome 92 / Safari (iOS) 15.4 / Firefox 90 (docs/BROWSER-SUPPORT.md). */
 const SYNTAX_TARGET = ["chrome92", "safari15.4", "ios15.4", "firefox90"];
 
@@ -48,7 +48,7 @@ function syntaxAboveTarget(src) {
   const low = transformSync(src, { loader: "js", target: SYNTAX_TARGET, logLevel: "silent" });
   return base.code !== low.code || low.warnings.length > 0;
 }
-const MIN_CSS_FILES = 1;
+const MIN_CSS_FILES = 2;
 /**
  * Turbopack (Next 16) hashes the polyfills chunk's name, so the file name no longer gives it away.
  * Next lists it in build-manifest.json as `polyfillFiles`; it is emitted as <script noModule>, which
