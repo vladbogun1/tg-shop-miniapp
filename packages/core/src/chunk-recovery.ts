@@ -15,18 +15,30 @@
  * <script src="/_next/static/…"> that 404s raises a resource `error` event with no message at all (handled via
  * event.target). The webpack messages stay for the old HTML still cached on phones after the switch. A reload fetches the current HTML and everything matches.
  *
- * Inline and ES5 on purpose: it has to work when the app bundles themselves cannot. At most one
- * reload per 30 s per tab (sessionStorage), so a genuinely broken chunk cannot loop.
+ * Inline and ES5 on purpose: it has to work when the app bundles themselves cannot. A genuinely broken chunk
+ * must not loop: at most one reload per 30 s and two per 10 minutes per tab (sessionStorage, "time:count").
+ * A chunk that hangs for longer than 30 s would otherwise reload at 0/32/64/96 s without end.
+ *
+ * Two pitfalls it avoids:
+ *  - Turbopack retries a lazy chunk itself (200–600 ms) and only then rejects with ChunkLoadError. So a failed
+ *    <script> reloads the page only when it is one of the page's own (parser-inserted, it carries "async");
+ *    for a lazy chunk the script waits for that final rejection (one network blip must not wipe a checkout form).
+ *  - tel:/mailto:/tg: links fire beforeunload but the page stays. "The page is leaving" therefore lapses after
+ *    3 s, and pageshow (back/forward cache) clears it at once; otherwise recovery would stay off for good.
  */
 export const CHUNK_RECOVERY_SCRIPT = [
   "(function(){",
   "var K='cs-chunk-reload';",
   "var RE=/ChunkLoadError|Failed to load chunk|module factory is not available|Loading (CSS )?chunk|evaluating '[\\w$]+\\[[\\w$]+\\]\\.call'|reading 'call'|dynamically imported module|Importing a module script failed/;",
-  "var U=0;addEventListener('pagehide',function(){U=1;});addEventListener('beforeunload',function(){U=1;});",
+  "var U=0;addEventListener('pagehide',function(){U=1;});",
+  "addEventListener('beforeunload',function(){U=1;setTimeout(function(){U=0;},3000);});",
+  "addEventListener('pageshow',function(){U=0;});",
   "function go(m){if(U||!m||!RE.test(String(m)))return;",
-  "try{var t=+sessionStorage.getItem(K)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(K,String(Date.now()));}catch(e){return;}",
+  "try{var p=(sessionStorage.getItem(K)||'').split(':'),t=+p[0]||0,n=+p[1]||1,d=Date.now();",
+  "if(d-t<30000||(n>=2&&d-t<600000))return;",
+  "sessionStorage.setItem(K,d+':'+(d-t<600000?n+1:1));}catch(e){return;}",
   "location.reload();}",
-  "addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/\\/_next\\/static\\//.test(t.src||'')){go('ChunkLoadError');return;}go(e&&(e.message||(e.error&&e.error.message)));},true);",
+  "addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'){if(/\\/_next\\/static\\//.test(t.src||'')&&t.hasAttribute&&t.hasAttribute('async'))go('ChunkLoadError');return;}go(e&&(e.message||(e.error&&e.error.message)));},true);",
   "addEventListener('unhandledrejection',function(e){var r=e&&e.reason;go(r&&(r.name==='ChunkLoadError'?'ChunkLoadError':(r.message||r)));});",
   "})();",
 ].join("");
