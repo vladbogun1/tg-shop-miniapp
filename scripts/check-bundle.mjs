@@ -48,14 +48,15 @@ function loadClientManifest(file) {
 }
 
 /**
- * First Load JS маршрута = общие чанки корня (rootMainFiles) + чанки страницы и её layout-ов из entryJSFiles
- * (без error / not-found / global-error — они не грузятся на обычном просмотре). Сумма gzip уникальных файлов.
- * Возвращает route -> { bytes, ownChunk }: ownChunk=false, если у страницы не нашлось собственного чанка.
+ * First Load JS маршрута = общие чанки корня (rootMainFiles) + ВСЕ чанки из entryJSFiles маршрута: страница, её
+ * layout-ы, а также error / not-found / global-error / template — они клиентские и подключаются к первой загрузке
+ * вместе с деревом (раньше их не считали, и бюджет занижался: /_not-found 137 kB вместо 181 kB). Сумма gzip
+ * уникальных файлов. Возвращает route -> { bytes, ownChunk }: ownChunk=false, если у страницы не нашлось собственного чанка.
  */
-function routeSizes(app) {
-  const next = path.join(ROOT, app, ".next");
+export function routeSizes(app, root = ROOT) {
+  const next = path.join(root, app, ".next");
   const serverApp = path.join(next, "server", "app");
-  if (!fs.existsSync(serverApp)) throw new Error(`${app}: нет ${path.relative(ROOT, serverApp)} — сначала npm run build -w ${app}`);
+  if (!fs.existsSync(serverApp)) throw new Error(`${app}: нет ${path.relative(root, serverApp)} — сначала npm run build -w ${app}`);
   const rootMain = JSON.parse(fs.readFileSync(path.join(next, "build-manifest.json"), "utf8")).rootMainFiles ?? [];
   const gzip = new Map();
   const size = (file) => {
@@ -71,7 +72,6 @@ function routeSizes(app) {
       let ownChunk = false;
       for (const [entry, list] of Object.entries(manifest.entryJSFiles ?? {})) {
         const own = entry === `[project]/${app}/app${key}`;
-        if (!own && !entry.endsWith("/layout")) continue;
         for (const f of list) {
           if (typeof f !== "string" || !f.endsWith(".js")) continue;
           files.add(f.replace(/^\/_next\//, ""));
