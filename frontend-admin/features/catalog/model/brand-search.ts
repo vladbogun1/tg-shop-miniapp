@@ -30,7 +30,7 @@ export function rankBrands(brands: AdminBrand[], query: string, exclude?: string
       return { b, score: scoreOf(nq, name, alias), alias: nq && !name.includes(nq) ? alias : undefined };
     })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || b.b.productCount - a.b.productCount || a.b.name.localeCompare(b.b.name))
+    .sort((a, b) => b.score - a.score || b.b.productCount - a.b.productCount || a.b.name.localeCompare(b.b.name, "ru"))
     .slice(0, 50);
 }
 

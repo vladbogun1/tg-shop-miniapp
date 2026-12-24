@@ -36,9 +36,9 @@ export function dupeGroups(brands: AdminBrand[]): AdminBrand[][] {
     const sig = dupeSignature([...ids]);
     if (seen.has(sig)) continue;
     seen.add(sig);
-    out.push([...ids].map((id) => byId.get(id)!).sort((a, b) => b.productCount - a.productCount || a.name.localeCompare(b.name)));
+    out.push([...ids].map((id) => byId.get(id)!).sort((a, b) => b.productCount - a.productCount || a.name.localeCompare(b.name, "ru")));
   }
-  return out.sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name));
+  return out.sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name, "ru"));
 }
 
 /** Группы без отмеченных «Не дубликаты». */
