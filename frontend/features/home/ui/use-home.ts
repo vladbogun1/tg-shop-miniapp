@@ -24,17 +24,17 @@ import { useProductDeepLink } from "./use-product-deep-link";
 import { sortProducts, type SortKey } from "../model/sort";
 
 /** Level 1: roots in sortOrder (in the menu, with products) · "Уценка" last if anything is not new; children of the active root. */
-function useCategoryRows(schema: CatalogSchema, category: string | null, products: Product[]) {
+function useCategoryRows(schema: CatalogSchema, category: string | null, products: Product[], tag: string) {
   const roots = useMemo(
-    () => childCategories(schema, null).filter((c) => c.showInMenu && c.productCount > 0),
-    [schema],
+    () => childCategories(schema, null, tag).filter((c) => c.showInMenu && c.productCount > 0),
+    [schema, tag],
   );
   const hasMarkdown = useMemo(() => products.some((p) => p.condition && p.condition !== "NEW"), [products]);
   const activeRoot =
     category && category !== MARKDOWN_COLLECTION_SLUG ? (categoryPath(schema, categoryBySlug(schema, category)?.id)[0] ?? null) : null;
   const children = useMemo(
-    () => (activeRoot ? childCategories(schema, activeRoot.id).filter((c) => c.showInMenu && c.productCount > 0) : []),
-    [schema, activeRoot],
+    () => (activeRoot ? childCategories(schema, activeRoot.id, tag).filter((c) => c.showInMenu && c.productCount > 0) : []),
+    [schema, activeRoot, tag],
   );
   return { roots, hasMarkdown, activeRoot, children };
 }
@@ -79,7 +79,7 @@ export function useHome() {
     filter.category === MARKDOWN_COLLECTION_SLUG || categoryBySlug(schema, filter.category) ? (filter.category ?? null) : null;
   const effective = useMemo(() => ({ ...filter, category, q: search.trim() || undefined }), [filter, category, search]);
 
-  const { roots, hasMarkdown, activeRoot, children } = useCategoryRows(schema, category, products);
+  const { roots, hasMarkdown, activeRoot, children } = useCategoryRows(schema, category, products, localeTag);
 
   const sorted = useMemo(() => {
     let list = filterProducts(schema, items, effective).map((x) => x.src);

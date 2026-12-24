@@ -65,14 +65,14 @@ function SheetBody({
   q: string;
   onApply: (f: CatalogFilter) => void;
 }) {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const [draft, setDraft] = useState<CatalogFilter>(filter);
   const withQ = useMemo(() => ({ ...draft, q: q.trim() || undefined }), [draft, q]);
 
   const count = useMemo(() => filterProducts(schema, items, withQ).length, [schema, items, withQ]);
   const facets = useMemo(
-    () => buildFacets(schema, items, withQ, { brand: t("catalog.filter.brand"), condition: t("catalog.filter.condition") }),
-    [schema, items, withQ, t],
+    () => buildFacets(schema, items, withQ, { brand: t("catalog.filter.brand"), condition: t("catalog.filter.condition") }, tag),
+    [schema, items, withQ, t, tag],
   );
   const bounds = useMemo(() => priceBounds(schema, items, withQ), [schema, items, withQ]);
 

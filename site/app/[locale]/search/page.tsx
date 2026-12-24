@@ -63,7 +63,7 @@ export default async function SearchPage({
       crumbs={[{ label: t("search.title") }]}
       state={{ ...state, filter }}
       listing={listing}
-      tree={menuTree(categories)}
+      tree={menuTree(categories, locale)}
       activeSlug={null}
       card={cardContext(schema, locale, pre)}
       coming={(pre?.size ?? 0) > 0}

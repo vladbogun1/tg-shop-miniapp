@@ -3,6 +3,7 @@
  * pagination over the `all=1` product list with the ONE shared engine (@shop/core/catalog). Pure, no I/O.
  */
 import { attributesFor, buildFacets, type CatalogFilter, type CatalogSchema, categoryBySlug, type Facet, filterProducts, type FilterableProduct, MARKDOWN_COLLECTION_SLUG, priceBounds } from "@shop/core/catalog";
+import { compareTitles } from "@shop/core/collate";
 import { type CatalogSort, type StorefrontProduct } from "@shop/core/site";
 import { type Locale } from "@shop/core/i18n";
 import { makeT } from "@/i18n";
@@ -47,6 +48,7 @@ export interface CatalogEngine {
   /** The scope the page forces (category slug / markdown collection), never changed by the panel. */
   category: string | null;
   labels: { brand: string; condition: string };
+  locale: Locale;
 }
 
 /** `filter.category` with an unknown slug dropped (old backend — the product list is already scoped). */
@@ -55,7 +57,7 @@ function engineCategory(schema: CatalogSchema, category: string | null | undefin
   return category ?? null;
 }
 
-function catalogEngine(schema: CatalogSchema, products: StorefrontProduct[], category: string | null, labels: CatalogEngine["labels"]): CatalogEngine {
+function catalogEngine(schema: CatalogSchema, products: StorefrontProduct[], category: string | null, labels: CatalogEngine["labels"], locale: Locale): CatalogEngine {
   const cat = category && category !== MARKDOWN_COLLECTION_SLUG ? categoryBySlug(schema, category) : null;
   const attributes = attributesFor(schema, cat?.id ?? null)
     .filter((a) => a.filterable && a.type !== "text")
@@ -86,6 +88,7 @@ function catalogEngine(schema: CatalogSchema, products: StorefrontProduct[], cat
     }),
     category,
     labels,
+    locale,
   };
 }
 
@@ -102,7 +105,7 @@ function sortProducts(items: StorefrontProduct[], sort: CatalogSort, locale: Loc
         : sort === "new"
           ? (a, b) => created(b) - created(a)
           : sort === "name"
-            ? (a, b) => a.title.localeCompare(b.title, locale, { sensitivity: "base" })
+            ? (a, b) => compareTitles(a.title, b.title, locale)
             : () => 0; // default: the backend's best-sellers order, kept by the stable sort
   return items.slice().sort((a, b) => sunk(a) - sunk(b) || order(a, b));
 }
@@ -126,7 +129,7 @@ export function computeListing(
   const engineFilter: CatalogFilter = { ...filter, q: undefined, category: engineCategory(schema, filter.category) };
   const labels = { brand: t("catalog.brand"), condition: t("catalog.condition") };
   const matched = filterProducts(schema, products, engineFilter);
-  const facets = buildFacets(schema, products, engineFilter, labels);
+  const facets = buildFacets(schema, products, engineFilter, labels, locale);
   const sorted = sortProducts(matched, sort, locale, pre);
   const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const cur = Math.min(Math.max(1, page), pages);
@@ -139,7 +142,7 @@ export function computeListing(
     from: first,
     facets,
     price: priceBounds(schema, products, engineFilter),
-    engine: catalogEngine(schema, products, engineFilter.category ?? null, labels),
+    engine: catalogEngine(schema, products, engineFilter.category ?? null, labels, locale),
   };
 }
 

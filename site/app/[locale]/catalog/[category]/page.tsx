@@ -142,7 +142,7 @@ export default async function CategoryPage({
   const heading = trimmedOr(c.detail?.h1, c.name);
   const intro = c.detail?.introText?.trim();
   const crumbs = categoryCrumbs(c, t);
-  const tree = menuTree(c.categories, c.slug);
+  const tree = menuTree(c.categories, locale, c.slug);
   const root = rootOf(tree, c.slug);
   return (
     <>

@@ -77,7 +77,7 @@ export default async function LocaleLayout({
   const locale: Locale = raw;
   // Root categories with their subcategories; empty ones are hidden from the menus.
   const [categories, pre] = await Promise.all([safe(getCategories(locale), []), getPreorderIndex(locale)]);
-  const tree = menuTree(categories);
+  const tree = menuTree(categories, locale);
 
   return (
     <html lang={LOCALE_TAG[locale]} suppressHydrationWarning>

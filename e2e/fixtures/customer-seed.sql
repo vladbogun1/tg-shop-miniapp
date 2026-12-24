@@ -24,3 +24,11 @@ INSERT INTO promo_codes (id, code, discount_percent, discount_amount_minor, max_
 INSERT INTO gift_case_items (tier, kind, product_id, discount_percent, discount_uah, rarity, weight, sort_order, active) VALUES
   ('BRONZE', 'PRODUCT', UUID_TO_BIN('e2e0d001-0000-4000-8000-000000000004'), 0, 0, 'COMMON', 600000, 0, TRUE),
   ('BRONZE', 'DISCOUNT', NULL, 10, 0, 'RARE', 400000, 1, TRUE);
+
+-- Two brands with one product each, a Latin and a Cyrillic name: their order on the home strip depends on the
+-- collation, so a second sort in the browser breaks hydration (React #418, site-home.spec.ts).
+INSERT INTO brands (id, name, slug) VALUES
+  (UUID_TO_BIN('e2ec0002-0000-4000-8000-000000000001'), 'Astrea', 'e2e-astrea'),
+  (UUID_TO_BIN('e2ec0002-0000-4000-8000-000000000002'), 'без бренда', 'e2e-bez-brenda');
+UPDATE products SET brand_id = UUID_TO_BIN('e2ec0002-0000-4000-8000-000000000001') WHERE slug = 'e2e-kepka';
+UPDATE products SET brand_id = UUID_TO_BIN('e2ec0002-0000-4000-8000-000000000002') WHERE slug = 'e2e-termos';

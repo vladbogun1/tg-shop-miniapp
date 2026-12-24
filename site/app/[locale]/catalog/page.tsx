@@ -61,7 +61,7 @@ export default async function CatalogPage({
       crumbs={[{ label: t("catalog.title") }]}
       state={{ ...state, filter }}
       listing={listing}
-      tree={menuTree(categories)}
+      tree={menuTree(categories, locale)}
       activeSlug={null}
       hint
       card={cardContext(schema, locale, pre)}

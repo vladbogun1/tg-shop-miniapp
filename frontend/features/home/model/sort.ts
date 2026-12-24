@@ -1,3 +1,4 @@
+import { compareNames } from "@shop/core/collate";
 import { getActiveTag } from "@shop/core/i18n";
 import type { Product } from "@/lib/api";
 
@@ -23,10 +24,10 @@ export function sortProducts(list: Product[], sort: SortKey, tierOf: (p: Product
       case "price_desc":
         return b.priceMinor - a.priceMinor;
       case "name":
-        return a.title.localeCompare(b.title, getActiveTag());
+        return compareNames(a.title, b.title, getActiveTag());
       case "popular":
       default:
-        return (b.soldCount ?? 0) - (a.soldCount ?? 0) || a.title.localeCompare(b.title, getActiveTag());
+        return (b.soldCount ?? 0) - (a.soldCount ?? 0) || compareNames(a.title, b.title, getActiveTag());
     }
   });
 }

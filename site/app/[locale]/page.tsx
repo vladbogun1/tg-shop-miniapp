@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { brandStrip } from "@/features/home";
 import { ProductGrid } from "@/features/catalog/view/ProductCard";
 import { BrandsMarquee } from "@/features/home/view/BrandsMarquee";
 import { ReviewsRibbon } from "@/features/home/view/ReviewsRibbon";
@@ -53,8 +54,9 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
     getPreorderIndex(locale),
   ]);
   // Tiles and banner slides: ROOT categories with products (+ the virtual «Уцінка» last).
-  const categories = menuTree(allCategories);
+  const categories = menuTree(allCategories, locale);
   const card = cardContext(schema, locale, pre);
+  const brands = brandStrip(schema.brands, locale);
 
   return (
     <>
@@ -100,7 +102,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       </section>
 
       {/* brands — a thin running strip right under the hero (logos from the admin, names otherwise) */}
-      {schema.brands.length > 0 && <BrandsMarquee brands={schema.brands} />}
+      {brands.length > 0 && <BrandsMarquee brands={brands} />}
 
       {/* categories */}
       {categories.length > 0 && (
