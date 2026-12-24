@@ -90,7 +90,7 @@ Turbopack не умеет относительные пути в `postcss.config
 - Поля событий не считать всегда заполненными: `KeyboardEvent.key` бывает `undefined` (автозаполнение
   на Android) — `e.key?.startsWith(…)`.
 - После каждого релиза старый HTML может встретиться с новыми чанками. Защита: `CHUNK_RECOVERY_SCRIPT`
-  (`packages/core/src/chunk-recovery.ts`, первым в `<head>` обоих приложений; знает сигнатуры webpack и Turbopack: `ChunkLoadError`, «Failed to load chunk», «module factory is not available», 404 на `<script>` из `/_next/static/`; тест — `chunk-recovery.test.ts`) и `Cache-Control: no-cache` на HTML
+  (`packages/core/src/chunk-recovery.ts`, первым в `<head>` обоих приложений; знает сигнатуры Turbopack: `ChunkLoadError`, «Failed to load chunk», «module factory is not available», 404 на `<script>` из `/_next/static/`; не перезагружает страницу над введёнными данными и во время отправки заказа (`holdReload`) — показывает плашку «Оновити»; ошибки, пойманные Error Boundary, идут через `recoverFromChunkError`; тесты — `chunk-recovery.test.ts` и e2e `site-chunk-recovery.spec.ts`) и `Cache-Control: no-cache` на HTML
   в `infra/gateway*.conf`. Не убирать.
 - Проверять глазами на WebKit (Playwright `webkit`, профиль iPhone) — скилл `shop-ui-qa`. Настоящий старый
   iPhone эмуляция не заменяет: её WebKit свежий, поэтому скрипт выше обязателен.
