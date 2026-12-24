@@ -7,7 +7,11 @@ import com.maxsolch.shop.catalog.domain.ProductVariant;
 import com.maxsolch.shop.catalog.infra.ProductRepository;
 import com.maxsolch.shop.inventory.app.CatalogStock;
 import com.maxsolch.shop.inventory.app.LotLedger;
+import com.maxsolch.shop.inventory.app.ManualArrivals;
+import com.maxsolch.shop.inventory.domain.ArrivedBatchLines;
+import com.maxsolch.shop.inventory.domain.StockLot;
 import com.maxsolch.shop.inventory.app.StockWriteoffs;
+import com.maxsolch.shop.inventory.domain.StockHolds;
 import com.maxsolch.shop.inventory.domain.StockWriteoff;
 import com.maxsolch.shop.inventory.infra.StockWriteoffRepository;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -21,11 +25,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -40,6 +47,8 @@ class ProductQuickEditTest {
     @Mock CatalogDirectory catalogDirectory;
     @Mock StockWriteoffRepository writeoffRepository;
     @Mock AdminAuditService audit;
+    @Mock StockHolds holds;
+    @Mock ArrivedBatchLines batchLines;
     LotLedger ledger = mock(LotLedger.class);
 
     ProductQuickEdit quick;
@@ -49,7 +58,8 @@ class ProductQuickEditTest {
     @BeforeEach
     void setUp() {
         quick = new ProductQuickEdit(productRepository,
-                new CatalogStock(ledger, new StockWriteoffs(writeoffRepository, Clock.systemUTC()), audit),
+                new CatalogStock(ledger, new StockWriteoffs(writeoffRepository, Clock.systemUTC()), audit, holds,
+                        new ManualArrivals(ledger, batchLines, audit)),
                 catalogDirectory);
         lenient().when(audit.currentAdminName()).thenReturn("Влад");
         lenient().when(catalogDirectory.load()).thenReturn(CatalogSnapshot.EMPTY);
@@ -70,6 +80,24 @@ class ProductQuickEditTest {
 
     private static ProductQuickEditRequest stock(Integer stock, Integer expected, String reason, String note) {
         return new ProductQuickEditRequest(null, null, stock, expected, reason, note);
+    }
+
+    private static ProductQuickEditRequest raise(int stock, int expected, ProductStock.StockSource source) {
+        return new ProductQuickEditRequest(null, null, stock, expected, null, null, source);
+    }
+
+    private static ProductStock.StockSource bought(int units, Long purchase, Long extra) {
+        return new ProductStock.StockSource("NEW", units, purchase, extra, null);
+    }
+
+    private StockLot addedLot(int qty) {
+        StockLot lot = new StockLot();
+        lot.setProductId(product.getId());
+        lot.setKind("MANUAL");
+        lot.setQtyIn(qty);
+        lot.setQtyLeft(qty);
+        when(ledger.syncProduct(product)).thenReturn(List.of(new LotLedger.LineChange(null, qty, lot)));
+        return lot;
     }
 
     @Test
@@ -118,7 +146,7 @@ class ProductQuickEditTest {
 
     @Test
     void raisingStockNeedsNoReason() {
-        AdminProductDto saved = quick.apply(id, stock(8, 5, null, null));
+        AdminProductDto saved = quick.apply(id, raise(8, 5, bought(3, 40_000L, null)));
 
         assertThat(saved.stock()).isEqualTo(8);
         verify(writeoffRepository, never()).save(any());
@@ -141,6 +169,111 @@ class ProductQuickEditTest {
         verify(writeoffRepository).save(cap.capture());
         assertThat(cap.getValue().getQuantity()).isEqualTo(2);
         assertThat(product.getStock()).isEqualTo(3);
+    }
+
+    @Test
+    void unitsAddedByHandGoToThePeopleWaitingInTheQueue() {
+        addedLot(3);
+
+        quick.apply(id, raise(8, 5, bought(3, 40_000L, null)));
+
+        verify(holds).onStockReturned(product, null);
+        verify(holds, never()).onStockTaken(any(), any(), anyInt());
+    }
+
+    @Test
+    void unitsTakenByHandGiveBackHoldsTheShelfNoLongerCovers() {
+        when(ledger.syncProduct(product)).thenReturn(List.of(new LotLedger.LineChange(null, -2, null)));
+
+        quick.apply(id, stock(3, 5, "DEFECT", null));
+
+        verify(holds).onStockTaken(product, null, 3);
+        verify(holds, never()).onStockReturned(any(), any());
+    }
+
+    @Test
+    void aRaiseWithoutASourceIsRefusedBeforeAnyLotMoves() {
+        assertThatThrownBy(() -> quick.apply(id, stock(8, 5, null, null)))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+        verify(ledger, never()).syncProduct(any());
+    }
+
+    @Test
+    void aPurchaseWithoutAPriceIsRefused() {
+        assertThatThrownBy(() -> quick.apply(id, raise(8, 5, bought(3, null, null))))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+    }
+
+    @Test
+    void otherNeedsANoteAndThePrice() {
+        assertThatThrownBy(() -> quick.apply(id, raise(8, 5, new ProductStock.StockSource("OTHER", 3, 40_000L, null, null, " "))))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+        product.changeStock(5); // the refused save rolls back in the real transaction; no rollback in this unit test
+
+        StockLot lot = addedLot(3);
+        quick.apply(id, raise(8, 5, new ProductStock.StockSource("OTHER", 3, 40_000L, null, null, "пересорт")));
+        assertThat(lot.getUnitCostMinor()).isEqualTo(40_000L);
+        verify(audit).record(org.mockito.ArgumentMatchers.eq("STOCK_ARRIVAL"), any(), any(),
+                org.mockito.ArgumentMatchers.contains("пересорт"));
+    }
+
+    @Test
+    void aDialogConfirmedForAnotherCountIsAConflict() {
+        assertThatThrownBy(() -> quick.apply(id, raise(8, 5, bought(2, 40_000L, null))))
+                .isInstanceOf(DomainException.Conflict.class)
+                .extracting("code").isEqualTo("STOCK_SOURCE_MISMATCH");
+        verify(ledger, never()).syncProduct(any());
+    }
+
+    @Test
+    void aFreshPurchasePricesOnlyTheLotTheRaiseMade() {
+        StockLot lot = addedLot(3);
+
+        quick.apply(id, raise(8, 5, bought(3, 40_000L, 5_000L)));
+
+        assertThat(lot.getUnitCostMinor()).isEqualTo(45_000L);
+        assertThat(lot.getUnitExtraMinor()).isEqualTo(5_000L);
+        assertThat(lot.getKind()).isEqualTo("MANUAL");
+        verify(ledger).saveLots(List.of(lot));
+    }
+
+    @Test
+    void theOldStockFoundSellsFirst() {
+        StockLot lot = addedLot(3);
+
+        quick.apply(id, raise(8, 5, new ProductStock.StockSource("OLD", 3, 30_000L, null, null)));
+
+        assertThat(lot.getKind()).isEqualTo("OPENING");
+        assertThat(lot.getUnitCostMinor()).isEqualTo(30_000L);
+    }
+
+    @Test
+    void unitsOfAnArrivedBatchSellAtItsCost() {
+        StockLot lot = addedLot(3);
+        when(batchLines.isArrivedLine(7L, product.getId(), null)).thenReturn(true);
+
+        quick.apply(id, raise(8, 5, new ProductStock.StockSource("BATCH", 3, null, null, 7L)));
+
+        assertThat(lot.getKind()).isEqualTo("BATCH");
+        assertThat(lot.getBatchItemId()).isEqualTo(7L);
+        assertThat(lot.getUnitCostMinor()).isNull();
+    }
+
+    @Test
+    void aBatchLineThatIsNotAnArrivedLineOfThisProductIsRefused() {
+        assertThatThrownBy(() -> quick.apply(id, raise(8, 5, new ProductStock.StockSource("BATCH", 3, null, null, 7L))))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .extracting("code").isEqualTo("BAD_STOCK_SOURCE");
+    }
+
+    @Test
+    void aPriceOnlyEditLeavesTheQueueAlone() {
+        quick.apply(id, price(80_000L, 90_000L));
+
+        verifyNoInteractions(holds);
     }
 
     @Test

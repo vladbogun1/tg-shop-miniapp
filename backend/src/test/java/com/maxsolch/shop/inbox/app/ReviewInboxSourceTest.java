@@ -21,7 +21,7 @@ class ReviewInboxSourceTest {
         Instant created = NOW.minus(Duration.ofHours(30));
         ReviewDtos.AdminReview r = new ReviewDtos.AdminReview(42L, "PENDING", 4, "Хорошая\nмышь", "Олена К.",
                 "p-id", "Мышь X", "mysh-x", null, "o-id", "abcd1234", 100L, "Олена Коваль", null, null,
-                created, created.plusSeconds(60), null);
+                created, created.plusSeconds(60), null, java.util.List.of());
 
         Item it = ReviewInboxSource.row(r, NOW);
 

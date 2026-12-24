@@ -37,16 +37,17 @@ public class AdminReviewController {
 
     @GetMapping
     @Operation(summary = "Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, "
-            + "q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply). "
+            + "q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply), withPhotos. "
             + "Status counters are counted under all filters except the status.")
     public AdminPage list(@RequestParam(required = false) String status,
                           @RequestParam(required = false) String productId,
                           @RequestParam(required = false) String q,
                           @RequestParam(required = false) List<Integer> ratings,
                           @RequestParam(defaultValue = "false") boolean unanswered,
+                          @RequestParam(defaultValue = "false") boolean withPhotos,
                           @RequestParam(defaultValue = "0") int page,
                           @RequestParam(defaultValue = "30") int size) {
-        return reviews.list(new ReviewListing.Query(status, productId, q, ratings, unanswered, page, size));
+        return reviews.list(new ReviewListing.Query(status, productId, q, ratings, unanswered, withPhotos, page, size));
     }
 
     @PostMapping("/{id}/publish")
@@ -65,6 +66,12 @@ public class AdminReviewController {
     @Operation(summary = "Public reply of the shop; blank text removes it")
     public AdminReview reply(@PathVariable long id, @RequestBody ReplyRequest req) {
         return reviews.reply(id, req == null ? null : req.text());
+    }
+
+    @DeleteMapping("/{id}/photos/{photoId}")
+    @Operation(summary = "Delete one photo of a review for good; the review and the bonus stay")
+    public AdminReview deletePhoto(@PathVariable long id, @PathVariable long photoId) {
+        return reviews.removePhoto(id, photoId);
     }
 
     @DeleteMapping("/{id}")

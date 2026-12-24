@@ -2,7 +2,7 @@
   "name": "@shop/ui",
   "version": "1.0.0",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": ["*.css"],
   "description": "React-примитивы на CSS-токенах для Mini App, сайта и админки: toast, оверлеи (Modal/Drawer/Sheet), useConfirm, useApiMutation, useForm, Button/Input/QtyStepper/RadioCard/StatusChip, cn, tap, motion, логотип, UI кейса. Про бэкенд знает только типы @shop/core",
   "exports": {
     "./gift-case": "./src/gift-case/index.ts",
@@ -16,9 +16,12 @@
     "./form": "./src/form/index.ts",
     "./primitives": "./src/primitives/index.ts",
     "./admin-button": "./src/primitives/AdminButton.tsx",
+    "./review": "./src/review/index.ts",
     "./look": "./src/look.tsx",
     "./motion-provider": "./src/motion-provider.tsx",
     "./postcss/color-mix-fallback": "./postcss/color-mix-fallback.cjs",
+    "./season": "./src/season/Snow.tsx",
+    "./season/newyear.css": "./src/season/newyear.css",
     "./*": "./src/*.ts"
   },
   "peerDependencies": {

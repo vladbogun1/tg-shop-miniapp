@@ -11,9 +11,14 @@
  *
  * It also answers an OLD brand slug (`/catalog?brand=<old>`, a renamed brand) with a 301 to the new one.
  * That asks the backend, so it happens only when the URL carries `brand` — never on a plain page view.
+ *
+ * During a season (New Year 2027, @shop/core/season) it also serves the redrawn mascot / gift-case
+ * pictures under the same URLs: /mascot/x.webp → public/mascot-ny/x.webp, only for the files that
+ * have a seasonal copy (generated list), so nothing 404s.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchWithTimeout } from "@shop/core/fetch-timeout";
+import { activeSeason, NY_SITE_ASSETS, SEASON_COOKIE, seasonOverride } from "@shop/core/season";
 import { brandSlugsOf, isBrandFilterPath, rewriteBrandParam } from "@/features/catalog/model/brand-redirect";
 
 /** A slow backend must not hold a page view: no answer in time = no redirect (the page still renders). */
@@ -52,8 +57,22 @@ async function brandRedirect(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.redirect(url, 301);
 }
 
+/** /mascot/… and /case/… → their New Year copy while the season runs; null = serve as is. */
+function seasonalAsset(req: NextRequest): NextResponse | null {
+  const { pathname } = req.nextUrl;
+  if (!/^\/(mascot|case)\//.test(pathname)) return null;
+  const force = seasonOverride(process.env.SEASON_FORCE, req.cookies.get(SEASON_COOKIE)?.value);
+  if (!activeSeason(undefined, force) || !NY_SITE_ASSETS.has(pathname)) return NextResponse.next();
+  const url = req.nextUrl.clone();
+  url.pathname = pathname.replace(/^\/(mascot|case)\//, "/$1-ny/");
+  return NextResponse.rewrite(url);
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  const asset = seasonalAsset(req);
+  if (asset) return asset;
 
   if (pathname === "/uk" || pathname.startsWith("/uk/")) {
     const url = req.nextUrl.clone();
@@ -77,6 +96,8 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/mascot/:path*",
+    "/case/:path*",
     "/uk",
     "/uk/:path*",
     "/product/:path*",

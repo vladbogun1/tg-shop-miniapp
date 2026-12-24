@@ -1,0 +1,252 @@
+/* New Year 2027 overlay (site + Mini App). Everything here sits under html[data-event="newyear"],
+   which the head script from @shop/core/season sets only inside the season window (or on
+   ?season=newyear / SEASON_FORCE). Without the attribute this file changes nothing.
+   Layout is never touched: colours, backgrounds and pseudo-elements only. Animations are
+   opacity-only and stop under prefers-reduced-motion. No color-mix() here (iOS 15.4).
+   To remove the season: see tools/season/README.md. */
+
+/* ---- palette: a colder, blue-night page; orange stays the brand accent ---- */
+html[data-event="newyear"] {
+  --bg: #0A0F19;
+  --surface: #121A27;
+  --surface-2: #182233;
+  --surface-3: #1F2B3F;
+  --line: rgba(160, 205, 255, .10);
+  --line-strong: rgba(160, 205, 255, .20);
+  --ny-ice: #8FD8FF;
+  --ny-gold: #FFD27A;
+  --ny-red: #D4343A;
+  --ny-snow: #F4F7FF;
+  --ny-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23BFE7FF' stroke-linecap='round'%3E%3Cg stroke-width='1.4' opacity='.55'%3E%3Cpath d='M78 4v28M64 18h28M68 8l20 20M88 8 68 28'/%3E%3Cpath d='M74 8l4 4 4-4M74 28l4-4 4 4M68 14l4 4-4 4M88 14l-4 4 4 4'/%3E%3C/g%3E%3Cg stroke-width='1' opacity='.35'%3E%3Cpath d='M50 6v14M43 13h14M45 8l10 10M55 8 45 18'/%3E%3Cpath d='M88 44v12M82 50h12M84 46l8 8M92 46l-8 8'/%3E%3C/g%3E%3Cpath d='M96 0 60 0q8 10 4 22 12-4 18 6 2-12 14-10z' fill='%23BFE7FF' stroke='none' opacity='.06'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---- backdrop: aurora over snowy mountains (season/ny/aurora.webp), fading into the page ---- */
+html[data-event="newyear"] .scene {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(180deg, rgba(10, 15, 25, .25) 0, rgba(10, 15, 25, .15) 30vh, #0A0F19 64vh),
+    url("/season/ny/aurora.webp");
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 100%, max(100%, 170vh) auto;
+}
+html[data-event="newyear"] .scene::after {
+  opacity: .22;
+  -webkit-filter: hue-rotate(185deg) saturate(.7);
+  filter: hue-rotate(185deg) saturate(.7);
+}
+/* Mini App: the snow canvas (frontend/shell/season) lives inside its static .scene */
+
+/* ---- blocks (same layer as .nb so Tailwind utilities on the element still win) ---- */
+@layer components {
+  html[data-event="newyear"] .nb,
+  html[data-event="newyear"] .nb-lg {
+    background-image: var(--ny-frost);
+    background-repeat: no-repeat;
+    background-position: top right;
+    background-size: 96px 96px;
+  }
+  html[data-event="newyear"] .nb-chip-active {
+    background: rgba(143, 216, 255, .10);
+    border-color: var(--ny-ice);
+    color: var(--ny-ice);
+  }
+  html[data-event="newyear"] .eyebrow { color: #9CC9E6; }
+  html[data-event="newyear"] .cta-glow:hover { filter: drop-shadow(0 0 14px rgba(255, 210, 122, .55)); }
+  html[data-event="newyear"] .hud-frame::before { background: var(--ny-snow); }
+  html[data-event="newyear"] .hud-frame::after { background: var(--ny-gold); }
+}
+
+/* ---- site header: a string of glass bulbs hanging from the bottom edge ----
+   garland.webp is one seamless repeat (two swags, tools/season/art/decor.py); the two glow layers
+   hold the halo of every other bulb: one stays lit, the other breathes, so the bulbs themselves
+   never fade.
+   On phones the search sits on its own row under the sticky bar (Header.tsx, .hdr-row2), so the
+   garland hangs from that row instead of cutting across the search field. */
+html[data-event="newyear"] .site-header,
+html[data-event="newyear"] .hdr-row2 { --ny-gl-h: 24px; }
+html[data-event="newyear"] .hdr-row2 { position: relative; }
+@media (min-width: 768px) { html[data-event="newyear"] .site-header { --ny-gl-h: 30px; } }
+@media (max-width: 767px) {
+  html[data-event="newyear"] .site-header::before,
+  html[data-event="newyear"] .site-header::after { display: none; }
+}
+html[data-event="newyear"] .site-header::before,
+html[data-event="newyear"] .site-header::after,
+html[data-event="newyear"] .hdr-row2::before,
+html[data-event="newyear"] .hdr-row2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--ny-gl-h) * .12);
+  height: var(--ny-gl-h);
+  pointer-events: none;
+  background: url("/season/ny/garland.webp") repeat-x 0 0 / auto 100%;
+}
+html[data-event="newyear"] .site-header::before,
+html[data-event="newyear"] .hdr-row2::before {
+  background-image: url("/season/ny/garland.webp"), url("/season/ny/garland-glow-b.webp");
+}
+html[data-event="newyear"] .site-header::after,
+html[data-event="newyear"] .hdr-row2::after {
+  background-image: url("/season/ny/garland-glow-a.webp");
+  animation: ny-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes ny-twinkle { from { opacity: 1; } to { opacity: .35; } }
+
+/* ---- footer: a snowdrift along the top edge (site) ---- */
+html[data-event="newyear"] footer.chrome { background-color: #070B13; }
+html[data-event="newyear"] footer.chrome::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -58px;
+  height: 60px;
+  pointer-events: none;
+  /* fir trees and gifts (tools/season/art: ny_footer) standing in the snowdrift */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V9q20-9 44-3t40-1 46 1 38-2 40 2 32-3v13z' fill='%23E8F1FF' opacity='.92'/%3E%3Cpath d='M0 16v-3q30-4 60 0t60-1 60 1 60-1v4z' fill='%23B9CCE6' opacity='.55'/%3E%3C/svg%3E") repeat-x left bottom / 240px 16px,
+    url("/season/ny/footer.webp") repeat-x left bottom 8px / auto 48px;
+  image-rendering: pixelated;
+}
+
+/* ---- Mini App tab bar: icy rim ---- */
+html[data-event="newyear"] .tabbar { border-color: rgba(143, 216, 255, .22); }
+
+/* ---- first-load overlay: the goat walks above the loading bar ---- */
+html[data-event="newyear"] #cs-preloader .cspl-in::before {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 10px;
+  background: url("/season/ny/preloader.webp") no-repeat 0 0 / 768px 96px;
+  image-rendering: pixelated;
+  animation: ny-walk .8s steps(8) infinite;
+}
+@keyframes ny-walk { to { background-position: -768px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-event="newyear"] .site-header::after,
+  html[data-event="newyear"] #cs-preloader .cspl-in::before { animation: none; }
+}
+
+/* ============================================================================
+   Ice and snow, after the ChatGPT mockups the owner picked. Pictures: season/ny/*.webp
+   (tools/season/art/decor.py). The .ny-deco spans live in site/app/[locale]/page.tsx and stay
+   hidden out of season.
+   Snow caps are three pieces (left end, middle repeated with `round`, right end) at a fixed height,
+   so nothing is ever stretched; --cap is the height, the ends are 1.25 × --cap wide.
+   Ice: clear crystals growing out of the snow, placed as in ChatGPT's mockups (_tmp/ny3).
+   ============================================================================ */
+.ny-deco { display: none; }
+html[data-event="newyear"] .ny-deco {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+html[data-event="newyear"] .ny-hb-snow,
+html[data-event="newyear"] .cta-glow::after,
+html[data-event="newyear"] .mx-tile::before {
+  content: "";
+  position: absolute;
+  height: var(--cap);
+  padding: 0 calc(var(--cap) * 1.25);
+  box-sizing: border-box;
+  background:
+    url("/season/ny/cap-l.webp") left top / auto 100% no-repeat border-box,
+    url("/season/ny/cap-r.webp") right top / auto 100% no-repeat border-box,
+    url("/season/ny/cap-m.webp") left top / auto 100% round content-box;
+  pointer-events: none;
+}
+
+/* hero (ChatGPT's layout, 17.12): from 1440 px, where the container leaves free margins, a cluster
+   of clear crystals sits in snow in each bottom corner of the first screen; below that there is no
+   room, so small sprigs grow out of the drift ends instead (left end of the main button, right end
+   of the banner) */
+html[data-event="newyear"] .ny-hero { isolation: isolate; }
+html[data-event="newyear"] .ny-ice-l,
+html[data-event="newyear"] .ny-ice-r { display: none; }
+@media (min-width: 1440px) {
+  html[data-event="newyear"] .ny-ice-l,
+  html[data-event="newyear"] .ny-ice-r {
+    display: block;
+    z-index: -1;
+    top: auto;
+    /* the snow under the crystals rests on the top edge of the brands strip, which starts 56px
+       below the hero (.bm-strip margin-top in brands-marquee.css); 2px tuck behind it */
+    bottom: -58px;
+    background-image: url("/season/ny/ice-cluster.webp");
+  }
+  /* 50% - 50vw = the left screen edge, whatever the container width */
+  html[data-event="newyear"] .ny-ice-l { left: calc(50% - 50vw); width: var(--ny-cl-w); height: var(--ny-cl-h); }
+  /* the right one may not stick out of the page (that would scroll sideways): 16px covers the scrollbar */
+  html[data-event="newyear"] .ny-ice-r {
+    right: calc(50% - 50vw + 16px);
+    width: calc(var(--ny-cl-w) * .55);
+    height: calc(var(--ny-cl-h) * .55);
+    transform: scaleX(-1);
+  }
+}
+.ny-hero { --ny-cl-w: 130px; --ny-cl-h: 171px; }
+html[data-event="newyear"] .cta-glow::before,
+html[data-event="newyear"] .ny-hb-snow::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  width: var(--ny-sp-w);
+  height: var(--ny-sp-h);
+  background: url("/season/ny/ice-sprig.webp") no-repeat 0 0 / 100% 100%;
+  pointer-events: none;
+}
+.cta-glow, .ny-hb-snow { --ny-sp-w: 38px; --ny-sp-h: 41px; }
+html[data-event="newyear"] .cta-glow::before { left: -4px; top: -40px; }
+html[data-event="newyear"] .ny-hb-snow::after { right: 2px; bottom: calc(100% - 22px); transform: scaleX(-1); }
+@media (min-width: 1440px) {
+  html[data-event="newyear"] .cta-glow::before,
+  html[data-event="newyear"] .ny-hb-snow::after { display: none; }
+}
+
+/* banner: a snow cap along the top edge (no shards on its corners: the owner found them messy) */
+html[data-event="newyear"] .hb { z-index: 1; }
+html[data-event="newyear"] .ny-hb-snow {
+  --cap: 36px;
+  z-index: 2;
+  left: -7px;
+  right: -7px;
+  top: -16px;
+}
+@media (min-width: 1024px) {
+  html[data-event="newyear"] .ny-hb-snow { --cap: 42px; left: -9px; right: -9px; top: -19px; }
+}
+html[data-event="newyear"] .hb {
+  border-color: rgba(143, 216, 255, .45);
+  box-shadow: 0 0 0 1px rgba(143, 216, 255, .08), 0 0 28px rgba(143, 216, 255, .16);
+}
+
+/* main call to action: the snow sits on the wrapper (the button itself is clipped by .chamfer),
+   so it can hang over both ends like a real drift */
+html[data-event="newyear"] .cta-glow::after {
+  --cap: 34px;
+  z-index: 2;
+  left: -6px;
+  right: -6px;
+  top: -15px;
+}
+
+/* category tiles: icy edge and a cap inside the rounded top */
+html[data-event="newyear"] .mx-tile {
+  border-color: rgba(143, 216, 255, .32);
+  box-shadow: inset 0 0 22px rgba(143, 216, 255, .08);
+}
+html[data-event="newyear"] .mx-tile::before {
+  --cap: 22px;
+  z-index: 11;
+  left: 0;
+  right: 0;
+  top: -4px;
+}

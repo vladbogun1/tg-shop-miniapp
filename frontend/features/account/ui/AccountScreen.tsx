@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { orderKeys } from "@shop/customer/order/keys";
-import { Logo } from "@/shell/Logo";
 import { NotificationsBell } from "@/features/notifications";
 import { SupportEntry } from "@/features/account/ui/SupportEntry";
 import { LanguageSegments } from "@/shell/LanguageToggle";
@@ -13,6 +13,9 @@ import { customerApi } from "@/lib/api";
 import { useAccessToken } from "@/lib/auth";
 import { OrdersList } from "./OrdersList";
 import { ProfileCard } from "./ProfileCard";
+
+/** Контуры надписи — 4 КБ, а стоит она в самом низу экрана. */
+const Logo = dynamic(() => import("@/shell/Logo").then((m) => m.Logo));
 
 /** The account tab: profile, language, links to pre-orders / reviews / support, my orders. */
 export function AccountScreen() {

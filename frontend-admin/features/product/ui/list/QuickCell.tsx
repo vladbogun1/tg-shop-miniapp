@@ -66,6 +66,19 @@ export function QuickCell({ label, subject, display, initial, inputMode, suffix,
     }
   }
 
+  // На телефоне шторка уходит до сохранения: окна, которые спрашивает `onSave` («Приход на склад», причина списания),
+  // иначе открываются под ней и ответить нельзя. Правка не принята — шторка возвращается с тем же числом.
+  async function commitFromSheet() {
+    if (busy.current) return;
+    busy.current = true;
+    setEditing(false);
+    try {
+      if (!(await onSave(raw))) setEditing(true);
+    } finally {
+      busy.current = false;
+    }
+  }
+
   if (locked) {
     return (
       <button type="button" title={locked.hint} aria-label={`${label}: ${locked.hint}`} onClick={(e) => (e.stopPropagation(), locked.onOpen())} className={cn(PILL, "cursor-pointer", className)}>
@@ -96,7 +109,7 @@ export function QuickCell({ label, subject, display, initial, inputMode, suffix,
             className="flex flex-col gap-3 pb-1"
             onSubmit={(e) => {
               e.preventDefault();
-              void commit(false);
+              void commitFromSheet();
             }}
             onClick={(e) => e.stopPropagation()}
           >

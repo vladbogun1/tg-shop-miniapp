@@ -32,6 +32,8 @@ const DETAIL_LABEL: Record<string, string> = {
   status: "Статус",
   reviewId: "Отзыв №",
   bonusPercent: "Бонус, %",
+  bonusNoPhotoPercent: "Бонус без фото, %",
+  photos: "Фото",
   percent: "Скидка, %",
   thread: "Обращение",
   tag: "Тег",

@@ -18,6 +18,7 @@ import type {
   ExpenseRequest,
   LotCostRequest,
   LotSourceRequest,
+  StockArrivalOptions,
   MoneyRequest,
   OpeningBody,
   OpeningRow,
@@ -57,6 +58,8 @@ export const preordersApi = {
 
 export const costingApi = {
   access: () => apiGet<{ finance: boolean }>(`${COST}/access`),
+  /** Варианты для «Приход на склад» — всем админам (деньги только с «Финансами»). */
+  arrivalOptions: (productId: string) => apiGet<StockArrivalOptions>(`/api/admin/stock-arrivals/${encodeURIComponent(productId)}`),
   money: (batchId: number) => apiGet<BatchMoney>(`${COST}/batches/${batchId}`),
   saveMoney: (batchId: number, body: MoneyRequest) => apiPut<BatchMoney>(`${COST}/batches/${batchId}`, body),
   addExpense: (batchId: number, body: ExpenseRequest) => apiPost<BatchMoney>(`${COST}/batches/${batchId}/expenses`, body),

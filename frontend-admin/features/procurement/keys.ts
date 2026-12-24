@@ -23,6 +23,7 @@ export const procurementKeys = {
   money: (batchId: number) => [...COSTING, "money", batchId] as const,
   sales: (batchId: number) => [...COSTING, "sales", batchId] as const,
   product: (productId: string) => [...COSTING, "product", productId] as const,
+  arrival: (productId: string) => [...COSTING, "arrival", productId] as const,
   order: (orderId: string) => [...COSTING, "order", orderId] as const,
   opening: () => [...COSTING, "opening"] as const,
   /** Корень отчёта по марже (его держит `analyticsKeys.margin`). */

@@ -38,9 +38,14 @@ export function ExpenseModal({
   const save = useSaveExpense(batchId, { onSaved: onClose, onError: setError });
   // Курс НБУ подставляется сам по валюте и дате расхода (подпись «по НБУ на дату»); ручная правка снимает подпись.
   const [nbuDate, setNbuDate] = useState<string | null>(null);
-  const rate = useNbuRate((r) => set("rate", r), false);
+  // Курс, вписанный руками, пока ответ НБУ ещё в пути, поздним ответом не затирается.
+  const typedRate = useRef(false);
+  const rate = useNbuRate((r) => {
+    if (!typedRate.current) set("rate", r);
+  }, false);
   const askedKey = useRef(edit ? `${v.currency}|${v.spentOn}` : "");
   const fetchRate = (currency: string, date: string) => {
+    typedRate.current = false;
     setNbuDate(date || "сегодня");
     rate.mutate({ currency, date: date || undefined });
   };
@@ -49,6 +54,7 @@ export function ExpenseModal({
     const key = `${v.currency}|${v.spentOn}`;
     if (!foreign || askedKey.current === key) return;
     askedKey.current = key;
+    typedRate.current = false;
     setNbuDate(v.spentOn || "сегодня");
     mutateRate({ currency: v.currency, date: v.spentOn || undefined });
   }, [v.currency, v.spentOn, foreign, mutateRate]);
@@ -97,6 +103,7 @@ export function ExpenseModal({
               inputMode="decimal"
               value={v.rate}
               onChange={(e) => {
+                typedRate.current = true;
                 setNbuDate(null);
                 set("rate", e.target.value);
               }}

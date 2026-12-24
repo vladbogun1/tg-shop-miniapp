@@ -6,6 +6,7 @@ import { formatDateTime } from "@shop/core/time";
 import { REVIEW_STATUS_LABEL } from "../model/filters";
 import type { AdminReview, ReviewAction, ReviewStatus } from "../model/types";
 import { ReviewMeta } from "./ReviewMeta";
+import { ReviewPhotos } from "./ReviewPhotos";
 import { ReviewReply } from "./ReviewReply";
 import { Stars } from "./ReviewStars";
 
@@ -26,6 +27,7 @@ export function ReviewDetail({
   onSave,
   onSaveAndPublish,
   onOpenOrder,
+  onRemovePhoto,
 }: {
   review: AdminReview;
   value: string;
@@ -36,6 +38,7 @@ export function ReviewDetail({
   onSave: (text: string) => void;
   onSaveAndPublish: (text: string) => void;
   onOpenOrder: (orderId: string) => void;
+  onRemovePhoto: (photoId: number) => void;
 }) {
   return (
     <article className="flex min-w-0 flex-col gap-3" aria-label="Отзыв">
@@ -54,6 +57,8 @@ export function ReviewDetail({
       <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-[var(--text)]">
         {r.text || <span className="text-[var(--text-faint)]">Без текста</span>}
       </p>
+
+      <ReviewPhotos review={r} busy={!!busy} onRemove={onRemovePhoto} />
 
       <ReviewMeta review={r} onOpenOrder={onOpenOrder} />
 

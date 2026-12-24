@@ -20,5 +20,12 @@ public record ProductQuickEditRequest(
         /** Required when the stock goes down: DEFECT | INVENTORY | MISSORT | SOLD_OFFLINE | OTHER. */
         String stockReason,
         /** Free text; required for OTHER. */
-        @Size(max = 500) String stockNote) {
+        @Size(max = 500) String stockNote,
+        /** Required when the stock goes up: where the added units came from. */
+        @jakarta.validation.Valid ProductStock.StockSource stockSource) {
+
+    public ProductQuickEditRequest(Long priceMinor, Long expectedPriceMinor, Integer stock, Integer expectedStock,
+                                   String stockReason, String stockNote) {
+        this(priceMinor, expectedPriceMinor, stock, expectedStock, stockReason, stockNote, null);
+    }
 }

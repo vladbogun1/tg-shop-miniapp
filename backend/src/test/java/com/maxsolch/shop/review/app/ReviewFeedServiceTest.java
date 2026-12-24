@@ -42,10 +42,12 @@ class ReviewFeedServiceTest {
     @Mock
     SettingsService settings;
     @Mock
+    ReviewPhotos photos;
+    @Mock
     TranslationService translations;
 
     private ReviewFeedService service() {
-        return new ReviewFeedService(store, products, settings, translations);
+        return new ReviewFeedService(store, products, settings, translations, photos);
     }
 
     private static Quote quote() {

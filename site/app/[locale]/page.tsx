@@ -61,7 +61,10 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       <JsonLd data={storeJsonLd(locale)} />
 
       {/* hero (DESIGN-V3 §6, after the brandboard's website example) */}
-      <section className="container-site pt-8 md:pt-14">
+      <section className="ny-hero container-site relative pt-8 md:pt-14">
+        {/* New Year 2027 (@shop/ui/season/newyear.css): ice crystals around the hero; hidden out of season */}
+        <span aria-hidden className="ny-deco ny-ice-l" />
+        <span aria-hidden className="ny-deco ny-ice-r" />
         <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:grid-cols-[minmax(0,1fr)_520px]">
           <div className="relative min-w-0 max-w-2xl">
             <p className="eyebrow flex items-center gap-3 text-[11px]">
@@ -89,7 +92,10 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
           </div>
           {/* Category slides (slogan + device icon) with the «21» mascot peeking from the corner:
               under the copy on phones/tablets, the right column from lg (HeroBanner, hero-banner.css). */}
-          <HeroBanner categories={categories} />
+          <div className="relative min-w-0">
+            <HeroBanner categories={categories} />
+            <span aria-hidden className="ny-deco ny-hb-snow" />
+          </div>
         </div>
       </section>
 

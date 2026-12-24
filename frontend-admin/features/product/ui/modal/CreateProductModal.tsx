@@ -5,10 +5,13 @@ import type { ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { BrandCombobox, CategoryTreeSelect } from "@/features/catalog";
+import { RaiseQuestions } from "@/features/procurement";
+import { stockRaiseRows } from "../../model/form";
 import { Input } from "@/components/ui/Input";
 import { PhotoUploader } from "./PhotoUploader";
 import { Variants } from "./Variants";
 import type { ProductCtx } from "./ctx";
+import { useRevert } from "./raise-revert";
 
 interface Props {
   x: ProductCtx;
@@ -21,6 +24,7 @@ interface Props {
 export function CreateProductModal({ x, open, requestClose, closeConfirm }: Props) {
   const { f, set, categories, catsQ, categoryIsLeaf, hasVariants, effectiveStock, changeCategory, brands, fileRef, uploading, uploadFiles, moveImage, saving, saveCreate, errors, showMissing, confirmClose } = x;
   const err = (k: keyof typeof errors) => (showMissing ? errors[k] : undefined);
+  const revert = useRevert(x);
   return (
     <Modal
       open={open}
@@ -87,6 +91,15 @@ export function CreateProductModal({ x, open, requestClose, closeConfirm }: Prop
         </div>
         <Variants variants={f.variants} onChange={(v) => set("variants", v)} />
         {err("variants") && <p className="-mt-2 text-[12px] text-[var(--danger-ink)]">{err("variants")}</p>}
+        {/* Штуки нового товара тоже приходят откуда-то: без закупки (или поставки) он не создастся. */}
+        <RaiseQuestions
+          productId={null}
+          priceMinor={x.priceMinor}
+          raises={stockRaiseRows(f, x.baseStockRef.current)}
+          answers={x.lotSources}
+          onAnswer={x.setLotSource}
+          onRevert={revert}
+        />
         <BrandCombobox
           brands={brands}
           value={f.brand}

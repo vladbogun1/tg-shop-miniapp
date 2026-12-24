@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { CHUNK_RECOVERY_SCRIPT } from "@shop/core/chunk-recovery";
+import { parseSeasonForce, seasonScript } from "@shop/core/season";
 import { Preloader } from "@/shell/Preloader";
 import { PreloaderReady } from "@/shell/PreloaderReady";
 import { Providers } from "@/shell/Providers";
@@ -70,6 +71,8 @@ export default function RootLayout({
       <head>
         {/* First thing on the page: reload once if a chunk of another build breaks it (@shop/core/chunk-recovery). */}
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />
+        {/* Seasonal overlay (New Year): sets html[data-event] from the visitor's clock, so ISR pages never go stale on the window edges (@shop/core/season). */}
+        <script dangerouslySetInnerHTML={{ __html: seasonScript(parseSeasonForce(process.env.SEASON_FORCE)) }} />
         {/* DEV ONLY. Outside Telegram there is no window.Telegram.WebApp, so the Mini App stays
             unauthenticated and half the screens cannot be opened — which made UI defects
             impossible to reproduce locally or in Playwright. ?tgstub=<telegramUserId> installs a

@@ -24,10 +24,11 @@ class LotLedgerTest {
     final List<StockLot> store = new ArrayList<>();
     final AtomicLong ids = new AtomicLong();
     LotLedger ledger;
+    StockLotRepository repo;
 
     @BeforeEach
     void setUp() {
-        StockLotRepository repo = Mockito.mock(StockLotRepository.class);
+        repo = Mockito.mock(StockLotRepository.class);
         when(repo.findKey(any(), any())).thenAnswer(inv -> store.stream()
                 .filter(l -> Arrays.equals(l.getProductId(), (byte[]) inv.getArgument(0))
                         && Arrays.equals(l.getVariantId(), (byte[]) inv.getArgument(1)))
@@ -209,5 +210,25 @@ class LotLedgerTest {
         assertThat(old.getQtyIn()).isEqualTo(7);           // the 3 sold stay on it
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> ledger.split(old, 5))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void syncProduct_reportsHowMuchEachLineMoved() {
+        when(repo.findOfProduct(any())).thenAnswer(inv -> List.copyOf(store));
+        lot(5, "OPENING");
+        com.maxsolch.shop.catalog.domain.Product p = new com.maxsolch.shop.catalog.domain.Product();
+        org.springframework.test.util.ReflectionTestUtils.setField(p, "id", PAD);
+
+        p.changeStock(6);
+        assertThat(ledger.syncProduct(p)).singleElement()
+                .satisfies(c -> {
+                    assertThat(c.variantId()).isNull();
+                    assertThat(c.diff()).isEqualTo(1);
+                });
+
+        p.changeStock(4);
+        assertThat(ledger.syncProduct(p)).singleElement().extracting(LotLedger.LineChange::diff).isEqualTo(-2);
+
+        assertThat(ledger.syncProduct(p)).isEmpty();      // nothing moved
     }
 }

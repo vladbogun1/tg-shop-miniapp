@@ -12,6 +12,7 @@ export interface ReviewPaneOps {
   publish: (r: AdminReview) => void;
   hide: (r: AdminReview) => void;
   remove: (r: AdminReview) => void;
+  removePhoto: (r: AdminReview, photoId: number) => void;
   saveReply: (r: AdminReview, text: string) => void;
   replyAndPublish: (r: AdminReview, text: string) => void;
 }
@@ -54,6 +55,7 @@ export function ReviewPane({
       onSave={(text) => ops.saveReply(review, text)}
       onSaveAndPublish={(text) => ops.replyAndPublish(review, text)}
       onOpenOrder={onOpenOrder}
+      onRemovePhoto={(photoId) => ops.removePhoto(review, photoId)}
     />
   );
   const footer = review && (

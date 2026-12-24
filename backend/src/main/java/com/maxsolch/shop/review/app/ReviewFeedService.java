@@ -37,13 +37,15 @@ public class ReviewFeedService {
     private final ProductBriefs products;
     private final SettingsService settings;
     private final TranslationService translations;
+    private final ReviewPhotos photos;
 
     public ReviewFeedService(ReviewStore store, ProductBriefs products, SettingsService settings,
-                             TranslationService translations) {
+                             TranslationService translations, ReviewPhotos photos) {
         this.store = store;
         this.products = products;
         this.settings = settings;
         this.translations = translations;
+        this.photos = photos;
     }
 
     @Transactional(readOnly = true)
@@ -57,10 +59,11 @@ public class ReviewFeedService {
         for (int page = 0; page < MAX_PAGES && items.size() < limit; page++) {
             List<Quote> quotes = store.latestQuotes(limit, page * limit);
             Map<String, ProductBrief> briefs = products.briefs(quotes.stream().map(Quote::productId).toList());
+            Map<Long, List<ReviewDtos.Photo>> pictures = photos.of(quotes.stream().map(Quote::id).toList());
             for (Quote q : quotes) {
                 ProductBrief product = briefs.get(UuidUtil.toString(q.productId()));
                 if (product != null && items.size() < limit) {
-                    items.add(toDto(q, product, overlay));
+                    items.add(toDto(q, product, overlay, pictures.getOrDefault(q.id(), List.of())));
                 }
             }
             if (quotes.size() < limit) {
@@ -70,12 +73,13 @@ public class ReviewFeedService {
         return new ReviewFeed(summaryOf(shopSummary()), items);
     }
 
-    private static FeedReview toDto(Quote q, ProductBrief product, TranslationService.Overlay overlay) {
+    private static FeedReview toDto(Quote q, ProductBrief product, TranslationService.Overlay overlay,
+                                    List<ReviewDtos.Photo> pictures) {
         String title = overlay.text(TranslationEntityType.PRODUCT, UuidUtil.toString(q.productId()),
                 TranslationEntityType.TITLE, product.title());
         // A hidden product has no page: no slug, the site shows the quote without a link.
         return new FeedReview(q.id(), q.author(), q.rating(), q.text(), q.publishedAt(), title,
-                product.live() ? product.slug() : null, product.imageUrl());
+                product.live() ? product.slug() : null, product.imageUrl(), pictures);
     }
 
     /**

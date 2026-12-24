@@ -3,7 +3,9 @@
 import { motion } from "framer-motion";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
-import { ReviewForm } from "@/features/reviews/ui/ReviewForm";
+import { ReviewForm, useRefreshReviews } from "@/features/reviews/ui/ReviewForm";
+import { AddPhotos } from "@shop/customer/review/photos";
+import { ReviewPhotoList } from "@/features/reviews/ui/ReviewPhotoList";
 import { ShopReply } from "@/features/reviews/ui/ProductReviews";
 import { Stars } from "@/features/reviews/ui/Stars";
 import { Button } from "@shop/ui/primitives";
@@ -11,7 +13,8 @@ import { useT } from "@/i18n/context";
 import { formatDate } from "@/lib/format";
 import { Image } from "@/lib/image";
 import { spring } from "@/lib/motion";
-import type { MyReview, ReviewStatus } from "@/features/reviews/api";
+import { money } from "@/lib/money";
+import { reviewsApi, type MyReview, type ReviewStatus } from "@/features/reviews/api";
 import { haptic } from "@/platform/telegram";
 import { tint } from "@shop/ui/tint";
 
@@ -38,6 +41,7 @@ function ReviewStatusChip({ status }: { status: ReviewStatus }) {
 export function MyReviewCard({ review, index }: { review: MyReview; index: number }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
+  const refresh = useRefreshReviews(review.productId);
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -68,6 +72,7 @@ export function MyReviewCard({ review, index }: { review: MyReview; index: numbe
             productId={review.productId}
             initialRating={review.rating}
             initialText={review.text}
+            photoCount={review.photos?.length}
             submitLabel={t("reviews.form.save")}
             onCancel={() => setEditing(false)}
             onDone={() => setEditing(false)}
@@ -81,10 +86,17 @@ export function MyReviewCard({ review, index }: { review: MyReview; index: numbe
           <p className="mt-1.5 whitespace-pre-line break-words text-[14px] leading-relaxed text-[#C9C9CF]">
             {review.text}
           </p>
+          <ReviewPhotoList photos={review.photos} />
           {review.status === "PENDING" && (
             <p className="mt-2 text-[11px] text-[var(--faint)]">{t("reviews.thanksModeration")}</p>
           )}
           {review.adminReply && <ShopReply text={review.adminReply} />}
+          {/* While editable, photos are added in the form. */}
+          {!review.editable && review.canAddPhotos && (
+            <div className="mt-3">
+              <AddPhotos api={reviewsApi} review={review} t={t} money={money} onDone={refresh} />
+            </div>
+          )}
           {review.editable && (
             <Button
               size="sm"

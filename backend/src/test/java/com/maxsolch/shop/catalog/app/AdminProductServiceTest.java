@@ -69,7 +69,11 @@ class AdminProductServiceTest {
                 translationService, catalogDirectory, brandService,
                 new com.maxsolch.shop.inventory.app.CatalogStock(
                         org.mockito.Mockito.mock(com.maxsolch.shop.inventory.app.LotLedger.class),
-                        new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepository, java.time.Clock.systemUTC()), audit),
+                        new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepository, java.time.Clock.systemUTC()), audit,
+                        org.mockito.Mockito.mock(com.maxsolch.shop.inventory.domain.StockHolds.class),
+                        new com.maxsolch.shop.inventory.app.ManualArrivals(
+                                org.mockito.Mockito.mock(com.maxsolch.shop.inventory.app.LotLedger.class),
+                                org.mockito.Mockito.mock(com.maxsolch.shop.inventory.domain.ArrivedBatchLines.class), audit)),
                 queues, org.mockito.Mockito.mock(com.maxsolch.shop.platform.tx.DomainEvents.class),
                 java.time.Clock.systemUTC());
         lenient().when(audit.currentAdminName()).thenReturn("Влад");
@@ -119,6 +123,17 @@ class AdminProductServiceTest {
         return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, stock, null,
                 null, variants, null, null, null, null, null, expected,
                 null, null, null, null, null, null, null);
+    }
+
+    /** A raise by hand, confirmed in «Приход на склад» as {@code units} bought at 1 ₴ each. */
+    private static ProductUpsertRequest bought(int stock, Integer expected, int units) {
+        return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, stock, null,
+                null, null, null, null, null, null, null, expected,
+                null, null, null, null, null, null, null, null, null, source(units));
+    }
+
+    private static ProductStock.StockSource source(int units) {
+        return new ProductStock.StockSource("NEW", units, 100L, null, null);
     }
 
     private static ProductUpsertRequest seoReq(String brand, String sku) {
@@ -172,14 +187,14 @@ class AdminProductServiceTest {
 
     @Test
     void changedStockOverTheCurrentValueIsApplied() {
-        AdminProductDto saved = service.update(id, req(5, 1, null));
+        AdminProductDto saved = service.update(id, bought(5, 1, 4));
 
         assertThat(saved.stock()).isEqualTo(5);
     }
 
     @Test
     void legacyClientWithoutExpectationStillSaves() {
-        AdminProductDto saved = service.update(id, req(4, null, null));
+        AdminProductDto saved = service.update(id, bought(4, null, 3));
 
         assertThat(saved.stock()).isEqualTo(4);
     }
@@ -195,7 +210,7 @@ class AdminProductServiceTest {
         // white untouched (null), black 0 -> 3 with a correct expectation; a new variant gets 0.
         AdminProductDto saved = service.update(id, req(null, null, List.of(
                 new VariantInput(UuidUtil.toString(white.getId()), "white", null, null),
-                new VariantInput(UuidUtil.toString(black.getId()), "black", 3, 0),
+                new VariantInput(UuidUtil.toString(black.getId()), "black", 3, 0, source(3)),
                 new VariantInput(null, "red", null, null))));
 
         assertThat(white.getStock()).isEqualTo(2);
@@ -267,8 +282,30 @@ class AdminProductServiceTest {
 
     @Test
     void raisingStockNeedsNoReasonAndWritesNothing() {
-        service.update(id, req(4, null, null));
+        service.update(id, bought(4, null, 3));
         verify(writeoffRepository, never()).save(any());
+    }
+
+    @Test
+    void raisingStockWithoutSayingWhereItCameFromIsRefused() {
+        assertThatThrownBy(() -> service.update(id, req(4, 1, null)))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .hasMessageContaining("Mouse X")
+                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+    }
+
+    @Test
+    void aRaisedVariantAndANewVariantWithStockBothNeedASource() {
+        ProductVariant white = variant("white", 1);
+        product.getVariants().add(white);
+        product.changeStock(1);
+
+        assertThatThrownBy(() -> service.update(id, req(null, null, List.of(
+                new VariantInput(UuidUtil.toString(white.getId()), "white", 1, 1),
+                new VariantInput(null, "red", 2, null)))))
+                .isInstanceOf(DomainException.BadRequest.class)
+                .hasMessageContaining("Mouse X / red")
+                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
     }
 
     @Test
@@ -322,7 +359,7 @@ class AdminProductServiceTest {
     void productStockIsSetAsTypedWhenThereAreNoVariants() {
         product.changeStock(3);
 
-        AdminProductDto saved = service.update(id, req(7, 3, null));
+        AdminProductDto saved = service.update(id, bought(7, 3, 4));
 
         assertThat(saved.stock()).isEqualTo(7);
     }

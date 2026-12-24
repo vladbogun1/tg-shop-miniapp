@@ -9,6 +9,8 @@ import com.maxsolch.shop.notification.app.AdminPushService;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.platform.time.ShopZone;
 import com.maxsolch.shop.platform.tx.OnCommitted;
+import com.maxsolch.shop.review.app.ReviewDtos.BonusOffer;
+import com.maxsolch.shop.review.app.ReviewDtos.BonusOffers;
 import com.maxsolch.shop.review.domain.ReviewEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,9 +59,18 @@ public class ReviewNotifier {
                 : messages.get(locale, "bot.review.bonus.discount", String.valueOf(percent));
     }
 
+    private String discount(Locale locale, BonusOffer offer) {
+        return discount(locale, offer.percent(), offer.maxDiscountMinor());
+    }
+
     @OnCommitted
     public void on(ReviewEvents.BonusIssued e) {
         bonusIssued(e.tgUserId(), e.code(), e.percent(), e.maxMinor(), e.expiresAt());
+    }
+
+    @OnCommitted
+    public void on(ReviewEvents.BonusGrown e) {
+        bonusGrown(e.tgUserId(), e.code(), e.percent(), e.maxMinor(), e.expiresAt());
     }
 
     @OnCommitted
@@ -69,14 +80,23 @@ public class ReviewNotifier {
 
     /** "Thanks for the review — here is your personal code". */
     public void bonusIssued(Long tgUserId, String code, int percent, long maxMinor, Instant expiresAt) {
+        bonus(tgUserId, code, percent, maxMinor, expiresAt, "bot.review.bonus", "персональный промокод");
+    }
+
+    /** "Thanks for the photo — your code is bigger now". */
+    public void bonusGrown(Long tgUserId, String code, int percent, long maxMinor, Instant expiresAt) {
+        bonus(tgUserId, code, percent, maxMinor, expiresAt, "bot.review.bonusGrown", "фото добавлено, промокод теперь");
+    }
+
+    private void bonus(Long tgUserId, String code, int percent, long maxMinor, Instant expiresAt, String key, String what) {
         customer.sendTo("Review bonus DM failed for " + tgUserId, tgUserId,
                 ActivityLog.Entry.bot("REVIEW_BONUS").toCustomer(tgUserId)
                         .detail("percent", percent).detail("maxDiscountMinor", maxMinor), locale -> {
-            String text = messages.get(locale, "bot.review.bonus.title") + "\n"
-                    + messages.get(locale, "bot.review.bonus.body", "<code>" + escHtml(code) + "</code>",
+            String text = messages.get(locale, key + ".title") + "\n"
+                    + messages.get(locale, key + ".body", "<code>" + escHtml(code) + "</code>",
                             discount(locale, percent, maxMinor), DATE.format(expiresAt.atZone(zone)));
             // The code itself is the customer's personal discount — the journal keeps only its size.
-            String journal = "Бонус за отзыв: персональный промокод −" + ReviewRules.discountRu(percent, maxMinor)
+            String journal = "Бонус за отзыв: " + what + " −" + ReviewRules.discountRu(percent, maxMinor)
                     + " до " + DATE.format(expiresAt.atZone(zone));
             return new CustomerBot.Dm(text, customer.miniAppButton(messages.get(locale, "bot.review.bonus.open"), null),
                     journal);
@@ -87,22 +107,35 @@ public class ReviewNotifier {
      * "How was your order? Leave a review and get −N%". The button opens the order page in the
      * Mini App ({@code startapp=view_<id>}), where the review form is.
      *
-     * @param bonusPercent 0 = no bonus, the text then does not promise one
-     * @param bonusMaxMinor the bonus ceiling (kopecks), 0 = none
+     * @param offers what a review earns with a photo and without; the text promises only what there is
      * @return whether the message went out
      */
-    public boolean reminder(Long tgUserId, byte[] orderId, int bonusPercent, long bonusMaxMinor) {
+    public boolean reminder(Long tgUserId, byte[] orderId, BonusOffers offers) {
         return customer.sendTo("Review reminder DM failed for " + tgUserId, tgUserId,
                 ActivityLog.Entry.bot("REVIEW_REMINDER").toCustomer(tgUserId).order(orderId)
-                        .detail("bonusPercent", bonusPercent), locale -> {
+                        .detail("bonusPercent", offers.withPhoto() == null ? 0 : offers.withPhoto().percent())
+                        .detail("bonusNoPhotoPercent", offers.withoutPhoto() == null ? 0 : offers.withoutPhoto().percent()), locale -> {
             String id = UuidUtil.toString(orderId);
             String text = messages.get(locale, "bot.review.reminder.title", id.substring(0, 8)) + "\n"
-                    + (bonusPercent > 0
-                    ? messages.get(locale, "bot.review.reminder.bodyBonus", discount(locale, bonusPercent, bonusMaxMinor))
-                    : messages.get(locale, "bot.review.reminder.body"));
+                    + reminderBody(locale, offers);
             return new CustomerBot.Dm(text,
                     customer.miniAppButton(messages.get(locale, "bot.review.reminder.button"), "view_" + id));
         });
+    }
+
+    private String reminderBody(Locale locale, BonusOffers offers) {
+        BonusOffer photo = offers.withPhoto();
+        BonusOffer text = offers.withoutPhoto();
+        if (photo == null && text == null) {
+            return messages.get(locale, "bot.review.reminder.body");
+        }
+        if (text == null) {
+            return messages.get(locale, "bot.review.reminder.bodyPhotoBonus", discount(locale, photo));
+        }
+        if (photo == null || photo.equals(text)) {
+            return messages.get(locale, "bot.review.reminder.bodyBonus", discount(locale, text));
+        }
+        return messages.get(locale, "bot.review.reminder.bodyBothBonuses", discount(locale, photo), discount(locale, text));
     }
 
     /**

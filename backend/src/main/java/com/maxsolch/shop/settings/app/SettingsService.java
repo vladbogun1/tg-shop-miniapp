@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -64,6 +65,8 @@ public class SettingsService {
     private final Clock clock;
     private final Cache snapshot;
     private final Cache lastGood;
+    /** Bumped by every invalidation: a load that overlapped one must not stay cached (its rows may predate a save). */
+    private final AtomicLong generation = new AtomicLong();
 
     public SettingsService(SettingsCatalog catalog, ShopSettingRepository repository, AdminAuditService audit, CurrentActor actor,
                            AdminAccess access, DomainEvents events, Clock clock, CacheManager caches) {
@@ -293,8 +296,14 @@ public class SettingsService {
     private Map<String, Stored> values() {
         Map<String, Stored> s = rows(snapshot);
         if (s == null) {
+            long before = generation.get();
             s = load();
             snapshot.put(SettingsCaches.KEY, s);
+            // A save's invalidation ran while we were reading: these rows may be the old ones. Use them for this read
+            // only; the next read loads again. Evicting after the put (not checking before it) leaves no window.
+            if (generation.get() != before) {
+                snapshot.evict(SettingsCaches.KEY);
+            }
         }
         return s;
     }
@@ -322,6 +331,7 @@ public class SettingsService {
     }
 
     void invalidate() {
+        generation.incrementAndGet();
         snapshot.clear();
         lastGood.clear();
     }

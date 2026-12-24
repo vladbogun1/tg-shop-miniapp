@@ -42,8 +42,8 @@ describe("review filters", () => {
   });
 
   it("reviewsSearch: поиск, оценки и «Без ответа» попадают в ссылку, пустой поиск — нет", () => {
-    expect(reviewsSearch("PENDING", null, { q: "  мышь ", ratings: [1, 2], unanswered: true })).toBe("?q=%D0%BC%D1%8B%D1%88%D1%8C&ratings=1%2C2&unanswered=1");
-    expect(reviewsSearch("PENDING", null, { q: "   ", ratings: [], unanswered: false })).toBe("");
+    expect(reviewsSearch("PENDING", null, { q: "  мышь ", ratings: [1, 2], unanswered: true, withPhotos: true })).toBe("?q=%D0%BC%D1%8B%D1%88%D1%8C&ratings=1%2C2&unanswered=1&photos=1");
+    expect(reviewsSearch("PENDING", null, { q: "   ", ratings: [], unanswered: false, withPhotos: false })).toBe("");
   });
 
   it("toggleRating: включает и выключает, держит порядок", () => {
@@ -59,8 +59,8 @@ describe("review filters", () => {
   });
 
   it("extraFilterCount: поиск, оценки, «Без ответа» — по одному", () => {
-    expect(extraFilterCount({ q: " ", ratings: [], unanswered: false })).toBe(0);
-    expect(extraFilterCount({ q: "x", ratings: [1, 2], unanswered: true })).toBe(3);
+    expect(extraFilterCount({ q: " ", ratings: [], unanswered: false, withPhotos: false })).toBe(0);
+    expect(extraFilterCount({ q: "x", ratings: [1, 2], unanswered: true, withPhotos: true })).toBe(4);
   });
 
   it("publishedToast: про бонус — только если есть заказ", () => {

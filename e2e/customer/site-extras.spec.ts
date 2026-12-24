@@ -42,10 +42,9 @@ test("відгук: «Чекають на відгук» → оцінка + те
 
   await page.goto("/account/reviews");
   const waiting = page.getByRole("region", { name: "Чекають на відгук" });
-  await waiting.getByRole("button", { name: "Залишити відгук" }).click();
   const send = waiting.getByRole("button", { name: "Надіслати відгук" });
   await waiting.getByRole("radio", { name: "Оцінити на 5 з 5" }).click();
-  await waiting.getByRole("textbox", { name: "Ваш відгук" }).fill("Кепка добра, сидить як треба");
+  await waiting.getByRole("textbox", { name: "Текст відгуку" }).fill("Кепка добра, сидить як треба");
   await send.click();
 
   await expect(page.getByRole("region", { name: "Мої відгуки" }).getByText("Кепка добра, сидить як треба")).toBeVisible();

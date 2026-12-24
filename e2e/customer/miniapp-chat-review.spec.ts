@@ -48,6 +48,8 @@ test("відгук на доставлений заказ: оцінка + тек
   const send = page.getByRole("button", { name: "Надіслати відгук" });
   await expect(send).toBeDisabled();
   await page.getByRole("radio", { name: "5 з 5" }).click();
+  // Купон заряджається ще до відправки.
+  await expect(page.getByText(/^до 40\s₴$/)).toBeVisible();
   await page.getByRole("textbox", { name: "Текст відгуку" }).fill("Кепка добра, сидить як треба");
   await expect(send).toBeEnabled();
   await send.click();

@@ -3,12 +3,15 @@ import {
   answerCost,
   batchLineLabel,
   batchLinesOf,
+  DEFAULT_LOT_SOURCE,
   fxLine,
   lotMargin,
   lotName,
   lotSourceProblem,
   lotSourceRequest,
   lotSourceSummary,
+  prefilledAnswer,
+  stockSourceOf,
   shelfLots,
   stockSummary,
 } from "./lots";
@@ -91,9 +94,9 @@ describe("откуда +N шт", () => {
     expect(answerCost({ kind: "BATCH", batchItemId: 77 }, [line])).toBe(109020);
   });
 
-  it("новое поступление: закупка по желанию; без неё отправлять нечего — партия и так последняя в очереди", () => {
+  it("новое поступление: без закупки не пускаем; с ней — тело для таблицы партий", () => {
     const fresh = { kind: "NEW" as const, purchaseMinor: null, extraMinor: null, note: "" };
-    expect(lotSourceProblem(fresh)).toBeNull();
+    expect(lotSourceProblem(fresh)).toBe("Впишите закупку за штуку");
     expect(lotSourceRequest(fresh, 5, null)).toBeNull();
     expect(lotSourceRequest({ ...fresh, purchaseMinor: 80000 }, 5, null)).toMatchObject({ source: "PRICE", purchaseMinor: 80000, note: "новое поступление" });
     expect(lotSourceSummary(fresh, 5, [])).toBe("+5 шт · новое поступление · без закупки");
@@ -109,8 +112,23 @@ describe("откуда +N шт", () => {
   it("без ответа, без закупки у старого и без пояснения у «другого» — нельзя", () => {
     expect(lotSourceProblem(null)).not.toBeNull();
     expect(lotSourceProblem({ ...old, purchaseMinor: null })).toBe("Впишите закупку за штуку");
-    expect(lotSourceProblem({ kind: "OTHER", purchaseMinor: null, extraMinor: null, note: " " })).toBe("Напишите, откуда они");
+    expect(lotSourceProblem({ kind: "OTHER", purchaseMinor: 0, extraMinor: null, note: " " })).toBe("Напишите, откуда они");
+    expect(lotSourceProblem({ kind: "OTHER", purchaseMinor: null, extraMinor: null, note: "пересорт" })).toBe("Впишите закупку за штуку");
     expect(lotSourceProblem({ ...old, extraMinor: -1 })).not.toBeNull();
     expect(lotSourceProblem(old)).toBeNull();
+  });
+
+  it("приход на склад: тело stockSource с числом штук и закупка прошлой партии строки", () => {
+    expect(stockSourceOf({ kind: "NEW", purchaseMinor: 45000, extraMinor: 5000, note: " " }, 1)).toEqual({ source: "NEW", units: 1, purchaseMinor: 45000, extraMinor: 5000 });
+    expect(stockSourceOf({ kind: "OTHER", purchaseMinor: 0, extraMinor: null, note: " пересорт " }, 2)).toEqual({ source: "OTHER", units: 2, purchaseMinor: 0, note: "пересорт" });
+    expect(stockSourceOf({ kind: "BATCH", batchItemId: 77 }, 3)).toEqual({ source: "BATCH", units: 3, batchItemId: 77 });
+    const lastCosts = [
+      { variantId: null, purchaseMinor: 40000, extraMinor: null },
+      { variantId: "v1", purchaseMinor: 41000, extraMinor: 900 },
+    ];
+    expect(prefilledAnswer({ lastCosts }, "v1")).toEqual({ kind: "NEW", purchaseMinor: 41000, extraMinor: 900, note: "" });
+    expect(prefilledAnswer({ lastCosts }, null)).toMatchObject({ purchaseMinor: 40000 });
+    expect(prefilledAnswer({ lastCosts: [] }, null)).toBe(DEFAULT_LOT_SOURCE);
+    expect(prefilledAnswer(undefined, null)).toBe(DEFAULT_LOT_SOURCE);
   });
 });

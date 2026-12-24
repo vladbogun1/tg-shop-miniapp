@@ -1,5 +1,9 @@
 @import "tailwindcss";
+/* New Year 2027 overlay (tools/season/README.md). Imported here, not from layout.tsx: a CSS import in the
+   layout leaves an empty module in the shared JS of every page, and the account pages sit at the bundle budget. */
+@import "../../packages/ui/src/season/newyear.css";
 @source "../../packages/ui/src";
+@source "../../packages/customer/src";
 
 :root {
   /* Bundled variable fonts (see the app layout): the family names @fontsource-variable declares. */

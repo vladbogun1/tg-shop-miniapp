@@ -9,7 +9,13 @@ public enum InventoryError implements ErrorCode {
     STOCK_REASON_REQUIRED_OTHER("STOCK_REASON_REQUIRED"),
     OUT_OF_STOCK,
     PRODUCT_DELETED,
-    WRITE_OFF_NOT_FOUND;
+    WRITE_OFF_NOT_FOUND,
+    /** A raise by hand without saying where the units came from (and, for a purchase, the cost). */
+    STOCK_SOURCE_REQUIRED("STOCK_SOURCE_REQUIRED"),
+    /** The dialog confirmed another count than the save adds (the stock moved meanwhile). */
+    STOCK_SOURCE_MISMATCH("STOCK_SOURCE_MISMATCH"),
+    /** Unknown source, a negative cost, or a batch line that is not an arrived line of this product. */
+    BAD_STOCK_SOURCE("BAD_STOCK_SOURCE");
 
     private final String code;
 

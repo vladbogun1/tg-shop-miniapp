@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { isCaseBonus } from "@shop/core/bonuses";
 import { type BonusCode } from "@shop/core/types";
+import { useReviewOrders } from "@shop/customer/review/use-review-orders";
 import { useAccessToken } from "@/lib/auth";
 import { reviewKeys, reviewsApi } from "@/features/reviews/api";
 import { reviewsScreenState } from "../model/state";
@@ -12,11 +12,7 @@ import { reviewsScreenState } from "../model/state";
 export function useAccountReviews() {
   const token = useAccessToken();
 
-  const pending = useQuery({
-    queryKey: reviewKeys.pending(),
-    queryFn: () => reviewsApi.pending(),
-    enabled: !!token,
-  });
+  const { query: pending, orders, changed: pendingChanged } = useReviewOrders({ api: reviewsApi, enabled: !!token });
   const mine = useQuery({
     queryKey: reviewKeys.mine(),
     queryFn: () => reviewsApi.mine(),
@@ -30,17 +26,10 @@ export function useAccountReviews() {
     enabled: !!token,
   });
 
-  // Keep the "waiting" section once shown: after the last review the server returns [] but the
-  // card still holds the "thanks" and the bonus code.
-  const [hadPending, setHadPending] = useState(false);
-  const pendingCount = pending.data?.length ?? 0;
-  if (pendingCount > 0 && !hadPending) setHadPending(true);
-  const showPending = hadPending || pendingCount > 0;
-
   const { loading, failed, nothing } = reviewsScreenState({
     hasToken: !!token,
     queries: [pending, mine, bonuses],
-    showPending,
+    showPending: orders.length > 0,
     mineCount: mine.data?.length ?? 0,
     bonusCount: bonuses.data?.length ?? 0,
   });
@@ -52,10 +41,10 @@ export function useAccountReviews() {
   }
 
   return {
-    pending: pending.data ?? [],
+    pending: orders,
+    pendingChanged,
     mine: mine.data ?? [],
     bonuses: bonuses.data ?? [],
-    showPending,
     loading,
     failed,
     nothing,

@@ -103,6 +103,10 @@ export interface LotCostRequest {
 }
 /** Тело `POST /products/{id}/lot-source`: штуки без закупки — из поставки (BATCH) или с ценой (PRICE). */
 export type LotSourceRequest = Schemas["LotSourceRequest"];
+/** Окно «Приход на склад»: строки пришедших поставок, кто ждёт, последняя себестоимость (без «Финансов» — без денег). */
+export type StockArrivalOptions = Schemas["StockArrivalOptionsDto"];
+/** Откуда пришли штуки ручной прибавки: уходит в теле сохранения товара или быстрой правки. */
+export type StockSource = Schemas["StockSource"];
 export type OpeningRow = Schemas["OpeningRowDto"];
 export type Reconcile = Schemas["ReconcileDto"];
 export type OrderLineCost = Schemas["OrderLineCostDto"];

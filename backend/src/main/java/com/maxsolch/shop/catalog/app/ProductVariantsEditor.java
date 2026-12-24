@@ -27,7 +27,7 @@ final class ProductVariantsEditor {
      * identity either way; only genuinely removed variants are deleted.
      */
     static List<byte[]> apply(Product p, ProductUpsertRequest req, ProductStock stock,
-                              List<ProductStock.StockDrop> drops) {
+                              List<ProductStock.StockDrop> drops, List<ProductStock.StockRaise> raises) {
         if (req.variants() == null) {
             return List.of();
         }
@@ -70,6 +70,10 @@ final class ProductVariantsEditor {
                     if (drops != null && vi.stock() < v.getStock()) {
                         drops.add(new ProductStock.StockDrop(v.getId(), v.getName(), v.getStock() - vi.stock()));
                     }
+                }
+                int was = v.getId() == null ? 0 : v.getStock();
+                if (vi.stock() > was) {
+                    raises.add(new ProductStock.StockRaise(v, vi.stock() - was, vi.stockSource()));
                 }
                 stock.overwrite(p, v, vi.stock());
             }

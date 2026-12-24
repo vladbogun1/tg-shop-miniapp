@@ -11,10 +11,12 @@ export function StarInput({
   value,
   onChange,
   labelId,
+  disabled,
 }: {
   value: number;
   onChange: (n: number) => void;
   labelId: string;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   const [hover, setHover] = useState(0);
@@ -52,6 +54,7 @@ export function StarInput({
             role="radio"
             aria-checked={value === n}
             aria-label={t("reviews.form.rate", { n })}
+            disabled={disabled}
             tabIndex={focusable ? 0 : -1}
             onClick={() => select(n)}
             onMouseEnter={() => setHover(n)}

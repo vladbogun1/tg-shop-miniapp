@@ -7,7 +7,9 @@ import com.maxsolch.shop.review.domain.ProductReview;
 import com.maxsolch.shop.review.domain.ReviewRules;
 import com.maxsolch.shop.review.domain.ReviewRulesTest;
 import com.maxsolch.shop.review.domain.ReviewStatus;
+import com.maxsolch.shop.media.app.CustomerPhotos;
 import com.maxsolch.shop.review.infra.ProductReviewRepository;
+import com.maxsolch.shop.review.infra.ReviewPhotoRepository;
 import com.maxsolch.shop.review.infra.ReviewStore;
 import com.maxsolch.shop.catalog.app.ProductBriefs;
 import com.maxsolch.shop.order.app.OrderReviewMarks;
@@ -78,6 +80,10 @@ class ReviewServiceTest {
     @Mock
     PromoCodeRepository promoCodes;
     @Mock
+    ReviewPhotoRepository photoRows;
+    @Mock
+    CustomerPhotos files;
+    @Mock
     ReviewStore store;
     @Mock
     ProductBriefs briefs;
@@ -110,17 +116,21 @@ class ReviewServiceTest {
             }
         });
         OrderLines orderLines = new OrderLines(orderItems);
-        ReviewMapper mapper = new ReviewMapper(briefs, orderLines, users);
-        ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), events, clock);
+        ReviewPhotos photos = new ReviewPhotos(photoRows, orderLines, files, events, clock);
+        ReviewBonus bonus = new ReviewBonus(orderMarks, settings, new PromoCodes(promoCodes), photos, events, clock);
+        ReviewMapper mapper = new ReviewMapper(briefs, orderLines, users, photos, bonus, settings);
         ReviewPublishing publishing = new ReviewPublishing(store, briefs, mapper, bonus, siteRevalidator, events);
-        service = new ReviewService(reviews, orders, orderLines, users, briefs, settings, messages, mapper, publishing,
-                bonus, events, clock);
-        moderation = new ReviewModeration(reviews, mapper, publishing, clock);
+        ReviewWriter writer = new ReviewWriter(reviews, orderLines, users, settings, bonus, photos, events, clock);
+        service = new ReviewService(reviews, orders, briefs, settings, writer, mapper, publishing, bonus, photos);
+        moderation = new ReviewModeration(reviews, mapper, publishing, photos, clock);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_ENABLED), any(Boolean.class))).thenReturn(true);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_PREMODERATION), any(Boolean.class)))
                 .thenAnswer(inv -> premoderation);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_PERCENT), any(Integer.class)))
                 .thenAnswer(inv -> bonusPercent);
+        lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_PERCENT), any(Integer.class)))
+                .thenAnswer(inv -> bonusPercent == 0 ? 0 : 2);
+        lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_NO_PHOTO_MAX_UAH), any(Integer.class))).thenReturn(40);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_VALID_DAYS), any(Integer.class))).thenReturn(60);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_BONUS_MAX_UAH), any(Integer.class))).thenReturn(100);
         lenient().when(settings.get(eq(ReviewSettings.REVIEWS_MIN_LENGTH), any(Integer.class))).thenReturn(10);
@@ -149,7 +159,7 @@ class ReviewServiceTest {
     }
 
     private static SubmitRequest request() {
-        return new SubmitRequest(11L, 5, "Отличная мышь, рекомендую");
+        return new SubmitRequest(11L, 5, "Отличная мышь, рекомендую", null);
     }
 
     @Test
@@ -181,7 +191,7 @@ class ReviewServiceTest {
         verify(promoCodes).save(promo.capture());
         PromoCode code = promo.getValue();
         assertThat(code.getCode()).startsWith(ReviewRules.BONUS_PREFIX);
-        assertThat(code.getDiscountPercent()).isEqualTo(5);
+        assertThat(code.getDiscountPercent()).isEqualTo(2);
         assertThat(code.getMaxUses()).isEqualTo(1);
         assertThat(code.getOwnerUserId()).isEqualTo(USER);
         assertThat(code.getExpiresAt()).isEqualTo(NOW.plus(Duration.ofDays(60)));
@@ -189,9 +199,9 @@ class ReviewServiceTest {
         assertThat(code.getSourceOrderId()).isEqualTo(item.getOrder().getId());
         assertThat(result.bonus()).isNotNull();
         assertThat(result.bonus().code()).isEqualTo(code.getCode());
-        assertThat(code.getMaxDiscountMinor()).isEqualTo(10_000); // reviews.bonusMaxDiscountUah = 100 ₴
-        assertThat(result.bonus().maxDiscountMinor()).isEqualTo(10_000);
-        verify(notifier).bonusIssued(eq(USER), eq(code.getCode()), eq(5), eq(10_000L), eq(code.getExpiresAt()));
+        assertThat(code.getMaxDiscountMinor()).isEqualTo(4_000); // reviews.bonusNoPhotoMaxDiscountUah = 40 ₴
+        assertThat(result.bonus().maxDiscountMinor()).isEqualTo(4_000);
+        verify(notifier).bonusIssued(eq(USER), eq(code.getCode()), eq(2), eq(4_000L), eq(code.getExpiresAt()));
     }
 
     @Test
@@ -296,12 +306,12 @@ class ReviewServiceTest {
     @Test
     void textAndDailyLimitAreEnforced() {
         deliveredLine(USER);
-        assertThatThrownBy(() -> service.submit(USER, new SubmitRequest(11L, 5, "мало")))
+        assertThatThrownBy(() -> service.submit(USER, new SubmitRequest(11L, 5, "мало", null)))
                 .isInstanceOf(DomainException.BadRequest.class);
-        assertThatThrownBy(() -> service.submit(USER, new SubmitRequest(11L, 0, "Отличная мышь, рекомендую")))
+        assertThatThrownBy(() -> service.submit(USER, new SubmitRequest(11L, 0, "Отличная мышь, рекомендую", null)))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode()).isEqualTo(ReviewError.RATING_OUT_OF_RANGE));
 
-        when(reviews.countByUserIdAndCreatedAtAfter(eq(USER), any())).thenReturn(10L);
+        when(reviews.countByUserIdAndCreatedAtAfterAndOrderIdNot(eq(USER), any(), any())).thenReturn(10L);
         assertThatThrownBy(() -> service.submit(USER, request())).isInstanceOf(DomainException.BadRequest.class);
         verify(reviews, never()).saveAndFlush(any());
     }

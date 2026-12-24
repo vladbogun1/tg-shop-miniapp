@@ -13,10 +13,10 @@ import {
   firstCreateError,
   isCompareAtInvalid,
   stockDrop,
-  stockRaises,
   type ProductForm,
 } from "../../model/form";
 import { S } from "../../model/steps";
+import { procurementKeys, type StockSource } from "@/features/procurement";
 import type { AdminProduct, AdminProductSaved, ProductWriteRequest } from "../../model/types";
 import {
   fetchFreshProduct,
@@ -26,10 +26,9 @@ import {
   useSetCardStatus,
   useUpdateProduct,
 } from "../../queries";
-import { offerRelease } from "../../release-offer";
 import { usePublishGate } from "../PublishGate";
 import { useStockReason, type StockReason } from "./StockReasonDialog";
-import { useLotSourceSave } from "./use-lot-source-save";
+import { useStockSources } from "./use-stock-sources";
 import type { ProductDerived } from "./use-product-derived";
 import type { ProductFormState } from "./use-product-form";
 
@@ -100,10 +99,16 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
   const updateM = useUpdateProduct();
   const createM = useCreateProduct();
   const cardStatusM = useSetCardStatus();
-  const lotSourceSave = useLotSourceSave(form);
+  const collectSources = useStockSources(form, !product);
+  // Откуда добавленные штуки (собирается перед сохранением); уходит с каждым телом этого сохранения.
+  const stockSourcesRef = useRef<Record<string, StockSource>>({});
 
   const buildBody = (overrides: Partial<ProductWriteRequest> = {}) =>
-    editBody(f, { base: baseStockRef.current, attrKeys: d.schemaQ.data && f.categoryId ? d.attrKeys : null, stockReason: stockReasonRef.current }, overrides);
+    editBody(
+      f,
+      { base: baseStockRef.current, attrKeys: d.schemaQ.data && f.categoryId ? d.attrKeys : null, stockReason: stockReasonRef.current, stockSources: stockSourcesRef.current },
+      overrides
+    );
   const labelOf = (k: string) => d.attrs.find((a) => a.key === k)?.labelRu ?? k;
 
   const [guard, gateUi] = usePublishGate(async (id) => {
@@ -128,9 +133,11 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
       toast.error(invalid);
       return;
     }
+    const sources = collectSources();
+    if (!sources) return;
     setSaving(true);
     try {
-      const saved = await createM.mutateAsync(createBody(f));
+      const saved = await createM.mutateAsync(createBody(f, sources));
       onSaved();
       onClose();
       onCreated?.(saved);
@@ -189,10 +196,10 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
       go(failed.step);
       return;
     }
-    if (!lotSourceSave.ready()) return;
+    const sources = collectSources();
+    if (!sources) return;
+    stockSourcesRef.current = sources;
     if (!(await askReasonIfLowered())) return;
-    const raised = stockRaises(f, baseStockRef.current);
-    const added = lotSourceSave.rows();
     setSaving(true);
     try {
       const turningOn = f.active && p.active === false;
@@ -204,8 +211,8 @@ export function useProductSave({ product, form, d, onClose, onSaved, onCreated, 
       if (!ok || !saved) return;
       reportIssues(saved, labelOf);
       toast.success("Сохранено");
-      await lotSourceSave.apply(saved, added);
-      void offerRelease(qc, p.id, raised);
+      // Новые партии и их закупка: «Склад по партиям» и окно прихода читают заново.
+      void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot() });
       onSaved();
       onClose();
     } catch (e) {

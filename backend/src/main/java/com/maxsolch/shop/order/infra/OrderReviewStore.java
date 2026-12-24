@@ -6,6 +6,8 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /** Plain SQL of the order's review marks: the once-only flags the review module claims and the reminder scan. */
@@ -18,10 +20,24 @@ public class OrderReviewStore {
         this.jdbc = jdbc;
     }
 
+    /** Row lock until the end of the transaction. */
+    public void lock(byte[] orderId) {
+        jdbc.queryForList("select id from orders where id = ? for update", byte[].class, (Object) orderId);
+    }
+
     /** True exactly once per order: the claim is one {@code ... where flag is null} update. */
     public boolean claimBonus(byte[] orderId, Instant now) {
         return jdbc.update("update orders set review_bonus_issued_at = ? "
                 + "where id = ? and review_bonus_issued_at is null", Timestamp.from(now), orderId) == 1;
+    }
+
+    /** Those of the orders whose review bonus is issued already. */
+    public List<byte[]> withBonus(Collection<byte[]> orderIds) {
+        if (orderIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList("select id from orders where review_bonus_issued_at is not null and id in ("
+                + String.join(",", Collections.nCopies(orderIds.size(), "?")) + ")", byte[].class, orderIds.toArray());
     }
 
     /** True exactly once per order. */

@@ -103,6 +103,18 @@
         ],
         "type" : "object"
       },
+      "AddPhotosRequest" : {
+        "properties" : {
+          "photoIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "AdminBrandDto" : {
         "properties" : {
           "aliases" : {
@@ -1023,6 +1035,12 @@
             "nullable" : true,
             "type" : "string"
           },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPhoto"
+            },
+            "type" : "array"
+          },
           "productId" : {
             "type" : "string"
           },
@@ -1078,6 +1096,7 @@
           "id",
           "orderId",
           "orderShortId",
+          "photos",
           "productId",
           "productSlug",
           "productTitle",
@@ -3580,6 +3599,64 @@
           "percent",
           "source",
           "state"
+        ],
+        "type" : "object"
+      },
+      "BonusOffer" : {
+        "properties" : {
+          "maxDiscountMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "maxDiscountMinor",
+          "percent"
+        ],
+        "type" : "object"
+      },
+      "BonusOffers" : {
+        "properties" : {
+          "withPhoto" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/BonusOffer"
+              }
+            ],
+            "nullable" : true
+          },
+          "withoutPhoto" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/BonusOffer"
+              }
+            ],
+            "nullable" : true
+          }
+        },
+        "required" : [
+          "withPhoto",
+          "withoutPhoto"
+        ],
+        "type" : "object"
+      },
+      "BonusStep" : {
+        "properties" : {
+          "offer" : {
+            "$ref" : "#/components/schemas/BonusOffer"
+          },
+          "photoReviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "offer",
+          "photoReviews"
         ],
         "type" : "object"
       },
@@ -8162,6 +8239,12 @@
             "nullable" : true,
             "type" : "string"
           },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPhoto"
+            },
+            "type" : "array"
+          },
           "productSlug" : {
             "nullable" : true,
             "type" : "string"
@@ -8186,6 +8269,7 @@
           "author",
           "id",
           "imageUrl",
+          "photos",
           "productSlug",
           "productTitle",
           "publishedAt",
@@ -9793,6 +9877,30 @@
         ],
         "type" : "object"
       },
+      "LastCostDto" : {
+        "description" : "Empty without «Финансы»",
+        "properties" : {
+          "extraMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "purchaseMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "variantId" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "extraMinor",
+          "purchaseMinor",
+          "variantId"
+        ],
+        "type" : "object"
+      },
       "LastLogin" : {
         "properties" : {
           "at" : {
@@ -11277,6 +11385,9 @@
             "nullable" : true,
             "type" : "string"
           },
+          "canAddPhotos" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -11299,6 +11410,20 @@
           "orderItemId" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "photoOffer" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/BonusOffer"
+              }
+            ],
+            "nullable" : true
+          },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPhoto"
+            },
+            "type" : "array"
           },
           "productId" : {
             "type" : "string"
@@ -11337,12 +11462,15 @@
         },
         "required" : [
           "adminReply",
+          "canAddPhotos",
           "createdAt",
           "editable",
           "id",
           "imageUrl",
           "orderId",
           "orderItemId",
+          "photoOffer",
+          "photos",
           "productId",
           "productSlug",
           "publishedAt",
@@ -11971,6 +12099,34 @@
           "columns",
           "counts",
           "sums"
+        ],
+        "type" : "object"
+      },
+      "OrderBonus" : {
+        "properties" : {
+          "code" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/Bonus"
+              }
+            ],
+            "nullable" : true
+          },
+          "reached" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BonusStep"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "code",
+          "reached",
+          "steps"
         ],
         "type" : "object"
       },
@@ -12953,6 +13109,78 @@
         ],
         "type" : "object"
       },
+      "OrderReviewLine" : {
+        "properties" : {
+          "imageUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "orderItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "productSlug" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "review" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/MyReview"
+              }
+            ],
+            "nullable" : true
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variantName" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "imageUrl",
+          "orderItemId",
+          "productId",
+          "productSlug",
+          "review",
+          "title",
+          "variantName"
+        ],
+        "type" : "object"
+      },
+      "OrderReviews" : {
+        "properties" : {
+          "bonus" : {
+            "$ref" : "#/components/schemas/OrderBonus"
+          },
+          "deliveredAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderReviewLine"
+            },
+            "type" : "array"
+          },
+          "orderId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "bonus",
+          "deliveredAt",
+          "lines",
+          "orderId"
+        ],
+        "type" : "object"
+      },
       "OrderSummaryDto" : {
         "properties" : {
           "amountDueMinor" : {
@@ -13326,6 +13554,9 @@
             "nullable" : true,
             "type" : "string"
           },
+          "offers" : {
+            "$ref" : "#/components/schemas/BonusOffers"
+          },
           "orderId" : {
             "type" : "string"
           },
@@ -13351,6 +13582,7 @@
         "required" : [
           "deliveredAt",
           "imageUrl",
+          "offers",
           "orderId",
           "orderItemId",
           "productId",
@@ -14125,6 +14357,9 @@
           },
           "stockReason" : {
             "type" : "string"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "type" : "object"
@@ -14249,6 +14484,9 @@
           },
           "stockReason" : {
             "type" : "string"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           },
           "title" : {
             "maxLength" : 255,
@@ -14683,6 +14921,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPhoto"
+            },
+            "type" : "array"
+          },
           "publishedAt" : {
             "format" : "date-time",
             "nullable" : true,
@@ -14706,6 +14950,7 @@
           "author",
           "createdAt",
           "id",
+          "photos",
           "publishedAt",
           "rating",
           "text",
@@ -15644,6 +15889,9 @@
             },
             "type" : "array"
           },
+          "offers" : {
+            "$ref" : "#/components/schemas/BonusOffers"
+          },
           "page" : {
             "format" : "int32",
             "type" : "integer"
@@ -15669,12 +15917,29 @@
         },
         "required" : [
           "items",
+          "offers",
           "page",
           "productId",
           "size",
           "summary",
           "total",
           "totalPages"
+        ],
+        "type" : "object"
+      },
+      "ReviewPhoto" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "key"
         ],
         "type" : "object"
       },
@@ -17228,6 +17493,42 @@
         ],
         "type" : "object"
       },
+      "StockArrivalOptionsDto" : {
+        "properties" : {
+          "batchLines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BatchLineOptionDto"
+            },
+            "type" : "array"
+          },
+          "lastCosts" : {
+            "description" : "Empty without «Финансы»",
+            "items" : {
+              "$ref" : "#/components/schemas/LastCostDto"
+            },
+            "type" : "array"
+          },
+          "showCost" : {
+            "type" : "boolean"
+          },
+          "waitingPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "waitingUnits" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "batchLines",
+          "lastCosts",
+          "showCost",
+          "waitingPeople",
+          "waitingUnits"
+        ],
+        "type" : "object"
+      },
       "StockKpis" : {
         "properties" : {
           "daysOfCover" : {
@@ -17280,6 +17581,35 @@
         ],
         "type" : "object"
       },
+      "StockSource" : {
+        "properties" : {
+          "batchItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "extraMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "purchaseMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Street" : {
         "properties" : {
           "name" : {
@@ -17320,11 +17650,29 @@
         ],
         "type" : "object"
       },
+      "SubmitOrderRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SubmitRequest"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "SubmitRequest" : {
         "properties" : {
           "orderItemId" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "photoIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
           },
           "rating" : {
             "format" : "int32",
@@ -17339,7 +17687,12 @@
       "SubmitResult" : {
         "properties" : {
           "bonus" : {
-            "$ref" : "#/components/schemas/Bonus"
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/Bonus"
+              }
+            ],
+            "nullable" : true
           },
           "review" : {
             "$ref" : "#/components/schemas/MyReview"
@@ -18768,6 +19121,9 @@
           "stock" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "stockSource" : {
+            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "required" : [
@@ -29531,6 +29887,15 @@
           },
           {
             "in" : "query",
+            "name" : "withPhotos",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
+            }
+          },
+          {
+            "in" : "query",
             "name" : "page",
             "required" : false,
             "schema" : {
@@ -29567,7 +29932,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply). Status counters are counted under all filters except the status.",
+        "summary" : "Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply), withPhotos. Status counters are counted under all filters except the status.",
         "tags" : [
           "Admin reviews"
         ]
@@ -29635,6 +30000,52 @@
           }
         ],
         "summary" : "Hide from the product page",
+        "tags" : [
+          "Admin reviews"
+        ]
+      }
+    },
+    "/api/admin/reviews/{id}/photos/{photoId}" : {
+      "delete" : {
+        "operationId" : "AdminReviewController_deletePhoto",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "photoId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminReview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Delete one photo of a review for good; the review and the bonus stay",
         "tags" : [
           "Admin reviews"
         ]
@@ -30255,6 +30666,42 @@
         "summary" : "Replace the list of groups (409 GROUP_IN_USE when removing a used one)",
         "tags" : [
           "Admin Catalog"
+        ]
+      }
+    },
+    "/api/admin/stock-arrivals/{productId}" : {
+      "get" : {
+        "operationId" : "AdminStockArrivalController_options",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "productId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockArrivalOptionsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Arrived batch lines, people waiting and (with «Финансы») the last cost of each line",
+        "tags" : [
+          "Admin Stock Arrivals"
         ]
       }
     },
@@ -33409,6 +33856,91 @@
         ]
       }
     },
+    "/api/me/reviews/orders" : {
+      "get" : {
+        "operationId" : "MeReviewController_orders",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "orderId",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderReviews"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "My delivered orders with something left to review, with their promo code (optionally one order)",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/orders/{orderId}" : {
+      "post" : {
+        "operationId" : "MeReviewController_submitOrder",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "orderId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderReviews"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send reviews of several products of my order together: all or none; answers with the order as it is now",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
     "/api/me/reviews/pending" : {
       "get" : {
         "operationId" : "MeReviewController_pending",
@@ -33443,6 +33975,97 @@
           }
         ],
         "summary" : "Lines of my delivered orders without a review (optionally of one order)",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/uploads" : {
+      "post" : {
+        "operationId" : "MeReviewController_upload",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [
+                  "file"
+                ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewPhoto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Upload a photo for my review (jpg, png, webp, heic); returns the id to send with the review",
+        "tags" : [
+          "Me: reviews"
+        ]
+      }
+    },
+    "/api/me/reviews/{id}/photos" : {
+      "post" : {
+        "operationId" : "MeReviewController_addPhotos",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddPhotosRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmitResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Add uploaded photos to my review; an unused review bonus grows to the photo size",
         "tags" : [
           "Me: reviews"
         ]
@@ -35229,6 +35852,10 @@
     {
       "description" : "Admin token refresh and logout",
       "name" : "Admin Session"
+    },
+    {
+      "description" : "Where units added by hand came from",
+      "name" : "Admin Stock Arrivals"
     },
     {
       "description" : "The gift for the order sum / the gift case",

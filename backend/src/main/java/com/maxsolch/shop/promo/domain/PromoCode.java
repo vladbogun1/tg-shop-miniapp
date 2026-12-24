@@ -125,6 +125,32 @@ public class PromoCode {
         }
     }
 
+    /** Would {@link #growTo} change this code: a percent code still unused and valid, and smaller in some way? */
+    public boolean canGrowTo(int percent, long maxDiscountMinor, Instant now) {
+        return active && usesCount == 0 && !isExpiredAt(now) && kind() == DiscountKind.PERCENT
+                && (clampPercent(percent) > discountPercent
+                || higherCeiling(this.maxDiscountMinor, maxDiscountMinor) != this.maxDiscountMinor);
+    }
+
+    /**
+     * Makes the discount bigger, never smaller: the higher percent and the higher ceiling of the two (0 = no ceiling,
+     * the highest of all). The expiry stays.
+     *
+     * @return whether anything changed
+     */
+    public boolean growTo(int percent, long maxDiscountMinor, Instant now) {
+        if (!canGrowTo(percent, maxDiscountMinor, now)) {
+            return false;
+        }
+        this.discountPercent = Math.max(discountPercent, clampPercent(percent));
+        this.maxDiscountMinor = higherCeiling(this.maxDiscountMinor, maxDiscountMinor);
+        return true;
+    }
+
+    private static long higherCeiling(long a, long b) {
+        return a == 0 || b == 0 ? 0 : Math.max(a, b);
+    }
+
     /** An admin sets or moves the expiry; {@code null} makes the code unlimited in time. */
     public void expireAt(Instant expiresAt) {
         this.expiresAt = expiresAt;

@@ -2,7 +2,7 @@ import type { CardStatus, ProductCondition, ProductSpecs } from "@shop/core/cata
 import type { ProductVariant } from "@shop/core/types";
 import { toMajor, toMinor } from "@/lib/money";
 import type { BrandValue } from "@/features/catalog";
-import type { LotRaise } from "@/features/procurement";
+import type { LotRaise, StockSource } from "@/features/procurement";
 import { S } from "./steps";
 import type { AdminProduct, ProductWriteRequest } from "./types";
 
@@ -134,15 +134,6 @@ export function stockRaiseRows(f: ProductForm, base: StockBase): LotRaise[] {
   });
 }
 
-/** Строки (id варианта или null для товара без вариантов), у которых форма поднимает остаток. */
-export function stockRaises(f: ProductForm, base: StockBase): (string | null)[] {
-  if (!hasVariants(f)) return (Number(f.stock) || 0) > base.stock ? [null] : [];
-  return f.variants.flatMap((v) => {
-    const was = v.id ? base.variants[v.id] : undefined;
-    return v.id && was !== undefined && (Number(v.stock) || 0) > was ? [v.id] : [];
-  });
-}
-
 // ---- тела запросов ----------------------------------------------------------------------------
 
 function brandFields(f: ProductForm, onEmpty: { brandId: string } | Record<string, never>) {
@@ -156,17 +147,27 @@ export interface EditBodyCtx {
   attrKeys: ReadonlySet<string> | null;
   /** Причина уменьшения остатка (спрашивается при сохранении). */
   stockReason: { reason: string; note?: string } | null;
+  /** Откуда добавленные штуки, по `LotRaise.key` (см. `stockRaiseRows`): сервер без них прибавку не примет. */
+  stockSources?: Record<string, StockSource>;
 }
 
-function editVariants(f: ProductForm, base: StockBase): ProductWriteRequest["variants"] {
-  return f.variants
-    .filter((v) => v.name.trim())
-    .map((v) => {
-      const n = Number(v.stock) || 0;
-      const was = v.id ? base.variants[v.id] : undefined;
-      if (was === undefined) return { id: v.id, name: v.name.trim(), stock: n };
-      return n === was ? { id: v.id, name: v.name.trim() } : { id: v.id, name: v.name.trim(), stock: n, expectedStock: was };
-    });
+/** Ключ строки склада варианта — тот же, что у `stockRaiseRows`. */
+const variantKey = (v: ProductVariant, i: number): string => v.id ?? `new:${i}`;
+
+function withSource<T extends object>(body: T, source: StockSource | undefined): T {
+  return source ? { ...body, stockSource: source } : body;
+}
+
+function editVariants(f: ProductForm, base: StockBase, sources: Record<string, StockSource>): ProductWriteRequest["variants"] {
+  return f.variants.flatMap((v, i) => {
+    const name = v.name.trim();
+    if (!name) return [];
+    const n = Number(v.stock) || 0;
+    const was = v.id ? base.variants[v.id] : undefined;
+    const source = sources[variantKey(v, i)];
+    if (was === undefined) return [withSource({ id: v.id, name, stock: n }, source)];
+    return [n === was ? { id: v.id, name } : withSource({ id: v.id, name, stock: n, expectedStock: was }, source)];
+  });
 }
 
 /** Тело правки товара. Остаток уходит только если админ его менял — вместе со значением, с которым открыли форму. */
@@ -183,7 +184,7 @@ export function editBody(f: ProductForm, ctx: EditBodyCtx, overrides: Partial<Pr
     ...(stockChanged ? { stock: Number(f.stock) || 0, expectedStock: ctx.base.stock } : {}),
     active: f.active,
     imageKeys: f.imageKeys,
-    variants: editVariants(f, ctx.base),
+    variants: editVariants(f, ctx.base, ctx.stockSources ?? {}),
     // Пустой slug — сервер сделает из названия (и сделает уникальным).
     slug: f.slug.trim(),
     compareAtMinor: compareAtMinorOf(f),
@@ -197,12 +198,13 @@ export function editBody(f: ProductForm, ctx: EditBodyCtx, overrides: Partial<Pr
     conditionNote: f.condition === "NEW" ? "" : f.conditionNote.trim(),
     specs,
     ...(ctx.stockReason ? { stockReason: ctx.stockReason.reason, stockNote: ctx.stockReason.note } : {}),
+    ...(stockChanged && ctx.stockSources?.[""] ? { stockSource: ctx.stockSources[""] } : {}),
     ...overrides,
   };
 }
 
-/** Тело создания: короткая форма, товар сохраняется скрытым черновиком. */
-export function createBody(f: ProductForm): ProductWriteRequest {
+/** Тело создания: короткая форма, товар сохраняется скрытым черновиком. `sources` — откуда штуки (по `LotRaise.key`). */
+export function createBody(f: ProductForm, sources: Record<string, StockSource> = {}): ProductWriteRequest {
   return {
     title: f.title.trim(),
     priceMinor: priceMinorOf(f),
@@ -210,7 +212,8 @@ export function createBody(f: ProductForm): ProductWriteRequest {
     stock: effectiveStockOf(f),
     active: false,
     imageKeys: f.imageKeys,
-    variants: f.variants.filter((v) => v.name.trim()).map((v) => ({ name: v.name.trim(), stock: Number(v.stock) || 0 })),
+    variants: f.variants.flatMap((v, i) => (v.name.trim() ? [withSource({ name: v.name.trim(), stock: Number(v.stock) || 0 }, sources[variantKey(v, i)])] : [])),
+    ...(!hasVariants(f) && sources[""] ? { stockSource: sources[""] } : {}),
     categoryId: f.categoryId,
     ...brandFields(f, {}),
   };

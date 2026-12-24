@@ -1,7 +1,7 @@
 import { formatNumber, toMajor } from "@shop/core/money";
 import { toPercent } from "@shop/core/percent";
 import { fmtDay } from "./batch";
-import type { BatchLineOption, Lot, LotSourceRequest } from "./types";
+import type { BatchLineOption, Lot, LotSourceRequest, StockArrivalOptions, StockSource } from "./types";
 
 /**
  * «Склад по партиям» в карточке товара: из каких партий штуки на складе, во что обошлась штука
@@ -142,7 +142,7 @@ export type LotSourceAnswer =
   | { kind: "BATCH"; batchItemId: number }
   | { kind: "NEW" | "OLD" | "OTHER"; purchaseMinor: number | null; extraMinor: number | null; note: string };
 
-/** Не ответили — значит, новое поступление без закупки. */
+/** Пустой ответ: новое поступление, закупку ещё не вписали (так сохранить нельзя). */
 export const DEFAULT_LOT_SOURCE: LotSourceAnswer = { kind: "NEW", purchaseMinor: null, extraMinor: null, note: "" };
 
 /**
@@ -183,10 +183,32 @@ export function lotSourceRequest(a: LotSourceAnswer, qty: number, variantId: str
 /** Что не так с ответом (кнопка «Добавить» неактивна, подсказка рядом); null — можно. */
 export function lotSourceProblem(a: LotSourceAnswer | null): string | null {
   if (!a) return "Выберите, откуда штуки";
-  if (a.kind === "OLD" && a.purchaseMinor == null) return "Впишите закупку за штуку";
+  if (a.kind !== "BATCH" && a.purchaseMinor == null) return "Впишите закупку за штуку";
   if (a.kind === "OTHER" && !a.note.trim()) return "Напишите, откуда они";
   if (a.kind !== "BATCH" && ((a.purchaseMinor ?? 0) < 0 || (a.extraMinor ?? 0) < 0)) return "Суммы не могут быть меньше нуля";
   return null;
+}
+
+/**
+ * Ответ, с которым открывается вопрос: новое поступление с закупкой и доставкой прошлой партии этой строки
+ * (у админа без «Финансов» сервер их не отдаёт — поля пустые).
+ */
+export function prefilledAnswer(options: Pick<StockArrivalOptions, "lastCosts"> | undefined, variantId: string | null): LotSourceAnswer {
+  const last = options?.lastCosts.find((c) => (c.variantId ?? null) === variantId);
+  return last ? { kind: "NEW", purchaseMinor: last.purchaseMinor, extraMinor: last.extraMinor ?? null, note: "" } : DEFAULT_LOT_SOURCE;
+}
+
+/** Тело `stockSource` для сохранения: сервер сверяет `units` с прибавкой (иначе 409 STOCK_SOURCE_MISMATCH). */
+export function stockSourceOf(a: LotSourceAnswer, units: number): StockSource {
+  if (a.kind === "BATCH") return { source: "BATCH", units, batchItemId: a.batchItemId };
+  const note = a.note.trim();
+  return {
+    source: a.kind,
+    units,
+    ...(a.purchaseMinor != null ? { purchaseMinor: a.purchaseMinor } : {}),
+    ...(a.extraMinor != null ? { extraMinor: a.extraMinor } : {}),
+    ...(note ? { note } : {}),
+  };
 }
 
 /** Себестоимость штуки по ответу: у поставки — её, у вписанной закупки — закупка + доставка. */

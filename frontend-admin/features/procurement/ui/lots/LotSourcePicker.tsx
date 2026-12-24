@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * «Откуда +N шт?» — ответ на добавленные штуки: новое поступление (по умолчанию — встают в конец очереди и продаются
- * последними), из приехавшей поставки (себестоимость — её), старый / неучтённый остаток (закупка + доставка за штуку
- * руками, продаётся первым) или «другое» с пояснением. Что делать с ответом — решает тот, кто
- * открыл: редактор товара отправит его после сохранения, строка таблицы — сразу.
+ * «Откуда +N шт?» — ответ на добавленные штуки: новое поступление (встают в конец очереди и продаются последними),
+ * из приехавшей поставки (себестоимость — её), старый / неучтённый остаток (продаётся первым) или «другое» с
+ * пояснением. Без поставки закупка за штуку обязательна. Что делать с ответом — решает тот, кто открыл: редактор
+ * товара и быстрая правка кладут его в тело сохранения, строка таблицы партий — отправляет сразу.
+ * `showCost` false (нет права «Финансы»): закупку вписать можно, но себестоимости поставки и маржи не видно.
  */
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
@@ -43,7 +44,7 @@ function Option({ on, disabled, title, hint, onPick, children }: { on: boolean; 
   return (
     <div
       className={cn(
-        "grid grid-cols-[20px_1fr] items-start gap-2.5 rounded-[var(--r-md)] border px-3 py-2.5",
+        "grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2.5 rounded-[var(--r-md)] border px-3 py-2.5",
         on ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--line)] bg-[var(--surface)]",
         disabled && "opacity-55"
       )}
@@ -69,30 +70,41 @@ function Option({ on, disabled, title, hint, onPick, children }: { on: boolean; 
   );
 }
 
-function CostInputs({ d, set, optional }: { d: Draft; set: (p: Partial<Draft>) => void; optional?: boolean }) {
+const CAPTION = "flex w-[140px] flex-col gap-1 text-[11px] font-medium text-[var(--text-muted)]";
+
+// Подписи над полями: подставленная прошлая цена прячет placeholder, и без них не видно, где закупка, где доставка.
+function CostInputs({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
   return (
     <>
-      <input
-        className={cn(FIELD, "w-[140px]")}
-        inputMode="decimal"
-        placeholder={optional ? "закупка/шт, ₴" : "закупка/шт, ₴ *"}
-        aria-label="Закупка за штуку, ₴"
-        value={d.purchase}
-        onChange={(e) => set({ purchase: e.target.value })}
-      />
-      <input
-        className={cn(FIELD, "w-[140px]")}
-        inputMode="decimal"
-        placeholder="доставка/шт, ₴"
-        aria-label="Доставка за штуку, ₴"
-        value={d.extra}
-        onChange={(e) => set({ extra: e.target.value })}
-      />
+      <label className={CAPTION}>
+        <span>
+          Закупка за шт, ₴ <span className="text-[var(--accent)]">*</span>
+        </span>
+        <input
+          className={FIELD}
+          inputMode="decimal"
+          placeholder="0.00"
+          aria-label="Закупка за штуку, ₴"
+          value={d.purchase}
+          onChange={(e) => set({ purchase: e.target.value })}
+        />
+      </label>
+      <label className={CAPTION}>
+        <span>Доставка за шт, ₴</span>
+        <input
+          className={FIELD}
+          inputMode="decimal"
+          placeholder="0.00"
+          aria-label="Доставка за штуку, ₴"
+          value={d.extra}
+          onChange={(e) => set({ extra: e.target.value })}
+        />
+      </label>
     </>
   );
 }
 
-function Preview({ a, units, lines, shelf, priceMinor }: { a: LotSourceAnswer | null; units: number; lines: BatchLineOption[]; shelf: ShelfLot[]; priceMinor: number }) {
+function Preview({ a, units, lines, shelf, priceMinor, showCost }: { a: LotSourceAnswer | null; units: number; lines: BatchLineOption[]; shelf: ShelfLot[]; priceMinor: number; showCost: boolean }) {
   if (!a || lotSourceProblem(a)) return null;
   const cost = answerCost(a, lines);
   const m = lotMargin(cost, priceMinor);
@@ -109,7 +121,7 @@ function Preview({ a, units, lines, shelf, priceMinor }: { a: LotSourceAnswer | 
       <span>
         После сохранения: <b className="font-semibold text-[var(--ink)]">{where}</b>
       </span>
-      {cost != null ? (
+      {!showCost ? null : cost != null ? (
         <>
           <span>
             себестоимость <b className="font-semibold text-[var(--ink)]">{money(cost)}</b>
@@ -121,7 +133,7 @@ function Preview({ a, units, lines, shelf, priceMinor }: { a: LotSourceAnswer | 
           )}
         </>
       ) : (
-        <span>без закупки — маржу не посчитать</span>
+        <span>себестоимость поставки ещё не посчитана</span>
       )}
     </div>
   );
@@ -133,8 +145,13 @@ export interface LotSourcePickerProps {
   title?: string;
   /** Строки приехавших поставок этого товара (варианта). */
   lines: BatchLineOption[];
-  shelf: ShelfLot[];
+  /** Партии на складе (для «Поставка №4 — 7 шт»); нет — считается только добавленное. */
+  shelf?: ShelfLot[];
   priceMinor: number;
+  /** Показывать себестоимость и маржу (право «Финансы»). */
+  showCost?: boolean;
+  /** Сколько людей ждут этот товар в очереди: штуки сначала уйдут им. */
+  waiting?: { people: number; units: number };
   submitLabel: string;
   initial?: LotSourceAnswer | null;
   busy?: boolean;
@@ -145,7 +162,7 @@ export interface LotSourcePickerProps {
   onChange?: (a: LotSourceAnswer | null) => void;
 }
 
-export function LotSourcePicker({ units, title, lines, shelf, priceMinor, submitLabel, initial, busy, error, onSubmit, onCancel, onChange }: LotSourcePickerProps) {
+export function LotSourcePicker({ units, title, lines, shelf = [], priceMinor, showCost = true, waiting, submitLabel, initial, busy, error, onSubmit, onCancel, onChange }: LotSourcePickerProps) {
   const [d, setD] = useState<Draft>(() => draftOf(initial, lines));
   const set = (p: Partial<Draft>) => {
     const next = { ...d, ...p };
@@ -164,14 +181,19 @@ export function LotSourcePicker({ units, title, lines, shelf, priceMinor, submit
       <h5 id={headId} className="font-display text-[14px] font-extrabold tracking-[.02em] text-[var(--ink)]">
         Откуда {title ?? `+${units} шт`}?
       </h5>
+      {waiting && waiting.people > 0 && (
+        <p className="-mt-1.5 text-[12.5px] text-[var(--text-muted)]">
+          В очереди ждут: <b className="font-semibold text-[var(--ink)]">{waiting.people} чел. · {waiting.units} шт</b> — после сохранения штуки сначала забронируются им.
+        </p>
+      )}
       <div role="radiogroup" aria-labelledby={headId} className="flex flex-col gap-2">
         <Option
           on={d.kind === "NEW"}
           title="Новое поступление"
-          hint="купили сейчас — встанут в конец очереди и продадутся последними; закупку можно вписать сразу или потом"
+          hint="купили сейчас — встанут в конец и продадутся последними; впишите закупку и доставку за штуку"
           onPick={() => set({ kind: "NEW" })}
         >
-          <CostInputs d={d} set={set} optional />
+          <CostInputs d={d} set={set} />
         </Option>
         <Option
           on={d.kind === "BATCH"}
@@ -181,7 +203,7 @@ export function LotSourcePicker({ units, title, lines, shelf, priceMinor, submit
           onPick={() => set({ kind: "BATCH" })}
         >
           <select
-            className={cn(FIELD, "flex-[1_1_260px]")}
+            className={cn(FIELD, "min-w-0 max-w-full flex-[1_1_260px]")}
             aria-label="Поставка"
             value={d.batchItemId ?? ""}
             onChange={(e) => set({ batchItemId: Number(e.target.value) || null })}
@@ -204,7 +226,7 @@ export function LotSourcePicker({ units, title, lines, shelf, priceMinor, submit
         <Option
           on={d.kind === "OTHER"}
           title="Другое"
-          hint="пересорт, возврат без заказа, подарок от завода — с пояснением; встанут последними, без закупки — «без закупки»"
+          hint="пересорт, возврат без заказа, подарок от завода — с пояснением и закупкой за штуку (подарок — 0); встанут последними"
           onPick={() => set({ kind: "OTHER" })}
         >
           <input
@@ -215,10 +237,10 @@ export function LotSourcePicker({ units, title, lines, shelf, priceMinor, submit
             value={d.note}
             onChange={(e) => set({ note: e.target.value })}
           />
-          <CostInputs d={d} set={set} optional />
+          <CostInputs d={d} set={set} />
         </Option>
       </div>
-      <Preview a={answer} units={units} lines={lines} shelf={shelf} priceMinor={priceMinor} />
+      <Preview a={answer} units={units} lines={lines} shelf={shelf} priceMinor={priceMinor} showCost={showCost} />
       {error && <p className="text-[12.5px] text-[var(--danger-ink)]">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {problem && <span className="mr-auto text-[12px] text-[var(--text-faint)]">{problem}</span>}

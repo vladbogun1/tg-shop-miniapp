@@ -90,8 +90,12 @@ class AdminSearchAndQuickEditIT extends AbstractMysqlIT {
 
         assertThat(stockOf(p)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT price_minor FROM products WHERE id = ?", Long.class, p.getId())).isEqualTo(10_000L);
-        assertThat(quick.apply(id(p), new ProductQuickEditRequest(7_000L, 10_000L, 8, 5, null, null)).priceMinor())
+        // A raise says where the units came from («Приход на склад»): the new lot gets the typed cost.
+        assertThat(quick.apply(id(p), new ProductQuickEditRequest(7_000L, 10_000L, 8, 5, null, null,
+                new com.maxsolch.shop.catalog.app.ProductStock.StockSource("NEW", 3, 4_000L, 500L, null))).priceMinor())
                 .isEqualTo(7_000L);
         assertThat(lotsLeftOf(p)).isEqualTo(8);
+        assertThat(jdbc.queryForObject("SELECT unit_cost_minor FROM stock_lots WHERE product_id = ? ORDER BY id DESC LIMIT 1",
+                Long.class, p.getId())).isEqualTo(4_500L);
     }
 }

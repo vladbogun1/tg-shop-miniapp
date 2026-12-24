@@ -32,6 +32,15 @@ public class PromoCodes {
         repository.save(code);
     }
 
+    /**
+     * The code issued to {@code owner} for this order, its row locked until the caller's transaction ends: a checkout
+     * taking the code at the same moment gets either the size before the caller's change or the one after it.
+     */
+    public Optional<PromoCode> lockIssuedFor(long owner, String source, byte[] orderId) {
+        return repository.codesIssuedFor(owner, source, orderId).stream().findFirst()
+                .flatMap(repository::findByCodeForUpdate);
+    }
+
     @Transactional(readOnly = true)
     public Optional<PromoCode> find(String code) {
         return repository.findByCode(code);

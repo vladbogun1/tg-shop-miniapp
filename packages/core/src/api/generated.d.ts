@@ -3885,7 +3885,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply). Status counters are counted under all filters except the status. */
+        /** Reviews, newest first; status = PENDING | PUBLISHED | HIDDEN | ALL, optional productId, q (text, author, customer, product, order id), ratings (1..5, repeatable), unanswered (no shop reply), withPhotos. Status counters are counted under all filters except the status. */
         get: operations["AdminReviewController_list"];
         put?: never;
         post?: never;
@@ -3924,6 +3924,23 @@ export interface paths {
         /** Hide from the product page */
         post: operations["AdminReviewController_hide"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reviews/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one photo of a review for good; the review and the bonus stay */
+        delete: operations["AdminReviewController_deletePhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4145,6 +4162,23 @@ export interface paths {
         get: operations["AdminCatalogController_groups"];
         /** Replace the list of groups (409 GROUP_IN_USE when removing a used one) */
         put: operations["AdminCatalogController_putGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stock-arrivals/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arrived batch lines, people waiting and (with «Финансы») the last cost of each line */
+        get: operations["AdminStockArrivalController_options"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5422,6 +5456,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/reviews/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My delivered orders with something left to review, with their promo code (optionally one order) */
+        get: operations["MeReviewController_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send reviews of several products of my order together: all or none; answers with the order as it is now */
+        post: operations["MeReviewController_submitOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/reviews/pending": {
         parameters: {
             query?: never;
@@ -5433,6 +5501,40 @@ export interface paths {
         get: operations["MeReviewController_pending"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a photo for my review (jpg, png, webp, heic); returns the id to send with the review */
+        post: operations["MeReviewController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/reviews/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add uploaded photos to my review; an unused review bonus grows to the photo size */
+        post: operations["MeReviewController_addPhotos"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6194,6 +6296,9 @@ export interface components {
             quantity?: number;
             variantId?: string;
         };
+        AddPhotosRequest: {
+            photoIds?: number[];
+        };
         AdminBrandDto: {
             aliases: string[];
             id: string;
@@ -6442,6 +6547,7 @@ export interface components {
             id: number;
             orderId: string | null;
             orderShortId: string | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productId: string;
             productSlug: string | null;
             productTitle: string | null;
@@ -7217,6 +7323,21 @@ export interface components {
             source: string | null;
             /** @enum {string} */
             state: "ACTIVE" | "USED" | "EXPIRED";
+        };
+        BonusOffer: {
+            /** Format: int64 */
+            maxDiscountMinor: number;
+            /** Format: int32 */
+            percent: number;
+        };
+        BonusOffers: {
+            withPhoto: components["schemas"]["BonusOffer"] | null;
+            withoutPhoto: components["schemas"]["BonusOffer"] | null;
+        };
+        BonusStep: {
+            offer: components["schemas"]["BonusOffer"];
+            /** Format: int32 */
+            photoReviews: number;
         };
         BooleanFlagRequest: {
             active?: boolean;
@@ -8596,6 +8717,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             imageUrl: string | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productSlug: string | null;
             productTitle: string;
             /** Format: date-time */
@@ -9083,6 +9205,14 @@ export interface components {
             count: number;
             language: string;
         };
+        /** @description Empty without «Финансы» */
+        LastCostDto: {
+            /** Format: int64 */
+            extraMinor: number | null;
+            /** Format: int64 */
+            purchaseMinor: number;
+            variantId: string | null;
+        };
         LastLogin: {
             /** Format: date-time */
             at: string;
@@ -9551,6 +9681,7 @@ export interface components {
         };
         MyReview: {
             adminReply: string | null;
+            canAddPhotos: boolean;
             /** Format: date-time */
             createdAt: string;
             editable: boolean;
@@ -9560,6 +9691,8 @@ export interface components {
             orderId: string | null;
             /** Format: int64 */
             orderItemId: number;
+            photoOffer: components["schemas"]["BonusOffer"] | null;
+            photos: components["schemas"]["ReviewPhoto"][];
             productId: string;
             productSlug: string | null;
             /** Format: date-time */
@@ -9763,6 +9896,12 @@ export interface components {
             sums: {
                 [key: string]: number;
             };
+        };
+        OrderBonus: {
+            code: components["schemas"]["Bonus"] | null;
+            /** Format: int32 */
+            reached: number;
+            steps: components["schemas"]["BonusStep"][];
         };
         OrderCardDto: {
             /** Format: int64 */
@@ -10020,6 +10159,23 @@ export interface components {
             /** Format: int64 */
             revenueMinor: number;
         };
+        OrderReviewLine: {
+            imageUrl: string | null;
+            /** Format: int64 */
+            orderItemId: number;
+            productId: string;
+            productSlug: string | null;
+            review: components["schemas"]["MyReview"] | null;
+            title: string;
+            variantName: string | null;
+        };
+        OrderReviews: {
+            bonus: components["schemas"]["OrderBonus"];
+            /** Format: date-time */
+            deliveredAt: string | null;
+            lines: components["schemas"]["OrderReviewLine"][];
+            orderId: string;
+        };
         OrderSummaryDto: {
             /** Format: int64 */
             amountDueMinor: number;
@@ -10127,6 +10283,7 @@ export interface components {
             /** Format: date-time */
             deliveredAt: string | null;
             imageUrl: string | null;
+            offers: components["schemas"]["BonusOffers"];
             orderId: string;
             /** Format: int64 */
             orderItemId: number;
@@ -10353,6 +10510,7 @@ export interface components {
             stock?: number;
             stockNote?: string;
             stockReason?: string;
+            stockSource?: components["schemas"]["StockSource"];
         };
         ProductSize: {
             categoryId: string;
@@ -10388,6 +10546,7 @@ export interface components {
             stock?: number;
             stockNote?: string;
             stockReason?: string;
+            stockSource?: components["schemas"]["StockSource"];
             title: string;
             variants?: components["schemas"]["VariantInput"][];
         };
@@ -10525,6 +10684,7 @@ export interface components {
             createdAt: string;
             /** Format: int64 */
             id: number;
+            photos: components["schemas"]["ReviewPhoto"][];
             /** Format: date-time */
             publishedAt: string | null;
             /** Format: int32 */
@@ -10823,6 +10983,7 @@ export interface components {
         };
         ReviewPage: {
             items: components["schemas"]["PublicReview"][];
+            offers: components["schemas"]["BonusOffers"];
             /** Format: int32 */
             page: number;
             productId: string;
@@ -10833,6 +10994,11 @@ export interface components {
             total: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        ReviewPhoto: {
+            /** Format: int64 */
+            id: number;
+            key: string;
         };
         ReviewRow: {
             candidates: components["schemas"]["ProcurementCandidate"][];
@@ -11284,6 +11450,16 @@ export interface components {
             reorder: components["schemas"]["Reorder"];
             topProducts: components["schemas"]["TopProduct"][];
         };
+        StockArrivalOptionsDto: {
+            batchLines: components["schemas"]["BatchLineOptionDto"][];
+            /** @description Empty without «Финансы» */
+            lastCosts: components["schemas"]["LastCostDto"][];
+            showCost: boolean;
+            /** Format: int32 */
+            waitingPeople: number;
+            /** Format: int32 */
+            waitingUnits: number;
+        };
         StockKpis: {
             /** Format: double */
             daysOfCover: number;
@@ -11304,6 +11480,18 @@ export interface components {
             /** Format: int64 */
             stockValueMinor: number;
         };
+        StockSource: {
+            /** Format: int64 */
+            batchItemId?: number;
+            /** Format: int64 */
+            extraMinor?: number;
+            note?: string;
+            /** Format: int64 */
+            purchaseMinor?: number;
+            source?: string;
+            /** Format: int32 */
+            units?: number;
+        };
         Street: {
             name: string;
             ref: string;
@@ -11313,15 +11501,19 @@ export interface components {
             editors: components["schemas"]["Editor"][];
             fields: components["schemas"]["Change"][];
         };
+        SubmitOrderRequest: {
+            items?: components["schemas"]["SubmitRequest"][];
+        };
         SubmitRequest: {
             /** Format: int64 */
             orderItemId?: number;
+            photoIds?: number[];
             /** Format: int32 */
             rating?: number;
             text?: string;
         };
         SubmitResult: {
-            bonus: components["schemas"]["Bonus"];
+            bonus: components["schemas"]["Bonus"] | null;
             review: components["schemas"]["MyReview"];
         };
         SubscriberDto: {
@@ -11750,6 +11942,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             stock?: number;
+            stockSource?: components["schemas"]["StockSource"];
         };
         VariantSize: {
             id: string;
@@ -17942,6 +18135,7 @@ export interface operations {
                 q?: string;
                 ratings?: number[];
                 unanswered?: boolean;
+                withPhotos?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -17988,6 +18182,29 @@ export interface operations {
             header?: never;
             path: {
                 id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReview"];
+                };
+            };
+        };
+    };
+    AdminReviewController_deletePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
             };
             cookie?: never;
         };
@@ -18387,6 +18604,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminSpecGroupDto"][];
+                };
+            };
+        };
+    };
+    AdminStockArrivalController_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockArrivalOptionsDto"];
                 };
             };
         };
@@ -20350,6 +20589,54 @@ export interface operations {
             };
         };
     };
+    MeReviewController_orders: {
+        parameters: {
+            query?: {
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderReviews"][];
+                };
+            };
+        };
+    };
+    MeReviewController_submitOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderReviews"];
+                };
+            };
+        };
+    };
     MeReviewController_pending: {
         parameters: {
             query?: {
@@ -20368,6 +20655,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PendingLine"][];
+                };
+            };
+        };
+    };
+    MeReviewController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewPhoto"];
+                };
+            };
+        };
+    };
+    MeReviewController_addPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPhotosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmitResult"];
                 };
             };
         };

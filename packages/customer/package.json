@@ -9,6 +9,9 @@
   "exports": {
     "./delivery/map/parts": "./src/delivery/map/parts.tsx",
     "./gift/use-order-gift-case": "./src/gift/use-order-gift-case.tsx",
+    "./review/photos": "./src/review/photos.tsx",
+    "./review/orders": "./src/review/ReviewOrders.tsx",
+    "./review/deck": "./src/review/OrderReviewDeck.tsx",
     "./*": "./src/*.ts"
   },
   "peerDependencies": {

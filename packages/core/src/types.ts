@@ -65,6 +65,13 @@ export interface Product extends CatalogFields {
 
 export type ReviewStatus = Schemas["MyReview"]["status"];
 
+/** A customer's photo in a review; `key` is a storage key for `resolveImageSrc`. */
+export type ReviewPhoto = Schemas["ReviewPhoto"];
+
+/** What a review earns towards the next order: a photo makes it bigger; null = nothing for that kind of review. */
+export type ReviewBonusOffers = Schemas["BonusOffers"];
+export type ReviewBonusOffer = Schemas["BonusOffer"];
+
 /** Rating summary; `distribution[0]` = number of 1★ reviews … `[4]` = 5★. */
 export type ReviewSummary = Schemas["ReviewSummary"];
 
@@ -94,13 +101,25 @@ export interface SubmitReviewRequest {
   orderItemId: number;
   rating: number;
   text: string;
+  /** Uploaded photos (`POST /api/me/reviews/uploads`) to add to the ones the review has. */
+  photoIds?: number[];
 }
 
-/** `POST /api/me/reviews` answer; `bonus` is set when this review earned the code right away. */
+/** Answer of `POST /api/me/reviews` and `…/{id}/photos`; `bonus` is set when it earned the code or made it bigger. */
 export interface SubmitReviewResult {
   review: MyReview;
   bonus?: BonusCode | null;
 }
+
+/** `GET /api/me/reviews/orders[?orderId=]` — a delivered order to review: its products and its promo code. */
+export type OrderReviews = Schemas["OrderReviews"];
+export type OrderReviewLine = Schemas["OrderReviewLine"];
+
+/** The order's promo code, the sizes it can have (`steps`) and how many of them it already covers (`reached`). */
+export type OrderReviewBonus = Schemas["OrderBonus"];
+
+/** A review sent with the whole order; without a rating the item only adds photos to the review the line has. */
+export type OrderReviewItem = Pick<SubmitReviewRequest, "orderItemId" | "photoIds"> & Partial<Pick<SubmitReviewRequest, "rating" | "text">>;
 
 /** Admin `GET /api/admin/reviews?status=&productId=&page=&size=` row. */
 export type AdminReview = Schemas["AdminReview"];

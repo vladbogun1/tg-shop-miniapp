@@ -37,15 +37,17 @@ public class ReviewReminderJob {
     private final ProductReviewRepository reviews;
     private final Customers customers;
     private final SettingsService settings;
+    private final ReviewBonus bonus;
     private final ReviewNotifier notifier;
     private final Clock clock;
 
     public ReviewReminderJob(OrderReviewMarks orders, ProductReviewRepository reviews, Customers customers,
-                             SettingsService settings, ReviewNotifier notifier, Clock clock) {
+                             SettingsService settings, ReviewBonus bonus, ReviewNotifier notifier, Clock clock) {
         this.orders = orders;
         this.reviews = reviews;
         this.customers = customers;
         this.settings = settings;
+        this.bonus = bonus;
         this.notifier = notifier;
         this.clock = clock;
     }
@@ -77,8 +79,7 @@ public class ReviewReminderJob {
         Instant now = clock.instant();
         Instant deliveredTo = now.minus(Duration.ofDays(days));
         Instant deliveredFrom = deliveredTo.minus(Duration.ofDays(ReviewRules.REMINDER_WINDOW_DAYS));
-        int bonusPercent = settings.get(ReviewSettings.REVIEWS_BONUS_PERCENT, 5);
-        long bonusMax = ReviewRules.bonusMaxMinor(settings.get(ReviewSettings.REVIEWS_BONUS_MAX_UAH, 100));
+        ReviewDtos.BonusOffers offers = bonus.offers();
         List<DeliveredOrder> candidates = candidates(deliveredFrom, deliveredTo);
         int sent = 0;
         for (DeliveredOrder c : candidates) {
@@ -93,7 +94,7 @@ public class ReviewReminderJob {
             }
             boolean delivered = false;
             try {
-                delivered = notifier.reminder(c.tgUserId(), c.orderId(), bonusPercent, bonusMax);
+                delivered = notifier.reminder(c.tgUserId(), c.orderId(), offers);
             } finally {
                 if (!delivered) {
                     orders.releaseReminder(c.orderId(), now);

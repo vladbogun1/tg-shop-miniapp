@@ -68,7 +68,7 @@ final class SqlOwnership {
                 "payment_webhook_log");
         own(m, "preorder", "preorder_subscriptions");
         own(m, "promo", "promo_codes", "promo_reservations");
-        own(m, "review", "product_reviews");
+        own(m, "review", "product_reviews", "review_photos");
         own(m, "support", "reply_templates", "support_messages", "support_threads");
         own(m, "inbox", "inbox_marks");
         own(m, "inventory", "stock_lots", "stock_writeoffs");

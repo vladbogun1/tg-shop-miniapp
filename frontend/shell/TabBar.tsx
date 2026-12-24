@@ -29,7 +29,7 @@ import { useHydrated } from "@shop/ui/use-hydrated";
 import { useCartCount } from "@/features/cart/store";
 import { useCompare, useCompareCount } from "@/features/compare/store";
 import { useHeldCount } from "@/features/preorders/state";
-import { useKeyboardOpen } from "@/lib/viewport";
+import { useTypingOnKeyboard } from "@/lib/viewport";
 
 const TABS = [
   { href: "/", labelKey: "tabs.shop", Icon: ShoppingBag },
@@ -64,7 +64,7 @@ export function TabBar() {
   useEffect(() => {
     if (pathname !== "/") useCompare.getState().closeScreen();
   }, [pathname]);
-  const keyboardOpen = useKeyboardOpen();
+  const keyboardOpen = useTypingOnKeyboard();
   // a dot on «Акаунт» while a unit is held for the customer («Мої очікування»)
   const heldCount = useHeldCount();
 

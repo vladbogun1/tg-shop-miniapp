@@ -12,12 +12,15 @@ import { meKeys } from "@shop/customer/account/keys";
 import { POLL_INTERVAL } from "@shop/core/query";
 import { AnimatePresence, motion } from "framer-motion";
 import { Mail } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useT } from "@/i18n/context";
 import { customerApi } from "@/lib/api";
 import { useAccessToken } from "@/lib/auth";
 import { haptic } from "@/platform/telegram";
-import { NotificationsModal } from "@/features/notifications/ui/NotificationsModal";
+
+/** Окно нужно только тем, у кого есть непрочитанное, — в стартовый бандл не входит. */
+const NotificationsModal = dynamic(() => import("./NotificationsModal").then((m) => m.NotificationsModal));
 
 export function NotificationsBell() {
   const t = useT();
@@ -34,6 +37,9 @@ export function NotificationsBell() {
   });
 
   const count = data?.count ?? 0;
+  // Появилось непрочитанное — окно грузится заранее и остаётся: счётчик обнуляется, пока его читают.
+  const [needed, setNeeded] = useState(false);
+  if (count > 0 && !needed) setNeeded(true);
 
   return (
     <>
@@ -68,7 +74,7 @@ export function NotificationsBell() {
           </motion.button>
         )}
       </AnimatePresence>
-      <NotificationsModal open={open} onClose={() => setOpen(false)} />
+      {needed && <NotificationsModal open={open} onClose={() => setOpen(false)} />}
     </>
   );
 }

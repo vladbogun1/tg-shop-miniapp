@@ -4,8 +4,8 @@
  * Быстрая правка цены и остатка в списке (тело запроса и проверки — model/quick-edit.ts).
  * Оптимистично: новое значение сразу в списке, при любой ошибке сервера список возвращается к снимку до правки.
  * Уходит `PATCH /products/{id}/quick` с тем, что админ видел (`expectedStock`, `expectedPriceMinor`); уменьшение остатка
- * спрашивает причину списания (то же окно, что в редакторе); 409 — «значение изменилось: теперь N», значение НЕ
- * перезаписывается.
+ * спрашивает причину списания (то же окно, что в редакторе), прибавка — «Приход на склад» (откуда штуки и закупка:
+ * было 5, ввели 6 → спрашивается про 1 шт); 409 — «значение изменилось: теперь N», значение НЕ перезаписывается.
  * Запись идёт напрямую через `productApi.quick`, а не через `useApiMutation`: тот тихо отбрасывает второе нажатие
  * «в полёте», и правка второго товара пропала бы, пока первый ещё сохраняется.
  */
@@ -18,8 +18,8 @@ import { effStock } from "../../model/stock";
 import type { AdminProduct } from "../../model/types";
 import { productKeys } from "../../keys";
 import { fetchFreshProduct } from "../../queries";
-import { offerRelease } from "../../release-offer";
 import { money } from "@/lib/money";
+import { procurementKeys, useStockArrival } from "@/features/procurement";
 import { useStockReason } from "../modal/StockReasonDialog";
 
 type Snapshot = [QueryKey, AdminProduct[] | undefined][];
@@ -52,6 +52,7 @@ async function reportConflict(p: AdminProduct, edit: QuickEdit, message: string,
 export function useQuickEdit(refresh: () => void) {
   const qc = useQueryClient();
   const [askReason, reasonUi] = useStockReason();
+  const [askArrival, arrivalUi] = useStockArrival();
 
   /** true — сохранено (или менять нечего); false — не принято, поле остаётся или откатывается. */
   async function apply(p: AdminProduct, edit: QuickEdit, undoable = true): Promise<boolean> {
@@ -66,9 +67,14 @@ export function useQuickEdit(refresh: () => void) {
       reason = await askReason(plan.drop);
       if (!reason) return false;
     }
+    let source = null;
+    if (plan.raise > 0) {
+      source = await askArrival({ productId: p.id, title: p.title, priceMinor: p.priceMinor, units: plan.raise });
+      if (!source) return false;
+    }
     const snap = applyOptimistic(qc, p, edit);
     try {
-      await productApi.quick(p.id, plan.body(reason));
+      await productApi.quick(p.id, plan.body(reason, source));
     } catch (e) {
       rollback(qc, snap);
       if (e instanceof ApiError && (e.code === "STOCK_CONFLICT" || e.code === "PRICE_CONFLICT")) await reportConflict(p, edit, e.message, refresh);
@@ -82,7 +88,7 @@ export function useQuickEdit(refresh: () => void) {
       });
     } else {
       toast.success(`Остаток «${p.title}»: ${edit.stock} шт`);
-      void offerRelease(qc, p.id, plan.raised);
+      if (source) void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot() });
     }
     return true;
   }
@@ -105,5 +111,14 @@ export function useQuickEdit(refresh: () => void) {
     return apply(p, { kind: "stock", stock });
   };
 
-  return { savePrice, saveStock, quickEditUi: reasonUi };
+  return {
+    savePrice,
+    saveStock,
+    quickEditUi: (
+      <>
+        {reasonUi}
+        {arrivalUi}
+      </>
+    ),
+  };
 }

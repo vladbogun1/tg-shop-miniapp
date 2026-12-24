@@ -193,6 +193,10 @@ export class Api {
       active: p.active,
       // A decrease by hand needs a reason since V68 (it lands in «Списания»).
       ...(stock < p.stock ? { stockReason: "SOLD_OFFLINE" } : {}),
+      // A raise by hand says where the units came from («Приход на склад»): a fresh purchase at 1 ₴.
+      ...(stock > p.stock
+        ? { stockSource: { source: "NEW", units: stock - p.stock, purchaseMinor: 100 } }
+        : {}),
     });
   }
 

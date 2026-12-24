@@ -38,7 +38,7 @@ class ReviewListingIT extends AbstractMysqlIT {
     }
 
     private AdminPage list(String status, Product p, String q, List<Integer> ratings, boolean unanswered, int page, int size) {
-        return listing.list(new ReviewListing.Query(status, UuidUtil.toString(p.getId()), q, ratings, unanswered, page, size));
+        return listing.list(new ReviewListing.Query(status, UuidUtil.toString(p.getId()), q, ratings, unanswered, false, page, size));
     }
 
     private static List<Long> ids(AdminPage page) {

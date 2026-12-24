@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import type { MessageKey } from "@/i18n";
 import { artKindOf, type CategoryKind } from "@/components/mascot/category-kind";
+import { useSeason } from "@shop/ui/season/use-season";
 import "./hero-banner.css";
 
 /**
@@ -72,6 +73,7 @@ type Layer = { i: number; v: number; id: number; out: boolean };
 
 export function HeroBanner({ categories }: { categories: BannerCategory[] }) {
   const { t, href } = useI18n();
+  const season = useSeason();
   const slides = useMemo<Slide[]>(
     () => categories.filter((c) => c.productCount > 0).map((c) => ({ slug: c.slug, name: c.name, kind: artKindOf(c.artKind, c.slug, c.name) })),
     [categories]
@@ -175,6 +177,8 @@ export function HeroBanner({ categories }: { categories: BannerCategory[] }) {
       }}
     >
       <span aria-hidden className="hb-bg" />
+      {/* New Year overlay (@shop/core/season): a gold greeting tag in the top-right corner. */}
+      {season && <span className="hb-ny">{t("season.ny.greeting")}</span>}
 
       {layers.map((l) => {
         const s = slides[l.i] ?? slides[0];

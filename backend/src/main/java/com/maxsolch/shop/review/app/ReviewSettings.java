@@ -29,6 +29,12 @@ public class ReviewSettings implements SettingsContribution {
     public static final String REVIEWS_BONUS_PERCENT = "reviews.bonusPercent";
     /** Ceiling of the review bonus in ₴ (V63, promo_codes.max_discount_minor); 0 = no ceiling. */
     public static final String REVIEWS_BONUS_MAX_UAH = "reviews.bonusMaxDiscountUah";
+    /** The bonus of a review without photos; the two keys above are the bonus of one with a photo (V106). */
+    public static final String REVIEWS_BONUS_NO_PHOTO_PERCENT = "reviews.bonusNoPhotoPercent";
+    public static final String REVIEWS_BONUS_NO_PHOTO_MAX_UAH = "reviews.bonusNoPhotoMaxDiscountUah";
+    /** Each further product of the order reviewed with a photo raises the ceiling by this, up to the next key. */
+    public static final String REVIEWS_BONUS_NEXT_PHOTO_UAH = "reviews.bonusNextPhotoUah";
+    public static final String REVIEWS_BONUS_TOP_UAH = "reviews.bonusTopDiscountUah";
     public static final String REVIEWS_BONUS_VALID_DAYS = "reviews.bonusValidDays";
     public static final String REVIEWS_MIN_LENGTH = "reviews.minLength";
     public static final String REVIEWS_REMINDER_DAYS = "reviews.reminderDays";
@@ -53,19 +59,42 @@ public class ReviewSettings implements SettingsContribution {
             boolSetting(REVIEWS_PREMODERATION, "reviews",
                     "Премодерация",
                     "Отзыв появляется на сайте только после того, как его опубликует админ (раздел «Отзывы»). "
-                            + "Выключите — отзыв публикуется сразу.",
+                            + "Выключите — отзыв публикуется сразу. "
+                            + "Фото публикуются вместе с отзывом; пока премодерация включена, добавить фото к уже "
+                            + "опубликованному отзыву нельзя.",
                     true),
             intSetting(REVIEWS_BONUS_PERCENT, "reviews",
-                    "Бонус за отзыв",
-                    "Скидка личного одноразового промокода за первый опубликованный отзыв по заказу. "
-                            + "0 — без бонуса.",
+                    "Бонус за отзыв с фото",
+                    "Скидка личного одноразового промокода за отзыв, к которому покупатель приложил фото товара. "
+                            + "Один промокод на заказ. Если сначала был отзыв без фото, промокод вырастет до этого "
+                            + "размера, когда фото добавят, — пока он не использован. 0 — за фото не доплачиваем: "
+                            + "отзыв с фото даёт столько же, сколько без фото.",
                     5, 0, 50, "%"),
             intSetting(REVIEWS_BONUS_MAX_UAH, "reviews",
-                    "Бонус за отзыв — не больше",
+                    "Бонус за отзыв с фото — не больше",
                     "Потолок скидки по бонусному промокоду в гривнах: 5 % от заказа на 10 000 ₴ при потолке "
                             + "100 ₴ дадут −100 ₴, а не −500 ₴. Действует на новые коды; покупатель видит "
                             + "«−5 % (до 100 ₴)». 0 — без потолка.",
                     100, 0, 100000, "₴"),
+            intSetting(REVIEWS_BONUS_NEXT_PHOTO_UAH, "reviews",
+                    "За каждый следующий товар с фото — ещё",
+                    "В заказе несколько товаров: на столько гривен растёт потолок того же промокода за второй, третий "
+                            + "и следующий отзыв с фото, пока промокод не использован. 0 — не растёт.",
+                    50, 0, 100000, "₴"),
+            intSetting(REVIEWS_BONUS_TOP_UAH, "reviews",
+                    "Бонус за весь заказ — не больше",
+                    "До какого потолка промокод может вырасти, когда покупатель отзывается о нескольких товарах заказа. "
+                            + "Меньше потолка за один отзыв с фото — не растёт.",
+                    200, 0, 100000, "₴"),
+            intSetting(REVIEWS_BONUS_NO_PHOTO_PERCENT, "reviews",
+                    "Бонус за отзыв без фото",
+                    "Скидка личного промокода за первый опубликованный отзыв по заказу, если фото нет. "
+                            + "0 — без бонуса: промокод дают только за отзыв с фото.",
+                    2, 0, 50, "%"),
+            intSetting(REVIEWS_BONUS_NO_PHOTO_MAX_UAH, "reviews",
+                    "Бонус за отзыв без фото — не больше",
+                    "Потолок скидки по этому промокоду в гривнах. 0 — без потолка.",
+                    40, 0, 100000, "₴"),
             intSetting(REVIEWS_BONUS_VALID_DAYS, "reviews",
                     "Срок действия бонуса",
                     "Сколько дней действует бонусный промокод с момента выдачи.",

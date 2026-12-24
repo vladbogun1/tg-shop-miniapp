@@ -9,6 +9,7 @@ import com.maxsolch.shop.catalog.domain.ProductVariant;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -134,21 +135,31 @@ public class LotLedger {
     }
 
     /**
+     * How far the lots of one line (a variant, or the product when {@code variantId} is null) moved;
+     * {@code added} = the MANUAL lot a raise made (null for a cut).
+     */
+    public record LineChange(byte[] variantId, int diff, StockLot added) {
+    }
+
+    /**
      * After the admin edits a product: every lot key matches the stock again — a raise becomes a MANUAL lot
      * (cost unknown), a cut leaves the oldest lots, lots of removed variants are emptied.
+     *
+     * @return the live lines whose lots moved (+ a raise, − a cut), so the caller can tell the pre-order queue
      */
-    public void syncProduct(Product p) {
+    public List<LineChange> syncProduct(Product p) {
         boolean variants = p.hasVariants();
         Set<String> live = new HashSet<>();
+        List<LineChange> moved = new ArrayList<>();
         if (variants) {
             for (ProductVariant v : p.getVariants()) {
                 if (v.getId() != null) {
-                    sync(p.getId(), v.getId(), v.getStock());
+                    note(moved, line(p.getId(), v.getId(), v.getStock()));
                     live.add(Arrays.toString(v.getId()));
                 }
             }
         } else {
-            sync(p.getId(), null, p.getStock());
+            note(moved, line(p.getId(), null, p.getStock()));
         }
         for (StockLot lot : lots.findOfProduct(p.getId())) {
             boolean stale = variants
@@ -159,17 +170,30 @@ public class LotLedger {
                 lots.save(lot);
             }
         }
+        return moved;
     }
 
-    /** Σ qtyLeft of one key becomes {@code stock}. */
-    public void sync(byte[] productId, byte[] variantId, int stock) {
+    private static void note(List<LineChange> moved, LineChange c) {
+        if (c.diff() != 0) {
+            moved.add(c);
+        }
+    }
+
+    /** Σ qtyLeft of one key becomes {@code stock}; returns by how much it moved. */
+    public int sync(byte[] productId, byte[] variantId, int stock) {
+        return line(productId, variantId, stock).diff();
+    }
+
+    private LineChange line(byte[] productId, byte[] variantId, int stock) {
         int onLots = lots.findKey(productId, variantId).stream().mapToInt(StockLot::getQtyLeft).sum();
         int diff = Math.max(0, stock) - onLots;
+        StockLot added = null;
         if (diff > 0) {
-            lots.save(newLot(productId, variantId, StockLot.Kind.MANUAL, diff));
+            added = lots.save(newLot(productId, variantId, StockLot.Kind.MANUAL, diff));
         } else if (diff < 0) {
             take(productId, variantId, -diff, null);
         }
+        return new LineChange(variantId, diff, added);
     }
 
     // ------------------------------------------------------------------ reads for procurement and finance

@@ -31,6 +31,10 @@ public class InMemoryObjectStore implements ObjectStore {
         return objects.containsKey(key);
     }
 
+    public java.util.Set<String> keys() {
+        return objects.keySet();
+    }
+
     public int size() {
         return objects.size();
     }

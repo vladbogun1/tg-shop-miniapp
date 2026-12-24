@@ -52,7 +52,21 @@ public record ProductUpsertRequest(
         /** Required when stock or a variant's stock goes down: DEFECT | INVENTORY | MISSORT | SOLD_OFFLINE | OTHER. */
         String stockReason,
         /** Free text; required for OTHER. */
-        @Size(max = 500) String stockNote) {
+        @Size(max = 500) String stockNote,
+        /** Required when the product stock goes up (no variants): where the added units came from. */
+        @Valid ProductStock.StockSource stockSource) {
+
+    /** Same request without the arrival source (older callers, tests). */
+    public ProductUpsertRequest(String title, String description, long priceMinor, String currency, Integer stock,
+                                Boolean active, List<String> imageKeys, List<VariantInput> variants, String slug,
+                                Long compareAtMinor, String seoTitle, String seoDescription, String sku,
+                                Integer expectedStock, String categoryId, String brandId, String brandName,
+                                String condition, String conditionNote, Map<String, Object> specs,
+                                String cardStatus, String stockReason, String stockNote) {
+        this(title, description, priceMinor, currency, stock, active, imageKeys, variants, slug, compareAtMinor,
+                seoTitle, seoDescription, sku, expectedStock, categoryId, brandId, brandName, condition,
+                conditionNote, specs, cardStatus, stockReason, stockNote, null);
+    }
 
     /** Same request without the write-off reason (older callers, tests). */
     public ProductUpsertRequest(String title, String description, long priceMinor, String currency, Integer stock,
@@ -63,7 +77,7 @@ public record ProductUpsertRequest(
                                 String cardStatus) {
         this(title, description, priceMinor, currency, stock, active, imageKeys, variants, slug, compareAtMinor,
                 seoTitle, seoDescription, sku, expectedStock, categoryId, brandId, brandName, condition,
-                conditionNote, specs, cardStatus, null, null);
+                conditionNote, specs, cardStatus, null, null, null);
     }
 
     /**
@@ -78,6 +92,12 @@ public record ProductUpsertRequest(
             /** {@code null} = keep the stored value (0 for a new variant). */
             @PositiveOrZero Integer stock,
             /** See {@link ProductUpsertRequest#expectedStock()}. */
-            @PositiveOrZero Integer expectedStock) {
+            @PositiveOrZero Integer expectedStock,
+            /** Required when this variant's stock goes up (a new variant with stock too). */
+            @Valid ProductStock.StockSource stockSource) {
+
+        public VariantInput(String id, String name, Integer stock, Integer expectedStock) {
+            this(id, name, stock, expectedStock, null);
+        }
     }
 }

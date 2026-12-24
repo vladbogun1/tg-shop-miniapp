@@ -29,6 +29,8 @@ export interface ReviewFormOptions {
   initialRating?: number;
   initialText?: string;
   policy: ReviewFormPolicy;
+  /** Выбранные фото (useReviewPhotos): пока не все загружены, отправка заблокирована. */
+  photos?: { ids: number[]; ready: boolean };
   /** Тексты ошибок: нет оценки (только при `gateSubmit: false`) и общий сбой. */
   messages: { ratingRequired: string; failed: string };
   /** Перед запросом (Mini App — тактильный отклик). */
@@ -45,11 +47,13 @@ export function useReviewForm(o: ReviewFormOptions) {
   const trimmed = text.trim();
   const len = o.policy.countCharacters ? [...trimmed].length : trimmed.length;
   const tooShort = len < REVIEW_MIN_LENGTH;
-  const canSubmit = rating >= 1 && !tooShort && !busy;
+  const photosReady = o.photos?.ready ?? true;
+  const canSubmit = rating >= 1 && !tooShort && !busy && photosReady;
 
   const setText = (value: string) => setTextRaw(o.policy.clampInput ? value.slice(0, o.policy.maxLength) : value);
 
   async function submit() {
+    if (!photosReady) return;
     if (o.policy.gateSubmit) {
       if (!canSubmit) return;
       o.onStart?.();
@@ -60,7 +64,7 @@ export function useReviewForm(o: ReviewFormOptions) {
     setBusy(true);
     setErr(null);
     try {
-      const res = await o.api.submit({ orderItemId: o.orderItemId, rating, text: trimmed });
+      const res = await o.api.submit({ orderItemId: o.orderItemId, rating, text: trimmed, photoIds: o.photos?.ids ?? [] });
       o.onDone(res);
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : o.messages.failed);

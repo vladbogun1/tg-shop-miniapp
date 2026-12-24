@@ -11,6 +11,7 @@ import com.maxsolch.shop.site.app.SiteRevalidator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.nio.ByteBuffer;
 import java.util.List;
 
 /**
@@ -39,14 +40,21 @@ public class ReviewPublishing {
     }
 
     /**
-     * A review just became visible: the product rating and every cached copy of it change, and the
-     * order's first published review earns the customer a personal code.
+     * Reviews of one order became visible, or visible ones got photos: the rating of each product and every cached copy
+     * of it change, and the order's bonus is brought to what they earn together — in one step, so the customer hears of
+     * it once.
      *
-     * @return the bonus issued now, or null
+     * @return the bonus issued or grown now, or null
      */
-    Bonus afterPublish(ProductReview review) {
-        ratingChanged(review.getProductId());
-        return bonus.issueIfFirst(review);
+    Bonus afterPublish(List<ProductReview> published) {
+        if (published.isEmpty()) {
+            return null;
+        }
+        ProductReview last = published.get(published.size() - 1);
+        bonus.lockOrder(last.getOrderId()); // before the product rows: the same order of locks as in a new review
+        published.stream().map(ProductReview::getProductId).map(ByteBuffer::wrap).distinct()
+                .forEach(id -> ratingChanged(id.array()));
+        return bonus.settle(last);
     }
 
     /** Recompute the aggregate now; drop the catalog caches after commit and rebuild the site page. */
