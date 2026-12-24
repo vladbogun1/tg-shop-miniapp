@@ -115,3 +115,34 @@ test("старый адрес /payment ведёт в «Настройки → О
   await expect(page).toHaveURL(/\/settings\/payment\?tab=params$/);
   await expect(page.getByRole("region", { name: "Эквайринг monobank" })).toBeHidden();
 });
+
+test("список с сервера обновился (вернулась связь), а правки не сохранены: форма не затирается", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/settings/payment");
+  const save = page.getByRole("button", { name: "Сохранить" });
+  const visible = page.getByRole("switch", { name: "Показывать покупателям", exact: true });
+  await expect(visible).toHaveCount(3);
+  await expect(page.getByText("Все изменения сохранены")).toBeVisible();
+
+  await visible.nth(1).click(); // an unsaved edit: one option off
+  await expect(save).toBeEnabled();
+
+  // Another admin changed the list in the meantime: the next fetch brings different data.
+  await page.route("**/api/admin/payment-options?includeInactive=true", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { title: string }[];
+    body[0] = { ...body[0], title: `${body[0].title} (другой админ)` };
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.waitForTimeout(15_500); // the list is fresh for 15 s (ADMIN_STALE_MS): until then reconnecting does not refetch
+  const refetched = page.waitForResponse((r) => r.url().includes("/api/admin/payment-options?includeInactive=true"));
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online")); // react-query refetches stale queries on reconnect (focus refetch is off in makeQueryClient)
+  });
+  await refetched;
+
+  await page.waitForTimeout(500); // the effect that used to overwrite the form runs right after the data arrives
+  await expect(save).toBeEnabled();
+  await expect(page.getByText("Все изменения сохранены")).toHaveCount(0);
+});
