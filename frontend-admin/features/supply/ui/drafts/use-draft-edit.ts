@@ -8,7 +8,7 @@
 import { errorMessage, hasErrorCode } from "@shop/core/errors";
 import { toast } from "@shop/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DraftSave, ManualLine, SupplyDraft } from "../../api-drafts";
 import { likelyRepeats, lineProblem } from "../../model/ai/checks";
 import type { LineDecision, NewProductDraft, ReviewRow } from "../../model/ai/types";
@@ -94,10 +94,15 @@ export function useDraftEdit(draft: SupplyDraft, onConflict: () => void) {
   const qc = useQueryClient();
   const { mutateAsync: saveAsync } = useSaveDraft(draft.id);
   const [edits, setEdits] = useState(() => initial(draft));
+  // Refs the async save reads are updated after commit (a render that React discards must not leak into them).
   const latest = useRef(edits);
-  latest.current = edits;
+  useLayoutEffect(() => {
+    latest.current = edits;
+  }, [edits]);
   const version = useRef(draft.version);
   const dirty = useRef(false);
+  /** The same fact as `dirty`, but reactive: the «saving» indicator re-renders when it flips. */
+  const [unsaved, setUnsaved] = useState(false);
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const [saving, setSaving] = useState(false);
   // Дописанные и убранные строки уходят на сервер один раз, вместе с ближайшей записью.
@@ -110,6 +115,7 @@ export function useDraftEdit(draft: SupplyDraft, onConflict: () => void) {
     chain.current = chain.current.then(async () => {
       if (!dirty.current) return true;
       dirty.current = false;
+      setUnsaved(false);
       setSaving(true);
       const adds = pendingAdd.current;
       const removes = pendingRemove.current;
@@ -137,6 +143,7 @@ export function useDraftEdit(draft: SupplyDraft, onConflict: () => void) {
           onConflict();
         } else {
           dirty.current = true;
+          setUnsaved(true);
           toast.error(errorMessage(e, undefined, "Не удалось сохранить правки"));
         }
         return false;
@@ -155,11 +162,14 @@ export function useDraftEdit(draft: SupplyDraft, onConflict: () => void) {
 
   // Ушли со страницы раньше, чем сработало автосохранение, — дописываем.
   const flushRef = useRef(flush);
-  flushRef.current = flush;
+  useLayoutEffect(() => {
+    flushRef.current = flush;
+  }, [flush]);
   useEffect(() => () => void flushRef.current(), []);
 
   const change = useCallback((fn: (e: Edits) => Edits) => {
     dirty.current = true;
+    setUnsaved(true);
     setEdits(fn);
   }, []);
 
@@ -202,7 +212,7 @@ export function useDraftEdit(draft: SupplyDraft, onConflict: () => void) {
   return {
     ...edits,
     products,
-    saving: saving || dirty.current,
+    saving: saving || unsaved,
     flush,
     version: () => version.current,
     review: { decide, repeats, lineIssue: lineProblem },
