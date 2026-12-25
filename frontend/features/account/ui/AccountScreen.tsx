@@ -13,9 +13,10 @@ import { customerApi } from "@/lib/api";
 import { useAccessToken } from "@/lib/auth";
 import { OrdersList } from "./OrdersList";
 import { ProfileCard } from "./ProfileCard";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 /** Контуры надписи — 4 КБ, а стоит она в самом низу экрана. */
-const Logo = dynamic(() => import("@/shell/Logo").then((m) => m.Logo));
+const Logo = dynamic(() => withChunkStub(import("@/shell/Logo").then((m) => m.Logo)));
 
 /** The account tab: profile, language, links to pre-orders / reviews / support, my orders. */
 export function AccountScreen() {

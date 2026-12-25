@@ -26,10 +26,11 @@ import { ShopReply } from "./ProductReviews";
 import { ReviewPhotoList } from "./ReviewPhotoList";
 import { Stars } from "./Stars";
 import { tint } from "@shop/ui/tint";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
-const PendingOrders = dynamic(() => import("./PendingOrders").then((m) => m.PendingOrders), { loading: () => <div className="shimmer h-24" /> });
+const PendingOrders = dynamic(() => withChunkStub(import("./PendingOrders").then((m) => m.PendingOrders)), { loading: () => <div className="shimmer h-24" /> });
 /** Only to edit a review that is still being checked. */
-const ReviewForm = dynamic(() => import("./ReviewForm").then((m) => m.ReviewForm), { loading: () => <div className="shimmer h-24" /> });
+const ReviewForm = dynamic(() => withChunkStub(import("./ReviewForm").then((m) => m.ReviewForm)), { loading: () => <div className="shimmer h-24" /> });
 
 export function AccountReviews() {
   const { t, locale } = useI18n();

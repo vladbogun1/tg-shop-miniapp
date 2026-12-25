@@ -12,6 +12,7 @@ import { useCheckoutT } from "@/i18n/checkout";
 import { type NpMode, npLabel } from "../model/np-label";
 import { CourierFields, EstimateLine } from "./courier-parts";
 import { DeliveryTabs, NpModeSwitch, WarehouseCard } from "./delivery-parts";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 /** Leaflet map is client-only (touches window) → load without SSR. */
 function MapLoading() {
@@ -26,7 +27,7 @@ function MapLoading() {
   );
 }
 
-const NpWarehouseMap = dynamic(() => import("@/features/checkout/ui/NpWarehouseMap"), {
+const NpWarehouseMap = dynamic(() => withChunkStub(import("@/features/checkout/ui/NpWarehouseMap").then((m) => m.default)), {
   ssr: false,
   loading: MapLoading,
 });

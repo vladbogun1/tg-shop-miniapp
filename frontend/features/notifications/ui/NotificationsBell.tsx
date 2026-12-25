@@ -18,9 +18,10 @@ import { useT } from "@/i18n/context";
 import { customerApi } from "@/lib/api";
 import { useAccessToken } from "@/lib/auth";
 import { haptic } from "@/platform/telegram";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 /** Окно нужно только тем, у кого есть непрочитанное, — в стартовый бандл не входит. */
-const NotificationsModal = dynamic(() => import("./NotificationsModal").then((m) => m.NotificationsModal));
+const NotificationsModal = dynamic(() => withChunkStub(import("./NotificationsModal").then((m) => m.NotificationsModal)));
 
 export function NotificationsBell() {
   const t = useT();

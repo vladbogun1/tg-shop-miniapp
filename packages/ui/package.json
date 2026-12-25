@@ -5,6 +5,7 @@
   "sideEffects": ["*.css"],
   "description": "React-примитивы на CSS-токенах для Mini App, сайта и админки: toast, оверлеи (Modal/Drawer/Sheet), useConfirm, useApiMutation, useForm, Button/Input/QtyStepper/RadioCard/StatusChip, cn, tap, motion, логотип, UI кейса. Про бэкенд знает только типы @shop/core",
   "exports": {
+    "./chunk-stub": "./src/chunk-stub.tsx",
     "./gift-case": "./src/gift-case/index.ts",
     "./brand/*": "./src/brand/*.ts",
     "./toast": "./src/toast/index.ts",

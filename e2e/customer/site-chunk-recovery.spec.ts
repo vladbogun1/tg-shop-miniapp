@@ -2,8 +2,9 @@
  * Version-skew recovery with a REAL failed chunk (not an artificial event): the network drops the lazy chunk of
  * the courier form, Turbopack retries and rejects with ChunkLoadError, and the page must
  *  - on a clean page: reload itself once (the visitor has entered nothing);
- *  - once the visitor has typed something: keep the page and its data, and offer a "Refresh" banner instead.
- * (packages/core/src/chunk-recovery.ts; the Error Boundary path is covered by the same entry point.)
+ *  - once the visitor has typed something: keep the page AND the typed value (the lazy component is replaced by a stub
+ *    inside the form, the Error Boundary is never reached) and offer a "Refresh" banner instead.
+ * (packages/core/src/chunk-recovery.ts, packages/ui/src/chunk-stub.tsx.)
  */
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
@@ -49,6 +50,8 @@ test("чанк ленивої форми не завантажився, поку
   await page.getByRole("tab", { name: /Кур'єр/ }).click();
   const banner = page.getByRole("alert").filter({ hasText: "Сторінка застаріла" });
   await expect(banner).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("alert").filter({ hasText: "Не вдалося завантажити частину сторінки" })).toBeVisible();
   expect(net.blocked()).toBeGreaterThan(0);
   expect(await alive(page)).toBe(true);
+  await expect(page.getByRole("textbox", { name: "Телефон" })).toHaveValue(/0971234567|097 123 45 67|\+38/); // the form survived
 });

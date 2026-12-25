@@ -3,9 +3,10 @@
 /** Фото отзыва: лента миниатюр, нажатие открывает просмотр на весь экран. */
 import { lazy, Suspense, useState } from "react";
 import type { PhotoSrc, PhotoStripTexts } from "./types";
+import { lazyChunkStub } from "../chunk-stub";
 
 /** Просмотр грузится при первом открытии фото. */
-const PhotoViewer = lazy(() => import("./PhotoViewer").then((m) => ({ default: m.PhotoViewer })));
+const PhotoViewer = lazy(() => lazyChunkStub(import("./PhotoViewer").then((m) => ({ default: m.PhotoViewer }))));
 
 export function PhotoStrip({ photos, src, texts, className = "" }: { photos?: { id: number; key: string }[]; src: PhotoSrc; texts: PhotoStripTexts; className?: string }) {
   const [open, setOpen] = useState<number | null>(null);

@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useCompare } from "../store";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
-const Modal = dynamic(() => import("../ui/CompareModal").then((m) => m.CompareModal));
+const Modal = dynamic(() => withChunkStub(import("../ui/CompareModal").then((m) => m.CompareModal)));
 
 /**
  * Loaded when the comparison opens for the first time — or at once when the page address carries
