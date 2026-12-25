@@ -7,7 +7,8 @@
  * links for chat attachments are used verbatim). This file is only the presentation: lazy loading,
  * a neutral placeholder, a fixed box so nothing shifts, and a friendly fallback tile.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useNearViewport } from "@shop/ui/use-near-viewport";
 import { imgproxySrcSet, resolveImageSrc as resolve } from "@shop/core/image";
 import { IMAGE_BASE } from "@/lib/config";
 
@@ -49,42 +50,6 @@ export function resolveImageSrc(value: string, size = 600, fit = false): string 
 const BLUR =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23222222'/%3E%3C/svg%3E";
 
-/**
- * How far ahead of the viewport a photo starts downloading. Native `loading="lazy"` in Chromium
- * starts 1250–2500px ahead, so a catalog opened on a phone pulled ~20 off-screen photos (≈850 KB)
- * alongside the 4 visible ones and the visible ones arrived last. The old shop used an observer with
- * a small margin; this is the same idea.
- */
-const NEAR_MARGIN = "300px 200px";
-
-/** True once the element is within NEAR_MARGIN of the viewport (or right away when `eager`). */
-function useNearViewport(eager: boolean) {
-  const [near, setNear] = useState(eager);
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (eager) setNear(true);
-  }, [eager]);
-  useEffect(() => {
-    if (near || !el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setNear(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setNear(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: NEAR_MARGIN }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [near, el]);
-  return [near, setEl] as const;
-}
-
 /** Everything the two <Image> layouts need, so each can be its own small component. */
 interface ImgView {
   src: string;
@@ -95,9 +60,9 @@ interface ImgView {
   imgClassName?: string;
   priority: boolean;
   near: boolean;
-  nearRef: (el: HTMLElement | null) => void;
+  attachNear: (el: HTMLElement | null) => void;
   loaded: boolean;
-  imgRef: (el: HTMLImageElement | null) => void;
+  attachImg: (el: HTMLImageElement | null) => void;
   onLoad: () => void;
   onError: () => void;
 }
@@ -116,24 +81,25 @@ function ImageFallback({ alt, className }: { alt: string; className?: string }) 
 
 /** FIT: show the whole image at its natural aspect (no crop). The wrapper sizes to the image; `className` caps it. */
 function FitImage({ v }: { v: ImgView }) {
+  const { attachNear, attachImg, ...i } = v;
   return (
-    <div ref={v.nearRef} className="relative flex justify-center overflow-hidden bg-[var(--surface-2)]">
-      {!v.near && (
+    <div ref={attachNear} className="relative flex justify-center overflow-hidden bg-[var(--surface-2)]">
+      {!i.near && (
         <noscript>
-          <img src={v.src} alt={v.alt} loading="lazy" decoding="async" className={`block h-auto w-auto object-contain ${v.className ?? ""}`} />
+          <img src={i.src} alt={i.alt} loading="lazy" decoding="async" className={`block h-auto w-auto object-contain ${i.className ?? ""}`} />
         </noscript>
       )}
-      {v.near && <img
-        ref={v.imgRef}
-        src={v.src}
-        alt={v.alt}
-        fetchPriority={v.priority ? "high" : undefined}
+      {i.near && <img
+        ref={attachImg}
+        src={i.src}
+        alt={i.alt}
+        fetchPriority={i.priority ? "high" : undefined}
         decoding="async"
-        onLoad={v.onLoad}
-        onError={v.onError}
+        onLoad={i.onLoad}
+        onError={i.onError}
         className={`block h-auto w-auto object-contain transition-opacity duration-500 ${
-          v.className ?? ""
-        } ${v.loaded ? "opacity-100" : "opacity-0"}`}
+          i.className ?? ""
+        } ${i.loaded ? "opacity-100" : "opacity-0"}`}
       />}
     </div>
   );
@@ -141,9 +107,10 @@ function FitImage({ v }: { v: ImgView }) {
 
 /** FILL: the photo covers its box (cropped), on a blurred placeholder until it loads. */
 function FillImage({ v }: { v: ImgView }) {
+  const { attachNear, attachImg, ...i } = v;
   return (
-    <div ref={v.nearRef} className={`relative overflow-hidden ${v.className ?? ""}`}>
-      {!v.loaded && (
+    <div ref={attachNear} className={`relative overflow-hidden ${i.className ?? ""}`}>
+      {!i.loaded && (
         <img
           src={BLUR}
           alt=""
@@ -151,28 +118,28 @@ function FillImage({ v }: { v: ImgView }) {
           className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
         />
       )}
-      {!v.near && (
+      {!i.near && (
         // Until the photo nears the viewport there is no <img> at all, so the server HTML had only
         // the grey placeholder: crawlers that do not run JS (image search, link previews,
         // aggregators) saw no product photos. A <noscript> copy is ignored by every browser with
         // JS — no extra download, no change on screen.
         <noscript>
-          <img src={v.src} srcSet={v.srcSet} sizes={v.srcSet ? v.sizes : undefined} alt={v.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={i.src} srcSet={i.srcSet} sizes={i.srcSet ? i.sizes : undefined} alt={i.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         </noscript>
       )}
-      {v.near && <img
-        ref={v.imgRef}
-        src={v.src}
-        srcSet={v.srcSet}
-        sizes={v.srcSet ? v.sizes : undefined}
-        alt={v.alt}
-        fetchPriority={v.priority ? "high" : undefined}
+      {i.near && <img
+        ref={attachImg}
+        src={i.src}
+        srcSet={i.srcSet}
+        sizes={i.srcSet ? i.sizes : undefined}
+        alt={i.alt}
+        fetchPriority={i.priority ? "high" : undefined}
         decoding="async"
-        onLoad={v.onLoad}
-        onError={v.onError}
+        onLoad={i.onLoad}
+        onError={i.onError}
         className={`h-full w-full object-cover transition-[opacity,transform] duration-500 ${
-          v.loaded ? "opacity-100" : "opacity-0"
-        } ${v.imgClassName ?? ""}`}
+          i.loaded ? "opacity-100" : "opacity-0"
+        } ${i.imgClassName ?? ""}`}
       />}
     </div>
   );
@@ -194,7 +161,7 @@ export function Image({
   const [failed, setFailed] = useState(false);
   // Server-rendered <img> elements can finish loading BEFORE React hydrates and attaches onLoad,
   // which would leave them invisible forever. Checking `complete` when the node attaches covers it.
-  const imgRef = useCallback((el: HTMLImageElement | null) => {
+  const attachImg = useCallback((el: HTMLImageElement | null) => {
     if (el && el.complete) {
       if (el.naturalWidth > 0) setLoaded(true);
       else if (el.currentSrc) setFailed(true);
@@ -204,7 +171,7 @@ export function Image({
   const raw = src ?? imageKey ?? null;
   const finalSrc = raw ? resolveImageSrc(raw, size, fit) : null;
   const srcSet = raw && sizes ? imgproxySrcSet(raw, IMAGE_BASE, size, fit) : undefined;
-  const [near, nearRef] = useNearViewport(priority || eager);
+  const [near, attachNear] = useNearViewport(priority || eager);
 
   if (!finalSrc || failed) return <ImageFallback alt={alt} className={className} />;
 
@@ -217,9 +184,9 @@ export function Image({
     imgClassName,
     priority,
     near,
-    nearRef,
+    attachNear,
     loaded,
-    imgRef,
+    attachImg,
     onLoad: () => setLoaded(true),
     onError: () => setFailed(true),
   };
