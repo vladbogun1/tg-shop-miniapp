@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useClientValue } from "@shop/ui/use-client-value";
 import { useCompare } from "../store";
 import { withChunkStub } from "@shop/ui/chunk-stub";
 
@@ -13,9 +14,9 @@ const Modal = dynamic(() => withChunkStub(import("../ui/CompareModal").then((m) 
  */
 export function CompareModal() {
   const open = useCompare((s) => s.open);
+  // Адрес с ?compare=… читаем после гидрации (на сервере его не видно), защёлка — как у корзины.
+  const sharedLink = useClientValue(() => new URL(window.location.href).searchParams.has("compare"), false);
   const [wanted, setWanted] = useState(false);
-  useEffect(() => {
-    if (open || new URL(window.location.href).searchParams.has("compare")) setWanted(true);
-  }, [open]);
+  if ((open || sharedLink) && !wanted) setWanted(true);
   return wanted ? <Modal /> : null;
 }

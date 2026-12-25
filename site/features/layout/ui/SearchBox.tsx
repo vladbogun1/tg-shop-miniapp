@@ -12,6 +12,7 @@ import { Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { useDebounced } from "@/lib/hooks";
@@ -103,10 +104,11 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const term = useDebounced(q.trim(), 250);
+  // Новый запрос — подсветка снова на поле (сброс вместе с term).
+  const [active, setActive] = useStateFrom(term, () => -1);
 
   const { data, isFetching } = useQuery({
     // Locale in the key: titles come back translated (Accept-Language).
@@ -118,8 +120,6 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const items = term.length >= 2 ? data?.items ?? [] : [];
   const showList = open && term.length >= 2;
   const total = items.length + 1; // + "all results"
-
-  useEffect(() => setActive(-1), [term]);
 
   // Close when focus/clicks leave the box.
   useEffect(() => {

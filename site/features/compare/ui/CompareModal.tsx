@@ -358,23 +358,30 @@ function Empty({ onClose }: { onClose: () => void }) {
  * list and the comparison opens; the parameter is removed from the address right away so a reload
  * does not add them again.
  */
+function readSharedSlugs(): string[] | null {
+  const raw = new URL(window.location.href).searchParams.get("compare");
+  if (!raw) return null;
+  return raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12);
+}
+
 function useSharedLink() {
-  const [slugs, setSlugs] = useState<string[] | null>(null);
+  // The modal is a lazy chunk that mounts after hydration, so the address can be read when it mounts.
+  const [slugs] = useState(readSharedSlugs);
   const { locale } = useI18n();
   useEffect(() => {
+    if (!slugs) return;
     const url = new URL(window.location.href);
-    const raw = url.searchParams.get("compare");
-    if (!raw) return;
-    setSlugs(raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12));
     url.searchParams.delete("compare");
     window.history.replaceState(window.history.state, "", url.toString());
-  }, []);
+  }, [slugs]);
+  const applied = useRef(false);
 
   const products = useQuery({ queryKey: catalogKeys.compareCards(locale), queryFn: () => api.allCards(), staleTime: STALE_TIME.minute, enabled: !!slugs });
   const schema = useQuery({ queryKey: catalogKeys.schemaOnSite(locale), queryFn: () => api.catalogSchema(), staleTime: STALE_TIME.static, enabled: !!slugs });
 
   useEffect(() => {
-    if (!slugs || !products.data || !schema.data) return;
+    if (!slugs || applied.current || !products.data || !schema.data) return;
+    applied.current = true;
     const st = useCompare.getState();
     let group: string | null = null;
     for (const slug of slugs) {
@@ -383,7 +390,6 @@ function useSharedLink() {
       group = compareGroupOf(schema.data, p.categoryId);
       st.add(p.id, group);
     }
-    setSlugs(null);
     if (group) st.openScreen(group);
   }, [slugs, products.data, schema.data]);
 }

@@ -9,7 +9,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, MessageSquareText, PartyPopper, Pencil, Ticket } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useClientValue } from "@shop/ui/use-client-value";
 import { isCaseBonus, reviewBonusText } from "@shop/core/bonuses";
 import { type BonusCode, type MyReview, type ReviewStatus, type SubmitReviewResult } from "@shop/core/types";
 import { AddPhotos } from "@shop/customer/review/photos";
@@ -44,12 +45,9 @@ export function AccountReviews() {
     select: (list: BonusCode[]) => list.filter((b) => !isCaseBonus(b)),
   });
   const [last, setLast] = useState<SubmitReviewResult | null>(null);
-  const [focusOrder, setFocusOrder] = useState<string | null>(null);
+  // ?order=… из адреса (после гидрации): какой заказ подсветить среди ожидающих отзыва.
+  const focusOrder = useClientValue(() => new URLSearchParams(window.location.search).get("order"), null);
   const topRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setFocusOrder(new URLSearchParams(window.location.search).get("order"));
-  }, []);
 
   function done(res: SubmitReviewResult) {
     setLast(res);

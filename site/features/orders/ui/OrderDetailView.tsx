@@ -13,6 +13,7 @@ import { ArrowLeft, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { customerCancelMode, onDeliveryUnpaid, paymentState } from "@shop/core/orders";
 import { shortOrderId } from "@shop/core/format";
 import { type OrderDetail } from "@shop/core/types";
@@ -32,6 +33,9 @@ import { OrderItemsCard } from "./OrderItemsCard";
 import { OrderTiles } from "./OrderTiles";
 import { OrderReviewCta } from "@/features/reviews/view/OrderReviewCta";
 import { useOrderGiftCase } from "@/features/gift/view/OrderGiftCase";
+
+/** `?created=1` — заказ только что оформлен. */
+const hasCreatedParam = () => new URLSearchParams(window.location.search).get("created") === "1";
 
 export function OrderDetailView({ id }: { id: string }) {
   const { t, href, locale } = useI18n();
@@ -104,12 +108,10 @@ function OrderBody({
 
   // `?created=1` — just placed: the payment block becomes the "order created" step. Read once and
   // dropped from the address bar (a reload shows the plain order page).
-  const [created, setCreated] = useState(false);
+  // Экран заказа монтируется после загрузки данных (не на сервере), адрес читаем при монтировании и при смене заказа.
+  const [created] = useStateFrom(order.id, hasCreatedParam);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("created") === "1") {
-      setCreated(true);
-      router.replace(href(`/account/orders/${order.id}`), { scroll: false });
-    }
+    if (hasCreatedParam()) router.replace(href(`/account/orders/${order.id}`), { scroll: false });
   }, [order.id, router, href]);
 
   const [cancelOpen, setCancelOpen] = useState(false);

@@ -7,8 +7,9 @@
 import { Bell, Loader2, LogOut, MonitorSmartphone, Package, Settings } from "lucide-react";
 import { MessageSquareText } from "lucide-react";
 import Link from "next/link";
+import { useClientValue } from "@shop/ui/use-client-value";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { stripLocale } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { displayName, rememberedUser, useLogout, useSession } from "@/features/auth";
@@ -27,8 +28,8 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const supportUnread = useSupportUnread();
   const myPreorders = useMyPreorders().data;
   const heldCount = myPreorders.filter((m) => m.status === "HELD").length;
-  const [name, setName] = useState<string | null>(null);
-  useEffect(() => setName(displayName(rememberedUser())), []);
+  // Запомненное имя — из хранилища, после гидрации (на сервере его нет).
+  const name = useClientValue(() => displayName(rememberedUser()), null);
 
   useEffect(() => {
     if (session.status === "guest") {

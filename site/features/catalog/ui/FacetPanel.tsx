@@ -2,6 +2,8 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { type CatalogFilter, type Facet, toggleFacet } from "@shop/core/catalog";
 import { useI18n } from "@/i18n/context";
 import { useDebounced } from "@/lib/hooks";
@@ -199,10 +201,9 @@ export function RangeForm({
   const { t } = useI18n();
   const { setDraft } = useNav();
   const ref = useRef<HTMLFormElement>(null);
-  const [a, setA] = useState(from != null ? String(from) : "");
-  const [b, setB] = useState(to != null ? String(to) : "");
-  useEffect(() => setA(from != null ? String(from) : ""), [from]);
-  useEffect(() => setB(to != null ? String(to) : ""), [to]);
+  // Поля цены следуют за адресом: смена from/to (фильтр применён, сброс, Назад) переписывает текст.
+  const [a, setA] = useStateFrom(from, () => (from != null ? String(from) : ""));
+  const [b, setB] = useStateFrom(to, () => (to != null ? String(to) : ""));
 
   const commit = (sa: string, sb: string) => {
     let lo = num(sa);
@@ -214,11 +215,10 @@ export function RangeForm({
     if (lo === from && hi === to) return;
     setDraft(onChange(lo, hi), ref.current);
   };
-  const commitRef = useRef(commit);
-  commitRef.current = commit;
+  const commitRef = useLatest(commit);
   const da = useDebounced(a, 700);
   const db = useDebounced(b, 700);
-  useEffect(() => commitRef.current(da, db), [da, db]);
+  useEffect(() => commitRef.current(da, db), [da, db, commitRef]);
 
   const input =
     "h-10 w-full min-w-0 rounded-[var(--r)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 font-display text-[14px] font-semibold tabular-nums text-[var(--ink)] outline-none placeholder:text-[var(--faint)] focus:border-[var(--accent)]";

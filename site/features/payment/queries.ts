@@ -9,6 +9,7 @@ import { orderKeys } from "@shop/customer/order/keys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { needsTopUp } from "@shop/core/orders";
 import { IN_FLIGHT, POLL_EVERY_MS, POLL_FOR_MS } from "@shop/customer/payment/model";
 import { type OrderDetail } from "@shop/core/types";
@@ -16,6 +17,8 @@ import { nowMs } from "@shop/core/time";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { FINAL_PAYMENT_STATUSES, GIVE_UP_UNPAID_MS } from "./model/helpers";
+
+const paymentReturnParam = () => new URLSearchParams(window.location.search).get("payment") === "return";
 
 /**
  * Back from a page the browser left (the checkout, the order page) via its Back button: the page
@@ -66,18 +69,13 @@ export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
   const { href, locale } = useI18n();
   const router = useRouter();
   const qc = useQueryClient();
-  /** `?payment=return` is still in the address bar. */
-  const [returnParam, setReturnParam] = useState(false);
+  // The address is read when the order screen mounts (it mounts after the order is loaded, never on the server) and when the order changes.
+  /** `?payment=return` was in the address bar when the order opened. */
+  const [returnParam] = useStateFrom(order.id, paymentReturnParam);
   /** Came back from monobank (or it said a payment is in progress): check the status. */
-  const [returning, setReturning] = useState(false);
+  const [returning, setReturning] = useStateFrom(order.id, paymentReturnParam);
   /** Polling ran out while the bank was still processing. */
   const [stalled, setStalled] = useState(false);
-
-  useEffect(() => {
-    const back = new URLSearchParams(window.location.search).get("payment") === "return";
-    setReturnParam(back);
-    setReturning(back);
-  }, [order.id]);
 
   const inFlight = IN_FLIGHT.includes(order.payment.status);
   const shouldCheck =
@@ -120,13 +118,14 @@ export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [shouldCheck, order.id]);
+  }, [shouldCheck, order.id, setReturning]);
 
-  // Done checking: drop `?payment=return`, so a reload does not start it again.
+  // Done checking: drop `?payment=return`, so a reload does not start it again (once per order).
+  if (returnParam && !shouldCheck && returning) setReturning(false);
+  const dropped = useRef<string | null>(null);
   useEffect(() => {
-    if (!returnParam || shouldCheck) return;
-    setReturnParam(false);
-    setReturning(false);
+    if (!returnParam || shouldCheck || dropped.current === order.id) return;
+    dropped.current = order.id;
     router.replace(href(`/account/orders/${order.id}`), { scroll: false });
   }, [returnParam, shouldCheck, router, href, order.id]);
 

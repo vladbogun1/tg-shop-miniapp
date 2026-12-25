@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useCart } from "../store";
 import { withChunkStub } from "@shop/ui/chunk-stub";
 
@@ -11,8 +11,7 @@ const Drawer = dynamic(() => withChunkStub(import("../ui/CartDrawer").then((m) =
 export function CartDrawer() {
   const open = useCart((s) => s.drawerOpen);
   const [wanted, setWanted] = useState(false);
-  useEffect(() => {
-    if (open) setWanted(true);
-  }, [open]);
+  // Защёлка: однажды открытая корзина остаётся смонтированной (анимация закрытия, повторное открытие).
+  if (open && !wanted) setWanted(true);
   return wanted ? <Drawer /> : null;
 }

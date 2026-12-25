@@ -18,6 +18,7 @@ import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { createPortal } from "react-dom";
 import { localePath, stripLocale } from "@/i18n";
 import { useI18n } from "@/i18n/context";
@@ -33,7 +34,7 @@ export function LangMenu() {
   const pathname = stripLocale(usePathname() ?? "/");
   const router = useRouter();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useStateFrom(`${pathname}|${locale}`, () => false);
   const [pos, setPos] = useState<Pos | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
@@ -49,7 +50,7 @@ export function LangMenu() {
   const close = useCallback((refocus: boolean) => {
     setOpen(false);
     if (refocus) btnRef.current?.focus();
-  }, []);
+  }, [setOpen]);
 
   const openAt = (index: number) => {
     focusOnOpen.current = index;
@@ -78,10 +79,9 @@ export function LangMenu() {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place);
     };
-  }, [open, place]);
+  }, [open, place, setOpen]);
 
-  // Navigation (a choice, or Back) closes it.
-  useEffect(() => setOpen(false), [pathname, locale]);
+  // Navigation (a choice, or Back) closes it: see useStateFrom above.
 
   const current = LOCALES.indexOf(locale);
 
