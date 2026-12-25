@@ -32,8 +32,8 @@ export function useHashTarget(trigger: string): string | null {
   // Новая подписка при смене `trigger` (строка запроса): React сверяет снимок сразу после подписки, то есть уже
   // по новому адресу, и перерисует, если якорь сменился. Иначе при переходе по ссылке якорь был бы прежним.
   const subscribe = useMemo(() => {
-    void trigger;
-    return subscribeHash;
+    void trigger; // нужна именно новая функция: ту же самую React заново не подписывает
+    return (on: () => void) => subscribeHash(on);
   }, [trigger]);
   return useSyncExternalStore(subscribe, readTarget, () => null);
 }
