@@ -201,7 +201,9 @@ export function PaymentSettingsScreen({ onDirtyChange }: Props = {}) {
           saving={saveMut.isPending}
           onShow={problemKey ? showProblem : null}
           onDiscard={() => {
-            setOptions(baseRows);
+            // Back to what the server has NOW: the base rows may predate another admin's change, and saving them would erase it.
+            if (optionsQ.data) fill(toRows(optionsQ.data));
+            else setOptions(baseRows);
             setOpenKey(null);
           }}
           onSave={save}

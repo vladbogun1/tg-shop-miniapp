@@ -145,4 +145,10 @@ test("список с сервера обновился (вернулась св
   await page.waitForTimeout(500); // the effect that used to overwrite the form runs right after the data arrives
   await expect(save).toBeEnabled();
   await expect(page.getByText("Все изменения сохранены")).toHaveCount(0);
+
+  // «Отменить» returns to what the SERVER has now (including the other admin's change), not to the form's old base:
+  // otherwise the next save would overwrite that change.
+  await page.getByRole("button", { name: "Отменить" }).click();
+  await expect(page.getByText("Все изменения сохранены")).toBeVisible();
+  await expect(page.getByText("(другой админ)").first()).toBeVisible();
 });
