@@ -61,7 +61,8 @@ export default defineConfig({
     {
       name: "backend",
       command: `java -jar "${BACKEND_JAR}" --server.port=${BACKEND_PORT} > "${path.join(LOG_DIR, "backend-money.log")}" 2>&1`,
-      url: `${API_URL}/actuator/health`,
+      // Readiness, not health: startup listeners still write to the database while health is already UP.
+      url: `${API_URL}/actuator/health/readiness`,
       env: backendEnv({ customer: true }),
       timeout: 180_000,
       reuseExistingServer: !CI,

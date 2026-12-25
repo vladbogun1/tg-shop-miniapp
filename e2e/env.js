@@ -121,6 +121,8 @@ export function backendEnv(opts = {}) {
     // Every spec signs in through the 2-step flow; the production 20 / 5 min per IP would trip.
     ADMIN_AUTH_RATE_LIMIT: "1000",
     // Blank token = the bot is never registered (TelegramBotConfig); notifications become no-ops.
+    // /actuator/health/readiness (the configs wait for it) exists outside Kubernetes only when enabled.
+    MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true",
     BOT_TOKEN: "",
     ALLOW_UNSIGNED_INIT_DATA: "false",
     NOTIFY_CHAT_ID: "0",
