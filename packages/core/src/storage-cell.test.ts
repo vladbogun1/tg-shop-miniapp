@@ -50,6 +50,21 @@ describe("storageCell", () => {
     expect(cell.read()).toBeNull();
   });
 
+  it("пока есть подписчик, запись из другой вкладки не меняет значение; без подписчика читается заново", () => {
+    const s = fakeStore();
+    s.setItem("lang", "uk");
+    const cell = storageCell(s, "lang");
+    const off = cell.subscribe(() => {});
+    expect(cell.read()).toBe("uk");
+    s.setItem("lang", "en"); // другая вкладка
+    expect(cell.read()).toBe("uk");
+    cell.write("ru"); // эта вкладка
+    expect(cell.read()).toBe("ru");
+    off();
+    s.setItem("lang", "en");
+    expect(cell.read()).toBe("en");
+  });
+
   it("снимок стабилен: два чтения подряд дают одну и ту же строку", () => {
     const s = fakeStore();
     const cell = storageCell(s, "stable");

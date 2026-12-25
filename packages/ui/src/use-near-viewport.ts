@@ -21,7 +21,9 @@ export function useNearViewport(eager: boolean): readonly [boolean, (el: HTMLEle
   const [el, setEl] = useState<HTMLElement | null>(null);
   const hydrated = useHydrated();
   const noObserver = hydrated && typeof IntersectionObserver === "undefined";
-  const near = eager || seen || noObserver;
+  // Уже показанное eager-изображение остаётся показанным, если eager потом погас.
+  if (eager && !seen) setSeen(true);
+  const near = seen || noObserver;
   useEffect(() => {
     if (near || !el) return;
     const io = new IntersectionObserver(
