@@ -90,7 +90,8 @@ export default defineConfig({
       name: "backend",
       // The full log goes to e2e/logs/backend.log (uploaded by CI when a run fails).
       command: `java -jar "${BACKEND_JAR}" --server.port=${BACKEND_PORT} > "${path.join(LOG_DIR, "backend.log")}" 2>&1`,
-      url: `${API_URL}/actuator/health`,
+      // Readiness, not health: startup listeners still write to the database while health is already UP.
+      url: `${API_URL}/actuator/health/readiness`,
       env: backendEnv(),
       timeout: 180_000,
       reuseExistingServer: !CI,

@@ -36,6 +36,7 @@ import java.util.EnumMap;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -67,12 +68,14 @@ public class TranslationAdminService {
     private final ContentTranslationRepository repository;
     private final TranslationRows store;
     private final List<TranslatableSource> sources;
+    private final TransactionTemplate tx;
 
     TranslationAdminService(ContentTranslationRepository repository, TranslationRows store,
-                            List<TranslatableSource> sources) {
+                            List<TranslatableSource> sources, TransactionTemplate tx) {
         this.repository = repository;
         this.store = store;
         this.sources = sources;
+        this.tx = tx;
     }
 
 
@@ -82,9 +85,17 @@ public class TranslationAdminService {
      * the first run (rows already filled or stale are skipped); does not touch {@code updated_at}.
      */
     @EventListener(ApplicationReadyEvent.class)
-    @Transactional
     public void backfillSourceTexts() {
+        // The transaction is opened inside the try: with @Transactional a failed statement leaves it
+        // rollback-only, the commit throws past the catch and the application does not start.
         try {
+            tx.executeWithoutResult(status -> fillSourceTexts());
+        } catch (RuntimeException e) {
+            log.warn("Translation source snapshot backfill failed: {}", e.toString());
+        }
+    }
+
+    private void fillSourceTexts() {
             Map<Key, Field> sources = store.sources();
             Map<String, String> hashes = new HashMap<>();
             int filled = 0;
@@ -105,9 +116,6 @@ public class TranslationAdminService {
             if (filled > 0) {
                 log.info("Saved the Russian source snapshot of {} translation(s)", filled);
             }
-        } catch (RuntimeException e) {
-            log.warn("Translation source snapshot backfill failed: {}", e.toString());
-        }
     }
 
     // ------------------------------------------------------------------ delete / orphans

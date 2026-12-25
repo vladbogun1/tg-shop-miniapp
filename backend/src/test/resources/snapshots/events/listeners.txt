@@ -60,7 +60,7 @@ SupplyDraftAfterCommit.onReady(Ready) phase=AFTER_COMMIT fallback=true
 SupportNotifier.onMessage(MessagePosted) phase=AFTER_COMMIT fallback=true
 TelegramBotConfig.registerBot(ApplicationReadyEvent) immediately
 TopicBroadcaster.on(TopicMessagePosted) phase=AFTER_COMMIT fallback=true
-TranslationAdminService.backfillSourceTexts(ApplicationReadyEvent) immediately tx=REQUIRED
+TranslationAdminService.backfillSourceTexts(ApplicationReadyEvent) immediately
 TranslationService.onTranslationsChanged(TranslationsChanged) phase=AFTER_COMMIT fallback=true
 WebLoginNotifier.onLoginCompleted(WebLoginCompleted) phase=AFTER_COMMIT fallback=true
 WebSocketConfig.onSessionDisconnect(SessionDisconnectEvent) immediately

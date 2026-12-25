@@ -59,6 +59,7 @@ class TranslationAdminServiceTest {
     TranslationService translationService;
     com.maxsolch.shop.platform.tx.DomainEvents events;
     TranslationAdminService service;
+    org.springframework.transaction.PlatformTransactionManager txManager;
     TranslationReport report;
     TranslationImport imports;
     TranslationSourceFix fixes;
@@ -100,7 +101,20 @@ class TranslationAdminServiceTest {
         report = new TranslationReport(store, botTexts);
         imports = new TranslationImport(repo, store, java.time.Clock.systemUTC());
         fixes = new TranslationSourceFix(repo, store, sources);
-        service = new TranslationAdminService(repo, store, sources);
+        txManager = mock(org.springframework.transaction.PlatformTransactionManager.class);
+        service = new TranslationAdminService(repo, store, sources,
+                new org.springframework.transaction.support.TransactionTemplate(txManager));
+    }
+
+    /** The backfill runs at startup: a commit the database refuses (deadlock) must not stop the application. */
+    @Test
+    void backfillSurvivesAFailedCommit() {
+        org.mockito.Mockito.doThrow(new org.springframework.transaction.UnexpectedRollbackException("rollback-only"))
+                .when(txManager).commit(any());
+
+        service.backfillSourceTexts();
+
+        verify(txManager).commit(any());
     }
 
     private static ImportItem item(String field, String hash, String text) {
