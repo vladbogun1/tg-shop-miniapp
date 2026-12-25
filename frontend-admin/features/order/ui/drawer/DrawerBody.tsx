@@ -26,17 +26,19 @@ interface Props {
   /** Вкладки отдельной строкой (телефон); на ≥ sm они в шапке — тогда undefined. */
   tabs: ReactNode;
   handlers: DetailHandlers;
+  /** Callback-ref блока «Оплата» (прокрутка к нему по действию из списка). */
+  paymentAnchor: (el: HTMLElement | null) => void;
   bar: ActionBarProps;
   setTab: (t: Tab) => void;
 }
 
-export function DrawerBody({ orderId, orderQ, order, view, twoCols, tabs, handlers, bar, setTab }: Props) {
+export function DrawerBody({ orderId, orderQ, order, view, twoCols, tabs, handlers, paymentAnchor, bar, setTab }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {tabs}
       <div className={cn("flex min-h-0 flex-1", twoCols ? "flex-row" : "flex-col")}>
         <div className={cn("flex min-h-0 flex-1 flex-col", twoCols && "min-w-0")}>
-          {view === "details" && <DetailsPane query={orderQ} handlers={handlers} bar={bar} />}
+          {view === "details" && <DetailsPane query={orderQ} handlers={handlers} paymentAnchor={paymentAnchor} bar={bar} />}
 
           {view === "chat" && (
             <div className="flex min-h-0 flex-1 flex-col p-3 pb-[calc(12px+var(--safe-bottom))] sm:p-5 sm:pb-[calc(20px+var(--safe-bottom))]">
