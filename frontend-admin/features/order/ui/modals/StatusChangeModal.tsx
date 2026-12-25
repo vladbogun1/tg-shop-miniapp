@@ -12,6 +12,7 @@
  * request keeps what was typed. Without an order the confirm button is disabled and says why.
  */
 import { useLayoutEffect, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import type { OrderStatus } from "@shop/core/types";
 import { BACK_REASONS, buildStatusPayload, cleanTtn, isStatusInvalid, ttnLooksWrong, ttnNeeded } from "../../model/status-change";
 import type { RejectReasonCode } from "../../model/status";
@@ -100,10 +101,13 @@ export function StatusChangeModal({ open, target, order, onClose, onConfirm, loa
   useLayoutEffect(() => {
     if (!open) return;
     reset({ ttn: "", reason: "" });
+  }, [open, target, orderId, initialInTransit, initialCode, reset]);
+  useOnDepsChange([open, target, orderId, initialInTransit, initialCode], () => {
+    if (!open) return;
     setCode(initialCode ?? null);
     setRestock(true);
     setInTransit(!!initialInTransit);
-  }, [open, target, orderId, initialInTransit, initialCode, reset]);
+  });
 
   if (!target) return null;
   const needsTtn = ttnNeeded(target, order?.deliveryMethod);

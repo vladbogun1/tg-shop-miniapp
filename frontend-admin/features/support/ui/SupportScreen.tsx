@@ -12,7 +12,9 @@
  *    когда страница уже открыта; параметр сразу убирается из адреса.
  */
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { PageHeader } from "@/components/layout/PageHeader";
 import type { SegOption } from "@/components/ui/SegmentedControl";
 import { useDebounced } from "@/lib/use-debounced";
@@ -40,7 +42,7 @@ function SupportContent() {
   const params = useSearchParams();
   const deepId = params.get("thread");
   const desktop = useIsDesktop();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(deepId);
   const [composing, setComposing] = useState(false);
 
   const [filter, setFilter] = useState<SupportFilter>("open");
@@ -62,17 +64,20 @@ function SupportContent() {
 
   // Deep link: open the thread, then drop the parameter (a reload does not reopen it, and the
   // drawer's own «Назад» entry stays the only history change).
-  useEffect(() => {
+  useOnChange(deepId, (id) => {
+    if (id) setOpenId(id);
+  });
+  // Layout effect: параметр должен уйти из адреса ДО того, как окно разговора (пассивный эффект) положит в историю свою запись,
+  // иначе «Назад» вернёт адрес с ?thread= и откроет разговор снова.
+  useLayoutEffect(() => {
     if (!deepId) return;
-    setOpenId(deepId);
     window.history.replaceState(window.history.state, "", window.location.pathname + searchWithoutThread(window.location.search));
   }, [deepId]);
 
   // Alt+↓ / Alt+↑ — следующий / предыдущий вопрос очереди (только мастер-деталь).
-  const idsRef = useRef<string[]>([]);
-  const openRef = useRef<string | null>(null);
-  idsRef.current = threads.map((t) => t.id);
-  openRef.current = openId;
+  const ids = useMemo(() => threads.map((t) => t.id), [threads]);
+  const idsRef = useLatest(ids);
+  const openRef = useLatest(openId);
   useEffect(() => {
     if (!desktop) return;
     function onKey(e: KeyboardEvent) {
@@ -84,7 +89,7 @@ function SupportContent() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desktop]);
+  }, [desktop, idsRef, openRef]);
 
   const gridRef = useRef<HTMLDivElement>(null);
   useFillHeight(gridRef, desktop);

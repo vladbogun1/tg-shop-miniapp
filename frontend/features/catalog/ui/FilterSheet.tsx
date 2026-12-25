@@ -15,6 +15,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { createPortal } from "react-dom";
 import { buildFacets, filterProducts, MARKDOWN_COLLECTION_SLUG, priceBounds, toggleFacet, type CatalogFilter, type CatalogSchema, type Facet } from "@shop/core/catalog";
 import { useI18n } from "@/i18n/context";
@@ -41,8 +43,7 @@ export function FilterSheet({
   /** Called with the edited filter when the sheet closes. */
   onApply: (f: CatalogFilter) => void;
 }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   if (!mounted) return null;
   return createPortal(
     <AnimatePresence>
@@ -65,14 +66,14 @@ function SheetBody({
   q: string;
   onApply: (f: CatalogFilter) => void;
 }) {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const [draft, setDraft] = useState<CatalogFilter>(filter);
   const withQ = useMemo(() => ({ ...draft, q: q.trim() || undefined }), [draft, q]);
 
   const count = useMemo(() => filterProducts(schema, items, withQ).length, [schema, items, withQ]);
   const facets = useMemo(
-    () => buildFacets(schema, items, withQ, { brand: t("catalog.filter.brand"), condition: t("catalog.filter.condition") }),
-    [schema, items, withQ, t],
+    () => buildFacets(schema, items, withQ, { brand: t("catalog.filter.brand"), condition: t("catalog.filter.condition") }, tag),
+    [schema, items, withQ, t, tag],
   );
   const bounds = useMemo(() => priceBounds(schema, items, withQ), [schema, items, withQ]);
 
@@ -346,12 +347,10 @@ function NumField({
 }) {
   // Local text so "1," / "" survive typing; the number goes up on every valid change.
   const [text, setText] = useState(value == null ? "" : String(value));
-  useEffect(() => {
-    setText((cur) => {
-      const parsed = parseNum(cur);
-      return parsed === value ? cur : value == null ? "" : String(value);
-    });
-  }, [value]);
+  // Число снаружи изменилось: текст переписываем, только если он уже не означает это число (иначе съедим «1,»).
+  useOnChange(value, (next) => {
+    setText((cur) => (parseNum(cur) === next ? cur : next == null ? "" : String(next)));
+  });
 
   return (
     <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)] px-3 transition-[border-color,box-shadow] focus-within:border-[var(--accent)] focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">

@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { type MenuNode, rootOf } from "@/features/catalog";
 import { stripLocale } from "@/i18n";
 import { useI18n } from "@/i18n/context";
@@ -20,11 +21,10 @@ import { CatalogMenu, NavLink } from "./CatalogMenu";
 export function Header({ tree, hasComing = false }: { tree: MenuNode[]; /** Open pre-order batches exist: «Скоро в наявності» is in the burger menu (not the top bar — it squeezed the search). */ hasComing?: boolean }) {
   const { t, href } = useI18n();
   const pathname = stripLocale(usePathname() ?? "/");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  // Any navigation closes the burger sheet: the state resets with the address.
+  const [menuOpen, setMenuOpen] = useStateFrom(pathname, () => false);
+  const closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
 
-  // Any navigation closes the burger sheet.
-  useEffect(() => setMenuOpen(false), [pathname]);
 
   const activeSlug = pathname.startsWith("/catalog/") ? decodeURIComponent(pathname.split("/")[2] ?? "") : null;
   // A leaf's page highlights its root in the menus.

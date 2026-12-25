@@ -22,6 +22,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { isValidPhone } from "@shop/core/phone";
 import { deliveryOk } from "@shop/customer/delivery/draft";
 import { estimateRequestOf } from "@shop/customer/delivery/estimate";
@@ -92,9 +93,9 @@ export function CheckoutScreen() {
 
   // A field the server rejected: back to the step that has it.
   const rejected = place.fieldError;
-  useEffect(() => {
-    if (rejected) setStep(stepOfField(rejected));
-  }, [rejected]);
+  useOnChange(rejected, (field) => {
+    if (field) setStep(stepOfField(field));
+  });
 
   function next() {
     setTouched(true);

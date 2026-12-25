@@ -5,9 +5,10 @@
  * в стартовый бандл, а фото добавляют единицы.
  */
 import { type ComponentProps, lazy, Suspense } from "react";
+import { lazyChunkStub } from "@shop/ui/chunk-stub";
 
-const Field = lazy(() => import("./ReviewPhotoField").then((m) => ({ default: m.ReviewPhotoField })));
-const Add = lazy(() => import("./AddPhotos").then((m) => ({ default: m.AddPhotos })));
+const Field = lazy(() => lazyChunkStub(import("./ReviewPhotoField").then((m) => ({ default: m.ReviewPhotoField }))));
+const Add = lazy(() => lazyChunkStub(import("./AddPhotos").then((m) => ({ default: m.AddPhotos }))));
 
 /** Место под поле до загрузки — чтобы кнопка «Отправить» не прыгнула под пальцем. */
 const Placeholder = () => <div aria-hidden className="min-h-[76px]" />;

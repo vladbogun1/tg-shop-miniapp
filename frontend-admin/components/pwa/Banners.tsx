@@ -76,19 +76,15 @@ export function UpdateBanner() {
 
 export function InstallBanner() {
   const { canInstall, standalone } = usePwa();
-  const [mounted, setMounted] = useState(false);
-  const [hidden, setHidden] = useState(true);
-  const [ios, setIos] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setIos(isIosSafari());
+  // Баннер живёт внутри Shell, который монтируется только после гидрации (AuthGate), поэтому браузер читаем сразу.
+  const [ios] = useState(isIosSafari);
+  const [hidden, setHidden] = useState(() => {
     // Phones only: on a computer the install button lives in the settings.
     const phone = window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 1024;
-    setHidden(!phone || installHintDismissed());
-  }, []);
+    return !phone || installHintDismissed();
+  });
 
-  if (!mounted || hidden || standalone || (!canInstall && !ios)) return null;
+  if (hidden || standalone || (!canInstall && !ios)) return null;
 
   function close() {
     dismissInstallHint();

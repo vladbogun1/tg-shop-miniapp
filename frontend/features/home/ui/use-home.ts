@@ -7,7 +7,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { catalogKeys } from "@shop/customer/catalog/keys";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { activeFilterCount, categoryBySlug, categoryPath, childCategories, filterForCategory, filterProducts, MARKDOWN_COLLECTION_SLUG, specSummary } from "@shop/core/catalog";
 import type { CatalogSchema } from "@shop/core/catalog";
 import { compareGroupOf } from "@shop/core/compare";
@@ -24,17 +25,17 @@ import { useProductDeepLink } from "./use-product-deep-link";
 import { sortProducts, type SortKey } from "../model/sort";
 
 /** Level 1: roots in sortOrder (in the menu, with products) · "Уценка" last if anything is not new; children of the active root. */
-function useCategoryRows(schema: CatalogSchema, category: string | null, products: Product[]) {
+function useCategoryRows(schema: CatalogSchema, category: string | null, products: Product[], tag: string) {
   const roots = useMemo(
-    () => childCategories(schema, null).filter((c) => c.showInMenu && c.productCount > 0),
-    [schema],
+    () => childCategories(schema, null, tag).filter((c) => c.showInMenu && c.productCount > 0),
+    [schema, tag],
   );
   const hasMarkdown = useMemo(() => products.some((p) => p.condition && p.condition !== "NEW"), [products]);
   const activeRoot =
     category && category !== MARKDOWN_COLLECTION_SLUG ? (categoryPath(schema, categoryBySlug(schema, category)?.id)[0] ?? null) : null;
   const children = useMemo(
-    () => (activeRoot ? childCategories(schema, activeRoot.id).filter((c) => c.showInMenu && c.productCount > 0) : []),
-    [schema, activeRoot],
+    () => (activeRoot ? childCategories(schema, activeRoot.id, tag).filter((c) => c.showInMenu && c.productCount > 0) : []),
+    [schema, activeRoot, tag],
   );
   return { roots, hasMarkdown, activeRoot, children };
 }
@@ -79,7 +80,7 @@ export function useHome() {
     filter.category === MARKDOWN_COLLECTION_SLUG || categoryBySlug(schema, filter.category) ? (filter.category ?? null) : null;
   const effective = useMemo(() => ({ ...filter, category, q: search.trim() || undefined }), [filter, category, search]);
 
-  const { roots, hasMarkdown, activeRoot, children } = useCategoryRows(schema, category, products);
+  const { roots, hasMarkdown, activeRoot, children } = useCategoryRows(schema, category, products, localeTag);
 
   const sorted = useMemo(() => {
     let list = filterProducts(schema, items, effective).map((x) => x.src);
@@ -102,9 +103,9 @@ export function useHome() {
   // Opening the comparison (from the toast or the product view) closes the product on top of the
   // catalog; a product opened FROM the comparison then lies over it, and closing it comes back there.
   const compareOpen = useCompare((s) => s.open);
-  useEffect(() => {
-    if (compareOpen) setSelected(null);
-  }, [compareOpen]);
+  useOnChange(compareOpen, (open) => {
+    if (open) setSelected(null);
+  });
   const compareGroups = useMemo(() => {
     const m = new Map<string, string>();
     if (schema.categories.length === 0) return m;

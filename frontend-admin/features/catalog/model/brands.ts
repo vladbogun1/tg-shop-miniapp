@@ -20,15 +20,15 @@ export function visibleBrands(brands: AdminBrand[], search: string, sort: BrandS
   const list = brands.filter(
     (b) => !nq || normText(b.name).includes(nq) || b.slug.includes(nq) || b.aliases.some((a) => normText(a).includes(nq))
   );
-  const byName = (a: AdminBrand, b: AdminBrand) => a.name.localeCompare(b.name);
+  const byName = (a: AdminBrand, b: AdminBrand) => a.name.localeCompare(b.name, "ru");
   const natural = (a: AdminBrand, b: AdminBrand): number => {
     if (sort === "products") return b.productCount - a.productCount || byName(a, b);
-    if (sort === "slug") return a.slug.localeCompare(b.slug);
+    if (sort === "slug") return a.slug.localeCompare(b.slug, "ru");
     if (sort === "site") {
       const ha = a.website ? hostOf(a.website) : "";
       const hb = b.website ? hostOf(b.website) : "";
       if (!ha !== !hb) return ha ? -1 : 1; // без сайта — в конец
-      return ha.localeCompare(hb) || byName(a, b);
+      return ha.localeCompare(hb, "ru") || byName(a, b);
     }
     return byName(a, b);
   };

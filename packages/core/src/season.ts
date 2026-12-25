@@ -6,13 +6,13 @@
  * What it switches:
  *   - `<html data-event="newyear">` (set by {@link seasonScript} in <head>, so cached ISR pages follow
  *     the clock, not the moment they were rendered) → the theme CSS of each app;
- *   - the mascot / gift-case pictures: the middlewares serve the redrawn copy under the same URL
+ *   - the mascot / gift-case pictures: the proxies (site/proxy.ts, frontend/proxy.ts) serve the redrawn copy under the same URL
  *     ({@link NY_SITE_ASSETS}, {@link NY_APP_ASSETS});
  *   - snow instead of sparks, the holiday slide/card on the home screens.
  *
  * Preview before / after the dates (demo stand, owner's phone): open any page with `?season=newyear`
  * (`?season=off`, `?season=auto` to undo). The head script keeps it in the `cs-season` cookie, which
- * the middlewares read too. `SEASON_FORCE` (server env, site only: `newyear` / `off`) beats both.
+ * the proxies read too. `SEASON_FORCE` (server env, site only: `newyear` / `off`) beats both.
  */
 import { nowMs } from "./time";
 

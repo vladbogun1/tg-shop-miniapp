@@ -7,7 +7,8 @@
  * links for chat attachments are used verbatim). This file is only the presentation: lazy loading,
  * a neutral placeholder, a fixed box so nothing shifts, and a friendly fallback tile.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNearViewport } from "@shop/ui/use-near-viewport";
 import { imgproxySrcSet, resolveImageSrc as resolve } from "@shop/core/image";
 import { getApiBase } from "@/lib/api";
 
@@ -48,42 +49,6 @@ export function resolveImageSrc(value: string, size = 600, fit = false): string 
  */
 const BLUR =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23222222'/%3E%3C/svg%3E";
-
-/**
- * How far ahead of the viewport a photo starts downloading. Native `loading="lazy"` in Chromium
- * starts 1250–2500px ahead, so a catalog opened on a phone pulled ~20 off-screen photos (≈850 KB)
- * alongside the 4 visible ones and the visible ones arrived last. The old shop used an observer with
- * a small margin; this is the same idea.
- */
-const NEAR_MARGIN = "300px 200px";
-
-/** True once the element is within NEAR_MARGIN of the viewport (or right away when `eager`). */
-function useNearViewport(eager: boolean) {
-  const [near, setNear] = useState(eager);
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (eager) setNear(true);
-  }, [eager]);
-  useEffect(() => {
-    if (near || !el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setNear(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setNear(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: NEAR_MARGIN }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [near, el]);
-  return [near, setEl] as const;
-}
 
 export function Image({
   imageKey,

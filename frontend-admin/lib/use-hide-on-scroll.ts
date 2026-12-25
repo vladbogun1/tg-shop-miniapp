@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 
 /**
  * «Hide while scrolling down, come back on the first scroll up» for a sticky phone panel.
@@ -13,11 +14,12 @@ export function useHideOnScroll(enabled: boolean, min = 120, delta = 6): { hidde
   const last = useRef(0);
   const raf = useRef(0);
 
+  useOnChange(enabled, (on) => {
+    if (!on) setHidden(false);
+  });
+
   useEffect(() => {
-    if (!enabled) {
-      setHidden(false);
-      return;
-    }
+    if (!enabled) return;
     last.current = window.scrollY;
     const onScroll = () => {
       if (raf.current) return;

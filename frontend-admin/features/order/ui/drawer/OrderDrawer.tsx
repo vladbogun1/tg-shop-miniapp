@@ -9,7 +9,8 @@
  * Every action has its own spinner; destructive ones ask first (own modal, not window.confirm).
  * The phone/browser "Назад" closes the card instead of leaving the page.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { Drawer } from "@shop/ui/overlay";
 import { useBatchProductTools } from "@/features/product";
 import { useIsSuperAdmin } from "@/features/staff";
@@ -48,8 +49,7 @@ interface Props {
 export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", initialAction, closeNavigates }: Props) {
   // An exchange opens its new order in the same drawer; the links between the two switch back and
   // forth. Opening another order from outside starts over from it.
-  const [jumped, setJumped] = useState<string | null>(null);
-  useEffect(() => setJumped(null), [propId]);
+  const [jumped, setJumped] = useStateFrom<string | null>(propId, () => null);
   const orderId = propId ? (jumped ?? propId) : null;
   const isDesktop = useIsDesktop();
   const hasTabsInHeader = useMediaQuery("(min-width: 640px)", true);
@@ -66,7 +66,7 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
   const { busyKey, run, refreshLists } = useOrderActionRunner(orderId);
   const actions = useOrderActions({ orderId, run, modals, close });
   const flows = useFlowActions({ orderId, run, modals, jumpTo: setJumped });
-  const paymentRef = useInitialAction({
+  const paymentAnchor = useInitialAction({
     orderId,
     order,
     initialAction,
@@ -100,7 +100,6 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
     openCustomer: () => order && openCustomer.mutate(order),
     openProduct: (id) => openProduct.mutate(id),
     onPaymentChanged: refreshLists,
-    paymentRef,
   });
   const onUnarchive = () => void actions.applyUnarchive();
   const menuGroups = buildMenuGroups({
@@ -137,6 +136,7 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
           twoCols={twoCols}
           tabs={hasTabsInHeader ? undefined : tabs}
           handlers={handlers}
+          paymentAnchor={paymentAnchor}
           bar={{
             rules,
             canMerge,

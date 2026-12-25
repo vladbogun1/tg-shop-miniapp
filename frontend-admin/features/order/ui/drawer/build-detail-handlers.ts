@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import type { AdminOrderDetail } from "../../api";
 import type { DrawerRules } from "../../model/drawer-rules";
 import type { DetailHandlers } from "../details/types";
@@ -17,7 +16,6 @@ export function buildDetailHandlers(args: {
   openCustomer: () => void;
   openProduct: (id: string) => void;
   onPaymentChanged: () => void;
-  paymentRef: Ref<HTMLElement>;
 }): DetailHandlers {
   const { order, rules, canMerge, actions, show } = args;
   return {
@@ -38,6 +36,5 @@ export function buildDetailHandlers(args: {
     onOpenOrder: args.openOrder,
     onOpenProduct: args.openProduct,
     onPaymentChanged: args.onPaymentChanged,
-    paymentRef: args.paymentRef,
   };
 }

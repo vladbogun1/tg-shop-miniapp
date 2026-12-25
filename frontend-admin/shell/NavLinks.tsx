@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useIsSuperAdmin } from "@/features/staff";
 import { cn } from "@/lib/cn";
 import { localStore } from "@shop/core/storage";
@@ -18,6 +18,17 @@ import { fmtCount, itemBadge, sectionPending, useNavBadges } from "./use-nav-bad
  * indicator (glowing) on the left edge that slides between items. `collapsed` (desktop rail):
  * icons only, sections separated by hairlines — labels stay in the DOM as sr-only.
  */
+/** Раскрытые разделы меню из хранилища (оболочка монтируется после гидрации). */
+function readOpen(): Record<string, boolean> {
+  try {
+    const saved = JSON.parse(localStore.getItem(OPEN_KEY) ?? "null");
+    if (saved && typeof saved === "object") return { ...DEFAULT_OPEN, ...saved };
+  } catch {
+    /* private mode / bad JSON — defaults */
+  }
+  return DEFAULT_OPEN;
+}
+
 export function NavLinks({
   onNavigate,
   collapsed = false,
@@ -30,16 +41,7 @@ export function NavLinks({
   const pathname = usePathname();
   const badges = useNavBadges();
   const superAdmin = useIsSuperAdmin();
-  const [open, setOpen] = useState<Record<string, boolean>>(DEFAULT_OPEN);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStore.getItem(OPEN_KEY) ?? "null");
-      if (saved && typeof saved === "object")
-        setOpen({ ...DEFAULT_OPEN, ...saved });
-    } catch {
-      /* private mode / bad JSON — defaults */
-    }
-  }, []);
+  const [open, setOpen] = useState<Record<string, boolean>>(readOpen);
   function toggle(id: string) {
     setOpen((o) => {
       const next = { ...o, [id]: !o[id] };

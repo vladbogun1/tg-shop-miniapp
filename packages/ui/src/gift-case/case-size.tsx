@@ -6,7 +6,8 @@
  * While `pending` no size is marked (the held one is only a guess); once chosen it stays marked and
  * may be changed while the order is still being put together (`changeable`).
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useStateFrom } from "../use-state-from";
 import type { CaseSize } from "@shop/core/giftcase";
 
 export interface CaseSizeTexts {
@@ -30,11 +31,10 @@ export function CaseSizePicker({
   /** POST …/gift-case/size; resolves with the new state. Omit to show the size read-only. */
   onChoose?: (variantId: string) => Promise<CaseSize>;
 }) {
-  const [state, setState] = useState(size);
+  const [state, setState] = useStateFrom(size, () => size);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState(false);
   const [justChose, setJustChose] = useState(false);
-  useEffect(() => setState(size), [size]);
 
   const editable = !!onChoose && state.changeable && state.options.length > 1;
   if (!editable) {

@@ -16,7 +16,7 @@
  * OrderDrawer приходит со страницы (`renderOrderDrawer`): фича не импортирует заказы.
  */
 import { MessageSquareText } from "lucide-react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryState } from "@/components/ui/QueryState";
@@ -36,7 +36,16 @@ import { useReviewHotkeys } from "./use-review-hotkeys";
 import { useReviewFilterState, useReviewSelection } from "./use-review-view";
 
 
-export function ReviewsScreen({
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
+export function ReviewsScreen(props: ComponentProps<typeof ReviewsScreenContent>) {
+  return (
+    <Suspense fallback={null}>
+      <ReviewsScreenContent {...props} />
+    </Suspense>
+  );
+}
+
+function ReviewsScreenContent({
   renderOrderDrawer,
 }: {
   renderOrderDrawer: (orderId: string | null, onClose: () => void) => ReactNode;
@@ -47,12 +56,12 @@ export function ReviewsScreen({
   const { busy, run, replyAndPublish } = useReviewActions();
   const { drafts, set: setDraft } = useReplyDrafts();
 
-  const { ready, status, setStatus, productId, setProductId, page, setPage, ...f } = useReviewFilterState();
+  const { status, setStatus, productId, setProductId, page, setPage, ...f } = useReviewFilterState();
   const { search, setSearch, q, ratings, setRatings, unanswered, setUnanswered, withPhotos, setWithPhotos } = f;
   const [openOrderId, setOpenOrderId] = useState<string | null>(null);
   const replyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const list = useReviewsList({ status, productId, q, ratings, unanswered, withPhotos, page }, ready);
+  const list = useReviewsList({ status, productId, q, ratings, unanswered, withPhotos, page }, true);
   const data = list.data;
   const extraCount = extraFilterCount({ q, ratings, unanswered, withPhotos });
   const items = useMemo(() => data?.items ?? [], [data]);
@@ -132,7 +141,7 @@ export function ReviewsScreen({
       />
 
       <QueryState
-        isLoading={!ready || list.isLoading}
+        isLoading={list.isLoading}
         isError={list.isError}
         error={list.error}
         refetch={() => list.refetch()}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { Lock, Package, Percent } from "lucide-react";
 import { CASE_RARITY_COLOR, type CaseRarity } from "@shop/core/giftcase";
 import { cn } from "@/lib/cn";
@@ -132,8 +132,7 @@ function stockLabel(r: Row): string {
 
 /** A rarity's total chance, editable: the prizes inside keep their proportions, the other rarities make room. */
 function ShareInput({ value, onCommit }: { value: number; onCommit: (p: number) => void }) {
-  const [raw, setRaw] = useState(fmtPct(value));
-  useEffect(() => setRaw(fmtPct(value)), [value]);
+  const [raw, setRaw] = useStateFrom(value, () => fmtPct(value));
   const parsed = parsePct(raw);
   return (
     <label className="flex items-center gap-1" title="Доля редкости, %: призы внутри сохраняют пропорции, остальные редкости подвинутся">

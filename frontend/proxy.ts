@@ -10,7 +10,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { activeSeason, NY_APP_ASSETS, parseSeasonForce, SEASON_COOKIE, seasonOverride } from "@shop/core/season";
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (!pathname.startsWith("/case/")) return pageCookie(req);
   const force = seasonOverride(process.env.SEASON_FORCE, req.cookies.get(SEASON_COOKIE)?.value);

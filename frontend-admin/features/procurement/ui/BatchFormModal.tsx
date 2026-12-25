@@ -13,6 +13,7 @@ import { useForm } from "@shop/ui/form";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { Plus } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -71,8 +72,17 @@ export function BatchFormModal({
 
   const form = useForm<BatchFormValues>({ defaultValues: initialValues(batch, seed, defHold, preset) });
   const v = form.watch();
-  const [dirty, setDirty] = useState(false);
+  // Заполняем форму при каждом открытии и при смене поставки в открытом окне. Реагируем только на смену ключа сессии:
+  // фоновое обновление batch/seed/defHold значений формы не перетирает.
+  const sessionKey = open ? String(batch?.id ?? "new") : null;
+  const startsDirty = () => !!preset || (!!batch && extraSeedLines(batch, seed).length > 0);
+  const [dirty, setDirty] = useState(() => sessionKey != null && startsDirty());
   const [error, setError] = useState<string | null>(null);
+  useOnChange(sessionKey, (key) => {
+    if (key == null) return;
+    setError(null);
+    setDirty(startsDirty());
+  });
   const [pick, setPick] = useState(false);
   const [variantsOf, setVariantsOf] = useState<PickedProduct | null>(null);
   const [supplierModal, setSupplierModal] = useState(false);
@@ -86,23 +96,13 @@ export function BatchFormModal({
     [form],
   );
 
-  // Заполняем форму при каждом открытии и при смене поставки в открытом окне. Эффект срабатывает только на смену
-  // ключа сессии: фоновое обновление batch/seed/defHold значений формы не перетирает.
-  const sessionKey = open ? String(batch?.id ?? "new") : null;
   const appliedKey = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (appliedKey.current === sessionKey) return;
     appliedKey.current = sessionKey;
     if (sessionKey == null) return;
-    setError(null);
-    setDirty(false);
     const values = initialValues(batch, seed, defHold, preset);
-    if (preset) setDirty(true);
-    if (batch) {
-      const extra = extraSeedLines(batch, seed);
-      values.lines = [...values.lines, ...extra];
-      if (extra.length > 0) setDirty(true);
-    }
+    if (batch) values.lines = [...values.lines, ...extraSeedLines(batch, seed)];
     form.reset(values);
   }, [sessionKey, batch, seed, preset, defHold, form]);
 

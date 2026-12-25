@@ -12,6 +12,7 @@ import { useCheckoutT } from "@/i18n/checkout";
 import { type NpMode, npLabel } from "../model/np-label";
 import { CourierFields, EstimateLine } from "./courier-parts";
 import { DeliveryTabs, NpModeSwitch, WarehouseCard } from "./delivery-parts";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 /** Leaflet map is client-only (touches window) → load without SSR. */
 function MapLoading() {
@@ -26,7 +27,7 @@ function MapLoading() {
   );
 }
 
-const NpWarehouseMap = dynamic(() => import("@/features/checkout/ui/NpWarehouseMap"), {
+const NpWarehouseMap = dynamic(() => withChunkStub(import("@/features/checkout/ui/NpWarehouseMap").then((m) => m.default)), {
   ssr: false,
   loading: MapLoading,
 });
@@ -116,7 +117,7 @@ function PointPicker({
           badge={t("checkout.np.lastWarehouse")}
           action={
             <Button variant="surface" onClick={() => {
-                d.np.touched.current = true;
+                d.np.markTouched();
                 setEditing(true);
               }} icon={<MapPin className="h-4 w-4" strokeWidth={2.5} />}>
               {t("checkout.np.changeLast")}

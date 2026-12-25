@@ -7,6 +7,7 @@
  */
 import { Check, Plus, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { cn } from "@/lib/cn";
 import { hasBrandNamed, rankBrands, type BrandHit } from "../model/brand-search";
 import type { AdminBrand } from "../model/types";
@@ -129,7 +130,7 @@ export function BrandCombobox({
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useStateFrom(q, () => 0);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -139,7 +140,6 @@ export function BrandCombobox({
   const canCreate = allowCreate && q.trim().length > 0 && !hasBrandNamed(brands, q);
   const total = results.length + (canCreate ? 1 : 0);
 
-  useEffect(() => setActive(0), [q]);
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);

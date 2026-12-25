@@ -1,5 +1,7 @@
 "use client";
 
+import { recoverFromChunkError, retryAfterError } from "@shop/core/chunk-recovery";
+import { useEffect } from "react";
 import { makeT } from "@/i18n";
 import { FALLBACK_LOCALE, LOCALE_TAG, PREFIXED_LOCALES, type Locale } from "@shop/core/i18n";
 
@@ -14,7 +16,8 @@ function urlLocale(): Locale {
  * Last-resort error page (the root layout itself failed), so no providers or fonts are available —
  * the dictionaries are plain data and are used directly, with inline styles in the v3 dark spirit.
  */
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => recoverFromChunkError(error), [error]);
   const locale = urlLocale();
   const t = makeT(locale);
   return (
@@ -25,7 +28,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <h1 style={{ textTransform: "uppercase" }}>{t("error.title")}</h1>
           <p style={{ color: "#A1A1AA" }}>{t("error.global.text")}</p>
           <button
-            onClick={reset}
+            onClick={retryAfterError(error, reset)}
             style={{ marginTop: 16, padding: "12px 22px", border: 0, borderRadius: 6, background: "#FF6600", color: "#0E0E10", fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", cursor: "pointer", clipPath: "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)" }}
           >
             {t("common.retry")}

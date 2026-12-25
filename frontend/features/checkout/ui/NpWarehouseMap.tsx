@@ -35,7 +35,8 @@ import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import L from "leaflet";
 import { AnimatePresence, motion } from "framer-motion";
 import { Box, Store, MapPin, X, Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
 import { createPortal } from "react-dom";
 import { MapContainer, TileLayer } from "react-leaflet";
 import { useCheckoutT } from "@/i18n/checkout";
@@ -113,8 +114,7 @@ export default function NpWarehouseMap({
   const { category, setCategory, fetchBox, pins } = useWarehouseMapData(customerApi.checkout, selected, initialCategory);
   const [active, setActive] = useState<NpWarehouse | null>(null);
   // document.body only exists once mounted; the detail sheet is portalled into it (see below).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
 
   return (
     <div className="flex flex-col gap-2.5">

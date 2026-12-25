@@ -14,6 +14,8 @@ export async function siteLogin(context: BrowserContext, telegramUserId: number,
 /** Puts the product in the cart from its page (the cart lives on the server for a signed-in buyer). */
 export async function addToCartFromProduct(page: Page, slug: string): Promise<void> {
   await page.goto(`/product/${slug}`);
+  // Under a loaded suite the click can land before React hydrated the button (it then does nothing).
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "У кошик" }).first().click();
   await expect(page.getByText("У кошику: 1")).toBeVisible();
 }

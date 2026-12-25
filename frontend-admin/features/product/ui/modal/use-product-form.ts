@@ -2,6 +2,7 @@
 
 import type { CardStatus } from "@shop/core/catalog";
 import { useEffect, useRef, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
 import type { LotSourceAnswer } from "@/features/procurement";
 import { initialCardStatus, initialForm, stockBaseOf, type ProductForm, type StockBase } from "../../model/form";
 import { S, STEPS, type ProductStepKey } from "../../model/steps";
@@ -14,8 +15,7 @@ import type { AdminProduct } from "../../model/types";
 export function useProductForm(open: boolean, product: AdminProduct | null, initialStep: ProductStepKey | undefined) {
   const [step, setStep] = useState(0);
   // Читается при открытии окна (не зависимость: смена не должна сбрасывать открытую форму).
-  const initialStepRef = useRef(initialStep);
-  initialStepRef.current = initialStep;
+  const initialStepRef = useLatest(initialStep);
   const [dir, setDir] = useState(1);
   const [f, setF] = useState<ProductForm>(() => initialForm(product));
   const [confirmClose, setConfirmClose] = useState(false);
@@ -49,7 +49,7 @@ export function useProductForm(open: boolean, product: AdminProduct | null, init
     setCardStatus(initialCardStatus(product));
     setInitialSnapshot(JSON.stringify(fresh));
     baseStockRef.current = stockBaseOf(fresh);
-  }, [open, product]);
+  }, [open, product, initialStepRef]);
 
   const set = <K extends keyof ProductForm>(k: K, v: ProductForm[K]) => setF((p) => ({ ...p, [k]: v }));
   const dirty = open && JSON.stringify(f) !== initialSnapshot;

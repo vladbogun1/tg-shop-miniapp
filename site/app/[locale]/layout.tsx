@@ -77,10 +77,10 @@ export default async function LocaleLayout({
   const locale: Locale = raw;
   // Root categories with their subcategories; empty ones are hidden from the menus.
   const [categories, pre] = await Promise.all([safe(getCategories(locale), []), getPreorderIndex(locale)]);
-  const tree = menuTree(categories);
+  const tree = menuTree(categories, locale);
 
   return (
-    <html lang={LOCALE_TAG[locale]} suppressHydrationWarning>
+    <html lang={LOCALE_TAG[locale]} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* First thing on the page: reload once if a chunk of another build breaks it (@shop/core/chunk-recovery). */}
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />

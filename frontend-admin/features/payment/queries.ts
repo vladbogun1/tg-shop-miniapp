@@ -87,12 +87,17 @@ export function useRefundInvoice(orderId: string, onDone: () => void) {
   });
 }
 
-/** Сохранение способов оплаты; ответ сервера — новое содержимое формы (кэш не трогаем, как раньше). */
+/** Сохранение способов оплаты; ответ сервера — новое содержимое формы и кэша (иначе «Отменить» вернёт старое). */
 export function useSavePaymentOptions(onSaved: (saved: PaymentOptionFull[]) => void) {
+  const qc = useQueryClient();
   return useApiMutation({
     mutationFn: (list: PaymentOptionWrite[]) => paymentApi.putPaymentOptions(list),
     success: "Способы оплаты сохранены",
     errorFallback: "Не удалось сохранить",
-    onSuccess: onSaved,
+    onSuccess: (saved) => {
+      qc.setQueryData(paymentKeys.options("all"), saved);
+      void qc.invalidateQueries({ queryKey: paymentKeys.options("active") });
+      onSaved(saved);
+    },
   });
 }

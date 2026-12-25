@@ -13,7 +13,7 @@
  * Nothing can be saved until the options loaded (A7: a failed load used to leave an empty form
  * whose «Сохранить» switched every payment option off). Unsaved edits are reported via `onDirtyChange`; the section page asks before leaving.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleHelp, Plus, Wallet } from "lucide-react";
 import { Button } from "@shop/ui/admin-button";
 import { useMediaQuery } from "@shop/ui/use-media";
@@ -57,13 +57,23 @@ export function PaymentSettingsScreen({ onDirtyChange }: Props = {}) {
   };
   const saveMut = useSavePaymentOptions((saved) => fill(toRows(saved)));
 
-  // Fill the form only from a successful load — never from the empty initial state.
-  useEffect(() => {
-    if (optionsQ.data) fill(toRows(optionsQ.data));
-  }, [optionsQ.data]);
-
   const loaded = !!optionsQ.data;
   const dirty = loaded && optionsSnapshot(options) !== baseOptions;
+  // Unsaved edits must survive a refetch (the connection came back, another screen refreshed the list): the effect
+  // below reads the latest value through the ref instead of re-running on every edit.
+  const dirtyNow = useRef(false);
+  const filled = useRef(false);
+  useEffect(() => {
+    dirtyNow.current = dirty;
+  }, [dirty]);
+
+  // Fill the form only from a successful load — never from the empty initial state, never over unsaved edits.
+  useEffect(() => {
+    // The very first load always fills (before it the form is empty and «dirty» compares against nothing).
+    if (!optionsQ.data || (filled.current && dirtyNow.current)) return;
+    filled.current = true;
+    fill(toRows(optionsQ.data));
+  }, [optionsQ.data]);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -191,7 +201,9 @@ export function PaymentSettingsScreen({ onDirtyChange }: Props = {}) {
           saving={saveMut.isPending}
           onShow={problemKey ? showProblem : null}
           onDiscard={() => {
-            setOptions(baseRows);
+            // Back to what the server has NOW: the base rows may predate another admin's change, and saving them would erase it.
+            if (optionsQ.data) fill(toRows(optionsQ.data));
+            else setOptions(baseRows);
             setOpenKey(null);
           }}
           onSave={save}

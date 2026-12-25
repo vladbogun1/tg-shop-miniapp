@@ -12,6 +12,7 @@ import { CitySearch, WarehouseSearch } from "./CitySearch";
 import { EstimateLine } from "./DeliveryParts";
 import { DeliveryTabs, NpModeSwitch, type NpPickMode } from "./DeliveryTabs";
 import { Section } from "./parts";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 function MapLoading() {
   const t = useCheckoutT();
@@ -24,9 +25,9 @@ function MapLoading() {
 
 // Карта — только по «Обрати на карті»: её код (Leaflet) не грузится, пока покупатель вводит вручную.
 // Курьер — только на вкладке «Кур'єр»: поиск улицы не грузится, пока покупатель выбирает отделение.
-const CourierFields = dynamic(() => import("./CourierFields").then((m) => m.CourierFields), { ssr: false, loading: CourierLoading });
+const CourierFields = dynamic(() => withChunkStub(import("./CourierFields").then((m) => m.CourierFields)), { ssr: false, loading: CourierLoading });
 
-const PointMap = dynamic(() => import("./PointMap"), { ssr: false, loading: MapLoading });
+const PointMap = dynamic(() => withChunkStub(import("./PointMap").then((m) => m.default)), { ssr: false, loading: MapLoading });
 
 function CourierLoading() {
   return <div className="shimmer h-56 rounded-[var(--r)]" />;

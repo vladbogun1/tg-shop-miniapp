@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { createPortal } from "react-dom";
 import { backdropVariants, PresenceLayer, useOpenKey, useOverlayLayer } from "@shop/ui/overlay";
 import { useIsSuperAdmin } from "@/features/staff";
@@ -58,12 +59,13 @@ function PaletteDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const inputRef = useRef<HTMLInputElement>(null);
   const { entries: items, pending, failed } = usePaletteEntries(query, superAdmin);
 
+  useOnChange(open, (isOpen) => {
+    if (!isOpen) return;
+    setQuery("");
+    setCursor(0);
+  });
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setCursor(0);
-      inputRef.current?.focus();
-    }
+    if (open) inputRef.current?.focus();
   }, [open]);
 
   function go(i: number) {

@@ -133,7 +133,7 @@ export function buildWorkSet(uk: TrExportItem[], en: TrExportItem[]): WorkSet {
     (a, b) =>
       (TYPE_ORDER[a.entityType] ?? 9) - (TYPE_ORDER[b.entityType] ?? 9) ||
       (a.productTitle ?? "").localeCompare(b.productTitle ?? "", "ru") ||
-      a.entityId.localeCompare(b.entityId) ||
+      a.entityId.localeCompare(b.entityId, "ru") ||
       (FIELD_ORDER[a.field] ?? 9) - (FIELD_ORDER[b.field] ?? 9)
   );
   const ids = assignIds(fields.map((f) => f.sourceHash));

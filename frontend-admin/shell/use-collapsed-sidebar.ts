@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { localStore } from "@shop/core/storage";
 import { useMediaQuery } from "@shop/ui/use-media";
 
@@ -15,6 +15,14 @@ export function parseChoice(raw: string | null | undefined): Choice {
   return null;
 }
 
+function readChoice(): Choice {
+  try {
+    return parseChoice(localStore.getItem(COLLAPSE_KEY));
+  } catch {
+    return null; // storage blocked — default by width
+  }
+}
+
 /** Что показывать: явный выбор главнее; без выбора — рейл ниже 1280 (полное меню съело бы треть экрана ноутбука). */
 export function resolveCollapsed(choice: Choice, narrow: boolean): boolean {
   if (choice) return choice === "collapsed";
@@ -26,15 +34,8 @@ export function resolveCollapsed(choice: Choice, narrow: boolean): boolean {
  * Кнопка разворота есть на любой ширине.
  */
 export function useCollapsedSidebar(): { collapsed: boolean; canToggle: boolean; toggle: () => void } {
-  const [choice, setChoice] = useState<Choice>(null);
+  const [choice, setChoice] = useState<Choice>(readChoice);
   const narrow = useMediaQuery("(max-width: 1279px)", false);
-  useEffect(() => {
-    try {
-      setChoice(parseChoice(localStore.getItem(COLLAPSE_KEY)));
-    } catch {
-      /* storage blocked — default by width */
-    }
-  }, []);
   const collapsed = resolveCollapsed(choice, narrow);
   function toggle() {
     const next: Choice = collapsed ? "expanded" : "collapsed";

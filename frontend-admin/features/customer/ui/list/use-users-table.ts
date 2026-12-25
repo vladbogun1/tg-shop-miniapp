@@ -1,5 +1,7 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { useEffect, useMemo, useState } from "react";
 import { useUsersTable } from "../../queries";
 import { filtersKey, NO_FILTERS, type UserFilters } from "../../model/filters";
@@ -12,22 +14,25 @@ import type { UserCardDto, UserSortBy } from "../../model/types";
  * загруженное и положение прокрутки сохраняются.
  */
 export function useUsersTableState() {
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  // «/users?q=<id>» из палитры Ctrl+K: поиск выставлен сразу. Адрес — из маршрутизатора: при переходе внутри приложения
+  // window.location в момент рендера ещё старый.
+  const qParam = useSearchParams().get("q") ?? "";
+  const [search, setSearch] = useState(qParam);
+  useOnChange(qParam, (q) => {
+    if (q) setSearch(q);
+  });
+  const [debounced, setDebounced] = useState(search);
   const [filters, setFilters] = useState<UserFilters>(NO_FILTERS);
   const [sorting, setSorting] = useState<Sorting>({ sortBy: "createdAt", sortDir: "desc" });
 
-  // «/users?q=<id>» из палитры Ctrl+K: поиск выставлен сразу, адрес очищен (после чтения, чтобы не вернулся при обновлении).
+  // Адрес очищаем после чтения, чтобы параметр не вернулся при обновлении.
   useEffect(() => {
+    if (!qParam) return;
     const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("q");
-    if (!q) return;
-    setSearch(q);
-    setDebounced(q);
     sp.delete("q");
     const rest = sp.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
-  }, []);
+  }, [qParam]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 300);

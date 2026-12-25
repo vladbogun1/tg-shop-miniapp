@@ -31,10 +31,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       // Ukrainian lives without a prefix: /… is served by app/[locale] as /uk/…. This used to be a
-      // NextResponse.rewrite() in middleware, and a middleware rewrite turns ISR off — every uk page
+      // NextResponse.rewrite() in the middleware (now proxy.ts), and a proxy rewrite turns ISR off — every uk page
       // answered `Cache-Control: private, no-store` and was rendered on each request, while the same
       // pages under /ru and /en were cached. A config rewrite keeps ISR. The exclusions mirror the
-      // middleware matcher (backend, images, Next internals, service routes, files with extensions).
+      // proxy matcher (backend, images, Next internals, service routes, files with extensions).
       beforeFiles: [
         { source: "/", destination: "/uk" },
         {

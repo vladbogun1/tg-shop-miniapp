@@ -8,7 +8,8 @@ import { hasGroupAction, rowLimit, visibleRows } from "../model/inbox";
 import type { InboxOrderSlot } from "../model/order-slot";
 import type { InboxGroup, InboxItem, SnoozePreset } from "../model/types";
 import { GroupAction } from "./GroupAction";
-import { groupIcon, groupTone, toneTile } from "./group-style";
+import { GroupIcon } from "./GroupIcon";
+import { groupTone, toneTile } from "./group-style";
 import { PhoneActions } from "./RowActions";
 import { RowAmount, RowIcon, ShortId } from "./RowInfo";
 import { ShowAllButton } from "./ShowAllButton";
@@ -81,7 +82,6 @@ export function PhoneGroupView({
   onSnooze: (item: InboxItem, preset: SnoozePreset) => void;
   onDismiss: (item: InboxItem) => void;
 }) {
-  const Icon = groupIcon(group.id);
   const tone = groupTone(group.id);
   const limit = rowLimit(true);
   const shown = visibleRows(group.items, limit, expanded);
@@ -98,7 +98,7 @@ export function PhoneGroupView({
           <ChevronLeft className="h-6 w-6" />
         </button>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--r-sm)] border" style={toneTile(tone)}>
-          <Icon className="h-4 w-4" />
+          <GroupIcon type={group.id} className="h-4 w-4" />
         </span>
         <h2 className="font-display flex min-w-0 flex-1 items-center gap-2 text-[14px] font-bold uppercase leading-tight tracking-[0.04em] text-[var(--ink)]">
           <span className="truncate">{group.title}</span>

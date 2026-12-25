@@ -1,7 +1,8 @@
 "use client";
 
 import type { Product, ProductVariant } from "@shop/core/types";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import type { ExchangeBody } from "../../api";
 import {
   addToLines,
@@ -34,7 +35,7 @@ export function useExchangeDraft(
   const [note, setNote] = useState("");
 
   const orderId = order?.id ?? null;
-  useEffect(() => {
+  useOnDepsChange([open, orderId], () => {
     if (!open) return;
     setBack({});
     setLines([]);
@@ -43,7 +44,7 @@ export function useExchangeDraft(
     setTarget("NEW");
     setNotify(true);
     setNote("");
-  }, [open, orderId]);
+  });
 
   const { data: products = [] } = useExchangeProductsQuery(open);
   const filtered = useMemo(() => filterProducts(products, q), [products, q]);

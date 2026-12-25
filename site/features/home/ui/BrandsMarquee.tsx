@@ -16,7 +16,7 @@
  * scroller of one copy. Repeats and the looping copy are aria-hidden and out of the tab order.
  */
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { brandLogoSrc } from "@shop/core/image";
 import { type CatalogBrand } from "@shop/core/catalog";
 import { localePath } from "@/i18n";
@@ -35,15 +35,12 @@ const GUESS_ITEM = 170;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function BrandsMarquee({ brands }: { brands: CatalogBrand[] }) {
+/** `brands` come ready from brandStrip() on the server and are drawn in that order. */
+export function BrandsMarquee({ brands: list }: { brands: CatalogBrand[] }) {
   const { t, locale } = useI18n();
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
 
-  const list = useMemo(
-    () => [...brands].filter((b) => b.productCount > 0).sort((a, b) => b.productCount - a.productCount || a.name.localeCompare(b.name)),
-    [brands]
-  );
   const [reps, setReps] = useState(() => Math.max(1, Math.ceil(GUESS_SCREEN / Math.max(1, list.length * GUESS_ITEM))));
   /** Last applied copy width (px) and duration (ms) — to carry the visible offset across a change. */
   const applied = useRef<{ copy: number; dur: number } | null>(null);

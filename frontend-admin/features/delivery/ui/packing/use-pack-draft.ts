@@ -4,7 +4,8 @@
  * Выбор коробки и вес до «Упаковано» — на вкладку браузера (sessionStorage), по заказу. Отказ Новой почты,
  * перечитанный список или обновлённая страница не сбрасывают свои размеры и вес; после «Упаковано» черновик стирается.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { createStorage } from "@shop/core/storage";
 import type { PackChoice, PackPlace } from "../../model/packing";
 
@@ -32,19 +33,19 @@ function places(x: unknown): PackPlace[] {
   }));
 }
 
-export function usePackDraft(orderId: string) {
-  const [draft, setDraft] = useState<Draft>(EMPTY);
+function readDraft(orderId: string): Draft {
+  const saved = store.getJson<Draft>(orderId);
+  const picked = saved?.picked;
+  return {
+    picked: isChoice(picked) ? picked : null,
+    weight: typeof saved?.weight === "string" ? saved.weight : "",
+    more: places(saved?.more),
+  };
+}
 
-  // Читаем после монтирования: первый рендер совпадает с серверным.
-  useEffect(() => {
-    const saved = store.getJson<Draft>(orderId);
-    const picked = saved?.picked;
-    setDraft({
-      picked: isChoice(picked) ? picked : null,
-      weight: typeof saved?.weight === "string" ? saved.weight : "",
-      more: places(saved?.more),
-    });
-  }, [orderId]);
+export function usePackDraft(orderId: string) {
+  // Экран монтируется после гидрации (AuthGate): черновик читаем сразу и заново — при смене заказа.
+  const [draft, setDraft] = useStateFrom(orderId, () => readDraft(orderId));
 
   const update = useCallback(
     (patch: Partial<Draft>) =>
@@ -53,12 +54,12 @@ export function usePackDraft(orderId: string) {
         store.setJson(orderId, next);
         return next;
       }),
-    [orderId],
+    [orderId, setDraft],
   );
   const clear = useCallback(() => {
     store.removeItem(orderId);
     setDraft(EMPTY);
-  }, [orderId]);
+  }, [orderId, setDraft]);
 
   return {
     picked: draft.picked,

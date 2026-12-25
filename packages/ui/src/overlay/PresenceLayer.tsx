@@ -1,8 +1,9 @@
 "use client";
 
 import { useIsPresent } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "../cn";
+import { nextOpenKey, OPEN_KEY_INITIAL } from "./open-key";
 
 /** After this long a leaving layer is hidden for good, wherever its exit animation is. */
 export const EXIT_HIDE_MS = 400;
@@ -86,9 +87,9 @@ export function PresenceLayer({ name, className, children }: { name: string; cla
  * while open): if the previous exit got stuck, the reopened overlay still mounts a new layer and enters.
  */
 export function useOpenKey(open: boolean): number {
-  const sessionRef = useRef(0);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current) sessionRef.current += 1;
-  wasOpen.current = open;
-  return sessionRef.current;
+  const [state, setState] = useState(OPEN_KEY_INITIAL);
+  const next = nextOpenKey(state, open);
+  // The documented "adjust state while rendering" pattern: React re-renders at once with the new state, before commit.
+  if (next !== state) setState(next);
+  return next.session;
 }

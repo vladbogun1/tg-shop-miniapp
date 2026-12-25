@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLatest } from "@shop/ui/use-latest";
+import { useEffect } from "react";
 
 /**
  * A floating menu is pinned to its button: close it when the button moves away (a scroll of the page or of
@@ -9,10 +10,8 @@ import { useEffect, useRef } from "react";
  * would otherwise close the menu the very moment it opened.
  */
 export function useCloseOnAnchorMove(open: boolean, anchor: () => Element | null, close: () => void): void {
-  const anchorRef = useRef(anchor);
-  const closeRef = useRef(close);
-  anchorRef.current = anchor;
-  closeRef.current = close;
+  const anchorRef = useLatest(anchor);
+  const closeRef = useLatest(close);
 
   useEffect(() => {
     if (!open) return;
@@ -28,5 +27,5 @@ export function useCloseOnAnchorMove(open: boolean, anchor: () => Element | null
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };
-  }, [open]);
+  }, [open, anchorRef, closeRef]);
 }

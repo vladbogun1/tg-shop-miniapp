@@ -9,6 +9,7 @@ import { useForm } from "@shop/ui/form";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DISTRIBUTIONS, useFinanceAccess, type ArriveResult, type Batch, type Distribution } from "@/features/procurement";
@@ -44,10 +45,13 @@ export function ArriveModal({ open, onClose, batch }: { open: boolean; onClose: 
       distribution: batch.distribution,
       holdHours: String(batch.holdHours),
     });
+  }, [open, batch, form]);
+  useOnDepsChange([open, batch], () => {
+    if (!open) return;
     setPreview(null);
     setError(null);
     setTouched(false);
-  }, [open, batch, form]);
+  });
 
   const body = useMemo(
     () => ({

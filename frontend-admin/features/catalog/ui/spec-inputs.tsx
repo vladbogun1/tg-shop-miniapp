@@ -2,7 +2,8 @@
 
 /** Поля ввода характеристики: Да/Нет/Не знаю, чипы выбора, поиск по длинному списку опций. */
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { cn } from "@/lib/cn";
 import type { AdminSpecAttribute } from "../model/types";
 import { Popover } from "./Popover";
@@ -117,7 +118,7 @@ export function OptionPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useStateFrom(q, () => 0);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const opts = useMemo(() => {
@@ -127,7 +128,6 @@ export function OptionPicker({
       .filter((o) => !nq || o.labelRu.toLowerCase().includes(nq) || o.value.includes(nq) || o.aliases.some((x) => x.toLowerCase().includes(nq)));
   }, [attr.options, q]);
   const current = attr.options.find((o) => o.value === value);
-  useEffect(() => setActive(0), [q]);
 
   function pick(v: string) {
     onChange(v);

@@ -1,5 +1,7 @@
 "use client";
 
+import { recoverFromChunkError, retryAfterError } from "@shop/core/chunk-recovery";
+import { useEffect } from "react";
 import { TEXTS } from "@/i18n/global-error-texts";
 
 
@@ -12,6 +14,7 @@ function pick() {
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   console.error(error);
+  useEffect(() => recoverFromChunkError(error), [error]);
   const t = pick();
   return (
     <html lang="uk">
@@ -21,7 +24,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <p style={{ fontSize: 14, color: "#A1A1AA" }}>{t.text}</p>
           <button
             type="button"
-            onClick={reset}
+            onClick={retryAfterError(error, reset)}
             style={{ background: "#FF6600", color: "#000", border: 0, borderRadius: 6, padding: "10px 20px", fontWeight: 700 }}
           >
             {t.retry}

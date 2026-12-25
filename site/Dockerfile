@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Multi-stage build for the public website (Next.js 15, standalone).
+# Multi-stage build for the public website (Next.js 16, standalone).
 #
 # The build context is the REPOSITORY ROOT (npm workspaces + ../packages):
 #   docker build -f site/Dockerfile .

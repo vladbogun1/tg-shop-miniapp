@@ -80,6 +80,13 @@ export const RATCHET_SELECTORS = [
     message: "Intl.DateTimeFormat — форматтеры из core/time и core/format.",
   },
   {
+    // Даты ISO (…At) сравниваются одинаково в любой локали — их не трогаем.
+    id: "locale-compare",
+    hard: true,
+    selector: "CallExpression[callee.property.name='localeCompare'][arguments.length=1]:not([arguments.0.property.name=/At$/])",
+    message: "localeCompare без локали: у сервера и браузера порядок разный (React #418). Использовать compareNames/compareTitles из @shop/core/collate с локалью страницы.",
+  },
+  {
     id: "cyrillic-literal",
     customerOnly: true,
     selector: `:matches(Literal, JSXText)[value=/[${CYR}]/], TemplateElement[value.raw=/[${CYR}]/]`,

@@ -74,6 +74,10 @@ export function useNpSelection(api: Pick<CheckoutApi, "npCities" | "npWarehouses
     focus,
     warehouseFromLast,
     touched,
+    /** The buyer touched the delivery choice (the screen decides that, e.g. on «change»): the prefill from the last order steps back. */
+    markTouched: () => {
+      touched.current = true;
+    },
     chooseCity,
     chooseWarehouse,
     fetchWarehouses,

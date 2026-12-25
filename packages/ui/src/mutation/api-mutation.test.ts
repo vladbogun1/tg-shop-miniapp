@@ -2,7 +2,7 @@ import { ApiError } from "@shop/core/errors";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearToasts, getToasts } from "../toast/store";
-import { buildMutationOptions, newGuard, type ApiMutationConfig } from "./api-mutation";
+import { buildMutationOptions, newGuard, releaseHold, type ApiMutationConfig } from "./api-mutation";
 
 function run<TData, TVars>(qc: QueryClient, config: ApiMutationConfig<TData, TVars>, guard = newGuard()) {
   const obs = new MutationObserver<TData, unknown, TVars, unknown>(qc, buildMutationOptions(qc, config, guard) as never);
@@ -72,6 +72,55 @@ describe("buildMutationOptions", () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it("пока ключ ждёт повтора (5xx), автоперезагрузка запрещена; после отказа 4xx или успеха — снова можно", async () => {
+    const w: { __csHold?: number } = {};
+    vi.stubGlobal("window", w);
+    try {
+      const errors = [new ApiError("s", 503), new ApiError("s", 502), new ApiError("c", 400)];
+      const { mutate } = run(new QueryClient(), {
+        idempotent: true,
+        mutationFn: async () => {
+          const e = errors.shift();
+          if (e) throw e;
+          return 1;
+        },
+      });
+      await mutate(undefined);
+      expect(w.__csHold).toBe(1);
+      await mutate(undefined); // 502: тот же ключ, держим один раз
+      expect(w.__csHold).toBe(1);
+      await mutate(undefined); // 400: ключ сменится
+      expect(w.__csHold).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("обрыв связи или таймаут (status 0) — исход неизвестен: тот же ключ и запрет автоперезагрузки; размонтирование снимает запрет", async () => {
+    const w: { __csHold?: number } = {};
+    vi.stubGlobal("window", w);
+    try {
+      const keys: string[] = [];
+      const guard = newGuard();
+      const { mutate } = run(new QueryClient(), {
+        idempotent: true,
+        mutationFn: async (_v: undefined, ctx) => {
+          keys.push(ctx.idempotencyKey);
+          throw new ApiError("timeout", 0);
+        },
+      }, guard);
+      await mutate(undefined);
+      await mutate(undefined);
+      expect(keys[1]).toBe(keys[0]);
+      expect(w.__csHold).toBe(1);
+      releaseHold(guard);
+      expect(w.__csHold).toBe(0);
+      expect(guard.key).toBe(keys[0]); // the key itself stays until the hook is gone
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("оптимистичное обновление откатывается при ошибке", async () => {

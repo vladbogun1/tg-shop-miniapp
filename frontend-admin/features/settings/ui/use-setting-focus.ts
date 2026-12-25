@@ -6,7 +6,7 @@
  * приветствия бота, поэтому ищем его несколько кадров. Next не сообщает о смене одного якоря (pushState), так что
  * цель перечитывается при `hashchange` и при смене `trigger` (строка запроса: вкладка из ссылки).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 const SETTING_PREFIX = "setting-";
 const MAX_FRAMES = 30;
@@ -22,16 +22,20 @@ function readTarget(): string | null {
   return h.startsWith(SETTING_PREFIX) || h.startsWith("np-") ? h : null;
 }
 
+function subscribeHash(on: () => void): () => void {
+  window.addEventListener("hashchange", on);
+  return () => window.removeEventListener("hashchange", on);
+}
+
 /** id элемента, на который ведёт якорь адреса, или null. */
 export function useHashTarget(trigger: string): string | null {
-  const [target, setTarget] = useState<string | null>(null);
-  useEffect(() => {
-    setTarget(readTarget());
-    const on = () => setTarget(readTarget());
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+  // Новая подписка при смене `trigger` (строка запроса): React сверяет снимок сразу после подписки, то есть уже
+  // по новому адресу, и перерисует, если якорь сменился. Иначе при переходе по ссылке якорь был бы прежним.
+  const subscribe = useMemo(() => {
+    void trigger; // нужна именно новая функция: ту же самую React заново не подписывает
+    return (on: () => void) => subscribeHash(on);
   }, [trigger]);
-  return target;
+  return useSyncExternalStore(subscribe, readTarget, () => null);
 }
 
 /** Ключ настройки из цели (`setting-<key>`), иначе null. */

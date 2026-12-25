@@ -7,6 +7,7 @@
  */
 import { Check } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { Button } from "@shop/ui/admin-button";
 import { useForm } from "@shop/ui/form";
 import { Modal } from "@shop/ui/overlay";
@@ -73,6 +74,16 @@ function CategoryFooter({ tab, category, dirty, saving, canSave, onClose, onSave
   );
 }
 
+/** Вкладка диалога: стартовая при каждом открытии и при переходе к другой категории (правки той же категории её не трогают). */
+function useStartTab(open: boolean, category: AdminCategory | null, presetParentId: string | null, initialTab: CategoryTab) {
+  const start = category ? initialTab : "main";
+  const [tab, setTab] = useState<CategoryTab>(open ? start : "main");
+  useOnChange(open ? `${category?.id ?? "new"}|${presetParentId ?? ""}|${initialTab}` : null, (src) => {
+    if (src !== null) setTab(start);
+  });
+  return [tab, setTab] as const;
+}
+
 export function CategoryDialog({
   open,
   category,
@@ -90,7 +101,7 @@ export function CategoryDialog({
   initialTab?: CategoryTab;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<CategoryTab>("main");
+  const [tab, setTab] = useStartTab(open, category, presetParentId, initialTab);
   const form = useForm<Form>({ defaultValues: toForm(category, presetParentId) });
   const f = form.watch() as Form;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => form.setValue(k, v as never, { shouldDirty: true });
@@ -102,8 +113,7 @@ export function CategoryDialog({
   useLayoutEffect(() => {
     if (!open) return;
     reset(toForm(category, presetParentId));
-    setTab(category ? initialTab : "main");
-  }, [open, category, presetParentId, initialTab, reset]);
+  }, [open, category, presetParentId, reset]);
 
   const dirty = open && form.formState.isDirty;
 

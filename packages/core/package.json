@@ -20,12 +20,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.18.0",
-    "eslint-config-next": "^15.5.4",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5.7.0"
   }
 }

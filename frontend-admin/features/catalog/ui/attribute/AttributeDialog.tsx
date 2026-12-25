@@ -8,7 +8,8 @@
  * (rewrites their specs to another option) or a forced delete.
  */
 import { Check } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { Textarea } from "@/components/ui/Textarea";
@@ -81,6 +82,14 @@ function AttributeNotes({ labelsMissing, d, used }: { labelsMissing: boolean; d:
   );
 }
 
+const NEW_ATTRIBUTE = "new";
+
+/** Свежий черновик и его снимок для «есть несохранённые правки». */
+function freshDraft(attribute: AdminSpecAttribute | null, defaultGroup: string): { d: Draft; initial: string } {
+  const d = toDraft(attribute, defaultGroup);
+  return { d, initial: JSON.stringify(d) };
+}
+
 export function AttributeDialog({
   open,
   attribute,
@@ -108,18 +117,12 @@ export function AttributeDialog({
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sort - b.sort), [groups]);
   const defaultGroup = defaultGroupKey(sortedGroups);
   // The draft is rebuilt when the dialog opens or the attribute changes — not when the groups list loads.
-  const defaultGroupRef = useRef(defaultGroup);
-  defaultGroupRef.current = defaultGroup;
-  const [d, setD] = useState<Draft>(() => toDraft(attribute, defaultGroup));
-  const [initial, setInitial] = useState("");
+  const [{ d, initial }, setDraftState] = useState(() => freshDraft(attribute, defaultGroup));
+  const setD = useCallback((f: (p: Draft) => Draft) => setDraftState((s) => ({ ...s, d: f(s.d) })), []);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const fresh = toDraft(attribute, defaultGroupRef.current);
-    setD(fresh);
-    setInitial(JSON.stringify(fresh));
-  }, [open, attribute]);
+  useOnChange(open ? (attribute ?? NEW_ATTRIBUTE) : null, (src) => {
+    if (src !== null) setDraftState(freshDraft(attribute, defaultGroup));
+  });
 
   const used = attribute?.usedCount ?? 0;
   const opt = useOptionEditing(open, attribute, d, setD, used);

@@ -28,17 +28,23 @@ export function useCheckoutForm() {
   // ---- prefill from the last order (same source as the website: /api/me/orders) ----------------
   const token = useAccessToken();
   const lastOrder = useLastOrderQuery(!!token);
-  const prefillDone = useRef(false);
   const draftRef = useLatest(d);
+  const lastOrderData = lastOrder.data;
+  // Phone and the «prefilled» note come in during render, once, the moment the last order arrives (no extra frame).
+  const [prefillSeen, setPrefillSeen] = useState(false);
+  if (lastOrderData && !prefillSeen) {
+    setPrefillSeen(true);
+    if (lastOrderData.phone) setPhone((v) => v || lastOrderData.phone);
+    if (lastOrderData.phone || lastOrderData.customerName) setPrefilled(true);
+  }
+  // The delivery draft lives in another hook (refs, storage): applied once, in an effect.
+  const prefillApplied = useRef(false);
   useEffect(() => {
-    const o = lastOrder.data;
-    if (!o || prefillDone.current) return;
-    prefillDone.current = true;
-    if (o.phone) setPhone((v) => v || o.phone);
-    if (o.phone || o.customerName) setPrefilled(true);
+    if (!lastOrderData || prefillApplied.current) return;
+    prefillApplied.current = true;
     // Tab, city and point by ref (the map is framed on the point), courier address; backs off once touched.
-    draftRef.current.applyLastOrder(o, true);
-  }, [lastOrder.data, draftRef]);
+    draftRef.current.applyLastOrder(lastOrderData, true);
+  }, [lastOrderData, draftRef]);
 
   return {
     d,

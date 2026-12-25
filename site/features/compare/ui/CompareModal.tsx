@@ -14,6 +14,7 @@ import { catalogKeys } from "@shop/customer/catalog/keys";
 import { STALE_TIME } from "@shop/core/query";
 import { AnimatePresence, m } from "framer-motion";
 import { Link2, Loader2, Scale, Trash2, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { compareGroupOf } from "@shop/core/compare";
 import { useCompareView, type CompareT } from "@shop/customer/compare/use-compare-view";
@@ -358,23 +359,33 @@ function Empty({ onClose }: { onClose: () => void }) {
  * list and the comparison opens; the parameter is removed from the address right away so a reload
  * does not add them again.
  */
+function readSharedSlugs(raw: string | null): string[] | null {
+  if (!raw) return null;
+  return raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12);
+}
+
 function useSharedLink() {
-  const [slugs, setSlugs] = useState<string[] | null>(null);
+  // Адрес — из маршрутизатора (window.location при переходе внутри приложения в момент рендера ещё старый).
+  const compare = useSearchParams().get("compare");
+  const [slugs] = useState(() => readSharedSlugs(compare));
   const { locale } = useI18n();
   useEffect(() => {
+    if (!slugs) return;
     const url = new URL(window.location.href);
-    const raw = url.searchParams.get("compare");
-    if (!raw) return;
-    setSlugs(raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12));
     url.searchParams.delete("compare");
     window.history.replaceState(window.history.state, "", url.toString());
-  }, []);
+  }, [slugs]);
+  const applied = useRef(false);
+  // Когда оба ответа пришли, запросы выключаются: сравнение открыто по ссылке один раз.
+  const [fetched, setFetched] = useState(false);
 
-  const products = useQuery({ queryKey: catalogKeys.compareCards(locale), queryFn: () => api.allCards(), staleTime: STALE_TIME.minute, enabled: !!slugs });
-  const schema = useQuery({ queryKey: catalogKeys.schemaOnSite(locale), queryFn: () => api.catalogSchema(), staleTime: STALE_TIME.static, enabled: !!slugs });
+  const products = useQuery({ queryKey: catalogKeys.compareCards(locale), queryFn: () => api.allCards(), staleTime: STALE_TIME.minute, enabled: !!slugs && !fetched });
+  const schema = useQuery({ queryKey: catalogKeys.schemaOnSite(locale), queryFn: () => api.catalogSchema(), staleTime: STALE_TIME.static, enabled: !!slugs && !fetched });
+  if (products.data && schema.data && !fetched) setFetched(true);
 
   useEffect(() => {
-    if (!slugs || !products.data || !schema.data) return;
+    if (!slugs || applied.current || !products.data || !schema.data) return;
+    applied.current = true;
     const st = useCompare.getState();
     let group: string | null = null;
     for (const slug of slugs) {
@@ -383,7 +394,6 @@ function useSharedLink() {
       group = compareGroupOf(schema.data, p.categoryId);
       st.add(p.id, group);
     }
-    setSlugs(null);
     if (group) st.openScreen(group);
   }, [slugs, products.data, schema.data]);
 }

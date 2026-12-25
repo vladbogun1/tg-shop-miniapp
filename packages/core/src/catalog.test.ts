@@ -102,16 +102,16 @@ describe("filterProducts", () => {
 
 describe("buildFacets / priceBounds", () => {
   it("global", () => {
-    expect(buildFacets(schema, products, {}, labels)).toMatchSnapshot();
+    expect(buildFacets(schema, products, {}, labels, "uk")).toMatchSnapshot();
   });
   it("with selection in category", () => {
     const f: CatalogFilter = { category: "mice", brands: ["atk"], attrs: { sensor: ["paw"], rgb: ["1"], weight: ["40..55"], dpi: ["hi"] } };
-    expect(buildFacets(schema, products, f, labels)).toMatchSnapshot();
+    expect(buildFacets(schema, products, f, labels, "uk")).toMatchSnapshot();
   });
   it("markdown collection / pads / selected zero", () => {
-    expect(buildFacets(schema, products, { category: "utsenka" }, labels)).toMatchSnapshot();
-    expect(buildFacets(schema, products, { category: "pads" }, labels)).toMatchSnapshot();
-    expect(buildFacets(schema, products, { brands: ["zzz"], conditions: ["USED"], attrs: { rgb: ["1"], weight: ["1..2"] } }, labels)).toMatchSnapshot();
+    expect(buildFacets(schema, products, { category: "utsenka" }, labels, "uk")).toMatchSnapshot();
+    expect(buildFacets(schema, products, { category: "pads" }, labels, "uk")).toMatchSnapshot();
+    expect(buildFacets(schema, products, { brands: ["zzz"], conditions: ["USED"], attrs: { rgb: ["1"], weight: ["1..2"] } }, labels, "uk")).toMatchSnapshot();
   });
   it("priceBounds", () => {
     expect([

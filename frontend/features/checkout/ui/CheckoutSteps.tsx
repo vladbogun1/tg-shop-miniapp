@@ -11,15 +11,16 @@ import dynamic from "next/dynamic";
 import { ContactsStep } from "./ContactsStep";
 import type { useCheckoutForm } from "./use-checkout-form";
 import type { useCheckoutOrder } from "./use-checkout-order";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
 function StepLoading() {
   return <div className="shimmer h-48 rounded-[var(--r-card)]" />;
 }
 
 // Steps 2–4 load after the first one is on screen: /checkout opens on the contacts (bundle budget, iOS).
-const DeliveryStep = dynamic(() => import("./DeliveryStep").then((m) => m.DeliveryStep), { loading: StepLoading });
-const PaymentStep = dynamic(() => import("./PaymentStep").then((m) => m.PaymentStep), { loading: StepLoading });
-const ConfirmStep = dynamic(() => import("./ConfirmStep").then((m) => m.ConfirmStep), { loading: StepLoading });
+const DeliveryStep = dynamic(() => withChunkStub(import("./DeliveryStep").then((m) => m.DeliveryStep)), { loading: StepLoading });
+const PaymentStep = dynamic(() => withChunkStub(import("./PaymentStep").then((m) => m.PaymentStep)), { loading: StepLoading });
+const ConfirmStep = dynamic(() => withChunkStub(import("./ConfirmStep").then((m) => m.ConfirmStep)), { loading: StepLoading });
 
 type Form = ReturnType<typeof useCheckoutForm>;
 type Order = ReturnType<typeof useCheckoutOrder>;

@@ -2,7 +2,7 @@
  * Time-range helper shared by the board, table, and metrics views.
  * Persists the chosen range in localStorage so it survives navigation.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { TimeRange } from "@shop/core/types";
 import { localStore } from "@shop/core/storage";
 
@@ -28,12 +28,7 @@ export function getStoredRange(): TimeRange {
 
 /** Stateful range, persisted to localStorage. SSR-safe (starts at default). */
 export function useTimeRange(): [TimeRange, (r: TimeRange) => void] {
-  const [range, setRange] = useState<TimeRange>(DEFAULT_RANGE);
-
-  // hydrate from localStorage after mount (avoids SSR mismatch)
-  useEffect(() => {
-    setRange(getStoredRange());
-  }, []);
+  const [range, setRange] = useState<TimeRange>(getStoredRange); // screens mount after hydration (AuthGate)
 
   function update(r: TimeRange) {
     setRange(r);

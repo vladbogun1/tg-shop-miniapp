@@ -2,9 +2,12 @@
   "name": "@shop/ui",
   "version": "1.0.0",
   "private": true,
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "description": "React-примитивы на CSS-токенах для Mini App, сайта и админки: toast, оверлеи (Modal/Drawer/Sheet), useConfirm, useApiMutation, useForm, Button/Input/QtyStepper/RadioCard/StatusChip, cn, tap, motion, логотип, UI кейса. Про бэкенд знает только типы @shop/core",
   "exports": {
+    "./chunk-stub": "./src/chunk-stub.tsx",
     "./gift-case": "./src/gift-case/index.ts",
     "./brand/*": "./src/brand/*.ts",
     "./toast": "./src/toast/index.ts",
@@ -19,9 +22,10 @@
     "./review": "./src/review/index.ts",
     "./look": "./src/look.tsx",
     "./motion-provider": "./src/motion-provider.tsx",
-    "./*": "./src/*.ts",
+    "./postcss/color-mix-fallback": "./postcss/color-mix-fallback.cjs",
     "./season": "./src/season/Snow.tsx",
-    "./season/newyear.css": "./src/season/newyear.css"
+    "./season/newyear.css": "./src/season/newyear.css",
+    "./*": "./src/*.ts"
   },
   "peerDependencies": {
     "@tanstack/react-query": ">=5",
@@ -33,6 +37,11 @@
   "dependencies": {
     "@shop/core": "*",
     "react-hook-form": "^7.91.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.18.0",
+    "eslint-config-next": "^16.5.1",
+    "jsdom": "^26.1.0"
   },
   "scripts": {
     "lint": "eslint . --quiet",

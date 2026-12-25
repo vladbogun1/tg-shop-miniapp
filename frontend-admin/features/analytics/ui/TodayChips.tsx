@@ -9,7 +9,9 @@
  */
 import { CircleDollarSign, ChevronDown, Hourglass, PackageCheck, Send, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
+import { storageCell } from "@shop/core/storage-cell";
+import { useStoredCell } from "@shop/ui/use-stored-cell";
 import { localStore } from "@shop/core/storage";
 import { cn } from "@/lib/cn";
 import "./metrics.css";
@@ -83,26 +85,13 @@ function SummaryToggle({ open, onToggle }: { open: boolean; onToggle: () => void
   );
 }
 
+const openCell = storageCell(localStore, OPEN_KEY);
+
 export function TodayChips({ trailing }: { trailing?: ReactNode }) {
   const q = useTodayMetrics();
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    try {
-      setOpen(localStore.getItem(OPEN_KEY) === "1");
-    } catch {
-      /* storage blocked — folded */
-    }
-  }, []);
-  function toggle() {
-    setOpen((v) => {
-      try {
-        localStore.setItem(OPEN_KEY, v ? "0" : "1");
-      } catch {
-        /* ignore */
-      }
-      return !v;
-    });
-  }
+  // Свёрнуто, пока хранилище не ответило (или заблокировано).
+  const open = useStoredCell(openCell) === "1";
+  const toggle = useCallback(() => openCell.write(openCell.read() === "1" ? "0" : "1"), []);
 
   const summary = q.data && <SummaryToggle open={open} onToggle={toggle} />;
   return (

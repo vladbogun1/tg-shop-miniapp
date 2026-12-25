@@ -1,7 +1,8 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import type { SettingView } from "@/features/ai";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
@@ -80,9 +81,7 @@ function IntControl({ item, entry, error, onChange }: ControlProps) {
 function ViewControl({ item, entry, view, onChange }: { item: SettingItem; entry: DraftEntry; view: SettingView; onChange: (raw: string) => void }) {
   const raw = String(entry.raw);
   const [text, setText] = useState(() => view.toView(raw));
-  useEffect(() => {
-    setText((t) => (view.fromView(t) === raw ? t : view.toView(raw)));
-  }, [raw, view]);
+  useOnDepsChange([raw, view], () => setText((t) => (view.fromView(t) === raw ? t : view.toView(raw))));
   const error = view.check(text);
   return (
     <div className="w-full">

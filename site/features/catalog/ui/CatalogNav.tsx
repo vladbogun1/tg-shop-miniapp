@@ -170,7 +170,7 @@ export function CatalogNavProvider({
 
   const applied = useMemo(() => {
     if (!engine) return null;
-    const facets = buildFacets(engine.schema, engine.products, { ...state.filter, q: undefined, category: engine.category }, engine.labels);
+    const facets = buildFacets(engine.schema, engine.products, { ...state.filter, q: undefined, category: engine.category }, engine.labels, engine.locale);
     const price = priceBounds(engine.schema, engine.products, { ...state.filter, q: undefined, category: engine.category });
     const open = new Set(
       facets
@@ -184,7 +184,7 @@ export function CatalogNavProvider({
     if (!engine || !applied) return null;
     const f: CatalogFilter = { ...draft.filter, q: undefined, category: engine.category };
     return {
-      facets: overApplied(buildFacets(engine.schema, engine.products, f, engine.labels), applied.facets, draft.filter),
+      facets: overApplied(buildFacets(engine.schema, engine.products, f, engine.labels, engine.locale), applied.facets, draft.filter),
       price: priceBounds(engine.schema, engine.products, f) ?? applied.price,
       total: filterProducts(engine.schema, engine.products, f).length,
     };

@@ -7,7 +7,7 @@
  * Checkout v2: вариант может быть «Оплата при отриманні» (`kind: ON_DELIVERY` — онлайн 0 ₴) и может быть
  * ограничен способами доставки и суммой заказа. Старый бэкенд этих полей не шлёт — тогда всё как раньше.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { visiblePaymentOptions } from "@shop/core/orders";
 import type { DeliveryKey, PaymentOptionKind } from "../delivery/contract";
 
@@ -80,11 +80,11 @@ export function useChosenPayment<T extends PayOption>(loaded: T[] | undefined, t
   const chosen = resolvePayment(options, paymentId);
   const chosenId = chosen?.id ?? null;
   const optionsLoaded = !!loaded;
-  useEffect(() => {
-    if (!optionsLoaded || chosenId === paymentId) return;
+  // Закрепляем выбор прямо в рендере (а не эффектом): к моменту отрисовки сводки состояние уже совпадает с `chosen`.
+  if (optionsLoaded && chosenId !== paymentId) {
     if (paymentId) setSwitched(true);
     setPaymentId(chosenId);
-  }, [optionsLoaded, chosenId, paymentId]);
+  }
   const choose = (id: string) => {
     setSwitched(false);
     setPaymentId(id);

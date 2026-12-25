@@ -6,6 +6,7 @@
  * У каждой строки переключатель «Брак»; при нескольких единицах — счётчик, сколько из них сломано.
  */
 import { useLayoutEffect, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useForm } from "@shop/ui/form";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { Button } from "@shop/ui/admin-button";
@@ -41,9 +42,11 @@ export function ReturnReceivedModal({
   // Layout effect: a passive reset would race with the input's own change handler.
   useLayoutEffect(() => {
     if (!open) return;
-    setDefect({});
     reset({ note: "" });
   }, [open, orderId, reset]);
+  useOnDepsChange([open, orderId], () => {
+    if (open) setDefect({});
+  });
 
   if (!order) return null;
 

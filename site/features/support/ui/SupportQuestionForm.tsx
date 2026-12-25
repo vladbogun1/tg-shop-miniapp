@@ -8,7 +8,8 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Send, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { useAttachment } from "@shop/ui/use-attachment";
 import type { CreateSupportThreadRequest, SupportThread } from "@shop/core/support";
 import { Button, Input } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
@@ -96,21 +97,10 @@ export function SupportQuestionForm({
   const textId = useId();
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const { file, url: preview, set: setFile } = useAttachment();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   function pick(f: File | null | undefined) {
     if (!f) return;

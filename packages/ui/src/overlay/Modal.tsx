@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m } from "framer-motion";
 import { X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../cn";
 import { backdropVariants, modalVariants, sheetVariants } from "./variants";
@@ -11,6 +11,7 @@ import { useDialogFocus } from "./use-dialog-focus";
 import { useBackToClose } from "./use-back-close";
 import { PresenceLayer, useOpenKey } from "./PresenceLayer";
 import { useMediaQuery } from "../use-media";
+import { useStateFrom } from "../use-state-from";
 import { Button } from "../primitives/AdminButton";
 
 /**
@@ -146,13 +147,14 @@ export function Modal({
   // Close only when the press also STARTED on the backdrop — a text selection dragged out of an
   // input and released over the backdrop is not a click outside.
   const pressedOnBackdrop = useRef(false);
-  const [askClose, setAskClose] = useState(false);
+  // «Закрыть без сохранения?» не должно всплыть при следующем открытии: сбрасываем с каждой сменой open.
+  const [askClose, setAskClose] = useStateFrom(open, () => false);
 
   const closeViaHistory = useBackToClose(open && !!backClose && !dirty, onClose, { marker: backClose });
   const requestClose = useCallback(() => {
     if (dirty) setAskClose(true);
     else closeViaHistory();
-  }, [dirty, closeViaHistory]);
+  }, [dirty, closeViaHistory, setAskClose]);
 
   useOverlayLayer(open, requestClose);
   const focusRef = useDialogFocus();
@@ -160,9 +162,6 @@ export function Modal({
   // A fresh key per opening: if a previous exit got stuck (see PresenceLayer), the new dialog still enters.
   const session = useOpenKey(open);
   // A pending "close without saving?" must not reappear on the next open.
-  useEffect(() => {
-    if (!open) setAskClose(false);
-  }, [open]);
 
   const onBackdropClick = () => {
     if (closeOnBackdrop && pressedOnBackdrop.current) requestClose();

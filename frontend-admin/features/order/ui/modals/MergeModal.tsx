@@ -10,6 +10,7 @@
  * closed as «Объединён» and keeps its history (orders are never deleted).
  */
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useForm } from "@shop/ui/form";
 import { shortId } from "../../model/status";
 import { defaultKeepThis, mergeView, mustStay } from "../../model/merge";
@@ -50,12 +51,16 @@ export function MergeModal({
   const autoPick = useLatestRef({ pickedId, pick });
   useLayoutEffect(() => {
     if (!open) return;
+    reset({ note: "" });
+  }, [open, orderId, reset]);
+  // Свежий выбор при каждом открытии и смене заказа.
+  useOnDepsChange([open, orderId], () => {
+    if (!open) return;
     setPickedId(null);
     setKeepThis(true);
     setSourceAddress(false);
     setNotify(true);
-    reset({ note: "" });
-  }, [open, orderId, reset]);
+  });
 
   // One mergeable order: pick it right away.
   useEffect(() => {

@@ -1,20 +1,18 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 import { architectureLimits } from "../packages/core/eslint/architecture-limits.mjs";
 import { frontRules } from "../packages/core/eslint/front-rules.mjs";
 
 const ALLOW_RAW = ["next.config.ts", "public/sw.js", "lib/session.ts", "features/procurement/api.ts", "features/delivery/api.ts"];
 
-const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
-
 /**
  * Lint was configured as `next lint` with no config file at all, so it never ran.
- * Flat config + next/core-web-vitals is what Next 15 expects.
+ * Flat config + next/core-web-vitals is what Next 16 expects.
  */
 const config = [
   { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  ...nextVitals,
+  ...nextTs,
   {
     rules: {
       // The custom <Image> builds imgproxy URLs itself; next/image cannot.

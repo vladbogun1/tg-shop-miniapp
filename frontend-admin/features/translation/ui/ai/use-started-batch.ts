@@ -1,7 +1,7 @@
 "use client";
 
 import { createStorage } from "@shop/core/storage";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 const store = createStorage("session", "admin-translations-");
 const KEY = "ai-batch";
@@ -14,13 +14,11 @@ export interface StartedBatch {
 }
 
 export function useStartedBatch(): StartedBatch {
-  const [batchId, setBatchId] = useState<number | null>(null);
-
-  // Читаем после монтирования: первый кадр должен совпасть с серверным.
-  useEffect(() => {
+  // Экран монтируется после гидрации (AuthGate), так что хранилище читаем при создании состояния.
+  const [batchId, setBatchId] = useState<number | null>(() => {
     const saved = store.getJson<number>(KEY);
-    if (typeof saved === "number" && Number.isInteger(saved) && saved > 0) setBatchId(saved);
-  }, []);
+    return typeof saved === "number" && Number.isInteger(saved) && saved > 0 ? saved : null;
+  });
 
   const remember = useCallback((id: number) => {
     store.setJson(KEY, id);

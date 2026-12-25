@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 
 export interface DetailHandlers {
   busyKey: string | null;
@@ -26,6 +25,4 @@ export interface DetailHandlers {
   onUnarchive?: () => void;
   /** Invoices refreshed or refunded, the waybill (ТТН) changed — reload the order and the lists. */
   onPaymentChanged?: () => void;
-  /** The «Онлайн-оплата» section, to scroll to it («Внимание» → «Оплаты»). */
-  paymentRef?: Ref<HTMLElement>;
 }

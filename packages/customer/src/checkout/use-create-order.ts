@@ -11,6 +11,7 @@
  *
  * Ошибку и успех экран разбирает сам (`classifyOrderFailure`, свой переход) — тоста здесь нет.
  */
+import { holdReload } from "@shop/core/chunk-recovery";
 import type { CreateOrderResult } from "@shop/core/types";
 import { useApiMutation, type ApiMutationConfig } from "@shop/ui/mutation";
 import type { CheckoutApi, CreateOrderRequest } from "./api";
@@ -26,8 +27,14 @@ export function createOrderMutation(
     idempotent: true,
     toastOnError: false,
     mutationFn: async (body, ctx) => {
-      await beforePlace?.();
-      return api.createOrder(body, ctx.idempotencyKey);
+      // The request and its idempotency key live in memory: a recovery reload must not interrupt them.
+      const release = holdReload();
+      try {
+        await beforePlace?.();
+        return await api.createOrder(body, ctx.idempotencyKey);
+      } finally {
+        release();
+      }
     },
   };
 }

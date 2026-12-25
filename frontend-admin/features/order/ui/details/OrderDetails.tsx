@@ -23,7 +23,16 @@ export type { DetailHandlers } from "./types";
 
 const NOOP = () => {};
 
-export function OrderDetails({ order, h }: { order: AdminOrderDetail; h: DetailHandlers }) {
+/** `paymentAnchor` — callback-ref секции «Онлайн-оплата», к ней прокручивает «Внимание» → «Оплаты». */
+export function OrderDetails({
+  order,
+  h,
+  paymentAnchor,
+}: {
+  order: AdminOrderDetail;
+  h: DetailHandlers;
+  paymentAnchor: (el: HTMLElement | null) => void;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <StatusRibbon order={order} />
@@ -32,7 +41,7 @@ export function OrderDetails({ order, h }: { order: AdminOrderDetail; h: DetailH
       <RecipientSection order={order} h={h} />
       <ShipmentBlock order={order} onChanged={h.onPaymentChanged ?? NOOP} />
       <PaymentSummary order={order} />
-      <OnlinePaymentBlock ref={h.paymentRef} order={order} onChanged={h.onPaymentChanged} />
+      <OnlinePaymentBlock ref={paymentAnchor} order={order} onChanged={h.onPaymentChanged} />
       <ReturnHistoryBlock order={order} onChanged={h.onPaymentChanged} />
       <ExchangeCards order={order} h={h} />
       <MoneyLedgerBlock order={order} onChanged={h.onPaymentChanged} />

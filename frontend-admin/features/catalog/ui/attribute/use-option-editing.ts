@@ -1,7 +1,10 @@
 "use client";
 
 import { toast } from "@shop/ui/toast";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
+
+const NEW_ATTRIBUTE = "new";
 import type { Draft, OptRow } from "../../model/attribute-draft";
 import type { AdminSpecAttribute } from "../../model/types";
 import { useMergeOption } from "../../queries";
@@ -34,11 +37,12 @@ export function useOptionEditing(
   const [forcedRemovals, setForcedRemovals] = useState<string[]>([]);
   const merge = useMergeOption();
 
-  useEffect(() => {
-    if (!open) return;
+  // Окно открыли заново или сменили атрибут — выбор «объединить» и принудительные удаления сброшены.
+  useOnChange(open ? (attribute ?? NEW_ATTRIBUTE) : null, (src) => {
+    if (src === null) return;
     setMergeFor(null);
     setForcedRemovals([]);
-  }, [open, attribute]);
+  });
 
   function updateOpt(i: number, patch: Partial<OptRow>) {
     setD((p) => ({ ...p, options: p.options.map((o, j) => (j === i ? { ...o, ...patch } : o)) }));

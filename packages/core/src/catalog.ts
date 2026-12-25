@@ -8,6 +8,7 @@
  */
 
 import type { Schemas } from "./api/schemas";
+import { compareNames } from "./collate";
 import { parseRange, type CatalogFilter, type ProductCondition } from "./catalog-url";
 import { toMajor } from "./money";
 
@@ -78,10 +79,10 @@ export function categoryPath(schema: Pick<CatalogSchema, "categories">, id: stri
   return out;
 }
 
-export function childCategories(schema: Pick<CatalogSchema, "categories">, parentId: string | null): CatalogCategory[] {
+export function childCategories(schema: Pick<CatalogSchema, "categories">, parentId: string | null, locale: string): CatalogCategory[] {
   return schema.categories
     .filter((c) => c.parentId === parentId)
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+    .sort((a, b) => a.sortOrder - b.sortOrder || compareNames(a.name, b.name, locale));
 }
 
 /** The category and all its descendants. */
@@ -337,6 +338,7 @@ export function buildFacets<P extends FilterableProduct>(
   products: P[],
   filter: CatalogFilter,
   labels: { brand: string; condition: string },
+  locale: string,
 ): Facet[] {
   const ctx = resolve(schema, filter);
   const pool = (skip: string) => products.filter((p) => matches(p, filter, ctx, skip));
@@ -345,7 +347,7 @@ export function buildFacets<P extends FilterableProduct>(
     if (f) out.push(f);
   };
 
-  push(brandFacet(schema, pool("brand"), filter, labels.brand));
+  push(brandFacet(schema, pool("brand"), filter, labels.brand, locale));
   // condition (hidden inside the markdown collection itself)
   if (!ctx.markdownOnly) push(conditionFacet(schema, pool("cond"), filter, labels.condition));
   for (const a of ctx.attrs) {
@@ -355,14 +357,14 @@ export function buildFacets<P extends FilterableProduct>(
   return out;
 }
 
-function brandFacet(schema: CatalogSchema, base: FilterableProduct[], filter: CatalogFilter, label: string): Facet | null {
+function brandFacet(schema: CatalogSchema, base: FilterableProduct[], filter: CatalogFilter, label: string, locale: string): Facet | null {
   const counts = new Map<string, number>();
   for (const p of base) if (p.brandRef) counts.set(p.brandRef.slug, (counts.get(p.brandRef.slug) ?? 0) + 1);
   const sel = new Set(filter.brands ?? []);
   const values = schema.brands
     .filter((b) => counts.has(b.slug) || sel.has(b.slug))
     .map((b) => ({ value: b.slug, label: b.name, count: counts.get(b.slug) ?? 0, selected: sel.has(b.slug) }))
-    .sort((a, b) => Number(b.selected) - Number(a.selected) || b.count - a.count || a.label.localeCompare(b.label));
+    .sort((a, b) => Number(b.selected) - Number(a.selected) || b.count - a.count || compareNames(a.label, b.label, locale));
   return values.length > 1 || sel.size ? { key: "brand", label, kind: "options", values } : null;
 }
 

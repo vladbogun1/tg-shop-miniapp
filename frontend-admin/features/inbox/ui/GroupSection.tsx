@@ -4,7 +4,8 @@ import { hasGroupAction, rowLimit, visibleRows } from "../model/inbox";
 import type { InboxOrderSlot } from "../model/order-slot";
 import type { InboxGroup, InboxItem, SnoozePreset } from "../model/types";
 import { GroupAction } from "./GroupAction";
-import { groupIcon, groupTone } from "./group-style";
+import { GroupIcon } from "./GroupIcon";
+import { groupTone } from "./group-style";
 import { InboxRow } from "./InboxRow";
 import { ShowAllButton } from "./ShowAllButton";
 
@@ -14,11 +15,10 @@ import { ShowAllButton } from "./ShowAllButton";
  * and the group's own control on the right.
  */
 function GroupHeader({ group, order }: { group: InboxGroup; order: InboxOrderSlot }) {
-  const Icon = groupIcon(group.id);
   const tone = groupTone(group.id);
   return (
     <header className="mb-2 flex min-h-8 items-center gap-2" title={group.hint}>
-      <Icon className="h-4 w-4 shrink-0" style={{ color: tone }} />
+      <GroupIcon type={group.id} className="h-4 w-4 shrink-0" style={{ color: tone }} />
       <h2 className="font-display flex shrink-0 items-center gap-2 text-[13px] font-bold uppercase leading-tight tracking-[0.05em] text-[var(--ink)]">
         {group.title}
         <span className="count-badge" style={{ background: `color-mix(in srgb, ${tone} 18%, transparent)`, color: tone }}>

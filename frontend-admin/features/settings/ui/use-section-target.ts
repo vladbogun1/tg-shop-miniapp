@@ -6,7 +6,8 @@
  * «Показать» в панели сохранения ведёт к первому изменённому полю тем же путём.
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import type { SettingItem } from "../api";
 import { NP_PANEL_TAB, tabOfSetting } from "../model/sections";
 import { settingKeyOf, useHashTarget, useScrollToTarget } from "./use-setting-focus";
@@ -18,9 +19,9 @@ export function useSectionTarget(items: readonly SettingItem[], loaded: boolean)
   const hashTarget = useHashTarget(params.toString());
   const [manual, setManual] = useState<{ target: string; nonce: number } | null>(null);
   // Новая ссылка с якорем главнее «Показать»; смена вкладки (якорь пропал) ручную цель не сбрасывает.
-  useEffect(() => {
-    if (hashTarget) setManual(null);
-  }, [hashTarget]);
+  useOnChange(hashTarget, (h) => {
+    if (h) setManual(null);
+  });
 
   const target = manual?.target ?? hashTarget;
   const focusKey = settingKeyOf(target);

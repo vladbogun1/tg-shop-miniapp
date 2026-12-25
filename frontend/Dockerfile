@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Multi-stage build for the Next.js 15 customer Mini App.
+# Multi-stage build for the Next.js 16 customer Mini App.
 #
 # NOTE: the build context is the REPOSITORY ROOT, not ./frontend — the app is an npm workspace
 # that depends on ../packages (@shop/core, @shop/ui), so the root manifest, the lockfile and the packages all have

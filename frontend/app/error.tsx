@@ -9,6 +9,7 @@
  */
 import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
+import { recoverFromChunkError, retryAfterError } from "@shop/core/chunk-recovery";
 import { Logo } from "@/shell/Logo";
 import { useT } from "@/i18n/context";
 
@@ -21,6 +22,7 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
+    recoverFromChunkError(error);
   }, [error]);
 
   const t = useT();
@@ -45,7 +47,7 @@ export default function Error({
         </p>
         <button
           type="button"
-          onClick={reset}
+          onClick={retryAfterError(error, reset)}
           className="tap nb-accent nb-press nb-up mt-1 px-5 py-2.5 text-[14px]"
         >
           {t("common.retry")}

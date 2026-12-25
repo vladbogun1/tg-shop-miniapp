@@ -7,7 +7,7 @@
  * Lives under /_site (folder "%5Fsite", because a leading underscore marks a private folder in
  * the App Router) and NOT under /api: in production the gateway sends all of /api to the backend.
  * Paths arrive as the visitor sees them; Ukrainian ones have no prefix but live under /uk inside the
- * app (see middleware.ts), so they are mapped before revalidating. The data cache tags "catalog" and
+ * app (see proxy.ts), so they are mapped before revalidating. The data cache tags "catalog" and
  * "payment-options" are dropped as well, so lists, category counts and the checkout's payment
  * methods refresh too. `{ "all": true }` (the admin's «Обновить сайт») rebuilds every page.
  */
@@ -43,8 +43,9 @@ export async function POST(req: NextRequest) {
   }
   if (!Array.isArray(paths)) return NextResponse.json({ ok: false, error: "paths must be an array" }, { status: 400 });
 
-  revalidateTag("catalog");
-  revalidateTag("payment-options");
+  // Next 16: the profile argument is mandatory; { expire: 0 } keeps the old behaviour (expire at once, no stale serving).
+  revalidateTag("catalog", { expire: 0 });
+  revalidateTag("payment-options", { expire: 0 });
   if (all) {
     // Every page under the root layout, in every locale.
     revalidatePath("/", "layout");

@@ -4,7 +4,8 @@ import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, ChevronDown, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { noFadeFlash } from "@shop/ui/motion";
 import { artKindOf } from "@/components/mascot/category-kind";
 import { type MenuNode } from "@/features/catalog";
@@ -23,12 +24,12 @@ export function CatalogMenu({
   activeRoot: string | null;
 }) {
   const { t, href } = useI18n();
-  const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  // Любая навигация закрывает меню: состояние сбрасывается со сменой адреса (в т.ч. A → B → A).
+  const [open, setOpen] = useStateFrom(pathname, () => false);
   const closeTimer = useRef<number | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const pointer = useRef("");
-  useEffect(() => setOpen(false), [pathname]);
   useEscape(open, () => setOpen(false));
   const show = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);

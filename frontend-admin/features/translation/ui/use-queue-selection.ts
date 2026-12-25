@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import type { QueueSelection } from "./TranslationQueue";
 
 /**
@@ -10,7 +11,7 @@ import type { QueueSelection } from "./TranslationQueue";
 export function useQueueSelection(resetKey: string) {
   const [on, setOn] = useState(false);
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setIds(new Set()), [resetKey]);
+  useOnChange(resetKey, () => setIds(new Set()));
   const toggle = useCallback((hash: string, v: boolean) => {
     setIds((prev) => {
       const next = new Set(prev);

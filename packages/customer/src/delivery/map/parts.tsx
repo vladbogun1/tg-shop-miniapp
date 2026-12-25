@@ -9,6 +9,7 @@ import type { NpWarehouse } from "@shop/core/types";
 import L from "leaflet";
 import "leaflet.markercluster";
 import { useEffect, useRef } from "react";
+import { useLatest } from "@shop/ui/use-latest";
 import { useMap, useMapEvents } from "react-leaflet";
 import { BRANCH_ZOOM, type MapFocus } from "./model";
 
@@ -105,10 +106,9 @@ export function BoundsWatcher({ onChange }: { onChange: (b: L.LatLngBounds) => v
     zoomend: () => onChange(map.getBounds()),
   });
   // Первое сообщение — при монтировании; дальше окно сообщают события карты (свежий `onChange` берём из ref).
-  const latest = useRef(onChange);
-  latest.current = onChange;
+  const latest = useLatest(onChange);
   useEffect(() => {
     latest.current(map.getBounds());
-  }, [map]);
+  }, [map, latest]);
   return null;
 }

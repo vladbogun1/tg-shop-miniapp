@@ -2,6 +2,7 @@
 
 /** Правка шаблона ответа: название и текст на ru / uk / en (русский обязателен). */
 import { useLayoutEffect, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { cn } from "@/lib/cn";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { Button } from "@shop/ui/admin-button";
@@ -52,8 +53,11 @@ export function TemplateEditor({
   useLayoutEffect(() => {
     if (!open) return;
     reset(draftOf(templateRef.current));
-    setLang("ru");
   }, [open, id, reset, templateRef]);
+  // Язык редактора — русский при каждом открытии и смене шаблона.
+  useOnDepsChange([open, id], () => {
+    if (open) setLang("ru");
+  });
 
   const value = draft[lang];
   const stale = (l: TranslatedLocale) => isTranslationStale(template, l, draft);

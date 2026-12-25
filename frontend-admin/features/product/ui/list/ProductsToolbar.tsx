@@ -23,7 +23,7 @@ function FilterFields({ s, stacked }: { s: ProductsScreenState; stacked: boolean
   const brandOptions = [
     { value: "", label: "Все бренды" },
     { value: NO_BRAND, label: "Без бренда" },
-    ...[...s.brands].sort((a, b) => a.name.localeCompare(b.name)).map((b) => ({ value: b.id, label: `${b.name} · ${b.productCount}` })),
+    ...[...s.brands].sort((a, b) => a.name.localeCompare(b.name, "ru")).map((b) => ({ value: b.id, label: `${b.name} · ${b.productCount}` })),
   ];
   return (
     <div className={stacked ? "flex flex-col gap-4" : "grid grid-cols-2 items-end gap-3 xl:grid-cols-[minmax(220px,1.4fr)_1fr_1fr_1fr_1fr]"}>

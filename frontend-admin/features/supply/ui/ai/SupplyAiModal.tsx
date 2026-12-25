@@ -58,7 +58,9 @@ export function SupplyAiModal({ open, onClose, onReady }: { open: boolean; onClo
   const files = useSupplyFiles(open);
   const nbu = useNbuRate(setFxRate, false);
   const [pickFor, setPickFor] = useState<string | null>(null);
+  // Созданное на упавшей попытке: ref читает мутация (повтор не создаёт второй раз), копия в state — для проверок на экране.
   const created = useRef(new Map<string, Created>());
+  const [createdView, setCreatedView] = useState<Map<string, Created>>(() => new Map());
   // Поставщик, заведённый на упавшей попытке: повтор берёт его, а не заводит второго такого же.
   const createdSupplier = useRef<number | null>(null);
   const apply = useApplySupplyAi();
@@ -89,6 +91,7 @@ export function SupplyAiModal({ open, onClose, onReady }: { open: boolean; onClo
 
   function resetAll() {
     created.current = new Map();
+    setCreatedView(new Map());
     createdSupplier.current = null;
     rateFor.current = null;
     setFxRate("");
@@ -109,7 +112,10 @@ export function SupplyAiModal({ open, onClose, onReady }: { open: boolean; onClo
         plans: ai.plans,
         rows: ai.rows,
         created: created.current,
-        onCreated: (key, c) => created.current.set(key, c),
+        onCreated: (key, c) => {
+          created.current.set(key, c);
+          setCreatedView(new Map(created.current));
+        },
       },
       {
         onSuccess: (r) => {
@@ -134,7 +140,7 @@ export function SupplyAiModal({ open, onClose, onReady }: { open: boolean; onClo
   const problems = [
     ...(ai.doc && !currency ? ["Выберите валюту документа — ИИ её не понял"] : []),
     ...ai.problems,
-    ...variantSetProblems(ai.plans, created.current),
+    ...variantSetProblems(ai.plans, createdView),
   ];
   const ready = ai.rows.length > 0 && problems.length === 0;
   return (
