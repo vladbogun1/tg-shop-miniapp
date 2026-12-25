@@ -12,7 +12,8 @@
  */
 import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { useCssVarHeight } from "@/lib/use-css-var-height";
 import { AppRuntime } from "@/components/pwa/AppRuntime";
 import { InstallBanner, PushOfferBanner, UpdateBanner } from "@/components/pwa/Banners";
@@ -47,9 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useCssVarHeight(headerRef, "--hdr-h");
 
   // Any navigation (menu link, system back, a tapped notification) closes the menu.
-  useEffect(() => {
-    setDrawer(false);
-  }, [pathname]);
+  useOnChange(pathname, () => setDrawer(false));
 
   return (
     <div className="flex min-h-dvh">

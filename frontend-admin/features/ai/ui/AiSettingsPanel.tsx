@@ -1,7 +1,7 @@
 "use client";
 
 import { Bot, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { AI_KEYS, blockKeys, unlistedKeys, type AiBlock } from "../model/setting-keys";
 import { aiSettingViews, type SettingView } from "../model/setting-views";

@@ -47,12 +47,12 @@ export function ReviewsScreen({
   const { busy, run, replyAndPublish } = useReviewActions();
   const { drafts, set: setDraft } = useReplyDrafts();
 
-  const { ready, status, setStatus, productId, setProductId, page, setPage, ...f } = useReviewFilterState();
+  const { status, setStatus, productId, setProductId, page, setPage, ...f } = useReviewFilterState();
   const { search, setSearch, q, ratings, setRatings, unanswered, setUnanswered, withPhotos, setWithPhotos } = f;
   const [openOrderId, setOpenOrderId] = useState<string | null>(null);
   const replyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const list = useReviewsList({ status, productId, q, ratings, unanswered, withPhotos, page }, ready);
+  const list = useReviewsList({ status, productId, q, ratings, unanswered, withPhotos, page }, true);
   const data = list.data;
   const extraCount = extraFilterCount({ q, ratings, unanswered, withPhotos });
   const items = useMemo(() => data?.items ?? [], [data]);
@@ -132,7 +132,7 @@ export function ReviewsScreen({
       />
 
       <QueryState
-        isLoading={!ready || list.isLoading}
+        isLoading={list.isLoading}
         isError={list.isError}
         error={list.error}
         refetch={() => list.refetch()}

@@ -5,7 +5,7 @@
  * которые написал встроенный ИИ и которые ждут человека; действует на вкладке «Проверить ИИ»). Из этого же состояния
  * считаются `list` — что сейчас показывает экран — и `filtered` — есть ли активный фильтр.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useDebounced } from "@/lib/use-debounced";
 import { BUCKETS, hasBuiltinAiDraft, langsOf, splitByBucket, type Bucket, type LangScope, type TypeFilter } from "../model/queue";
 import type { WorkSet } from "../model/workset";
@@ -24,10 +24,7 @@ export function useTranslationLists(ws: WorkSet | null) {
   const byBucket = useMemo(() => splitByBucket(ws?.strings ?? [], langsOf(scope), type, dq), [ws, scope, type, dq]);
 
   // First visit: open the first tab that has work.
-  useEffect(() => {
-    if (tab || !ws) return;
-    setTab(BUCKETS.find((b) => byBucket[b].length > 0) ?? "missing");
-  }, [ws, tab, byBucket]);
+  if (!tab && ws) setTab(BUCKETS.find((b) => byBucket[b].length > 0) ?? "missing");
 
   const active: Bucket = tab ?? "missing";
   const builtinList = useMemo(() => byBucket.review.filter((s) => hasBuiltinAiDraft(s, langs)), [byBucket, langs]);

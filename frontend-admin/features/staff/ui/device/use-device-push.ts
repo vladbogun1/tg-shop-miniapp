@@ -3,6 +3,7 @@
 import { useApiMutation } from "@shop/ui/mutation";
 import { toast } from "@shop/ui/toast";
 import { useCallback, useEffect, useState } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
 import { isIosBelow } from "@/lib/ios-version";
 import { iosVersion, isIos, swEnabled, usePwa } from "@/lib/pwa";
 import {
@@ -22,22 +23,31 @@ export function useDevicePush() {
   const pwa = usePwa();
   const configQ = usePushConfig();
   const config = configQ.data;
-  const [mounted, setMounted] = useState(false);
-  const [permission, setPermission] = useState<PushPermission>("unsupported");
+  const mounted = useHydrated();
+  const [permission, setPermission] = useState<PushPermission>(pushPermission);
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [endpoint, setEndpoint] = useState<string | null>(null);
 
   const refreshLocal = useCallback(async () => {
-    setPermission(pushPermission());
+    const permissionNow = pushPermission();
     const sub = await currentSubscription();
+    setPermission(permissionNow);
     setSubscribed(!!sub);
     setEndpoint(sub?.endpoint ?? null);
   }, []);
 
+  // Первое чтение подписки устройства: ответ приходит обещанием, состояние ставится в его обработчике.
   useEffect(() => {
-    setMounted(true);
-    void refreshLocal();
-  }, [refreshLocal]);
+    let alive = true;
+    void currentSubscription().then((sub) => {
+      if (!alive) return;
+      setSubscribed(!!sub);
+      setEndpoint(sub?.endpoint ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const toggleM = useApiMutation({
     mutationFn: async (on: boolean) => {

@@ -12,6 +12,7 @@
 import { useConfirm } from "@shop/ui/confirm";
 import { isTopLayer, useOverlayLayer } from "@shop/ui/overlay";
 import { toast } from "@shop/ui/toast";
+import { useLatest } from "@shop/ui/use-latest";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { blockingIssues } from "../../model/check";
 import { currentText, langState, prevSourceOf } from "../../model/queue";
@@ -158,8 +159,7 @@ export function useReviewSession({ ws, queue, start, langs, onClose }: Params) {
 
   // Esc: back to the list. The layer also tells whether a confirm is open on top (no hotkeys then).
   const layer = useOverlayLayer(true, () => void leave(), { lockScroll: false });
-  const keys = useRef({ accept, go, index });
-  keys.current = { accept, go, index };
+  const keys = useLatest({ accept, go, index });
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!isTopLayer(layer) || e.isComposing) return;
@@ -172,7 +172,7 @@ export function useReviewSession({ ws, queue, start, langs, onClose }: Params) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [layer]);
+  }, [layer, keys]);
 
   const prev = s ? prevSourceOf(s, langs) : null;
   const diff = useMemo(() => (s && prev ? wordDiff(prev, s.source) : null), [s, prev]);

@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { createPortal } from "react-dom";
 import { useOverlayLayer } from "@shop/ui/overlay";
 import { cn } from "@/lib/cn";
@@ -64,7 +65,7 @@ export function RailSection({
   };
 
   // Close on navigation and on a press outside the button and the flyout.
-  useEffect(() => setOpen(false), [pathname]);
+  useOnChange(pathname, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {

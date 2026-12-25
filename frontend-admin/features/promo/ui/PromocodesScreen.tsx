@@ -41,7 +41,7 @@ export function PromocodesScreen({
   const [confirming, setConfirming] = useState<PromoCode | null>(null);
   const [ordersOf, setOrdersOf] = useState<PromoCode | null>(null);
   const [openOrderId, setOpenOrderId] = useState<string | null>(null);
-  const { tab, setTab, ready } = usePromoTab();
+  const { tab, setTab } = usePromoTab();
   const [query, setQuery] = useState("");
   const [stateFilter, setStateFilter] = useState<StateFilter>("all");
 
@@ -71,7 +71,7 @@ export function PromocodesScreen({
       <PromoSummary list={byTab[tab]} review={review} now={view.now} />
 
       <QueryState
-        isLoading={view.isLoading || !ready}
+        isLoading={view.isLoading}
         isError={view.isError}
         error={view.error}
         refetch={view.refetch}

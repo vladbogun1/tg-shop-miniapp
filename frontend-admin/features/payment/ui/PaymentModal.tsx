@@ -16,6 +16,7 @@
  *  - "Снять оплату" asks first.
  */
 import { useLayoutEffect, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { money } from "@/lib/money";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { Button } from "@shop/ui/admin-button";
@@ -53,8 +54,10 @@ export function PaymentModal({
   useLayoutEffect(() => {
     if (!open) return;
     reset({ mode: hasPrepay && nothingYet ? "prepayment" : null, custom: "", channel: pickup ? "CASH" : "NP_COD", note: "" });
-    setConfirmFull(false);
   }, [open, orderId, hasPrepay, nothingYet, pickup, reset]);
+  useOnDepsChange([open, orderId, hasPrepay, nothingYet, pickup], () => {
+    if (open) setConfirmFull(false);
+  });
 
   if (!order) return null;
   const cur = order.currency;

@@ -12,6 +12,7 @@
  * The order lives in the form like every other field — it is saved with «Сохранить».
  */
 import { useEffect, useMemo, useState } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
 import { createPortal } from "react-dom";
 import {
   closestCenter,
@@ -77,8 +78,7 @@ export function PhotoUploader({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [dropped, setDropped] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
 
   useEffect(() => {
     if (!dropped) return;

@@ -1,7 +1,8 @@
 "use client";
 
 import { nowMs } from "@shop/core/time";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useDebounced } from "@/lib/use-debounced";
 import { filterCodes, filterManual, groupByTab, type StateFilter } from "../model/promo";
 import type { ManualDiscountOrder, PromoCode, PromoOrigin } from "../model/types";
@@ -23,9 +24,7 @@ export function usePromoView(tab: PromoOrigin, query: string, state: StateFilter
   const [page, setPage] = useState(0);
   const q = useDebounced(query);
   const serverTab = tab === "CASE";
-  useEffect(() => {
-    setPage(0);
-  }, [tab, q, state]);
+  useOnDepsChange([tab, q, state], () => setPage(0));
   const pageQ = usePromoPage({ origin: "CASE", q, state, page, size: CASE_PAGE_SIZE }, serverTab);
 
   const counts: Record<PromoOrigin, number> = {

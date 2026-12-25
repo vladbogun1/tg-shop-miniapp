@@ -4,6 +4,7 @@ import { Button } from "@shop/ui/admin-button";
 import { useForm } from "@shop/ui/form";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { useEffect, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { Input } from "@/components/ui/Input";
 import { useCreateSupplier } from "../queries";
 import type { Supplier } from "../model/types";
@@ -20,11 +21,11 @@ export function SupplierModal({ open, onClose, onCreated }: { open: boolean; onC
   const { reset, register, watch } = form;
 
   useEffect(() => {
-    if (open) {
-      reset({ name: "", note: "" });
-      setError(null);
-    }
+    if (open) reset({ name: "", note: "" });
   }, [open, reset]);
+  useOnChange(open, (isOpen) => {
+    if (isOpen) setError(null);
+  });
 
   const create = useCreateSupplier({
     onCreated: (s) => {

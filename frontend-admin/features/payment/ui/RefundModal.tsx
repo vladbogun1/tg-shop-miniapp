@@ -8,6 +8,7 @@
  * The refund settles asynchronously; the block shows «возврат в обработке» until monobank confirms.
  */
 import { useLayoutEffect, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { AlertTriangle } from "lucide-react";
 import { money, toMajor } from "@/lib/money";
 import { cn } from "@/lib/cn";
@@ -55,8 +56,10 @@ export function RefundModal({
   useLayoutEffect(() => {
     if (!open) return;
     reset({ mode: "full", partial: "" });
-    setConfirming(false);
   }, [open, invoiceId, reset]);
+  useOnDepsChange([open, invoiceId], () => {
+    if (open) setConfirming(false);
+  });
 
   if (!invoice) return null;
 

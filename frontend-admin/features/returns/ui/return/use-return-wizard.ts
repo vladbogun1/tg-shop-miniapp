@@ -1,7 +1,8 @@
 "use client";
 
 import { money } from "@/lib/money";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import type { ReturnWizardBody } from "../../api";
 import {
   buildReturnBody,
@@ -23,8 +24,8 @@ export function useReturnWizard(
   order: ReturnOrder | null,
   onSave: (body: ReturnWizardBody) => Promise<unknown> | void,
 ) {
-  const [step, setStep] = useState<WizardStep>(1);
-  const [where, setWhere] = useState<ReturnWhere>("HERE");
+  const [step, setStep] = useState<WizardStep>(() => (open && order && isMoneyOnly(order) ? 2 : 1));
+  const [where, setWhere] = useState<ReturnWhere>(() => (open && order ? defaultWhere(order) : "HERE"));
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [defect, setDefect] = useState<Record<number, number>>({});
   /** Подарок спрашивается отдельно по каждому: подарок за сумму и приз кейса могут решаться по-разному. */
@@ -38,11 +39,9 @@ export function useReturnWizard(
 
   const orderId = order?.id ?? null;
   // moneyOnly / where следуют за открытым заказом (orderId), а не за каждым обновлением его данных.
-  const orderRef = useRef(order);
-  orderRef.current = order;
-  useEffect(() => {
+  useOnDepsChange([open, orderId], () => {
     if (!open) return;
-    const o = orderRef.current;
+    const o = order;
     setStep(o && isMoneyOnly(o) ? 2 : 1);
     setWhere(o ? defaultWhere(o) : "HERE");
     setPicked({});
@@ -53,7 +52,7 @@ export function useReturnWizard(
     setViaMono(true);
     setNote("");
     setNotify(true);
-  }, [open, orderId]);
+  });
 
   const choice: WizardChoice = {
     where,

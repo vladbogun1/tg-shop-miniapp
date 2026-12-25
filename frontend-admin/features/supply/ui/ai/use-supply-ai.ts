@@ -4,7 +4,8 @@
  * Состояние «Поставки с ИИ»: ответ шага 1 → строки с решениями → (шаг 2 для нерешённых) → новые товары и цены.
  * Решения, принятые вручную или ИИ, при смене поставщика не перетираются; пересчитываются только автоматические.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useSupplierAliases, useSuppliers } from "@/features/procurement";
 import { lineProblem, likelyRepeats, totalProblem } from "../../model/ai/checks";
 import { autoMatch, shortList } from "../../model/ai/match";
@@ -47,11 +48,11 @@ export function useSupplyAi(catalog: CatalogItem[], categories: LeafCategory[], 
   const aliasesQ = useSupplierAliases(supplierId ? Number(supplierId) : null);
   const memory = useMemo(() => aliasesQ.data ?? [], [aliasesQ.data]);
   // С какой памятью поставщика посчитаны текущие строки: пока не с той, что пришла, решения ещё не окончательные.
-  const [rowsMemory, setRowsMemory] = useState<unknown>(null);
+  const [rowsMemory, setRowsMemory] = useState<unknown>(memory);
   const settled = rowsMemory === memory && !aliasesQ.isFetching;
 
   // Память поставщика пришла или поменялась — пересчитать автоматические решения.
-  useEffect(() => {
+  useOnDepsChange([memory, catalog], () => {
     setRows((prev) =>
       prev.map((r) => {
         if (!isAuto(r.decision)) return r;
@@ -60,7 +61,7 @@ export function useSupplyAi(catalog: CatalogItem[], categories: LeafCategory[], 
       }),
     );
     setRowsMemory(memory);
-  }, [memory, catalog]);
+  });
 
   function check(text = answer) {
     const p = parseExtract(text);

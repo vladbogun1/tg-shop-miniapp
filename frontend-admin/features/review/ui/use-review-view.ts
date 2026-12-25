@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useDebounced } from "@/lib/use-debounced";
 import { pageAfterEmptied, parseRatings, parseReviewFilter, reviewsSearch } from "../model/filters";
 import { pickAfterRemoval } from "../model/moderation";
@@ -12,43 +13,39 @@ import type { AdminReviewPage, ReviewFilter } from "../model/types";
  * и ссылка сохраняли фильтр. Поиск уходит на сервер с задержкой (`q`), а в поле (`search`) обновляется сразу.
  * Любое изменение фильтра возвращает на первую страницу.
  */
+function readUrlFilter() {
+  const sp = new URLSearchParams(window.location.search);
+  return {
+    status: parseReviewFilter(sp.get("status")) ?? ("PENDING" as ReviewFilter),
+    productId: sp.get("productId") || null,
+    search: sp.get("q") ?? "",
+    ratings: parseRatings(sp.get("ratings")),
+    unanswered: sp.get("unanswered") === "1",
+    withPhotos: sp.get("photos") === "1",
+  };
+}
+
 export function useReviewFilterState() {
-  const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<ReviewFilter>("PENDING");
-  const [productId, setProductId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [ratings, setRatings] = useState<number[]>([]);
-  const [unanswered, setUnanswered] = useState(false);
-  const [withPhotos, setWithPhotos] = useState(false);
+  // Экран монтируется после гидрации (AuthGate): адрес читаем при создании состояния.
+  const [url] = useState(readUrlFilter);
+  const [status, setStatus] = useState<ReviewFilter>(url.status);
+  const [productId, setProductId] = useState<string | null>(url.productId);
+  const [search, setSearch] = useState(url.search);
+  const [ratings, setRatings] = useState<number[]>(url.ratings);
+  const [unanswered, setUnanswered] = useState(url.unanswered);
+  const [withPhotos, setWithPhotos] = useState(url.withPhotos);
   const [page, setPage] = useState(0);
   const q = useDebounced(search.trim());
   const ratingsKey = ratings.join(",");
 
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const s = parseReviewFilter(sp.get("status"));
-    if (s) setStatus(s);
-    const p = sp.get("productId");
-    if (p) setProductId(p);
-    setSearch(sp.get("q") ?? "");
-    setRatings(parseRatings(sp.get("ratings")));
-    setUnanswered(sp.get("unanswered") === "1");
-    setWithPhotos(sp.get("photos") === "1");
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
     window.history.replaceState(null, "", window.location.pathname + reviewsSearch(status, productId, { q, ratings, unanswered, withPhotos }));
-  }, [ready, status, productId, q, ratings, unanswered, withPhotos]);
+  }, [status, productId, q, ratings, unanswered, withPhotos]);
 
   // Новый поисковый запрос, оценки, «Без ответа» или «С фото» — страница с номером прошлой выдачи уже не имеет смысла.
-  useEffect(() => {
-    setPage(0);
-  }, [q, ratingsKey, unanswered, withPhotos]);
+  useOnDepsChange([q, ratingsKey, unanswered, withPhotos], () => setPage(0));
 
   return {
-    ready,
     status,
     setStatus,
     productId,

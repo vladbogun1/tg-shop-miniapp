@@ -9,7 +9,8 @@
 import { Button } from "@shop/ui/admin-button";
 import { Plus, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   BatchFormModal,
@@ -22,6 +23,7 @@ import {
   type SeedLine,
 } from "@/features/procurement";
 import { PICK_PRODUCTS_STALE_MS, ProductPickModal, useProductsQuery } from "@/features/product";
+import { useNewProductLink } from "./use-new-product-link";
 import { useBatchesList, useSuppliersList } from "../queries";
 import { useDrafts } from "../queries-drafts";
 import { BatchList } from "./BatchList";
@@ -56,9 +58,9 @@ function PreordersBody() {
   const params = useSearchParams();
   const tab = params.get("tab");
   const [view, setView] = useState<SupplyView>(tab === "demand" || tab === "drafts" ? tab : "open");
-  useEffect(() => {
-    if (tab === "demand" || tab === "drafts") setView(tab);
-  }, [tab]);
+  useOnChange(tab, (t) => {
+    if (t === "demand" || t === "drafts") setView(t);
+  });
   const [form, setForm] = useState<{
     seed: SeedLine[];
     preset?: BatchPreset;
@@ -91,32 +93,7 @@ function PreordersBody() {
   ];
 
   // Глубокая ссылка «?newProduct=id»: открыть форму с этим товаром, один раз.
-  useEffect(() => {
-    if (!newProduct || !productsQ.data) return;
-    const p = productsQ.data.find((x) => x.id === newProduct);
-    router.replace("/preorders");
-    if (!p) return;
-    const img = p.images?.[0]?.url ?? null;
-    const seed: SeedLine[] =
-      p.variants && p.variants.length > 0
-        ? p.variants.map((v) => ({
-            productId: p.id,
-            variantId: v.id ?? null,
-            title: p.title,
-            variantName: v.name,
-            imageUrl: img,
-          }))
-        : [
-            {
-              productId: p.id,
-              variantId: null,
-              title: p.title,
-              variantName: null,
-              imageUrl: img,
-            },
-          ];
-    setForm({ seed });
-  }, [newProduct, productsQ.data, router]);
+  useNewProductLink(newProduct, productsQ.data, (seed) => setForm({ seed }));
 
   const create = () => setForm({ seed: [] });
 
