@@ -25,6 +25,8 @@
  */
 import { AnimatePresence, m, useMotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHydrated } from "../use-hydrated";
+import { useLatest } from "../use-latest";
 import { createPortal } from "react-dom";
 import {
   buildCaseReel,
@@ -47,8 +49,8 @@ import { useReelSpin } from "./use-case-reel-spin";
 import { useCaseSwap } from "./use-case-swap";
 
 export function GiftCaseOpening(props: GiftCaseOpeningProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // Портал только после гидрации: на сервере и в первом проходе клиента — ничего.
+  const mounted = useHydrated();
   if (!mounted) return null;
   return createPortal(
     <>
@@ -100,10 +102,8 @@ function CaseOverlay({
   const speedRef = useRef<HTMLDivElement>(null);
   const revealedOnce = useRef(false);
   const x = useMotionValue(0);
-  const hapticsRef = useRef(haptics);
-  hapticsRef.current = haptics;
-  const onRevealedRef = useRef(onRevealed);
-  onRevealedRef.current = onRevealed;
+  const hapticsRef = useLatest(haptics);
+  const onRevealedRef = useLatest(onRevealed);
 
   const closable = stage === "sealed" || (stage === "reveal" && card);
   useEffect(() => onClosableChange?.(closable), [closable, onClosableChange]);
@@ -134,7 +134,7 @@ function CaseOverlay({
       }
       window.setTimeout(() => alive.current && setCard(true), reduced ? 0 : 950);
     },
-    [alive, burstRef]
+    [alive, burstRef, hapticsRef, onRevealedRef]
   );
 
   const spin = useCallback(
@@ -197,7 +197,7 @@ function CaseOverlay({
       setStage("sealed");
       setError(true);
     }
-  }, [alive, openCase, onOpenRefused, result, reveal, spin, urls]);
+  }, [alive, hapticsRef, openCase, onOpenRefused, result, reveal, spin, urls]);
 
   // Warm the reel images while the customer looks at the sealed case.
   useEffect(() => {

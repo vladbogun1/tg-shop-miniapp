@@ -2,6 +2,7 @@
 
 /** Жизненный цикл экрана кейса: блокировка прокрутки, фокус, Esc, холст для вспышек. Состояния экрана здесь не трогаем. */
 import { useCallback, useEffect, useRef } from "react";
+import { useLatest } from "../use-latest";
 import { animate, type AnimationPlaybackControls } from "framer-motion";
 import { CaseBurst } from "./case-particles";
 
@@ -35,15 +36,14 @@ export function useCaseOverlayLifecycle(closable: boolean, onClose: () => void) 
       }
     };
   }, [stopSpin]);
-  const closableRef = useRef(closable);
-  closableRef.current = closable;
+  const closableRef = useLatest(closable);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && closableRef.current) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, closableRef]);
 
   // Canvas for the bursts.
   useEffect(() => {
