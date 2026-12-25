@@ -1,6 +1,5 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { reactCompilerRulesOff } from "../packages/core/eslint/react-compiler-rules.mjs";
 import { architectureLimits } from "../packages/core/eslint/architecture-limits.mjs";
 import { frontRules } from "../packages/core/eslint/front-rules.mjs";
 
@@ -12,7 +11,6 @@ const config = [
   { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
   ...nextVitals,
   ...nextTs,
-  reactCompilerRulesOff,
   {
     rules: {
       // The custom <Image> builds imgproxy URLs itself; next/image cannot.

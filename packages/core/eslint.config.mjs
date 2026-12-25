@@ -1,6 +1,5 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { reactCompilerRulesOff } from "./eslint/react-compiler-rules.mjs";
 import { architectureLimits } from "./eslint/architecture-limits.mjs";
 import { frontRules } from "./eslint/front-rules.mjs";
 
@@ -9,7 +8,6 @@ const config = [
   { ignores: ["node_modules/**", "src/api/generated.d.ts", "src/api/error-codes.d.ts"] },
   ...nextVitals,
   ...nextTs,
-  reactCompilerRulesOff,
   // A library, not a Next app: there is no pages/ directory for this rule to look at (v16 throws instead of skipping).
   { rules: { "@next/next/no-html-link-for-pages": "off" } },
   { rules: { "@next/next/no-img-element": "off" } },
