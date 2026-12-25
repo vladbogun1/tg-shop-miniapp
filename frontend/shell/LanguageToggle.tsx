@@ -15,7 +15,8 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Globe } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n/context";
 import { LOCALES, LOCALE_NAME, LOCALE_SHORT, type Locale } from "@shop/core/i18n";
@@ -25,9 +26,7 @@ import { haptic } from "@/platform/telegram";
 export function LanguageToggle() {
   const { locale, setLocale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
 
   function choose(next: Locale) {
     haptic();

@@ -21,6 +21,7 @@
 import { Loader2, Send, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { useClientValue } from "@shop/ui/use-client-value";
 import { type Dictionary, FALLBACK_LOCALE, type Locale, LOCALE_TAG, normalizeLocale, type Params, translate } from "@shop/core/i18n";
 import { shortOrderId } from "@shop/core/format";
 import { Logo } from "@/shell/Logo";
@@ -48,16 +49,15 @@ function PayReturn() {
   const t = (key: string, params?: Params) => translate(DICTIONARIES[locale], locale, key, params);
   // `embedded=1`: the page laid out for the in-app sheet (components/account/PaymentSheet) — this
   // page then loads INSIDE its iframe. A frame without the flag counts too.
-  const [framed, setFramed] = useState<boolean | null>(null);
-  useEffect(() => {
+  const framed = useClientValue<boolean | null>(() => {
     let inFrame = false;
     try {
       inFrame = window.parent !== window;
     } catch {
       inFrame = true;
     }
-    setFramed(inFrame || query.get("embedded") === "1");
-  }, [query]);
+    return inFrame || query.get("embedded") === "1";
+  }, null);
 
   if (framed === null) return null;
   if (framed) return <EmbeddedReturn orderId={orderId} t={t} />;

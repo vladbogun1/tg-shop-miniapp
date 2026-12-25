@@ -8,13 +8,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { catalogKeys } from "@shop/customer/catalog/keys";
 import { STALE_TIME } from "@shop/core/query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useStoredCell } from "@shop/ui/use-stored-cell";
 import type { CatalogFilter, FilterableProduct, ProductCondition } from "@shop/core/catalog";
 import { EMPTY_FILTER } from "@shop/customer/catalog/model/filter";
 import { productInStock } from "@shop/customer/catalog/model/stock";
 import { useI18n } from "@/i18n/context";
 import { customerApi, type Product } from "@/lib/api";
 import { sessionStore } from "@shop/core/storage";
+import { storageCell } from "@shop/core/storage-cell";
 
 export function useCatalogSchema() {
   const { locale } = useI18n();
@@ -51,10 +53,10 @@ export function isUsedOrMarkdown(c: ProductCondition | null | undefined): boolea
 // ---- filter state (sessionStorage, survives opening a product / switching tabs) ------------
 
 const STORAGE_KEY = "catalog.filter.v2";
+const filterCell = storageCell(sessionStore, STORAGE_KEY);
 
-function read(): CatalogFilter | null {
+function parse(raw: string | null): CatalogFilter | null {
   try {
-    const raw = sessionStore.getItem(STORAGE_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as CatalogFilter;
     return v && typeof v === "object" ? { ...EMPTY_FILTER, ...v, q: undefined } : null;
@@ -68,22 +70,14 @@ function read(): CatalogFilter | null {
  * back on every change. `q` is not stored here — search stays its own field.
  */
 export function useStoredFilter(): [CatalogFilter, (next: CatalogFilter | ((f: CatalogFilter) => CatalogFilter)) => void] {
-  const [filter, setFilterState] = useState<CatalogFilter>(EMPTY_FILTER);
-  useEffect(() => {
-    const saved = read();
-    if (saved) setFilterState(saved);
-  }, []);
+  // Источник правды — ячейка sessionStorage (сервер и гидрация видят пустой фильтр); при сбое записи значение живёт в памяти.
+  const raw = useStoredCell(filterCell);
+  const filter = useMemo(() => parse(raw) ?? EMPTY_FILTER, [raw]);
 
   const setFilter = useCallback((next: CatalogFilter | ((f: CatalogFilter) => CatalogFilter)) => {
-    setFilterState((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      try {
-        sessionStore.setItem(STORAGE_KEY, JSON.stringify({ ...v, q: undefined }));
-      } catch {
-        /* private mode — the filter just does not survive */
-      }
-      return v;
-    });
+    const prev = parse(filterCell.read()) ?? EMPTY_FILTER;
+    const v = typeof next === "function" ? next(prev) : next;
+    filterCell.write(JSON.stringify({ ...v, q: undefined }));
   }, []);
 
   return [filter, setFilter];

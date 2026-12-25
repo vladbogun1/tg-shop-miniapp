@@ -20,7 +20,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAccessToken, onAccessToken, customerApi } from "@/lib/api";
@@ -30,6 +30,7 @@ import { ru, type MessageKey } from "./ru";
 import { uk } from "./uk";
 import { en } from "./en";
 import { localStore } from "@shop/core/storage";
+import { storageCell } from "@shop/core/storage-cell";
 
 export type TFunction = (key: MessageKey, params?: Params) => string;
 
@@ -48,9 +49,11 @@ export interface I18n {
 const I18nContext = createContext<I18n | null>(null);
 
 /** What the device remembers, or what Telegram says, or the fallback. Client-side only. */
+const localeCell = storageCell(localStore, STORAGE_KEY);
+
 function resolveLocale(): Locale {
   try {
-    const stored = normalizeLocale(localStore.getItem(STORAGE_KEY));
+    const stored = normalizeLocale(localeCell.read());
     if (stored) return stored;
   } catch {
     /* private mode — fall through to Telegram */
@@ -60,13 +63,10 @@ function resolveLocale(): Locale {
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(FALLBACK_LOCALE);
-
-  useLayoutEffect(() => {
-    const resolved = resolveLocale();
-    setActiveLocale(resolved);
-    setLocaleState(resolved);
-  }, []);
+  // Язык: сохранённый, иначе от Telegram, иначе запасной. Сервер и гидрация видят запасной, дальше — настоящий.
+  const locale = useSyncExternalStore(localeCell.subscribe, resolveLocale, () => FALLBACK_LOCALE);
+  // Форматтеры читают активный язык синхронно, поэтому он выставляется до отрисовки детей (идемпотентно).
+  setActiveLocale(locale);
 
   // Layout effect, not a plain one: `lang` drives hyphenation and what a screen reader announces,
   // and both should be right before the first paint rather than a frame later.
@@ -92,12 +92,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const setLocale = useCallback((next: Locale) => {
     // Formatters read this synchronously, so it must be set before the re-render, not after.
     setActiveLocale(next);
-    setLocaleState(next);
-    try {
-      localStore.setItem(STORAGE_KEY, next);
-    } catch {
-      /* the choice still applies for this session */
-    }
+    // Запись оповещает подписчиков (сразу перерисовка); если хранилище недоступно, выбор живёт в памяти ячейки.
+    localeCell.write(next);
     // Catalog content (titles, descriptions, variants, tags, payment options) now comes back
     // translated per Accept-Language, but the query keys carry no language: refetch on a switch so
     // the remounted screens do not show the previous language from the cache.

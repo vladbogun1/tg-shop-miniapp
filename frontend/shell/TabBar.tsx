@@ -26,6 +26,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { useHydrated } from "@shop/ui/use-hydrated";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { useCartCount } from "@/features/cart/store";
 import { useCompare, useCompareCount } from "@/features/compare/store";
 import { useHeldCount } from "@/features/preorders/state";
@@ -55,9 +56,7 @@ export function TabBar() {
   const compareCount = useCompareCount();
   const compareOpen = useCompare((s) => s.open);
   const openCompare = useCompare((s) => s.openScreen);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const showCompare = mounted && compareCount > 0;
+  const showCompare = hydrated && compareCount > 0;
   // the comparison screen belongs to the catalog: leaving it (cart, account tabs) closes it, so it
   // does not pop up again on the way back. Not an unmount cleanup in the sheet — StrictMode runs
   // those right after mount, which closed it the moment it opened from another page.
@@ -70,13 +69,11 @@ export function TabBar() {
 
   // catalogue only: hide while scrolling down, show on scroll up / near the top
   const autoHide = pathname === "/";
-  const [tucked, setTucked] = useState(false);
+  // Ушли с каталога и вернулись — панель снова на месте (сброс со сменой autoHide).
+  const [tucked, setTucked] = useStateFrom(autoHide, () => false);
   const lastY = useRef(0);
   useEffect(() => {
-    if (!autoHide) {
-      setTucked(false);
-      return;
-    }
+    if (!autoHide) return;
     lastY.current = window.scrollY;
     // once the reading stops, the bar comes back by itself and stays until the next scroll down
     let idleTimer = 0;
@@ -96,7 +93,7 @@ export function TabBar() {
       window.removeEventListener("scroll", onScroll);
       window.clearTimeout(idleTimer);
     };
-  }, [autoHide]);
+  }, [autoHide, setTucked]);
 
   // something just went into the cart: bring the bar back (it may have slid away) and give the cart
   // tab a bump, so it is obvious where the item went and where to go next
@@ -113,7 +110,7 @@ export function TabBar() {
       setBump((b) => b + 1);
     }
     prevCount.current = cartCount;
-  }, [cartCount]);
+  }, [cartCount, setTucked]);
 
   const hidden =
     pathname.includes("/chat") ||

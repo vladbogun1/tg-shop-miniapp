@@ -8,17 +8,14 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, CheckCircle2, ChevronRight, Scale } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useHydrated } from "@shop/ui/use-hydrated";
 import { useT } from "@/i18n/context";
 import { toggleCompare, useCompare, useCompareToast, useInCompare } from "@/features/compare/store";
 import { haptic } from "@/platform/telegram";
 
 /** Hydration guard: the list lives in localStorage, the first render must match the server's. */
-function useMounted() {
-  const [m, setM] = useState(false);
-  useEffect(() => setM(true), []);
-  return m;
-}
+const useMounted = useHydrated;
 
 export function CompareCardToggle({ productId, group }: { productId: string; group: string }) {
   const t = useT();

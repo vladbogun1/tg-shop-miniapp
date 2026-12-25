@@ -7,7 +7,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { catalogKeys } from "@shop/customer/catalog/keys";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { activeFilterCount, categoryBySlug, categoryPath, childCategories, filterForCategory, filterProducts, MARKDOWN_COLLECTION_SLUG, specSummary } from "@shop/core/catalog";
 import type { CatalogSchema } from "@shop/core/catalog";
 import { compareGroupOf } from "@shop/core/compare";
@@ -102,9 +103,9 @@ export function useHome() {
   // Opening the comparison (from the toast or the product view) closes the product on top of the
   // catalog; a product opened FROM the comparison then lies over it, and closing it comes back there.
   const compareOpen = useCompare((s) => s.open);
-  useEffect(() => {
-    if (compareOpen) setSelected(null);
-  }, [compareOpen]);
+  useOnChange(compareOpen, (open) => {
+    if (open) setSelected(null);
+  });
   const compareGroups = useMemo(() => {
     const m = new Map<string, string>();
     if (schema.categories.length === 0) return m;
