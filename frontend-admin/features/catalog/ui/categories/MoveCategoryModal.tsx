@@ -1,7 +1,8 @@
 "use client";
 
 import { FolderInput } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { cn } from "@/lib/cn";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
@@ -24,8 +25,7 @@ export function MoveCategoryModal({
   onClose: () => void;
   onMove: (moving: AdminCategory[], parentId: string | null) => void;
 }) {
-  const [target, setTarget] = useState<string | null>(null);
-  useEffect(() => setTarget(null), [moving]);
+  const [target, setTarget] = useStateFrom<string | null>(moving, () => null);
   const info = useMemo(() => moveTargets(categories, moving ?? []), [categories, moving]);
   const one = moving?.length === 1 ? moving[0] : null;
   const anyFree = info.targets.some((t) => !t.reason);

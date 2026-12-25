@@ -11,19 +11,19 @@ import type { UserCardDto, UserSortBy } from "../../model/types";
  * смена условий начинает с первой порции; экран не размонтируется при открытии профиля, поэтому
  * загруженное и положение прокрутки сохраняются.
  */
+const readQueryParam = () => new URLSearchParams(window.location.search).get("q") ?? "";
+
 export function useUsersTableState() {
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  // «/users?q=<id>» из палитры Ctrl+K: поиск выставлен сразу (экран монтируется после гидрации).
+  const [search, setSearch] = useState(readQueryParam);
+  const [debounced, setDebounced] = useState(search);
   const [filters, setFilters] = useState<UserFilters>(NO_FILTERS);
   const [sorting, setSorting] = useState<Sorting>({ sortBy: "createdAt", sortDir: "desc" });
 
-  // «/users?q=<id>» из палитры Ctrl+K: поиск выставлен сразу, адрес очищен (после чтения, чтобы не вернулся при обновлении).
+  // Адрес очищаем после чтения, чтобы параметр не вернулся при обновлении.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("q");
-    if (!q) return;
-    setSearch(q);
-    setDebounced(q);
+    if (!sp.get("q")) return;
     sp.delete("q");
     const rest = sp.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));

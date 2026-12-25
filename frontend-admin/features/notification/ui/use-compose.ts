@@ -20,11 +20,17 @@ import type { BroadcastHistoryItem } from "../model/types";
  * Форма «Рассылки»: тексты (основной + uk/ru/en), аудитория, язык, кнопка. Черновик один раз
  * восстанавливается из localStorage, затем каждая правка пишется в него.
  */
+function restoredValues(): ComposeValues {
+  const d = loadDraft();
+  return d ? { ...EMPTY_COMPOSE, ...valuesFromDraft(d) } : EMPTY_COMPOSE;
+}
+
 export function useCompose() {
-  const form = useForm<ComposeValues>({ defaultValues: EMPTY_COMPOSE });
+  // Черновик восстанавливается один раз при создании формы (экран монтируется после гидрации).
+  const [initial] = useState(restoredValues);
+  const form = useForm<ComposeValues>({ defaultValues: initial });
   const v = form.watch();
   const [editing, setEditing] = useState<TextKey>("main");
-  const [restored, setRestored] = useState(false);
   /** Картинка не входит в черновик: её id живёт на сервере два часа. */
   const [photo, setPhoto] = useState<BroadcastPhoto | null>(null);
 
@@ -34,14 +40,8 @@ export function useCompose() {
   const setField = <K extends keyof ComposeValues>(k: K, val: ComposeValues[K]) => form.setValue(k, val as never);
 
   useEffect(() => {
-    const d = loadDraft();
-    if (d) form.reset({ ...EMPTY_COMPOSE, ...valuesFromDraft(d) });
-    setRestored(true);
-  }, [form]);
-  useEffect(() => {
-    if (!restored) return;
     saveDraft(draftOf({ ...EMPTY_COMPOSE, main: v.main, uk: v.uk, ru: v.ru, en: v.en, audience: v.audience, lang: v.lang, withButton: v.withButton, buttonText: v.buttonText }));
-  }, [restored, v.main, v.uk, v.ru, v.en, v.audience, v.lang, v.withButton, v.buttonText]);
+  }, [v.main, v.uk, v.ru, v.en, v.audience, v.lang, v.withButton, v.buttonText]);
 
   const texts = useMemo(() => textsOf({ main: v.main, uk: v.uk, ru: v.ru, en: v.en }), [v.main, v.uk, v.ru, v.en]);
   const text = texts[editing];

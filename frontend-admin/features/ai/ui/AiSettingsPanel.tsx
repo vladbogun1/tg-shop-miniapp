@@ -42,9 +42,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 /** Раскрывашка «Ещё»: содержимое монтируется только раскрытым (история грузится по требованию). */
 function Disclosure({ title, hint, forceOpen = false, children }: { title: string; hint: string; forceOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(forceOpen);
-  useEffect(() => {
-    if (forceOpen) setOpen(true);
-  }, [forceOpen]);
+  if (forceOpen && !open) setOpen(true);
   return (
     <div className="min-w-0 rounded-[var(--r-md)] border border-[var(--line)]">
       <button

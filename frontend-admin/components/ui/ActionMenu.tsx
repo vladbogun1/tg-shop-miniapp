@@ -99,14 +99,17 @@ const WIDTH = 260;
 
 function Popover({ anchor, items, onClose }: { anchor: RefObject<HTMLButtonElement | null>; items: MenuItem[]; onClose: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
+  // Позицию меряем по кнопке и пишем прямо в узел до первой отрисовки (без второго рендера и без мигания в углу).
   useLayoutEffect(() => {
     const r = anchor.current?.getBoundingClientRect();
-    if (!r) return;
+    const node = menu.current;
+    if (!r || !node) return;
     const height = items.length * 40 + 10;
     const below = r.bottom + 6 + height < window.innerHeight;
-    setPos({ top: below ? r.bottom + 6 : Math.max(8, r.top - 6 - height), left: Math.max(8, r.right - WIDTH) });
+    node.style.top = `${below ? r.bottom + 6 : Math.max(8, r.top - 6 - height)}px`;
+    node.style.left = `${Math.max(8, r.right - WIDTH)}px`;
+    node.style.visibility = "visible";
   }, [anchor, items.length]);
 
   useEffect(() => {
@@ -129,9 +132,8 @@ function Popover({ anchor, items, onClose }: { anchor: RefObject<HTMLButtonEleme
     };
   }, [anchor, onClose]);
 
-  if (!pos) return null;
   return createPortal(
-    <div ref={menu} role="menu" className="elevated fixed z-[150] overflow-hidden p-1" style={{ top: pos.top, left: pos.left, width: WIDTH }}>
+    <div ref={menu} role="menu" className="elevated fixed z-[150] overflow-hidden p-1" style={{ top: 0, left: 0, width: WIDTH, visibility: "hidden" }}>
       {items.map((i) => (
         <button
           key={i.key}

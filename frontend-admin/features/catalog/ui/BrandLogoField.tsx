@@ -10,6 +10,7 @@
  * the rest of the brand form.
  */
 import { useEffect, useRef, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
 import { brandLogoSrc } from "@shop/core/image";
 import { ApiError } from "@shop/core/errors";
@@ -95,12 +96,11 @@ export function BrandLogoField({
   const [uploading, setUploading] = useState(false);
   // A just-picked file shows from memory at once (and stays so, imgproxy may lag a second).
   const [local, setLocal] = useState<{ key: string; url: string } | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useStateFrom(value, () => false);
 
   useEffect(() => () => {
     if (local) URL.revokeObjectURL(local.url);
   }, [local]);
-  useEffect(() => setFailed(false), [value]);
 
   const shown = value ? (local && local.key === value ? local.url : logoSrc(value)) : null;
 

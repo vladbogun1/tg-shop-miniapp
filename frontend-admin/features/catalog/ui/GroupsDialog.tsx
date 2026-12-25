@@ -7,7 +7,8 @@
  */
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { useSaveGroups } from "../queries";
 import type { AdminSpecGroup } from "../model/types";
 import { isValidKey, keyFromLabel } from "../model/identifiers";
@@ -26,6 +27,13 @@ interface Row extends AdminSpecGroup {
 
 let seq = 0;
 
+function freshRows(groups: AdminSpecGroup[]): { rows: Row[]; initial: string } {
+  const rows = [...groups]
+    .sort((a, b) => a.sort - b.sort)
+    .map((g) => ({ ...g, uid: `g${++seq}`, isNew: false, keyTouched: true }));
+  return { rows, initial: JSON.stringify(rows) };
+}
+
 export function GroupsDialog({
   open,
   groups,
@@ -38,19 +46,14 @@ export function GroupsDialog({
   usedKeys: Set<string>;
   onClose: () => void;
 }) {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [initial, setInitial] = useState("");
+  const [{ rows, initial }, setState] = useState(() => freshRows(groups));
+  const setRows = useCallback((f: (p: Row[]) => Row[]) => setState((s) => ({ ...s, rows: f(s.rows) })), []);
   const saveGroups = useSaveGroups();
   const saving = saveGroups.isPending;
 
-  useEffect(() => {
-    if (!open) return;
-    const r = [...groups]
-      .sort((a, b) => a.sort - b.sort)
-      .map((g) => ({ ...g, uid: `g${++seq}`, isNew: false, keyTouched: true }));
-    setRows(r);
-    setInitial(JSON.stringify(r));
-  }, [open, groups]);
+  useOnChange(open ? groups : null, (g) => {
+    if (g !== null) setState(freshRows(g));
+  });
 
   const errors = useMemo(() => {
     const out: string[] = [];

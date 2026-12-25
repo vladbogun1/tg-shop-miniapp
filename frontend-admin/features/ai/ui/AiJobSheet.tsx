@@ -10,6 +10,8 @@ import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { aiApi, type AiJob } from "../api";
 import { newIdemKey } from "../model/idem";
 import { canRetry, isActive } from "../model/job-state";
@@ -38,13 +40,14 @@ export function AiJobSheet(p: AiJobSheetProps) {
   const { open, onClose, start } = p;
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: p.confirmText ? "confirm" : "starting" });
-  const key = useRef(newIdemKey());
+  // Один ключ идемпотентности на открытие окна.
+  const [idemKey, setIdemKey] = useState(newIdemKey);
   const started = useRef(false);
 
   async function run() {
     setPhase({ kind: "starting" });
     try {
-      const job = await start(key.current);
+      const job = await start(idemKey);
       setPhase({ kind: "job", id: job.id });
     } catch (e) {
       if (hasErrorCode(e, "AI_JOB_ACTIVE")) {
@@ -55,21 +58,24 @@ export function AiJobSheet(p: AiJobSheetProps) {
     }
   }
 
-  const runRef = useRef(run);
-  runRef.current = run;
+  const runRef = useLatest(run);
   const needsConfirm = !!p.confirmText;
+  // Каждое открытие — новый ключ и стартовая фаза (во время рендера: окно не успевает показать прошлую).
+  useOnChange(open, (isOpen) => {
+    if (!isOpen) return;
+    setIdemKey(newIdemKey());
+    setPhase({ kind: needsConfirm ? "confirm" : "starting" });
+  });
   useEffect(() => {
     if (!open) {
       started.current = false;
       return;
     }
-    key.current = newIdemKey();
-    setPhase({ kind: needsConfirm ? "confirm" : "starting" });
     if (!needsConfirm && !started.current) {
       started.current = true;
       void runRef.current();
     }
-  }, [open, needsConfirm]);
+  }, [open, needsConfirm, runRef]);
 
   return (
     <Modal open={open} onClose={onClose} size="dialog" title={p.title}>

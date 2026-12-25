@@ -12,11 +12,9 @@ export function useActiveGroup(ids: string[], enabled: boolean): string | null {
   const key = ids.join("|");
   const list = useMemo(() => (key ? key.split("|") : []), [key]);
 
+  const observing = enabled && typeof IntersectionObserver !== "undefined";
   useEffect(() => {
-    if (!enabled || typeof IntersectionObserver === "undefined") {
-      setActive(null);
-      return;
-    }
+    if (!observing) return;
     const seen = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
@@ -36,7 +34,8 @@ export function useActiveGroup(ids: string[], enabled: boolean): string | null {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [list, enabled]);
+  }, [list, observing]);
 
-  return active;
+  // Не наблюдаем (выключено / нет IntersectionObserver) — активной группы нет, прошлое значение не показываем.
+  return observing ? active : null;
 }

@@ -5,7 +5,7 @@
  * swap of a similar prize, the validity of a promo code won from the case. Each field is saved at once
  * (PATCH /api/admin/gift/tiers/{tier}) — they are not part of the prizes' draft.
  */
-import { useEffect, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { CASE_TIER_METAL } from "@shop/core/giftcase";
 import { toMinor } from "@shop/core/money";
 import { CASE_TIER_LABEL } from "../../model/labels";
@@ -187,8 +187,7 @@ export function IntField({
   hint?: string;
   onCommit: (v: number) => void;
 }) {
-  const [raw, setRaw] = useState(String(value));
-  useEffect(() => setRaw(String(value)), [value]);
+  const [raw, setRaw] = useStateFrom(value, () => String(value));
   const n = raw.trim() === "" ? NaN : Number(raw);
   const bad = !Number.isInteger(n) || n < min || n > max;
   const commit = () => {

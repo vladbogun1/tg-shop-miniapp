@@ -13,7 +13,8 @@
  * themselves when the chances change (a prize edited, sold out or switched off) — mixing runs of
  * different chances would make the comparison meaningless.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { Dices, Zap } from "lucide-react";
 import { CASE_TIER_METAL, sortCasePrizes, type CaseItem, type CaseTier, type GiftCaseOpen } from "@shop/core/giftcase";
 import { GiftCaseOpening, type GiftCaseTexts } from "@shop/ui/gift-case";
@@ -139,9 +140,9 @@ export function CaseTestModal({
   };
 
   // A new tier or a closed modal puts the case screen away.
-  useEffect(() => {
-    if (!open) setReelOpen(false);
-  }, [open]);
+  useOnChange(open, (isOpen) => {
+    if (!isOpen) setReelOpen(false);
+  });
 
   const rows = useMemo(() => statLines(stats, byId), [stats, byId]);
 

@@ -1,7 +1,7 @@
 "use client";
 
 /** Parts of the prize editor: the header, the chance and discount fields, the list of replacements, the discount badge. */
-import { useEffect, useState } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { Lock, Package } from "lucide-react";
 import { CASE_RARITY_COLOR, type CaseTier } from "@shop/core/giftcase";
 import { cn } from "@/lib/cn";
@@ -87,8 +87,7 @@ export function ChanceField({
   disabled: boolean;
   onChance: (percent: number) => void;
 }) {
-  const [raw, setRaw] = useState("");
-  useEffect(() => setRaw(fmtPct(chance, 4)), [chance, rowKey]);
+  const [raw, setRaw] = useStateFrom(`${rowKey}|${chance}`, () => fmtPct(chance, 4));
   const parsed = parsePct(raw);
   const commit = () => {
     if (parsed === null) setRaw(fmtPct(chance, 4));
@@ -123,8 +122,7 @@ export function ChanceField({
 export function DiscountField({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Row>) => void }) {
   const unit: "%" | "₴" = row.discountPercent > 0 ? "%" : "₴";
   const value = unit === "%" ? row.discountPercent : row.discountUah;
-  const [raw, setRaw] = useState(String(value));
-  useEffect(() => setRaw(String(value)), [value]);
+  const [raw, setRaw] = useStateFrom(value, () => String(value));
   const n = Number(raw);
   const max = unit === "%" ? 50 : 100_000;
   const bad = !raw || !Number.isInteger(n) || n < 1 || n > max;

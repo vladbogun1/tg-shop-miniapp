@@ -1,7 +1,8 @@
 "use client";
 
 import { GitMerge } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { cn } from "@/lib/cn";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
@@ -19,6 +20,9 @@ const NO_TARGET: BrandValue = { id: null, name: "" };
  * другой бренд из справочника. Показано «Было → Станет». Слияние необратимо; редиректов на сайте
  * при этом нет — адреса слитых брендов перестанут открываться.
  */
+const defaultMain = (members: AdminBrand[]) =>
+  members.length > 1 ? [...members].sort((a, b) => b.productCount - a.productCount)[0].id : null;
+
 export function MergeBrandModal({
   group,
   brands,
@@ -28,16 +32,12 @@ export function MergeBrandModal({
   brands: AdminBrand[];
   onClose: () => void;
 }) {
-  const [mainId, setMainId] = useState<string | null>(null);
-  const [other, setOther] = useState<BrandValue>(NO_TARGET);
-  const merge = useMergeBrands();
   const members = useMemo(() => group ?? [], [group]);
+  // Другая группа — свежий выбор: главная — с наибольшим числом товаров, «влить в другой» пуст.
+  const [mainId, setMainId] = useStateFrom(members, () => defaultMain(members));
+  const [other, setOther] = useStateFrom<BrandValue>(members, () => NO_TARGET);
+  const merge = useMergeBrands();
   const single = members.length === 1;
-
-  useEffect(() => {
-    setOther(NO_TARGET);
-    setMainId(members.length > 1 ? [...members].sort((a, b) => b.productCount - a.productCount)[0].id : null);
-  }, [members]);
 
   const target = useMemo(() => {
     const id = single || other.id ? other.id : mainId;
