@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@shop/ui/primitives";
+import { useChunkStubShown } from "@shop/ui/chunk-stub";
 import { useT } from "@/i18n/context";
 import { spring } from "@/lib/motion";
 
@@ -29,6 +30,7 @@ export function CheckoutBottomBar({
   onNext: () => void;
 }) {
   const t = useT();
+  const stepMissing = useChunkStubShown(); // the step's chunk did not load: there is nothing to pass or to submit
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-30 mx-auto w-full max-w-[480px]"
@@ -53,7 +55,7 @@ export function CheckoutBottomBar({
           fullWidth
           className="flex-1"
           loading={submitting}
-          disabled={!stepOk}
+          disabled={!stepOk || stepMissing}
           icon={step < 3 ? <ArrowRight className="h-4 w-4" /> : undefined}
           onClick={onNext}
         >

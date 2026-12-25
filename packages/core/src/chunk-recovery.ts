@@ -46,7 +46,7 @@ export const CHUNK_RECOVERY_SCRIPT = [
   "function banner(){if(B)return;B=1;try{var l=String(document.documentElement.lang||'').slice(0,2),",
   "s=l==='ru'?['Страница устарела. Обновите её, чтобы продолжить.','Обновить']:l==='en'?['This page is out of date. Refresh to continue.','Refresh']:['Сторінка застаріла. Оновіть її, щоб продовжити.','Оновити'],",
   "d=document.createElement('div'),b=document.createElement('button');d.setAttribute('role','alert');",
-  "d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#1A1A1A;color:#fff;font:14px/1.3 Arial,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.5)';",
+  "d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + var(--safe-top,env(safe-area-inset-top,0px)));z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#1A1A1A;color:#fff;font:14px/1.3 Arial,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.5)';",
   "d.appendChild(document.createTextNode(s[0]));b.textContent=s[1];",
   "b.style.cssText='flex:none;padding:8px 14px;border:0;border-radius:8px;background:#FF6600;color:#0E0E10;font:700 14px Arial,sans-serif;cursor:pointer';",
   "b.onclick=function(){location.reload();};d.appendChild(b);(document.body||document.documentElement).appendChild(d);}catch(e){}}",

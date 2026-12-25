@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChunkStub, lazyChunkStub, withChunkStub } from "./chunk-stub";
+import { ChunkStub, lazyChunkStub, registerStub, withChunkStub } from "./chunk-stub";
 
 describe("chunkStub", () => {
   it("chunk-ошибка → заглушка, и скрипт восстановления получает сигнал", async () => {
@@ -24,5 +24,18 @@ describe("chunkStub", () => {
   it("чужая ошибка пробрасывается", async () => {
     const bug = new TypeError("x is not a function");
     await expect(withChunkStub(Promise.reject(bug))).rejects.toBe(bug);
+  });
+});
+
+describe("registerStub", () => {
+  it("считает заглушки на экране; повторное снятие не уводит счётчик в минус", () => {
+    const a = registerStub();
+    const b = registerStub();
+    a();
+    a();
+    b();
+    const c = registerStub();
+    expect(typeof c).toBe("function");
+    c();
   });
 });

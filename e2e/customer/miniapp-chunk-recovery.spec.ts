@@ -37,6 +37,7 @@ test("чанк кроку доставки не завантажився: фор
   await expect(banner).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("alert").filter({ hasText: "Не вдалося завантажити частину сторінки" })).toBeVisible();
   await expect(page.getByText("Крок 2/4")).toBeVisible(); // the checkout screen is still there, not an error page
+  await expect(page.getByRole("button", { name: "Далі" })).toBeDisabled(); // the step is missing: there is nothing to pass
 
   const b = (await banner.boundingBox())!;
   expect(b.x).toBeGreaterThanOrEqual(0);

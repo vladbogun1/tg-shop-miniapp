@@ -8,7 +8,7 @@
  * или плашка), а на месте компонента встаёт заглушка с кнопкой «Оновити». Чужие ошибки (баг в коде) пробрасываются.
  */
 import { recoverFromChunkError, isChunkError } from "@shop/core/chunk-recovery";
-import type { ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 const TEXT = {
   uk: ["Не вдалося завантажити частину сторінки.", "Оновити"],
@@ -16,7 +16,31 @@ const TEXT = {
   en: ["Part of the page failed to load.", "Refresh"],
 } as const;
 
+// How many stubs are on screen: the checkout buttons read it and stay disabled (a step that did not load cannot be passed).
+let shown = 0;
+const listeners = new Set<() => void>();
+export function registerStub(): () => void {
+  shown++;
+  listeners.forEach((l) => l());
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    shown--;
+    listeners.forEach((l) => l());
+  };
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+/** Is a chunk stub on screen right now? */
+export function useChunkStubShown(): boolean {
+  return useSyncExternalStore(subscribe, () => shown > 0, () => false);
+}
+
 export function ChunkStub() {
+  useEffect(() => registerStub(), []);
   const lang = typeof document === "undefined" ? "uk" : document.documentElement.lang.slice(0, 2);
   const [text, label] = TEXT[lang === "ru" || lang === "en" ? lang : "uk"];
   return (
