@@ -8,12 +8,17 @@ name: Publish images
 #   - pushing a tag like v3.0.0  -> images tagged with that version + :latest
 #   - manual run (workflow_dispatch) with an explicit tag input
 #
-# Порядок (аудит 2026-11, P2-17): gate -> сборка backend без push -> smoke -> push версионных тегов -> :latest.
-#   1. gate: образы не публикуются, пока CI на ЭТОМ коммите (GITHUB_SHA) не завершился зелёным. Выбрана проверка
-#      результата ci.yml через API, а не workflow_call: CI уже отработал на ветке до тега, повторный прогон ~20 минут
-#      ничего бы не добавил, а тег на красном коммите отсекается так же надёжно. Нет прогона CI на коммите = отказ.
-#   2. smoke: собранный backend-образ поднимается с MySQL и профилем prod и должен ответить UP на /actuator/health.
-#   3. :latest двигается последним, отдельным шагом, и только после того, как все пять версионных образов в реестре.
+# Порядок: gate -> пять образов параллельно -> :latest.
+#   1. gate: образы не публикуются без зелёного CI на этом коде. Подходит прогон на самом коммите тега или на
+#      родителе merge-коммита с ТЕМ ЖЕ деревом файлов (PR влит без изменений) — тогда тег ставится сразу после
+#      мержа, не дожидаясь повторного CI на master.
+#   2. backend: собранный образ поднимается с MySQL и профилем prod (smoke) и только потом пушится. Остальные
+#      образы идут параллельно и могут лечь в реестр раньше; если backend не прошёл, deploy.sh не скачает набор
+#      и ничего не переключит.
+#   3. :latest двигается отдельным job'ом, когда все пять версионных образов в реестре.
+#
+# Кэш сборки — в реестре (<образ>:buildcache), а не в GitHub Actions: кэш, записанный из тега, следующему тегу
+# не виден, и общий лимит 10 ГБ вытеснял его.
 #
 # A PRE-RELEASE tag (v3.7.0-rc1, -beta, -alpha) does NOT move :latest. Those builds are for
 # trying a branch on the server without merging it, and the whole point is that :latest keeps
@@ -29,7 +34,7 @@ on:
       tag:
         description: "Image tag (e.g. v3.0.0)"
         required: true
-        default: "v3.0.0"
+        default: "v0.0.0-rc1"
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ env:
   ADMIN_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-admin
   SITE_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-site
   CUTOUT_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-cutout
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
   gate:
@@ -54,20 +60,31 @@ jobs:
     steps:
       - name: Wait for CI on this commit
         run: |
-          # CI мог ещё не закончиться (тег поставили сразу после пуша): ждём до 50 минут.
-          # Нет ни одного прогона дольше 5 минут — отказ: CI на этом коммите не запускался.
+          # Коммиты, чей зелёный CI годится: сам коммит тега и родители с тем же деревом файлов.
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          shas="$GITHUB_SHA"
+          for parent in $(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[].sha'); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$parent" --jq .commit.tree.sha)" = "$tree" ]; then
+              shas="$shas $parent"
+            fi
+          done
+          # CI мог ещё не закончиться: ждём до 50 минут. Нет ни одного прогона дольше 5 минут — отказ.
           start=$SECONDS
           while true; do
-            runs=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push \
-                     --limit 20 --json status,conclusion,databaseId)
+            runs='[]'
+            for sha in $shas; do
+              one=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" --event push \
+                      --limit 20 --json status,conclusion,databaseId)
+              runs=$(jq -cn --argjson a "$runs" --argjson b "$one" '$a + $b')
+            done
             if [ "$(echo "$runs" | jq 'any(.[]; .conclusion == "success")')" = "true" ]; then
-              echo "CI зелёный на $GITHUB_SHA: $(echo "$runs" | jq -c '[.[] | select(.conclusion == "success") | .databaseId]')"
+              echo "CI зелёный ($shas): $(echo "$runs" | jq -c '[.[] | select(.conclusion == "success") | .databaseId]')"
               exit 0
             fi
             pending=$(echo "$runs" | jq '[.[] | select(.status != "completed")] | length')
             total=$(echo "$runs" | jq 'length')
             if [ "$pending" = "0" ] && [ "$total" != "0" ]; then
-              echo "::error::CI на коммите $GITHUB_SHA завершился не зелёным: образы не публикуются."
+              echo "::error::CI на этом коде завершился не зелёным: образы не публикуются."
               echo "$runs"
               exit 1
             fi
@@ -83,15 +100,15 @@ jobs:
             sleep 30
           done
 
-  publish:
-    name: Build, smoke & push (${{ github.event.inputs.tag || github.ref_name }})
+  backend:
+    name: Backend - build, smoke, push
     needs: gate
     # Native ARM64 runner — the prod server is Oracle Ampere (aarch64).
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 30
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:8.4.10  # = прод (docker-compose.yml)
         env:
           MYSQL_ROOT_PASSWORD: rootpw
           MYSQL_DATABASE: tgshop_v2
@@ -104,21 +121,12 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
-
-      - name: Resolve tag
-        id: meta
-        run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          # Pre-release tags never move :latest.
-          case "$TAG" in
-            *-rc*|*-beta*|*-alpha*) PROMOTE=false ;;
-            *)                      PROMOTE=true ;;
-          esac
-          echo "promote=$PROMOTE" >> "$GITHUB_OUTPUT"
-          echo "Tag $TAG, move :latest = $PROMOTE"
-
       - uses: docker/setup-buildx-action@v3
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # Сначала собираем backend локально, без push, и проверяем, что он живой.
       - name: Build backend (local, no push)
@@ -128,8 +136,8 @@ jobs:
           load: true
           push: false
           tags: maxsolch2-backend:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=registry,ref=${{ env.BACKEND_IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.BACKEND_IMAGE }}:buildcache,mode=max
 
       - name: Smoke - backend image boots and /actuator/health is UP
         run: |
@@ -159,75 +167,83 @@ jobs:
           docker logs --tail 80 smoke
           exit 1
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      # Дальше пушатся только версионные теги: :latest не трогаем, пока все пять образов не легли в реестр.
       - name: Push backend
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           push: true
-          tags: ${{ env.BACKEND_IMAGE }}:${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ env.BACKEND_IMAGE }}:${{ env.TAG }}
+          cache-from: type=registry,ref=${{ env.BACKEND_IMAGE }}:buildcache
 
-      - name: Build & push customer frontend (same-origin)
+  apps:
+    name: Build & push (${{ matrix.image }})
+    needs: gate
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: frontend
+            context: .
+            file: ./frontend/Dockerfile
+            build-args: |
+              NEXT_PUBLIC_API_BASE_URL=
+              NEXT_PUBLIC_IMAGE_BASE_URL=/img
+          - image: admin
+            context: .
+            file: ./frontend-admin/Dockerfile
+            build-args: |
+              NEXT_PUBLIC_API_BASE_URL=
+              NEXT_PUBLIC_IMAGE_BASE_URL=/img
+          - image: site
+            context: .
+            file: ./site/Dockerfile
+            build-args: |
+              NEXT_PUBLIC_SITE_URL=https://chisetup.com.ua
+              NEXT_PUBLIC_BOT_URL=https://t.me/ChiSetupShop_bot
+          - image: cutout
+            context: ./cutout
+            file: ./cutout/Dockerfile
+            build-args: ""
+    env:
+      REPO: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # Repo root context: the Next apps are npm workspaces depending on ./packages/*.
+      - name: Build & push
         uses: docker/build-push-action@v6
         with:
-          # Repo root: the Next apps are npm workspaces depending on ./packages/*.
-          context: .
-          file: ./frontend/Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
-          build-args: |
-            NEXT_PUBLIC_API_BASE_URL=
-            NEXT_PUBLIC_IMAGE_BASE_URL=/img
-          tags: ${{ env.FRONTEND_IMAGE }}:${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          build-args: ${{ matrix.build-args }}
+          tags: ${{ env.REPO }}:${{ env.TAG }}
+          cache-from: type=registry,ref=${{ env.REPO }}:buildcache
+          cache-to: type=registry,ref=${{ env.REPO }}:buildcache,mode=max
 
-      - name: Build & push admin frontend (same-origin)
-        uses: docker/build-push-action@v6
+  latest:
+    name: Move :latest (releases only)
+    needs: [backend, apps]
+    runs-on: ubuntu-latest
+    # Pre-release tags never move :latest.
+    if: ${{ !contains(github.event.inputs.tag || github.ref_name, '-rc') && !contains(github.event.inputs.tag || github.ref_name, '-beta') && !contains(github.event.inputs.tag || github.ref_name, '-alpha') }}
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
         with:
-          context: .
-          file: ./frontend-admin/Dockerfile
-          push: true
-          build-args: |
-            NEXT_PUBLIC_API_BASE_URL=
-            NEXT_PUBLIC_IMAGE_BASE_URL=/img
-          tags: ${{ env.ADMIN_IMAGE }}:${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build & push public website
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./site/Dockerfile
-          push: true
-          build-args: |
-            NEXT_PUBLIC_SITE_URL=https://chisetup.com.ua
-            NEXT_PUBLIC_BOT_URL=https://t.me/ChiSetupShop_bot
-          tags: ${{ env.SITE_IMAGE }}:${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build & push product cut-out
-        uses: docker/build-push-action@v6
-        with:
-          context: ./cutout
-          push: true
-          tags: ${{ env.CUTOUT_IMAGE }}:${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      # Последний шаг: :latest переезжает на уже опубликованные версионные образы (без пересборки).
-      - name: Move :latest (releases only, after everything above)
-        if: steps.meta.outputs.promote == 'true'
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # Без пересборки: :latest переезжает на уже опубликованные версионные образы.
+      - name: Retag
         run: |
           for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$ADMIN_IMAGE" "$SITE_IMAGE" "$CUTOUT_IMAGE"; do
-            docker buildx imagetools create -t "$image:latest" "$image:${{ steps.meta.outputs.tag }}"
+            docker buildx imagetools create -t "$image:latest" "$image:$TAG"
           done

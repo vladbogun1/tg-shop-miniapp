@@ -21,7 +21,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Merge в master без изменений в файлах (дерево = дерево родителя-ветки с зелёным CI) не прогоняет тесты
+  # второй раз. docker-build и secrets идут всегда: сборка на master греет кэш для новых веток.
+  # Любая ошибка проверки = полный прогон.
+  precheck:
+    name: Already verified?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - name: Same tree as a green branch run?
+        id: check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          parent=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[1].sha // empty')
+          [ -n "$parent" ] || exit 0
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$parent" --jq .commit.tree.sha)" = "$tree" ] || exit 0
+          green=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$parent" --event push \
+                    --status success --limit 1 --json databaseId --jq length)
+          if [ "$green" = "1" ]; then
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+            echo "Дерево совпадает с зелёным прогоном $parent: тесты не повторяются."
+          fi
+
   backend:
+    needs: precheck
+    if: needs.precheck.outputs.verified != 'true'
     name: Backend (Java 21 · test + package)
     runs-on: ubuntu-latest
     defaults:
@@ -52,7 +85,8 @@ jobs:
   backend-boot:
     name: Backend (context boots against MySQL)
     runs-on: ubuntu-latest
-    needs: backend
+    needs: [precheck, backend]
+    if: needs.precheck.outputs.verified != 'true'
     services:
       mysql:
         image: mysql:8.4.10  # = прод (docker-compose.yml): в 8.4.10 PARALLEL зарезервировано, в 8.4.11 нет
@@ -120,7 +154,8 @@ jobs:
   backend-integration:
     name: Backend (integration tests on MySQL)
     runs-on: ubuntu-latest
-    needs: backend
+    needs: [precheck, backend]
+    if: needs.precheck.outputs.verified != 'true'
     services:
       mysql:
         image: mysql:8.4.10  # = прод (docker-compose.yml): в 8.4.10 PARALLEL зарезервировано, в 8.4.11 нет
@@ -163,10 +198,16 @@ jobs:
   # to backend-boot / frontends, so it adds no time to them. Maven is not needed here — the jar is
   # the `backend` job's artifact (built with its Maven cache). On failure the HTML report, traces,
   # screenshots and the backend log are uploaded.
+  # Три части, у каждой своя база и стенд: workers=1 внутри части, тесты не делят данные между частями.
   e2e-admin:
-    name: Admin e2e (Playwright)
+    name: Admin e2e (Playwright ${{ matrix.shard }}/3)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
-    needs: backend
+    needs: [precheck, backend]
+    if: needs.precheck.outputs.verified != 'true'
     timeout-minutes: 30
     services:
       mysql:
@@ -237,12 +278,12 @@ jobs:
         working-directory: e2e
         run: npx playwright install-deps chromium
       - name: Run admin e2e
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.shard }}/3
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-admin-report
+          name: e2e-admin-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report
             e2e/test-results
@@ -254,10 +295,15 @@ jobs:
   # on the same isolated stack as the admin e2e (+ a fake monobank, nothing is paid): WebKit iPhone + desktop
   # Chromium. Production builds of copies of frontend/ and site/ are made by e2e/scripts/run.mjs --suite=customer.
   e2e-customer:
-    name: Customer e2e (Playwright)
+    name: Customer e2e (Playwright ${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # 24.04: ubuntu-latest moved to 26.04 (03.11.2026) and the WebKit build of our Playwright needs libicu74 from 24.04
     runs-on: ubuntu-24.04
-    needs: backend
+    needs: [precheck, backend]
+    if: needs.precheck.outputs.verified != 'true'
     timeout-minutes: 40
     services:
       mysql:
@@ -310,12 +356,12 @@ jobs:
         working-directory: e2e
         run: npx playwright install-deps chromium webkit
       - name: Run customer e2e
-        run: npm run e2e -- --suite=customer
+        run: npm run e2e -- --suite=customer --shard=${{ matrix.shard }}/2
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-customer-report
+          name: e2e-customer-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report-customer
             e2e/test-results-customer
@@ -329,7 +375,8 @@ jobs:
   e2e-money:
     name: Money e2e (Playwright)
     runs-on: ubuntu-latest
-    needs: backend
+    needs: [precheck, backend]
+    if: needs.precheck.outputs.verified != 'true'
     timeout-minutes: 30
     services:
       mysql:
@@ -399,6 +446,8 @@ jobs:
   # all of them and every root script (lint / typecheck / test / arch:front / build) runs ALL workspaces
   # (docs/ARCHITECTURE-FRONT.md, 2.7.6). The build needs no backend (ISR on demand).
   frontends:
+    needs: precheck
+    if: needs.precheck.outputs.verified != 'true'
     name: Frontends (lint · typecheck · test · arch · build)
     runs-on: ubuntu-latest
     steps:
@@ -491,7 +540,8 @@ jobs:
           push: false
           build-args: ${{ matrix.build-args }}
           cache-from: type=gha,scope=ci-${{ matrix.image }}
-          cache-to: type=gha,scope=ci-${{ matrix.image }},mode=max
+          # Пишет только master: кэш веток не виден другим веткам и переполнял лимит 10 ГБ.
+          cache-to: ${{ github.ref == 'refs/heads/master' && format('type=gha,scope=ci-{0},mode=max', matrix.image) || '' }}
 
   # Репозиторий публичный: секрет в коде или в коммитах PR виден всем. Сканируем дерево на HEAD и ТОЛЬКО коммиты
   # этого PR/пуша (историю целиком не читаем: старое уже вычищено, переписывать её дальше нельзя). Бинарник gitleaks
@@ -522,6 +572,8 @@ jobs:
 
   # Зависимости рантайма: уязвимости уровня high и выше валят CI.
   npm-audit:
+    needs: precheck
+    if: needs.precheck.outputs.verified != 'true'
     name: npm audit
     runs-on: ubuntu-latest
     steps:
