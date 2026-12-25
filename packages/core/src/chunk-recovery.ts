@@ -16,8 +16,9 @@
  *
  * Guards:
  *  - A genuinely broken chunk must not loop: at most one reload per 30 s and two per 10 minutes per tab
- *    (sessionStorage, "time:count"). The counter is cleared after the page has lived 60 s after `load`: the reload
- *    evidently helped, so the next release starts from zero.
+ *    (sessionStorage, "time:count"). The counter is NOT cleared early: a chunk that breaks 65 s after load would
+ *    otherwise loop forever; the 10-minute window lapses by itself.
+ *  - The banner sits at the TOP: the Mini App has its own fixed bar at the bottom (CheckoutBottomBar).
  *  - The page never reloads itself over typed-in data: once the visitor has typed in any field, or a submit that
  *    must not be repeated is running (`holdReload()`: the order request and its idempotency key live in memory),
  *    the script shows a banner with a "Refresh" button instead.
@@ -45,7 +46,7 @@ export const CHUNK_RECOVERY_SCRIPT = [
   "function banner(){if(B)return;B=1;try{var l=String(document.documentElement.lang||'').slice(0,2),",
   "s=l==='ru'?['Страница устарела. Обновите её, чтобы продолжить.','Обновить']:l==='en'?['This page is out of date. Refresh to continue.','Refresh']:['Сторінка застаріла. Оновіть її, щоб продовжити.','Оновити'],",
   "d=document.createElement('div'),b=document.createElement('button');d.setAttribute('role','alert');",
-  "d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#1A1A1A;color:#fff;font:14px/1.3 Arial,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.5)';",
+  "d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#1A1A1A;color:#fff;font:14px/1.3 Arial,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.5)';",
   "d.appendChild(document.createTextNode(s[0]));b.textContent=s[1];",
   "b.style.cssText='flex:none;padding:8px 14px;border:0;border-radius:8px;background:#FF6600;color:#0E0E10;font:700 14px Arial,sans-serif;cursor:pointer';",
   "b.onclick=function(){location.reload();};d.appendChild(b);(document.body||document.documentElement).appendChild(d);}catch(e){}}",
@@ -56,7 +57,6 @@ export const CHUNK_RECOVERY_SCRIPT = [
   "sessionStorage.setItem(K,d+':'+(d-t<600000?n+1:1));}catch(e){return;}",
   "location.reload();}",
   "W.__csRecover=go;",
-  "addEventListener('load',function(){setTimeout(function(){try{sessionStorage.removeItem(K);}catch(e){}},60000);});",
   "addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'){if(/\\/_next\\/static\\//.test(t.src||'')&&t.hasAttribute&&t.hasAttribute('async'))go('ChunkLoadError');return;}go(e&&(e.message||(e.error&&e.error.message)));},true);",
   "addEventListener('unhandledrejection',function(e){var r=e&&e.reason;go(r&&(r.name==='ChunkLoadError'?'ChunkLoadError':(r.message||r)));});",
   "})();",

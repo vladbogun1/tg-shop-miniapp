@@ -102,9 +102,10 @@ describe("CHUNK_RECOVERY_SCRIPT", () => {
     expect(run([chunkRejection], { stored: String(Date.now() - 60_000) })).toBe(1); // the old format (a bare timestamp) counts as one reload
   });
 
-  it("счётчик сбрасывается, когда страница после перезагрузки прожила минуту: перезагрузка помогла", () => {
-    expect(exec([{ type: "load" }, { type: "timers", ms: 3000 }], { stored: ago(40_000, 2) }).store.has("cs-chunk-reload")).toBe(true);
-    expect(exec([{ type: "load" }, { type: "timers", ms: 60_000 }], { stored: ago(40_000, 2) }).store.has("cs-chunk-reload")).toBe(false);
+  it("счётчик не сбрасывается по таймеру: сбой через 65 с после загрузки не даёт цикла перезагрузок", () => {
+    const r = exec([{ type: "load" }, { type: "timers", ms: 65_000 }], { stored: ago(40_000, 2) });
+    expect(r.store.get("cs-chunk-reload")?.endsWith(":2")).toBe(true);
+    expect(run([{ type: "load" }, { type: "timers", ms: 65_000 }, chunkRejection], { stored: ago(40_000, 2) })).toBe(0);
   });
 
   it("tel:/mailto:/tg: дают beforeunload, но страница остаётся: через время и по pageshow восстановление снова работает", () => {

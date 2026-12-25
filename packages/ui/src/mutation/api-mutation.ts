@@ -3,6 +3,7 @@
  * react-query. Единый способ записи (docs/ARCHITECTURE-FRONT.md, 2.5): защита от двойного нажатия, ошибка → тост через
  * `errorMessage`, invalidate по конфигурации, идемпотентный ключ для оплат, оптимистичное обновление с откатом.
  */
+import { holdReload } from "@shop/core/chunk-recovery";
 import { ApiError, errorMessage, type Translate } from "@shop/core/errors";
 import { newIdempotencyKey } from "@shop/core/http";
 import type { QueryClient, QueryKey, UseMutationOptions } from "@tanstack/react-query";
@@ -44,10 +45,19 @@ export const DEFAULT_ERROR_TEXT = "Не удалось выполнить дей
 export interface MutationGuard {
   inFlight: boolean;
   key: string | null;
+  /** Пока ключ ждёт повтора (обрыв/5xx), страница не перезагружается сама: ключ живёт только в памяти. */
+  release: (() => void) | null;
+}
+
+/** Попытка закончена (успех или отказ сервера): ключ больше не нужен, автоперезагрузку можно разрешить. */
+function dropKey(guard: MutationGuard): void {
+  guard.key = null;
+  guard.release?.();
+  guard.release = null;
 }
 
 export function newGuard(): MutationGuard {
-  return { inFlight: false, key: null };
+  return { inFlight: false, key: null, release: null };
 }
 
 interface Snapshot {
@@ -68,11 +78,12 @@ export function buildMutationOptions<TData, TVars>(
       try {
         if (config.idempotent && guard.key === null) guard.key = newIdempotencyKey();
         const data = await config.mutationFn(vars, { idempotencyKey: guard.key ?? "" });
-        guard.key = null;
+        dropKey(guard);
         return data;
       } catch (e) {
         // Исход неизвестен (обрыв, 5xx) — повтор пойдёт с тем же ключом; отказ сервера — новая попытка.
-        if (e instanceof ApiError && e.status < 500) guard.key = null;
+        if (e instanceof ApiError && e.status < 500) dropKey(guard);
+        else if (config.idempotent && !guard.release) guard.release = holdReload();
         throw e;
       } finally {
         guard.inFlight = false;

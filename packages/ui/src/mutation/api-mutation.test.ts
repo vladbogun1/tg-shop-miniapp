@@ -74,6 +74,30 @@ describe("buildMutationOptions", () => {
     expect(keys[2]).not.toBe(keys[1]);
   });
 
+  it("пока ключ ждёт повтора (5xx), автоперезагрузка запрещена; после отказа 4xx или успеха — снова можно", async () => {
+    const w: { __csHold?: number } = {};
+    vi.stubGlobal("window", w);
+    try {
+      const errors = [new ApiError("s", 503), new ApiError("s", 502), new ApiError("c", 400)];
+      const { mutate } = run(new QueryClient(), {
+        idempotent: true,
+        mutationFn: async () => {
+          const e = errors.shift();
+          if (e) throw e;
+          return 1;
+        },
+      });
+      await mutate(undefined);
+      expect(w.__csHold).toBe(1);
+      await mutate(undefined); // 502: тот же ключ, держим один раз
+      expect(w.__csHold).toBe(1);
+      await mutate(undefined); // 400: ключ сменится
+      expect(w.__csHold).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("оптимистичное обновление откатывается при ошибке", async () => {
     const qc = new QueryClient();
     qc.setQueryData(["n"], 1);
