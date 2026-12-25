@@ -21,7 +21,7 @@
  * from the profile (`renderNewOrder`): the order window is the orders feature's; the created order opens on top.
  */
 import type { TimeRange } from "@shop/core/types";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useTimeRange, RANGE_OPTIONS } from "@/lib/range";
@@ -39,7 +39,16 @@ export interface NewOrderSlot {
   onCreated: (orderId: string) => void;
 }
 
-export function UsersScreen({
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
+export function UsersScreen(props: ComponentProps<typeof UsersScreenContent>) {
+  return (
+    <Suspense fallback={null}>
+      <UsersScreenContent {...props} />
+    </Suspense>
+  );
+}
+
+function UsersScreenContent({
   renderOrderDrawer,
   renderNewOrder,
   onWrite,

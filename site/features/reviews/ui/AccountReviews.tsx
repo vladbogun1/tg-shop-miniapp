@@ -9,8 +9,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, MessageSquareText, PartyPopper, Pencil, Ticket } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { useClientValue } from "@shop/ui/use-client-value";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
 import { isCaseBonus, reviewBonusText } from "@shop/core/bonuses";
 import { type BonusCode, type MyReview, type ReviewStatus, type SubmitReviewResult } from "@shop/core/types";
 import { AddPhotos } from "@shop/customer/review/photos";
@@ -33,7 +33,16 @@ const PendingOrders = dynamic(() => withChunkStub(import("./PendingOrders").then
 /** Only to edit a review that is still being checked. */
 const ReviewForm = dynamic(() => withChunkStub(import("./ReviewForm").then((m) => m.ReviewForm)), { loading: () => <div className="shimmer h-24" /> });
 
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
 export function AccountReviews() {
+  return (
+    <Suspense fallback={null}>
+      <AccountReviewsContent />
+    </Suspense>
+  );
+}
+
+function AccountReviewsContent() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const pending = useReviewOrders({ api: api.reviews, locale });
@@ -45,8 +54,8 @@ export function AccountReviews() {
     select: (list: BonusCode[]) => list.filter((b) => !isCaseBonus(b)),
   });
   const [last, setLast] = useState<SubmitReviewResult | null>(null);
-  // ?order=… из адреса (после гидрации): какой заказ подсветить среди ожидающих отзыва.
-  const focusOrder = useClientValue(() => new URLSearchParams(window.location.search).get("order"), null);
+  // ?order=… из адреса: какой заказ подсветить среди ожидающих отзыва.
+  const focusOrder = useSearchParams().get("order");
   const topRef = useRef<HTMLDivElement>(null);
 
   function done(res: SubmitReviewResult) {

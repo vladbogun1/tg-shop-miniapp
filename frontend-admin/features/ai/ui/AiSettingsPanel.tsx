@@ -1,6 +1,7 @@
 "use client";
 
 import { Bot, ChevronRight } from "lucide-react";
+import { useOnChange } from "@shop/ui/use-on-change";
 import { useMemo, useState, type ReactNode } from "react";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { AI_KEYS, blockKeys, unlistedKeys, type AiBlock } from "../model/setting-keys";
@@ -42,7 +43,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 /** Раскрывашка «Ещё»: содержимое монтируется только раскрытым (история грузится по требованию). */
 function Disclosure({ title, hint, forceOpen = false, children }: { title: string; hint: string; forceOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(forceOpen);
-  if (forceOpen && !open) setOpen(true);
+  // Раскрываем, когда цель ссылки появилась; свернуть вручную можно, пока она не сменилась.
+  useOnChange(forceOpen, (f) => {
+    if (f) setOpen(true);
+  });
   return (
     <div className="min-w-0 rounded-[var(--r-md)] border border-[var(--line)]">
       <button

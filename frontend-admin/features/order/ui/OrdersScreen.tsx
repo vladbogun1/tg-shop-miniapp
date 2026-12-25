@@ -14,7 +14,9 @@
  *    page; board/table and refresh are behind «⋯».
  */
 import { useIsFetching } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useOnChange } from "@shop/ui/use-on-change";
+import { Suspense, useEffect, useState } from "react";
 import { useDebounced } from "@/lib/use-debounced";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import type { AdminBoard } from "../api";
@@ -54,7 +56,16 @@ function periodPlaces(view: OrdersView, phone: boolean, tab: BoardKey | null) {
   };
 }
 
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
 export function OrdersScreen() {
+  return (
+    <Suspense fallback={null}>
+      <OrdersScreenContent />
+    </Suspense>
+  );
+}
+
+function OrdersScreenContent() {
   const phone = !useIsKanban();
   const refresh = useRefreshOrders();
   const fetching = useIsFetching({ queryKey: orderKeys.board() }) > 0;
@@ -70,13 +81,17 @@ export function OrdersScreen() {
   // A typed search stays in sight: folding it away would hide why the list is short.
   const { hidden: searchHidden, reveal } = useHideOnScroll(phone && search === "");
 
-  // «Сегодня» links land here as /?status=NEW or /?payment=paid. Read once from the URL (no
-  // useSearchParams: it would force a Suspense boundary around the whole board).
-  const [paidNewOnly, setPaidNewOnly] = useState(() => parseBoardLink(window.location.search).paidNewOnly);
+  // «Сегодня» links land here as /?status=NEW or /?payment=paid. The address comes from the router (useSearchParams),
+  // not window.location: on an in-app navigation the latter is still the previous URL while this renders.
+  const urlSearch = useSearchParams().toString();
+  const [paidNewOnly, setPaidNewOnly] = useState(() => parseBoardLink(urlSearch).paidNewOnly);
+  useOnChange(urlSearch, (s) => {
+    if (parseBoardLink(s).paidNewOnly) setPaidNewOnly(true);
+  });
   useEffect(() => {
-    const link = parseBoardLink(window.location.search);
+    const link = parseBoardLink(urlSearch);
     if (link.tab) showStatus(link.tab);
-  }, [showStatus]);
+  }, [urlSearch, showStatus]);
   function clearPaidNew() {
     setPaidNewOnly(false);
     window.history.replaceState(null, "", window.location.pathname);

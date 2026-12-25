@@ -7,7 +7,7 @@
  */
 import { orderKeys } from "@shop/customer/order/keys";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
 import { needsTopUp } from "@shop/core/orders";
@@ -17,8 +17,6 @@ import { nowMs } from "@shop/core/time";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { FINAL_PAYMENT_STATUSES, GIVE_UP_UNPAID_MS } from "./model/helpers";
-
-const paymentReturnParam = () => new URLSearchParams(window.location.search).get("payment") === "return";
 
 /**
  * Back from a page the browser left (the checkout, the order page) via its Back button: the page
@@ -71,9 +69,11 @@ export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
   const qc = useQueryClient();
   // The address is read when the order screen mounts (it mounts after the order is loaded, never on the server) and when the order changes.
   /** `?payment=return` was in the address bar when the order opened. */
-  const [returnParam] = useStateFrom(order.id, paymentReturnParam);
+  // Адрес — из маршрутизатора: при переходе внутри приложения window.location в момент рендера ещё старый.
+  const fromBank = useSearchParams().get("payment") === "return";
+  const [returnParam] = useStateFrom(order.id, () => fromBank);
   /** Came back from monobank (or it said a payment is in progress): check the status. */
-  const [returning, setReturning] = useStateFrom(order.id, paymentReturnParam);
+  const [returning, setReturning] = useStateFrom(order.id, () => fromBank);
   /** Polling ran out while the bank was still processing. */
   const [stalled, setStalled] = useState(false);
 

@@ -12,7 +12,7 @@
  *    когда страница уже открыта; параметр сразу убирается из адреса.
  */
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLatest } from "@shop/ui/use-latest";
 import { useOnChange } from "@shop/ui/use-on-change";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -67,7 +67,9 @@ function SupportContent() {
   useOnChange(deepId, (id) => {
     if (id) setOpenId(id);
   });
-  useEffect(() => {
+  // Layout effect: параметр должен уйти из адреса ДО того, как окно разговора (пассивный эффект) положит в историю свою запись,
+  // иначе «Назад» вернёт адрес с ?thread= и откроет разговор снова.
+  useLayoutEffect(() => {
     if (!deepId) return;
     window.history.replaceState(window.history.state, "", window.location.pathname + searchWithoutThread(window.location.search));
   }, [deepId]);

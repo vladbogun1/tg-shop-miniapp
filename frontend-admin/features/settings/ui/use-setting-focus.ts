@@ -6,7 +6,7 @@
  * приветствия бота, поэтому ищем его несколько кадров. Next не сообщает о смене одного якоря (pushState), так что
  * цель перечитывается при `hashchange` и при смене `trigger` (строка запроса: вкладка из ссылки).
  */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 const SETTING_PREFIX = "setting-";
 const MAX_FRAMES = 30;
@@ -29,9 +29,13 @@ function subscribeHash(on: () => void): () => void {
 
 /** id элемента, на который ведёт якорь адреса, или null. */
 export function useHashTarget(trigger: string): string | null {
-  // Якорь читается заново при каждом рендере (смена адреса вызывает его через `trigger`) и по hashchange.
-  void trigger;
-  return useSyncExternalStore(subscribeHash, readTarget, () => null);
+  // Новая подписка при смене `trigger` (строка запроса): React сверяет снимок сразу после подписки, то есть уже
+  // по новому адресу, и перерисует, если якорь сменился. Иначе при переходе по ссылке якорь был бы прежним.
+  const subscribe = useMemo(() => {
+    void trigger;
+    return subscribeHash;
+  }, [trigger]);
+  return useSyncExternalStore(subscribe, readTarget, () => null);
 }
 
 /** Ключ настройки из цели (`setting-<key>`), иначе null. */

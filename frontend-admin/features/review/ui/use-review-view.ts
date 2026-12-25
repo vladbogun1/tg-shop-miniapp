@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { useDebounced } from "@/lib/use-debounced";
@@ -9,12 +10,11 @@ import type { AdminReviewPage, ReviewFilter } from "../model/types";
 
 /**
  * Фильтр экрана (статус, товар, поиск, оценки, «Без ответа», «С фото», страница), синхронный с URL: читается один раз при
- * открытии (без useSearchParams — он потребовал бы Suspense) и пишется обратно через replaceState, чтобы перезагрузка
+ * открытии (через useSearchParams) и пишется обратно через replaceState, чтобы перезагрузка
  * и ссылка сохраняли фильтр. Поиск уходит на сервер с задержкой (`q`), а в поле (`search`) обновляется сразу.
  * Любое изменение фильтра возвращает на первую страницу.
  */
-function readUrlFilter() {
-  const sp = new URLSearchParams(window.location.search);
+function readUrlFilter(sp: URLSearchParams) {
   return {
     status: parseReviewFilter(sp.get("status")) ?? ("PENDING" as ReviewFilter),
     productId: sp.get("productId") || null,
@@ -26,8 +26,9 @@ function readUrlFilter() {
 }
 
 export function useReviewFilterState() {
-  // Экран монтируется после гидрации (AuthGate): адрес читаем при создании состояния.
-  const [url] = useState(readUrlFilter);
+  // Адрес — из маршрутизатора (при переходе внутри приложения window.location в момент рендера ещё старый).
+  const params = useSearchParams();
+  const [url] = useState(() => readUrlFilter(params));
   const [status, setStatus] = useState<ReviewFilter>(url.status);
   const [productId, setProductId] = useState<string | null>(url.productId);
   const [search, setSearch] = useState(url.search);

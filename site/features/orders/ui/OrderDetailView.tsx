@@ -11,8 +11,8 @@ import { orderKeys } from "@shop/customer/order/keys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
 import { customerCancelMode, onDeliveryUnpaid, paymentState } from "@shop/core/orders";
 import { shortOrderId } from "@shop/core/format";
@@ -34,10 +34,16 @@ import { OrderTiles } from "./OrderTiles";
 import { OrderReviewCta } from "@/features/reviews/view/OrderReviewCta";
 import { useOrderGiftCase } from "@/features/gift/view/OrderGiftCase";
 
-/** `?created=1` — заказ только что оформлен. */
-const hasCreatedParam = () => new URLSearchParams(window.location.search).get("created") === "1";
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
+export function OrderDetailView(props: { id: string }) {
+  return (
+    <Suspense fallback={null}>
+      <OrderDetailViewContent {...props} />
+    </Suspense>
+  );
+}
 
-export function OrderDetailView({ id }: { id: string }) {
+function OrderDetailViewContent({ id }: { id: string }) {
   const { t, href, locale } = useI18n();
   const { data, isLoading, isError, error, refetch } = useQuery({
     // Line titles are translated per language — keep one entry per locale.
@@ -109,10 +115,11 @@ function OrderBody({
   // `?created=1` — just placed: the payment block becomes the "order created" step. Read once and
   // dropped from the address bar (a reload shows the plain order page).
   // Экран заказа монтируется после загрузки данных (не на сервере), адрес читаем при монтировании и при смене заказа.
-  const [created] = useStateFrom(order.id, hasCreatedParam);
+  const hasCreated = useSearchParams().get("created") === "1"; // `?created=1` — заказ только что оформлен
+  const [created] = useStateFrom(order.id, () => hasCreated);
   useEffect(() => {
-    if (hasCreatedParam()) router.replace(href(`/account/orders/${order.id}`), { scroll: false });
-  }, [order.id, router, href]);
+    if (hasCreated) router.replace(href(`/account/orders/${order.id}`), { scroll: false });
+  }, [order.id, hasCreated, router, href]);
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelRef = useRef<HTMLDivElement>(null);

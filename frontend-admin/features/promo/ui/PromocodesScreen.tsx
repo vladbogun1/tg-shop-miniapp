@@ -16,7 +16,7 @@
  *    with search, status filter and paging). Search and the status filter work inside the open tab.
  *  - «Срок до» in the form (date + 7/30/90 дн./«Без срока»); the quick on/off switch never touches it.
  */
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
 import { QueryState } from "@/components/ui/QueryState";
 import { usesOf, type StateFilter } from "../model/promo";
 import type { PromoCode } from "../model/types";
@@ -31,7 +31,16 @@ import { usePromoTab } from "./use-promo-tabs";
 import { usePromoView } from "./use-promo-view";
 import { PageHeader } from "@/components/layout/PageHeader";
 
-export function PromocodesScreen({
+/** useSearchParams читает адрес вместе с маршрутизатором (window.location при переходе внутри приложения ещё старый); ему нужна граница Suspense. */
+export function PromocodesScreen(props: ComponentProps<typeof PromocodesScreenContent>) {
+  return (
+    <Suspense fallback={null}>
+      <PromocodesScreenContent {...props} />
+    </Suspense>
+  );
+}
+
+function PromocodesScreenContent({
   renderOrderDrawer,
 }: {
   renderOrderDrawer: (orderId: string | null, onClose: () => void) => ReactNode;
