@@ -49,11 +49,16 @@ export interface MutationGuard {
   release: (() => void) | null;
 }
 
+/** Только снять запрет автоперезагрузки (ключ остаётся): размонтирование экрана. */
+export function releaseHold(guard: MutationGuard): void {
+  guard.release?.();
+  guard.release = null;
+}
+
 /** Попытка закончена (успех или отказ сервера): ключ больше не нужен, автоперезагрузку можно разрешить. */
 function dropKey(guard: MutationGuard): void {
   guard.key = null;
-  guard.release?.();
-  guard.release = null;
+  releaseHold(guard);
 }
 
 export function newGuard(): MutationGuard {
@@ -82,7 +87,7 @@ export function buildMutationOptions<TData, TVars>(
         return data;
       } catch (e) {
         // Исход неизвестен (обрыв, 5xx) — повтор пойдёт с тем же ключом; отказ сервера — новая попытка.
-        if (e instanceof ApiError && e.status < 500) dropKey(guard);
+        if (e instanceof ApiError && e.status >= 400 && e.status < 500) dropKey(guard);
         else if (config.idempotent && !guard.release) guard.release = holdReload();
         throw e;
       } finally {
