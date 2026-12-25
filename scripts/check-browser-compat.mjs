@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { transformSync } from "esbuild";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Minimum: iOS Safari 15.4, Chrome/Android WebView 92. Each rule: what it is, the first Safari
 // that has it, and a pattern over minified code.
@@ -257,4 +257,14 @@ function main() {
   console.log("browser compat: OK");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+/** Started directly (not imported by a test)? Compared by real path: via a junction/symlink argv[1] differs from import.meta.url and the check silently did nothing (exit 0). */
+export function isMain(argv1, metaUrl) {
+  if (!argv1) return false;
+  try {
+    return pathToFileURL(fs.realpathSync(argv1)).href === pathToFileURL(fs.realpathSync(fileURLToPath(metaUrl))).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isMain(process.argv[1], import.meta.url)) main();
