@@ -27,6 +27,7 @@ export function useThread<M extends ChatItem>(opts: {
   });
   const [messages, setMessages] = useState<M[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  const [seededFrom, setSeededFrom] = useState<M[] | undefined>(undefined);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -37,11 +38,15 @@ export function useThread<M extends ChatItem>(opts: {
   }, []);
   const seen = useRef<Set<number>>(new Set());
 
-  useEffect(() => {
-    if (!history) return;
-    seen.current = new Set(history.map((m) => m.id));
+  // Новая страница истории (другая ссылка) заменяет ленту — прямо в рендере, без эффекта; пока истории нет
+  // (undefined), прежняя лента остаётся. Набор «уже видели» обновляется в эффекте: это ref.
+  if (history && history !== seededFrom) {
+    setSeededFrom(history);
     setMessages(history);
     setHasMore(hasMoreHistory(history.length));
+  }
+  useEffect(() => {
+    if (history) seen.current = new Set(history.map((m) => m.id));
   }, [history]);
 
   const appendMessage = useCallback((m: M) => {

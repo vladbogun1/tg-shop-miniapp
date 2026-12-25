@@ -13,6 +13,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLatest } from "@shop/ui/use-latest";
 import type { CaseItem, CaseTier, GiftCaseOpen } from "@shop/core/giftcase";
 import { paymentState } from "@shop/core/orders";
 import type { OrderDetail } from "@shop/core/types";
@@ -218,12 +219,11 @@ function SealedCase({ order, p, tierLabel, openable, onOpen }: SealedCaseProps) 
 function useAutoOpen(orderId: string, openable: boolean, wantsAutoOpen: (orderId: string) => boolean, setOpen: (open: boolean) => void) {
   // Straight from the checkout (or back from the bank): show the case screen once by itself — but only when it can
   // be opened. An unpaid order keeps the wish until it gets paid on this page.
-  const wants = useRef(wantsAutoOpen);
-  wants.current = wantsAutoOpen;
+  const wants = useLatest(wantsAutoOpen);
   const autoWanted = useRef(false);
   useEffect(() => {
     autoWanted.current = autoWanted.current || wants.current(orderId);
-  }, [orderId]);
+  }, [orderId, wants]);
   // Paid while the page is open (the payment form, the check after coming back): open it then.
   const wasOpenable = useRef<boolean | null>(null);
   useEffect(() => {

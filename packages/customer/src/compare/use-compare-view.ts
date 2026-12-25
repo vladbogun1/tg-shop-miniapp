@@ -7,14 +7,17 @@
  */
 import type { LooseT } from "@shop/core/i18n";
 import { useEffect, useMemo, useState } from "react";
+import { useStoredCell } from "@shop/ui/use-stored-cell";
 import { formatRating } from "@shop/core/money";
 import { compareGroups, compareSections, onlyDifferences, type CompareBasics, type CompareGroup, type CompareSection, type ComparableProduct } from "@shop/core/compare";
 import type { CatalogSchema } from "@shop/core/catalog";
 import { localStore } from "@shop/core/storage";
+import { storageCell } from "@shop/core/storage-cell";
 import { EMPTY_SCHEMA } from "../catalog/model/filter";
 import type { CompareStore } from "./store";
 
 const ONLY_DIFF_KEY = "compare.onlyDiff";
+const onlyDiffCell = storageCell(localStore, ONLY_DIFF_KEY);
 
 export type CompareT = LooseT;
 
@@ -67,24 +70,11 @@ export function useCompareView<P extends CompareViewProduct>(o: CompareViewOptio
   const [active, setActive] = useState<string | null>(focusGroup);
   const group = groups.find((g) => g.key === active) ?? groups[0] ?? null;
 
-  const [onlyDiff, setOnlyDiff] = useState(false);
-  useEffect(() => {
-    try {
-      setOnlyDiff(localStore.getItem(ONLY_DIFF_KEY) === "1");
-    } catch {
-      /* private mode */
-    }
-  }, []);
+  // «Только отличия»: хранится в localStorage; сервер и гидрация видят «выключено», затем сохранённое значение.
+  const onlyDiff = useStoredCell(onlyDiffCell) === "1";
   const toggleDiff = () => {
     o.onToggleDiff?.();
-    setOnlyDiff((v) => {
-      try {
-        localStore.setItem(ONLY_DIFF_KEY, v ? "0" : "1");
-      } catch {
-        /* private mode */
-      }
-      return !v;
-    });
+    onlyDiffCell.write(onlyDiff ? "0" : "1");
   };
 
   const basics = useMemo<CompareBasics<P>>(() => {
