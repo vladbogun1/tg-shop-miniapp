@@ -30,12 +30,12 @@ export function TranslationReview({
   title: string;
   onClose: () => void;
 }) {
-  const r = useReviewSession({ ws, queue, start, langs, onClose });
+  const { topRef, ...r } = useReviewSession({ ws, queue, start, langs, onClose });
   const { s } = r;
   const isLast = r.index >= queue.length - 1;
 
   return (
-    <div ref={r.topRef} className="scroll-mt-4">
+    <div ref={topRef} className="scroll-mt-4">
       <ReviewHeader
         title={title}
         index={r.index}

@@ -66,7 +66,7 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
   const { busyKey, run, refreshLists } = useOrderActionRunner(orderId);
   const actions = useOrderActions({ orderId, run, modals, close });
   const flows = useFlowActions({ orderId, run, modals, jumpTo: setJumped });
-  const paymentRef = useInitialAction({
+  const paymentAnchor = useInitialAction({
     orderId,
     order,
     initialAction,
@@ -100,7 +100,6 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
     openCustomer: () => order && openCustomer.mutate(order),
     openProduct: (id) => openProduct.mutate(id),
     onPaymentChanged: refreshLists,
-    paymentRef,
   });
   const onUnarchive = () => void actions.applyUnarchive();
   const menuGroups = buildMenuGroups({
@@ -137,6 +136,7 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
           twoCols={twoCols}
           tabs={hasTabsInHeader ? undefined : tabs}
           handlers={handlers}
+          paymentAnchor={paymentAnchor}
           bar={{
             rules,
             canMerge,

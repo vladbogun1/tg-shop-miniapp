@@ -12,10 +12,12 @@ import { ActionBar, type ActionBarProps } from "./ActionBar";
 export function DetailsPane({
   query,
   handlers,
+  paymentAnchor,
   bar,
 }: {
   query: UseQueryResult<AdminOrderDetail>;
   handlers: DetailHandlers;
+  paymentAnchor: (el: HTMLElement | null) => void;
   bar: ActionBarProps;
 }) {
   const order = query.data;
@@ -33,7 +35,7 @@ export function DetailsPane({
             <Skeleton className="h-32 rounded-[var(--r-md)]" />
           </div>
         ) : (
-          <OrderDetails order={order} h={handlers} />
+          <OrderDetails order={order} h={handlers} paymentAnchor={paymentAnchor} />
         )}
       </div>
       {order && <ActionBar {...bar} />}

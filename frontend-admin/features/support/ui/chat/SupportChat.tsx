@@ -33,12 +33,12 @@ export function SupportChat({
   onSendAndClose?: () => void;
 }) {
   const [lightbox, setLightbox] = useState<string | null>(null);
-  const chat = useSupportChat(threadId);
+  const { scrollRef, ...chat } = useSupportChat(threadId);
   const days = useChatDays(chat.messages, messageTime);
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      <div ref={chat.scrollRef} className="thin-scroll flex flex-1 flex-col gap-2 overflow-y-auto p-1">
+      <div ref={scrollRef} className="thin-scroll flex flex-1 flex-col gap-2 overflow-y-auto p-1">
         {chat.showLoadOlder && (
           <div className="flex justify-center">
             <Button size="sm" variant="ghost" loading={chat.loadingOlder} onClick={chat.loadOlder}>

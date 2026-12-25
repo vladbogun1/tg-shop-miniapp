@@ -26,39 +26,38 @@ export function useInitialAction(args: {
   requestBack: (code: RejectReasonCode) => void;
 }) {
   const { orderId, order, initialAction, tab, show, requestBack } = args;
-  const paymentRef = useRef<HTMLElement>(null);
-  const [autoPaymentFor, setAutoPaymentFor] = useState<string | null>(null);
+  // Якорь — callback-ref на состоянии: попадает в обработчики как функция, а не как объект ref.
+  const [paymentEl, attachPayment] = useState<HTMLElement | null>(null);
+  // «Уже выполнено» для пары (заказ, действие): ref, не состояние — выполнение не должно перерисовывать экран.
+  // Пока действие не задано, пометка сбрасывается, поэтому A → (нет) → A сработает снова, как раньше.
+  const done = useRef<string | null>(null);
+  const wantKey = orderId && initialAction ? `${orderId}:${initialAction}` : null;
+
   useEffect(() => {
-    setAutoPaymentFor(orderId && initialAction === "payment" ? orderId : null);
-  }, [orderId, initialAction]);
-  const [autoModalFor, setAutoModalFor] = useState<string | null>(null);
+    if (!wantKey) done.current = null;
+  }, [wantKey]);
+
   useEffect(() => {
-    setAutoModalFor(orderId && MODAL_ACTIONS.includes(initialAction) ? orderId : null);
-  }, [orderId, initialAction]);
-  useEffect(() => {
-    if (autoModalFor && order && autoModalFor === orderId) {
-      if (initialAction === "return") show("return");
-      else if (initialAction === "received" && receivedAllowed(order)) show("received");
-      else if (initialAction?.startsWith("back:") && order.status === "SHIPPED") {
-        requestBack(initialAction.slice("back:".length) as RejectReasonCode);
-      }
-      setAutoModalFor(null);
+    if (!orderId || !order || !initialAction || done.current === wantKey || !MODAL_ACTIONS.includes(initialAction)) return;
+    if (order.id !== orderId) return;
+    done.current = wantKey;
+    if (initialAction === "return") show("return");
+    else if (initialAction === "received" && receivedAllowed(order)) show("received");
+    else if (initialAction.startsWith("back:") && order.status === "SHIPPED") {
+      requestBack(initialAction.slice("back:".length) as RejectReasonCode);
     }
-  }, [autoModalFor, order, orderId, initialAction, show, requestBack]);
+  }, [wantKey, order, orderId, initialAction, show, requestBack]);
+
   useEffect(() => {
-    if (autoPaymentFor && order && autoPaymentFor === orderId && tab === "details") {
-      // After the details have rendered (the section mounts with the order).
-      const t = window.setTimeout(
-        () =>
-          paymentRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          }),
-        SCROLL_DELAY_MS,
-      );
-      setAutoPaymentFor(null);
-      return () => window.clearTimeout(t);
-    }
-  }, [autoPaymentFor, order, orderId, tab]);
-  return paymentRef;
+    if (initialAction !== "payment" || !orderId || !order || done.current === wantKey) return;
+    if (tab !== "details" || !paymentEl) return;
+    // После отрисовки деталей (секция монтируется вместе с заказом). Пометка «выполнено» — в самом таймере:
+    // если зависимости сменились раньше, cleanup снимет таймер и эффект запланирует его заново.
+    const t = window.setTimeout(() => {
+      done.current = wantKey;
+      paymentEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, SCROLL_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [wantKey, initialAction, order, orderId, tab, paymentEl]);
+  return attachPayment;
 }
