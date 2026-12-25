@@ -72,11 +72,10 @@ export function OrdersScreen() {
 
   // «Сегодня» links land here as /?status=NEW or /?payment=paid. Read once from the URL (no
   // useSearchParams: it would force a Suspense boundary around the whole board).
-  const [paidNewOnly, setPaidNewOnly] = useState(false);
+  const [paidNewOnly, setPaidNewOnly] = useState(() => parseBoardLink(window.location.search).paidNewOnly);
   useEffect(() => {
     const link = parseBoardLink(window.location.search);
     if (link.tab) showStatus(link.tab);
-    if (link.paidNewOnly) setPaidNewOnly(true);
   }, [showStatus]);
   function clearPaidNew() {
     setPaidNewOnly(false);

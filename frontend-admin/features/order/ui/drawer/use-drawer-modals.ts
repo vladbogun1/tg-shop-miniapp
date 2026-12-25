@@ -1,7 +1,8 @@
 "use client";
 
 /** Какие окна открыты над карточкой заказа и сброс «на новый заказ». */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import type { UserCardDto } from "@/features/customer";
 import type { OrderStatus } from "@shop/core/types";
 import type { RejectReasonCode } from "../../model/status";
@@ -55,7 +56,7 @@ export function useDrawerModals(orderId: string | null, initialTab: "details" | 
   const hide = useCallback((name: ModalName) => setOpen((o) => ({ ...o, [name]: false })), []);
 
   // Re-sync the active tab and drop per-order UI state when the drawer is (re)opened for a new order.
-  useEffect(() => {
+  useOnDepsChange([orderId, initialTab], () => {
     if (!orderId) return;
     setTab(initialTab);
     setPendingTarget(null);
@@ -64,7 +65,7 @@ export function useDrawerModals(orderId: string | null, initialTab: "details" | 
       for (const name of RESET_ON_ORDER) next[name] = false;
       return next;
     });
-  }, [orderId, initialTab, setPendingTarget]);
+  });
 
   return {
     open,

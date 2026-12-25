@@ -10,6 +10,8 @@ import { toMinor } from "@shop/core/money";
 import { QUERY_PRESETS } from "@shop/core/query";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { toast } from "@shop/ui/toast";
 import { useJobOutcome, type OutcomeCounts } from "@/features/ai";
 import { cardsApi } from "../../api";
@@ -68,7 +70,7 @@ export function useCardCompletion({ productId, open, reason, onClose }: Args) {
   const task = useRef<Promise<number | null>>(Promise.resolve(null));
 
   // Fresh state for every product the modal is opened for.
-  useEffect(() => {
+  useOnDepsChange([open, productId], () => {
     if (!open) return;
     setCopied(false);
     setPreview(false);
@@ -78,7 +80,9 @@ export function useCardCompletion({ productId, open, reason, onClose }: Args) {
     setReview(null);
     setSaved(false);
     setPublished(false);
-    task.current = Promise.resolve(null);
+  });
+  useEffect(() => {
+    if (open) task.current = Promise.resolve(null);
   }, [open, productId]);
 
   /** Разобранный ответ → задача «готово, ждёт проверки»; повторная вставка заменяет нерешённую. */
@@ -105,13 +109,12 @@ export function useCardCompletion({ productId, open, reason, onClose }: Args) {
 
   // A fresh schema (an option was added) re-checks the pasted answer: the review starts over on the new schema.
   const schemaRef = useRef(schema);
-  const recheck = useRef(check);
-  recheck.current = check;
+  const recheck = useLatest(check);
   useEffect(() => {
     if (schemaRef.current === schema) return;
     schemaRef.current = schema;
     if (review && answer.trim()) recheck.current(answer);
-  }, [schema, review, answer]);
+  }, [schema, review, answer, recheck]);
 
   const outcome = useJobOutcome();
   /** Применили: задаче ответа — исход (в метриках это ручной путь, MANUAL). */

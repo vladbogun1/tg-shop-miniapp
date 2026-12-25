@@ -3,7 +3,8 @@
 /** Состояние экрана «Карточки»: вкладка, фильтры, выбор строк, открытая панель, ручной пакет «Через ChatGPT». */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLatest } from "@shop/ui/use-latest";
 import { assignCardIds } from "../../model/item";
 import { CARDS_IDS_PARAM, defaultTab, type CardSort, idsFromParam, listForTab, pruneSelection, tabCounts } from "../../model/screen";
 import { bulkAcceptable, matchesVitrine, missingCount, tabOf, type CardTab, type Vitrine } from "../../model/view";
@@ -41,7 +42,9 @@ export function useCardsScreen() {
   );
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
-  useEffect(() => setSelected((prev) => pruneSelection(prev, list)), [list]);
+  // Отметки ушедших из списка строк снимаются сразу (вернувшиеся строки не выделяются заново — это опасно для пакетных действий).
+  const pruned = pruneSelection(selected, list);
+  if (pruned !== selected) setSelected(pruned);
 
   const selectedItems = useMemo(() => list.filter((i) => selected.has(i.id)), [list, selected]);
   const bulkOk = useMemo(() => selectedItems.filter(bulkAcceptable), [selectedItems]);
@@ -59,14 +62,13 @@ export function useCardsScreen() {
   // «/cards?ids=…» (from a supply): a manual batch of those products once, then drop the param.
   const router = useRouter();
   const deepIds = useSearchParams()?.get(CARDS_IDS_PARAM) ?? null;
-  const startManual = useRef(manual.start);
-  startManual.current = manual.start;
+  const startManual = useLatest(manual.start);
   useEffect(() => {
     if (!deepIds || !itemsQ.data || !manual.ready) return;
     router.replace("/cards");
     const pre = idsFromParam(deepIds, itemsQ.data);
     if (pre.length) void startManual.current(pre);
-  }, [deepIds, itemsQ.data, manual.ready, router]);
+  }, [deepIds, itemsQ.data, manual.ready, router, startManual]);
 
   // ---- panel navigation: by the list as it is now ----------------------------------
   const index = openId ? list.findIndex((i) => i.id === openId) : -1;

@@ -7,7 +7,8 @@
  * we are on the last page and Next is disabled. Respects q + period + status.
  * On mobile it collapses to cards.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useOnDepsChange } from "@shop/ui/use-on-change";
 import { motion } from "framer-motion";
 import { Archive, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@shop/ui/admin-button";
@@ -48,9 +49,7 @@ export function OrdersTable({ search, period, onOpen }: Props) {
   const [sort, setSort] = useState<SortState>({ sortBy: "createdAt", sortDir: "desc" });
 
   // reset to first page whenever filters/sort change
-  useEffect(() => {
-    setPage(0);
-  }, [search, period, status, sort, archived]);
+  useOnDepsChange([search, period, status, sort, archived], () => setPage(0));
 
   const { data, isLoading, isFetching, isError, error, refetch } = useOrdersTableQuery({ search, period, status, page, archived, ...sort });
   const rows = data ?? [];

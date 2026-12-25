@@ -15,3 +15,12 @@ export function useOnChange<T>(value: T, onChange: (next: T, prev: T) => void): 
     onChange(value, prev);
   }
 }
+
+/** То же для нескольких значений: срабатывает, когда изменилось хотя бы одно (сравнение `Object.is` по позициям). */
+export function useOnDepsChange(deps: readonly unknown[], onChange: () => void): void {
+  const [prev, setPrev] = useState(deps);
+  if (prev.length !== deps.length || deps.some((d, i) => !Object.is(d, prev[i]))) {
+    setPrev(deps);
+    onChange();
+  }
+}

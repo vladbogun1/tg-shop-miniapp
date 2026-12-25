@@ -9,7 +9,8 @@
  * Every action has its own spinner; destructive ones ask first (own modal, not window.confirm).
  * The phone/browser "Назад" closes the card instead of leaving the page.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import { useStateFrom } from "@shop/ui/use-state-from";
 import { Drawer } from "@shop/ui/overlay";
 import { useBatchProductTools } from "@/features/product";
 import { useIsSuperAdmin } from "@/features/staff";
@@ -48,8 +49,7 @@ interface Props {
 export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", initialAction, closeNavigates }: Props) {
   // An exchange opens its new order in the same drawer; the links between the two switch back and
   // forth. Opening another order from outside starts over from it.
-  const [jumped, setJumped] = useState<string | null>(null);
-  useEffect(() => setJumped(null), [propId]);
+  const [jumped, setJumped] = useStateFrom<string | null>(propId, () => null);
   const orderId = propId ? (jumped ?? propId) : null;
   const isDesktop = useIsDesktop();
   const hasTabsInHeader = useMediaQuery("(min-width: 640px)", true);

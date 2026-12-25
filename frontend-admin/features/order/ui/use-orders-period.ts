@@ -1,24 +1,24 @@
 "use client";
 
 import { localStore } from "@shop/core/storage";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DEFAULT_PERIOD, isValidPeriod, PERIOD_STORAGE_KEY, type OrdersPeriod } from "../model/period";
+
+function readPeriod(): OrdersPeriod {
+  try {
+    const raw = localStore.getItem(PERIOD_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (isValidPeriod(parsed)) return parsed;
+  } catch {
+    /* private mode / bad JSON: keep the default */
+  }
+  return DEFAULT_PERIOD;
+}
 
 /** Stateful period, persisted to localStorage. SSR-safe (starts at the default). */
 export function useOrdersPeriod(): [OrdersPeriod, (p: OrdersPeriod) => void] {
-  const [value, setValue] = useState<OrdersPeriod>(DEFAULT_PERIOD);
-
-  useEffect(() => {
-    try {
-      const raw = localStore.getItem(PERIOD_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (isValidPeriod(parsed)) setValue(parsed);
-      }
-    } catch {
-      /* private mode / bad JSON: keep the default */
-    }
-  }, []);
+  // Экран монтируется после гидрации (AuthGate): сохранённый период читаем сразу.
+  const [value, setValue] = useState<OrdersPeriod>(readPeriod);
 
   function update(p: OrdersPeriod) {
     setValue(p);

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "./test-hook";
-import { useOnChange } from "./use-on-change";
+import { useOnChange, useOnDepsChange } from "./use-on-change";
 
 describe("useOnChange", () => {
   it("не срабатывает на первом рендере, срабатывает на каждую смену, может ставить состояние", () => {
@@ -27,5 +27,23 @@ describe("useOnChange", () => {
     h.rerender();
     expect(calls).toHaveLength(2);
     act(() => {});
+  });
+});
+
+describe("useOnDepsChange", () => {
+  it("срабатывает при смене любого значения и не срабатывает при тех же", () => {
+    let a = 1;
+    let b = "x";
+    let n = 0;
+    const h = renderHook(() => useOnDepsChange([a, b], () => n++));
+    expect(n).toBe(0);
+    h.rerender();
+    expect(n).toBe(0);
+    b = "y";
+    h.rerender();
+    expect(n).toBe(1);
+    a = 2;
+    h.rerender();
+    expect(n).toBe(2);
   });
 });
