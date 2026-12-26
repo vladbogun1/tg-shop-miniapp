@@ -9821,6 +9821,7 @@ export interface components {
             variantId?: string;
         };
         OpeningRowDto: {
+            archived: boolean;
             imageUrl: string | null;
             /** Format: int64 */
             priceMinor: number;

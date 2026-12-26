@@ -14,7 +14,11 @@ function pick() {
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   console.error(error);
-  useEffect(() => recoverFromChunkError(error), [error]);
+  useEffect(() => {
+    // The part of the app that starts the journal is what crashed, so the journal is loaded here, on demand.
+    void import("@/lib/analytics").then((a) => a.reportCaught(error, "global")).catch(() => {});
+    recoverFromChunkError(error);
+  }, [error]);
   const t = pick();
   return (
     <html lang="uk">

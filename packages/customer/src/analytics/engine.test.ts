@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAnalytics, type AnalyticsPolicy } from "./engine";
+import { apiFailureEvent, createAnalytics, type AnalyticsPolicy } from "./engine";
+import { announceCaught } from "@shop/core/caught-error";
 import { addToCartEvent, checkoutStartEvent, compareEvent, orderCreatedEvent, productViewEvent } from "./events";
 
 const miniPolicy = (token: string | null): AnalyticsPolicy => ({
@@ -76,5 +77,99 @@ describe("analytics events", () => {
     expect(compareEvent("compare_open", undefined, 3)).toEqual(["compare_open", undefined, '{"count":3}']);
     expect(orderCreatedEvent("o1")[2]).toBe('{"orderId":"o1"}');
     expect(checkoutStartEvent()).toEqual(["checkout_start", undefined, undefined]);
+  });
+});
+
+describe("журнал ошибок", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("падение в error boundary пишется как error и уходит сразу (keepalive)", async () => {
+    const a = createAnalytics(sitePolicy);
+    a.reportCaught(new TypeError("boom-boundary"), "boundary");
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.keepalive).toBe(true);
+    const ev = JSON.parse(init.body).events[0];
+    expect(ev.event).toBe("error");
+    expect(ev.target).toBe("TypeError: boom-boundary");
+    expect(JSON.parse(ev.meta).kind).toBe("boundary");
+  });
+
+  it("строка неудачного запроса: id в пути склеены, query отброшен, 401/403 не пишутся", () => {
+    expect(
+      apiFailureEvent({ method: "POST", path: "/api/me/orders/4a04a157-bbe9-4075-9320-80fcda235522/payment", status: 500, code: "PAYMENT_FAILED", timeout: false, ms: 812.4 }),
+    ).toEqual({
+      target: "api 500 POST /api/me/orders/:id/payment PAYMENT_FAILED",
+      meta: '{"kind":"api","ms":812,"ref":"4a04a157-bbe9-4075-9320-80fcda235522"}',
+    });
+    expect(apiFailureEvent({ method: "GET", path: "/api/search?q=секрет", status: 0, timeout: true, ms: 15000 })?.target).toBe(
+      "api timeout GET /api/search",
+    );
+    expect(apiFailureEvent({ method: "GET", path: "/api/me/cart", status: 401, timeout: false, ms: 5 })).toBeNull();
+    expect(apiFailureEvent({ method: "GET", path: "/api/me/cart", status: 403, timeout: false, ms: 5 })).toBeNull();
+    // корзина так узнаёт, что товар снят с продажи: это ответ, а не сбой
+    expect(apiFailureEvent({ method: "GET", path: "/api/products/4a04a157-bbe9-4075-9320-80fcda235522", status: 404, timeout: false, ms: 5 })).toBeNull();
+    expect(apiFailureEvent({ method: "GET", path: "/api/x", status: 500, timeout: false, ms: 5 }, { tg: "ios" })?.meta).toBe('{"kind":"api","ms":5,"tg":"ios"}');
+    // id — только целый сегмент: число внутри слага остаётся
+    expect(apiFailureEvent({ method: "GET", path: "/api/public/products/mouse-2024", status: 404, timeout: false, ms: 5 })?.target).toBe(
+      "api 404 GET /api/public/products/mouse-2024",
+    );
+    expect(apiFailureEvent({ method: "GET", path: "/api/np/warehouses/12345/x", status: 502, timeout: false, ms: 5 })?.target).toBe(
+      "api 502 GET /api/np/warehouses/:id/x",
+    );
+  });
+
+  it("одинаковая ошибка запроса пишется не больше 3 раз за страницу", async () => {
+    const a = createAnalytics(sitePolicy);
+    const f = { method: "GET", path: "/api/np/cities-dup", status: 502, timeout: false, ms: 1 };
+    for (let i = 0; i < 5; i++) a.reportApiFailure(f);
+    await a.flush();
+    const events = JSON.parse(fetchMock.mock.calls[0][1].body).events as { target: string }[];
+    expect(events.filter((e) => e.target === "api 502 GET /api/np/cities-dup")).toHaveLength(3);
+  });
+});
+
+describe("экран ошибки → журнал через событие окна", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("announceCaught доходит до запущенного журнала", async () => {
+    const a = createAnalytics(sitePolicy);
+    const stop = a.start();
+    announceCaught(new Error("page-crash"), "boundary");
+    await Promise.resolve();
+    const ev = JSON.parse(fetchMock.mock.calls[0][1].body).events.at(-1);
+    expect([ev.event, ev.target]).toEqual(["error", "Error: page-crash"]);
+    stop();
+  });
+
+  // Mini App: журнал стартует в эффекте Providers (родитель), а эффект экрана ошибки (ребёнок) идёт раньше.
+  it("падение до старта журнала ждёт и уходит при start()", async () => {
+    announceCaught(new Error("first-render-crash"), "boundary");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const a = createAnalytics(sitePolicy);
+    const stop = a.start();
+    await Promise.resolve();
+    const events = fetchMock.mock.calls.flatMap((c) => JSON.parse(c[1].body).events);
+    expect(events.map((e: { target: string }) => e.target)).toContain("Error: first-render-crash");
+    stop();
+    // после stop() журнал больше не слушает — новое падение снова ждёт следующего старта
+    fetchMock.mockClear();
+    announceCaught(new Error("after-stop"), "boundary");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

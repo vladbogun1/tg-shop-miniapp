@@ -128,14 +128,15 @@ public class StockLotCosting {
         units.forEach((key, n) -> {
             StockLot l = sample.get(key);
             Product p = byId.get(UuidUtil.toString(l.getProductId()));
-            if (p == null || p.isArchived()) {
+            if (p == null) {
                 return;
             }
+            // Archived products stay: their units still count in the margin's «нет себестоимости» warning.
             ProductVariant v = p.variant(l.getVariantId());
             out.add(new OpeningRowDto(UuidUtil.toString(p.getId()),
                     l.getVariantId() == null ? null : UuidUtil.toString(l.getVariantId()), p.getTitle(),
                     v == null ? null : v.getName(), p.firstImageUrl(), n[0], cost.get(key),
-                    p.getPriceMinor()));
+                    p.getPriceMinor(), p.isArchived()));
         });
         out.sort(Comparator.comparing(OpeningRowDto::title, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(r -> r.variantName() == null ? "" : r.variantName()));

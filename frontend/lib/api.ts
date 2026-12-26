@@ -6,7 +6,7 @@
  * on every launch) and the typed endpoint list.
  */
 import { ApiError } from "@shop/core/errors";
-import { createHttpClient, newIdempotencyKey, normalizeBaseUrl } from "@shop/core/http";
+import { createHttpClient, newIdempotencyKey, normalizeBaseUrl, type RequestFailure } from "@shop/core/http";
 import { type AuthResponse, type Conversation, type CreateOrderResult, type Message, type NpCity, type NpWarehouse, type OrderDetail, type OrderLimits, type OrderSummary, type PaymentOption, type PaymentStart, type PromoPreview, type SendMessageRequest } from "@shop/core/types";
 import { type CartLineInput, type ServerCart } from "@shop/core/cart";
 import { createCartApi } from "@shop/customer/cart/api";
@@ -82,6 +82,16 @@ export function onAccessToken(cb: (token: string | null) => void): () => void {
 }
 
 
+/**
+ * Who hears about failed requests — the action journal (lib/analytics), which registers itself:
+ * analytics already imports this module, so a direct import back would be a cycle.
+ */
+let failureListener: ((failure: RequestFailure) => void) | null = null;
+
+export function onApiFailure(listener: (failure: RequestFailure) => void): void {
+  failureListener = listener;
+}
+
 /** Origin without /api — for building the WebSocket endpoint and absolute media links. */
 export function getApiBase(): string {
   return API_BASE;
@@ -100,6 +110,7 @@ const http = createHttpClient({
     unauthorized: () => text("common.sessionExpiredApp"),
     http: (status) => text("common.httpError").replace("{status}", String(status)),
   },
+  onFailure: (failure) => failureListener?.(failure),
 });
 
 export const apiGet = http.get;

@@ -11842,6 +11842,9 @@
       },
       "OpeningRowDto" : {
         "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
           "imageUrl" : {
             "nullable" : true,
             "type" : "string"
@@ -11875,6 +11878,7 @@
           }
         },
         "required" : [
+          "archived",
           "imageUrl",
           "priceMinor",
           "productId",

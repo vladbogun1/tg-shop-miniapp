@@ -11,7 +11,9 @@
  * Имена событий, поля и форма тела запроса — контракт с бэкендом (StructuredEvents); менять их
  * нельзя, не поменяв бэкенд.
  */
-import { describeError, reportable } from "@shop/core/client-error";
+import { setCaughtSink } from "@shop/core/caught-error";
+import { describeCaught, describeError, reportable } from "@shop/core/client-error";
+import type { RequestFailure } from "@shop/core/http";
 import { localStore, sessionStore, type SafeStorage } from "@shop/core/storage";
 import { now } from "@shop/core/time";
 import { describeTap } from "@shop/ui/tap";
@@ -43,6 +45,34 @@ export interface Analytics {
   track: (event: string, target?: string, meta?: string) => void;
   flush: (keepalive?: boolean) => Promise<void>;
   start: () => () => void;
+  /**
+   * An error React caught in an error boundary (`kind`: "boundary" / "global") — it never reaches
+   * `window`, so without this the crash screen leaves no trace. Sent at once: the next thing the
+   * customer often does is close the tab.
+   */
+  reportCaught: (error: unknown, kind: string) => void;
+  /** A request that failed (wired as the HTTP client's `onFailure`). */
+  reportApiFailure: (failure: RequestFailure) => void;
+}
+
+/** A path segment that is an id (UUID or a long number), so the same endpoint groups into one report line. */
+const PATH_ID = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{4,})$/i;
+
+/**
+ * The journal line of a failed request: `api 500 POST /api/me/orders/:id/payment PAYMENT_FAILED`.
+ * The query string is dropped — it may hold what the customer typed (search). 401/403 are left out:
+ * a guest's `/api/me/*` answers them all the time and the session refresh handles them. So is a 404 of
+ * `/api/products/:id`: that is how the cart learns that a product was taken off sale.
+ */
+export function apiFailureEvent(f: RequestFailure, runtime?: Record<string, unknown>): { target: string; meta: string } | null {
+  if (f.status === 401 || f.status === 403) return null;
+  const segments = f.path.split("?")[0].split("/");
+  const ref = segments.find((s) => PATH_ID.test(s));
+  const path = segments.map((s) => (PATH_ID.test(s) ? ":id" : s)).join("/");
+  const status = f.timeout ? "timeout" : String(f.status);
+  if (f.status === 404 && path === "/api/products/:id") return null;
+  const target = `api ${status} ${f.method} ${path}${f.code ? ` ${f.code}` : ""}`;
+  return { target: target.slice(0, 200), meta: JSON.stringify({ kind: "api", ms: Math.round(f.ms), ref: ref?.slice(0, 36), ...runtime }) };
 }
 
 const FLUSH_INTERVAL_MS = 15_000;
@@ -73,7 +103,11 @@ export function createAnalytics(policy: AnalyticsPolicy): Analytics {
     }
   };
 
+  let restored = false;
+  /** Once per page; also before the first event when `start()` never ran (the root error screen). */
   const restore = () => {
+    if (restored) return;
+    restored = true;
     try {
       const raw = localStore.getItem(policy.keys.buffer);
       if (raw) buffer = (JSON.parse(raw) as ClientEvent[]).slice(-policy.maxBuffered);
@@ -85,6 +119,7 @@ export function createAnalytics(policy: AnalyticsPolicy): Analytics {
   /** Записывает одно событие. Дёшево и синхронно: только добавляет в локальный буфер. */
   const track = (event: string, target?: string, meta?: string) => {
     try {
+      restore();
       buffer.push({
         event,
         target,
@@ -157,6 +192,7 @@ export function createAnalytics(policy: AnalyticsPolicy): Analytics {
     document.addEventListener("click", onClick, { capture: true, passive: true });
     window.addEventListener("error", onFailure);
     window.addEventListener("unhandledrejection", onFailure);
+    setCaughtSink(reportCaught); // also takes crashes announced before the start
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onPageHide);
     const timer = setInterval(() => void flush(), FLUSH_INTERVAL_MS);
@@ -165,11 +201,32 @@ export function createAnalytics(policy: AnalyticsPolicy): Analytics {
       document.removeEventListener("click", onClick, { capture: true });
       window.removeEventListener("error", onFailure);
       window.removeEventListener("unhandledrejection", onFailure);
+      setCaughtSink(null);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onPageHide);
       started = false;
     };
   };
 
-  return { track, flush, start };
+  const reportCaught = (error: unknown, kind: string) => {
+    try {
+      const err = describeCaught(error, kind, policy.errorRuntime?.());
+      if (!reportable(err)) return;
+      track("error", err.message, err.meta);
+      void flush(true);
+    } catch {
+      /* инструментация не должна ломать экран */
+    }
+  };
+
+  const reportApiFailure = (failure: RequestFailure) => {
+    try {
+      const line = apiFailureEvent(failure, policy.errorRuntime?.());
+      if (line && reportable({ message: line.target, meta: line.meta })) track("error", line.target, line.meta);
+    } catch {
+      /* инструментация не должна ломать экран */
+    }
+  };
+
+  return { track, flush, start, reportCaught, reportApiFailure };
 }

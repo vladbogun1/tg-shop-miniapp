@@ -113,7 +113,8 @@ public final class CostingDtos {
     }
 
     public record OpeningRowDto(String productId, @Nullable String variantId, String title, @Nullable String variantName,
-                                @Nullable String imageUrl, int units, @Nullable Long unitCostMinor, long priceMinor) {
+                                @Nullable String imageUrl, int units, @Nullable Long unitCostMinor, long priceMinor,
+                                boolean archived) {
     }
 
     public record OpeningRequest(String productId, String variantId, Long unitCostMinor) {
