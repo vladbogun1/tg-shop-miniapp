@@ -108,7 +108,8 @@ function paysOnDelivery(order: AdminOrderDetail): boolean {
  */
 function topUpAfter(order: AdminOrderDetail, after: number): number {
   const atBranch = order.deliveryMethod === "NOVA_POSHTA" && (!order.paymentDueAt || order.balanceOnDelivery);
-  if (order.receivedMinor <= 0 || atBranch) return 0;
+  // «Наличными при получении»: остаток берут при выдаче, онлайн доплачивать нечего.
+  if (order.receivedMinor <= 0 || atBranch || order.paymentOnDelivery) return 0;
   const dueOnline = order.prepaymentMinor > 0 ? Math.min(order.prepaymentMinor, after) : after;
   return Math.max(0, dueOnline - order.receivedMinor);
 }

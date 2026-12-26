@@ -94,6 +94,7 @@ describe("итог до и после", () => {
     expect(moneyShift(paid, 300_00)).toEqual({ kind: "overpaid", minor: 500_00 });
     expect(moneyShift(paid, 900_00)).toEqual({ kind: "topUp", minor: 100_00 });
     expect(moneyShift(order(), 300_00)).toBeNull();
+    expect(moneyShift({ ...paid, paymentOnDelivery: true }, 900_00)).toBeNull();
     expect(moneyShift(paid, 800_00)).toBeNull();
   });
 
