@@ -148,6 +148,21 @@ describe("http onFailure", () => {
     expect(seen[1]).toMatchObject({ status: 0, timeout: false });
   });
 
+  it("зависшее чтение тела — тоже таймаут, а не обрыв сети", async () => {
+    vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => {
+      const body = new ReadableStream({
+        start: (c) => init.signal?.addEventListener("abort", () => c.error(new DOMException("aborted", "AbortError"))),
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    }));
+    const onFailure = vi.fn();
+    const c = createHttpClient({ baseUrl: "http://x", getToken: () => null, onFailure });
+    const assertion = expect(c.get("/api/slow-body")).rejects.toMatchObject({ name: "ApiError", status: 0 });
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    await assertion;
+    expect(onFailure).toHaveBeenCalledWith(expect.objectContaining({ status: 0, timeout: true }));
+  });
+
   it("загрузка с прогрессом (XHR): таймаут тоже помечен как таймаут", async () => {
     class TimingOutXhr {
       upload = {};

@@ -114,6 +114,9 @@ describe("журнал ошибок", () => {
     );
     expect(apiFailureEvent({ method: "GET", path: "/api/me/cart", status: 401, timeout: false, ms: 5 })).toBeNull();
     expect(apiFailureEvent({ method: "GET", path: "/api/me/cart", status: 403, timeout: false, ms: 5 })).toBeNull();
+    // корзина так узнаёт, что товар снят с продажи: это ответ, а не сбой
+    expect(apiFailureEvent({ method: "GET", path: "/api/products/4a04a157-bbe9-4075-9320-80fcda235522", status: 404, timeout: false, ms: 5 })).toBeNull();
+    expect(apiFailureEvent({ method: "GET", path: "/api/x", status: 500, timeout: false, ms: 5 }, { tg: "ios" })?.meta).toBe('{"kind":"api","ms":5,"tg":"ios"}');
     // id — только целый сегмент: число внутри слага остаётся
     expect(apiFailureEvent({ method: "GET", path: "/api/public/products/mouse-2024", status: 404, timeout: false, ms: 5 })?.target).toBe(
       "api 404 GET /api/public/products/mouse-2024",

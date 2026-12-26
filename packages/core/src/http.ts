@@ -216,6 +216,9 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     // The timer also covers reading the body: a response that stalls half-way is a hang too.
     try {
       return await readResponse<T>(timed.res, path);
+    } catch (e) {
+      if (timed.timedOut()) timedOut();
+      throw e;
     } finally {
       timed.done();
     }

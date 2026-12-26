@@ -11,6 +11,8 @@ test("остаток архивного товара виден отдельны
   expect((await api.raw("patch", product, { archived: true })).status).toBe(200);
   try {
     await page.goto("/opening-cost");
+    // The seed has stock but no lots: the button creates them.
+    await page.getByRole("button", { name: "Выровнять партии со складом" }).click();
     const archive = page.getByRole("region", { name: "Товары в архиве" });
     const row = archive.locator("[data-opening-row]").filter({ hasText: "E2E Термос" });
     await expect(archive.getByRole("heading", { name: /В архиве — \d+ шт\./ })).toBeVisible();

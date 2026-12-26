@@ -12,6 +12,8 @@ export interface TimedFetch {
   res: Response;
   /** Снять таймер. Вызывать после того, как тело ответа прочитано (или не нужно). */
   done: () => void;
+  /** Сработал ли таймаут: чтение тела он обрывает обычным AbortError, по которому этого не видно. */
+  timedOut: () => boolean;
 }
 
 /** Таймаут сработал (а не отмена вызывающего и не сбой сети). */
@@ -43,7 +45,7 @@ export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs
 
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
-    return { res, done };
+    return { res, done, timedOut: () => timedOut };
   } catch (e) {
     done();
     if (timedOut) throw new FetchTimeoutError(timeoutMs);

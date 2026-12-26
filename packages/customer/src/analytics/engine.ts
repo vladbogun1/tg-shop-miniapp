@@ -61,16 +61,18 @@ const PATH_ID = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|
 /**
  * The journal line of a failed request: `api 500 POST /api/me/orders/:id/payment PAYMENT_FAILED`.
  * The query string is dropped — it may hold what the customer typed (search). 401/403 are left out:
- * a guest's `/api/me/*` answers them all the time and the session refresh handles them.
+ * a guest's `/api/me/*` answers them all the time and the session refresh handles them. So is a 404 of
+ * `/api/products/:id`: that is how the cart learns that a product was taken off sale.
  */
-export function apiFailureEvent(f: RequestFailure): { target: string; meta: string } | null {
+export function apiFailureEvent(f: RequestFailure, runtime?: Record<string, unknown>): { target: string; meta: string } | null {
   if (f.status === 401 || f.status === 403) return null;
   const segments = f.path.split("?")[0].split("/");
   const ref = segments.find((s) => PATH_ID.test(s));
   const path = segments.map((s) => (PATH_ID.test(s) ? ":id" : s)).join("/");
   const status = f.timeout ? "timeout" : String(f.status);
+  if (f.status === 404 && path === "/api/products/:id") return null;
   const target = `api ${status} ${f.method} ${path}${f.code ? ` ${f.code}` : ""}`;
-  return { target: target.slice(0, 200), meta: JSON.stringify({ kind: "api", ms: Math.round(f.ms), ref: ref?.slice(0, 36) }) };
+  return { target: target.slice(0, 200), meta: JSON.stringify({ kind: "api", ms: Math.round(f.ms), ref: ref?.slice(0, 36), ...runtime }) };
 }
 
 const FLUSH_INTERVAL_MS = 15_000;
@@ -219,7 +221,7 @@ export function createAnalytics(policy: AnalyticsPolicy): Analytics {
 
   const reportApiFailure = (failure: RequestFailure) => {
     try {
-      const line = apiFailureEvent(failure);
+      const line = apiFailureEvent(failure, policy.errorRuntime?.());
       if (line && reportable({ message: line.target, meta: line.meta })) track("error", line.target, line.meta);
     } catch {
       /* инструментация не должна ломать экран */
