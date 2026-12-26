@@ -54,14 +54,16 @@ class SumChangeGuardTest {
     void thePageIsClosedBeforeTheChange_andTheLockIsHeldUntilItIsOver() {
         PaymentInvoice open = invoice("open", PaymentInvoice.CREATED, 600);
         PaymentInvoice paid = invoice("paid", "success", 600);
-        PaymentInvoice expired = invoice("expired", PaymentInvoice.CREATED, -1);
-        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(open, paid, expired));
+        PaymentInvoice justExpired = invoice("justExpired", PaymentInvoice.CREATED, -1);
+        PaymentInvoice expired = invoice("expired", PaymentInvoice.CREATED, -3600);
+        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(open, paid, justExpired, expired));
 
         assertThat(guard.change(id, change)).isEqualTo("done");
 
         InOrder in = inOrder(payments, mono, change, held);
         in.verify(payments).refreshOrder(id);
         in.verify(mono).remove("open");
+        in.verify(mono).remove("justExpired");
         in.verify(change).get();
         in.verify(held).release();
         verify(mono, never()).remove("paid");

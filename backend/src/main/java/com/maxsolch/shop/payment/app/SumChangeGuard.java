@@ -25,6 +25,8 @@ import java.util.function.Supplier;
 class SumChangeGuard {
 
     private static final Duration WAIT = Duration.ofSeconds(15);
+    /** The bank counts the life of a page from its own creation of it, a little later than our {@code expiresAt}. */
+    private static final Duration BANK_LAG = Duration.ofMinutes(10);
 
     private final DbLocks locks;
     private final OnlinePaymentService payments;
@@ -61,7 +63,7 @@ class SumChangeGuard {
 
     private boolean canBePaid(PaymentInvoice i) {
         return PaymentInvoice.CREATED.equals(i.getStatus())
-                && (i.getExpiresAt() == null || i.getExpiresAt().isAfter(clock.instant()));
+                && (i.getExpiresAt() == null || i.getExpiresAt().plus(BANK_LAG).isAfter(clock.instant()));
     }
 
     private void close(PaymentInvoice inv) {

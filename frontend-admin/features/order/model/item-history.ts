@@ -108,7 +108,12 @@ export function moneyShift(order: AdminOrderDetail, after: number): MoneyShift {
   if (delta === 0) return null;
   const held = order.receivedMinor - (order.refundedMinor ?? 0);
   if (after < held) return { kind: "overpaid", minor: held - after };
-  if (paysOnDelivery(order) && codMinor(order) > 0) return { kind: "cod", minor: Math.abs(delta), less: delta < 0 };
-  // Доплату сервер считает от всего полученного, без вычета возвратов (OrderMoney.amountDueMinor).
-  return after > order.receivedMinor && order.receivedMinor > 0 ? { kind: "topUp", minor: after - order.receivedMinor } : null;
+  if (paysOnDelivery(order)) {
+    const cod = codMinor({ ...order, totalMinor: after }) - codMinor(order);
+    return cod === 0 ? null : { kind: "cod", minor: Math.abs(cod), less: cod < 0 };
+  }
+  // Как на сервере (OrderMoney.amountDueMinor): онлайн берём не больше предоплаты и считаем от всего полученного, без вычета возвратов.
+  const dueOnline = order.prepaymentMinor > 0 ? Math.min(order.prepaymentMinor, after) : after;
+  const topUp = dueOnline - order.receivedMinor;
+  return topUp > 0 && order.receivedMinor > 0 ? { kind: "topUp", minor: topUp } : null;
 }

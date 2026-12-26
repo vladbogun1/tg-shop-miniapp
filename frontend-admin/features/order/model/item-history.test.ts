@@ -104,6 +104,13 @@ describe("итог до и после", () => {
     expect(moneyShift(refunded, 900_00)).toEqual({ kind: "topUp", minor: 100_00 });
   });
 
+  it("предоплата получена: онлайн доплачивать нечего", () => {
+    const pickup = order({ prepaymentMinor: 200_00, receivedMinor: 200_00 });
+    expect(moneyShift(pickup, 900_00)).toBeNull();
+    const paidInFull = order({ deliveryMethod: "NOVA_POSHTA", prepaymentMinor: 200_00, receivedMinor: 800_00 });
+    expect(moneyShift(paidInFull, 900_00)).toEqual({ kind: "cod", minor: 100_00, less: false });
+  });
+
   it("наложка — только там, где её собирает почта", () => {
     const np = { deliveryMethod: "NOVA_POSHTA", prepaymentMinor: 0 };
     expect(moneyShift(order(np), 300_00)).toEqual({ kind: "cod", minor: 500_00, less: true });

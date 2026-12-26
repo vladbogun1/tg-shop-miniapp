@@ -45,8 +45,15 @@ public final class OrderItemHistory {
     public record View(List<Group> groups, Long initialTotalMinor) {
     }
 
-    /** What stood in a line's place, with its own past. */
-    private record Past(OrderItemChange change, Track line) {
+    /**
+     * What stood in a line's place, with its own past. {@code joined}: its units went straight into a line the order
+     * already had (not into a new one, not inherited from a line that came here later).
+     */
+    private record Past(OrderItemChange change, Track line, boolean joined) {
+
+        Past inherited() {
+            return new Past(change, line, false);
+        }
     }
 
     private record Gone(OrderItemChange change, Track line) {
@@ -182,8 +189,8 @@ public final class OrderItemHistory {
         Track t = track(c.getAfter());
         t.later |= c.isNewLine();
         t.added = null;
-        t.past.addAll(old.past);
-        t.past.add(new Past(c, old));
+        old.past.forEach(p -> t.past.add(p.inherited()));
+        t.past.add(new Past(c, old, !c.isNewLine()));
         for (int i = 0; i < t.past.size(); i++) {
             Past p = t.past.get(i);
             if (c.getAfter().sameGoods(p.change().getBefore())) {
@@ -259,7 +266,7 @@ public final class OrderItemHistory {
         List<Entry> out = new ArrayList<>();
         List<Past> known = knownToCustomer(t);
         if (!known.isEmpty()) {
-            known.forEach(p -> out.add(Entry.of(Kind.REPLACED, p.change().getBefore(), p.change())));
+            known.forEach(p -> out.add(Entry.of(Kind.REPLACED, ordered(p.change().getBefore(), p.line()), p.change())));
         } else if (t.later) {
             OrderItemChange source = t.added != null ? t.added : t.past.get(t.past.size() - 1).change();
             out.add(Entry.of(Kind.ADDED, source.getAfter(), source));
@@ -276,24 +283,22 @@ public final class OrderItemHistory {
         return !ordered.isEmpty() ? ordered : t.past.stream().filter(p -> p.line().toldAdded()).toList();
     }
 
+    /** The line without the units that stood in for something else: those are told as that something. */
+    private static ItemSnapshot ordered(ItemSnapshot goods, Track t) {
+        int standIns = t.later ? 0
+                : t.past.stream().filter(Past::joined).mapToInt(p -> p.change().getAfter().getQuantity()).sum();
+        return standIns == 0 ? goods : goods.withQuantity(Math.max(1, goods.getQuantity() - standIns));
+    }
+
     private static List<Entry> customerGone(Gone g) {
         OrderItemChange c = g.change();
         Track t = g.line();
         List<Entry> out = new ArrayList<>();
-        // The line itself; units that stood in for something else are told as that something.
-        int own = c.getBefore().getQuantity();
         if (c.getKind() == Kind.PRIZE_SWAPPED || !t.later || t.toldAdded()) {
-            out.add(Entry.of(c.getKind(), c.getBefore(), c));
+            out.add(Entry.of(c.getKind(), ordered(c.getBefore(), t), c));
         }
         if (c.getKind() != Kind.PRIZE_SWAPPED) {
-            List<Past> known = knownToCustomer(t);
-            Long here = c.getBefore().getItemId();
-            int standIns = t.later ? 0 : t.past.stream().map(p -> p.change().getAfter())
-                    .filter(a -> here.equals(a.getItemId())).mapToInt(ItemSnapshot::getQuantity).sum();
-            if (standIns > 0 && !out.isEmpty()) {
-                out.set(0, Entry.of(c.getKind(), c.getBefore().withQuantity(Math.max(1, own - standIns)), c));
-            }
-            known.forEach(p -> out.add(Entry.of(c.getKind(), p.change().getBefore(), c)));
+            knownToCustomer(t).forEach(p -> out.add(Entry.of(c.getKind(), ordered(p.change().getBefore(), p.line()), c)));
         }
         return out;
     }
