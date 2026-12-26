@@ -83,6 +83,7 @@ class OrderQueryServiceGoldenTest {
     private final Map<String, List<OrderMoneyMovement>> movements = new HashMap<>();
     private final Map<String, List<StockWriteoff>> writeoffs = new HashMap<>();
     private final Map<String, List<OrderReturn>> returns = new HashMap<>();
+    private final Map<String, List<com.maxsolch.shop.order.domain.OrderItemChange>> itemChanges = new HashMap<>();
     private final Map<Long, List<OrderReturnLine>> returnLines = new HashMap<>();
     private final Map<String, List<Object[]>> exchangeChildren = new HashMap<>();
     private final Map<String, List<Object[]>> mergedChildren = new HashMap<>();
@@ -185,16 +186,23 @@ class OrderQueryServiceGoldenTest {
         });
 
         thumbnailsView = new OrderThumbnails(new com.maxsolch.shop.catalog.app.Products(mock(com.maxsolch.shop.catalog.infra.ProductRepository.class), images));
-        dispatchView = new OrderDispatchView(orders, thumbnailsView, ids -> java.util.Map.of());
+        ReturnRecords returnRecords = new ReturnRecords(returnRepo, returnLineRepo, exchangeRepo, lookup);
+        com.maxsolch.shop.order.infra.OrderItemChangeRepository changeRepo =
+                mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class);
+        when(changeRepo.findByOrderIdOrderByIdAsc(any()))
+                .thenAnswer(inv -> itemChanges.getOrDefault(key(inv.getArgument(0)), List.of()));
+        OrderItemHistoryView itemHistory = new OrderItemHistoryView(changeRepo, thumbnailsView, catalogNames,
+                returnRecords, java.time.Clock.fixed(Instant.parse("2026-10-02T12:00:00Z"), java.time.ZoneOffset.UTC));
+        dispatchView = new OrderDispatchView(orders, thumbnailsView, ids -> java.util.Map.of(), itemHistory);
         service = new OrderQueryService(orders, messages, items, thumbnailsView, new OrderDetailView(orders,
                 new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
                         mock(com.maxsolch.shop.payment.app.OnlinePaymentService.class), invoiceRepo, mono,
                         java.time.Clock.systemUTC()),
                 thumbnailsView, translation, catalogNames, users,
                 rejectReason,
-                new ReturnRecords(returnRepo, returnLineRepo, exchangeRepo, lookup),
+                returnRecords,
                 movementRepo, new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepo, java.time.Clock.systemUTC()), gifts,
-                mock(com.maxsolch.shop.customer.app.CustomerFlags.class), ids -> java.util.Map.of()),
+                mock(com.maxsolch.shop.customer.app.CustomerFlags.class), ids -> java.util.Map.of(), itemHistory),
                 ids -> java.util.Map.of());
 
         AtomicReference<ObjectMapper> ref = new AtomicReference<>();

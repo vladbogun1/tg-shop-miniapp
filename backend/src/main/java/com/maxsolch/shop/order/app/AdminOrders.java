@@ -18,7 +18,7 @@ import java.util.List;
  *
  * <p>Not {@code @Transactional}: each scenario is one transaction of its own service, and the audit entry is
  * written on its own (a failed scenario leaves no entry). Status changes live in {@link AdminOrderStatusService},
- * returns in {@code returns.app.AdminReturns}.
+ * goods leaving an order in {@link AdminOrderItems}, returns in {@code returns.app.AdminReturns}.
  */
 @Service
 public class AdminOrders {
@@ -126,9 +126,10 @@ public class AdminOrders {
 
     public Order addItem(String id, String productId, String variantId, int quantity, boolean gift,
                          boolean notifyCustomer) {
-        Order updated = editing.addItem(queries.load(id).getId(), productId, variantId, quantity, gift, notifyCustomer);
-        audit.record("ORDER_ITEM_ADD", "ORDER", id, (gift ? "подарок " : "позиция ") + productId + " x" + quantity);
-        return updated;
+        OrderChange r = editing.addItem(queries.load(id).getId(), productId, variantId, quantity, gift, notifyCustomer,
+                audit.currentAdminName());
+        audit.record("ORDER_ITEM_ADD", "ORDER", id, r.auditDetails());
+        return r.order();
     }
 
     /** An unknown or blank {@code tierName} gives SILVER. */
@@ -143,15 +144,10 @@ public class AdminOrders {
     }
 
     public Order changeItemQuantity(String id, long itemId, int quantity, boolean notifyCustomer) {
-        Order updated = editing.changeItemQuantity(queries.load(id).getId(), itemId, quantity, notifyCustomer);
-        audit.record("ORDER_ITEM_QTY", "ORDER", id, "позиция #" + itemId + " → x" + quantity);
-        return updated;
-    }
-
-    public Order removeItem(String id, long itemId) {
-        Order updated = editing.removeItem(queries.load(id).getId(), itemId);
-        audit.record("ORDER_ITEM_REMOVE", "ORDER", id, "удалена позиция #" + itemId);
-        return updated;
+        OrderChange r = editing.changeItemQuantity(queries.load(id).getId(), itemId, quantity, notifyCustomer,
+                audit.currentAdminName());
+        audit.record("ORDER_ITEM_QTY", "ORDER", id, r.auditDetails());
+        return r.order();
     }
 
     public Order applyDiscount(String id, String promoCode, Long amountMinor, Integer percent, boolean clear,

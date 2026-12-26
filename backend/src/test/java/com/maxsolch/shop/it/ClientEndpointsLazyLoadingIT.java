@@ -542,7 +542,8 @@ class ClientEndpointsLazyLoadingIT {
                 events.publish(new OrderEvents.ChatMessagePosted(oid, true, "привіт", "TEXT", "привіт", null, null));
                 events.publish(new OrderEvents.ChatMessagePosted(oid, false, "привіт", "TEXT", "привіт", null, null));
                 for (OrderEvents.EditKind kind : OrderEvents.EditKind.values()) {
-                    events.publish(new OrderEvents.Edited(oid, kind, true, "Товар", "Розмір", 1));
+                    events.publish(new OrderEvents.Edited(oid, kind, true, "Товар", "Розмір", 1,
+                            new OrderEvents.Taken("Старий товар", null, 2, null)));
                 }
             });
         }
@@ -701,7 +702,7 @@ class ClientEndpointsLazyLoadingIT {
 
         Order gifted = place(productA, productAVariant, 2);
         gifted = editing.applyDiscount(gifted.getId(), null, 500L, null, true, true);
-        gifted = editing.addItem(gifted.getId(), giftProduct, null, 1, true, true);
+        gifted = editing.addItem(gifted.getId(), giftProduct, null, 1, true, true, "it").order();
         payments.markPaid(gifted.getId(), gifted.getTotalMinor()); // paid in full: an unpaid order is not approved
         lifecycle.approve(gifted.getId());
         orders.put("approvedPaidGift", UuidUtil.toString(gifted.getId()));

@@ -121,6 +121,7 @@
     "paymentOnDelivery" : false,
     "shipment" : null,
     "toPack" : null,
+    "itemHistory" : null,
     "admin" : null
   },
   "customerDetail_en" : {
@@ -245,6 +246,7 @@
     "paymentOnDelivery" : false,
     "shipment" : null,
     "toPack" : null,
+    "itemHistory" : null,
     "admin" : null
   },
   "adminDetail" : {
@@ -396,6 +398,7 @@
     "paymentOnDelivery" : false,
     "shipment" : null,
     "toPack" : null,
+    "itemHistory" : null,
     "admin" : {
       "archivedAt" : null,
       "archivedBy" : null,
@@ -523,6 +526,7 @@
     "shipmentOrigin" : null,
     "shipmentStatusText" : null,
     "shipmentStaleReasons" : [ ],
-    "shipmentPacking" : null
+    "shipmentPacking" : null,
+    "compositionChanged" : false
   }
 }

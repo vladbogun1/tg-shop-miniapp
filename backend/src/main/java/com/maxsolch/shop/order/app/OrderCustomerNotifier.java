@@ -4,6 +4,7 @@ import com.maxsolch.shop.platform.time.ShopZone;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.Order;
+import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.i18n.ChatPreview;
@@ -174,6 +175,17 @@ public class OrderCustomerNotifier {
                     + messages.get(locale, "bot.changed.newTotal",
                             money(order.getTotalMinor()) + " " + cur);
             return new CustomerBot.Dm(text, chatButton(order, locale));
+        });
+    }
+
+    /** Goods were replaced or removed → DM what and why; a top-up on a paid order has its own message with the sum. */
+    public void notifyCustomerItemTaken(Order order, OrderEvents.Edited event) {
+        send("notifyCustomerItemTaken", "ORDER_CHANGED", order, locale -> {
+            String total = OrderMoney.topUpNotice(order) != null ? "" : "\n" + messages.get(locale, "bot.changed.total",
+                    money(order.getTotalMinor()) + " " + nz(order.getCurrency()));
+            return new CustomerBot.Dm(messages.get(locale, "bot.changed.title") + "\n"
+                    + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
+                    + ItemTakenText.of(messages, locale, event) + total, orderButton(order, locale));
         });
     }
 

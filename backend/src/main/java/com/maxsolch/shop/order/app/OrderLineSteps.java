@@ -63,16 +63,20 @@ class OrderLineSteps {
             return variant == null ? null : variant.getName();
         }
 
-        /** The line as saved: {@code save} may have replaced the new line with its persistent copy, only that has an id. */
         OrderItem in(Order saved) {
-            return saved.getItems().stream()
-                    .filter(i -> i.getId() != null && i.isGift() == item.isGift()
-                            && Arrays.equals(i.getProductId(), item.getProductId())
-                            && Arrays.equals(i.getVariantId(), item.getVariantId()))
-                    .reduce((a, b) -> item.getId() != null ? (item.getId().equals(a.getId()) ? a : b)
-                            : a.getId() > b.getId() ? a : b)
-                    .orElse(item);
+            return OrderLineSteps.saved(saved, item);
         }
+    }
+
+    /** The line as saved: {@code save} may have replaced a new line with its persistent copy, only that has an id. */
+    static OrderItem saved(Order saved, OrderItem item) {
+        return saved.getItems().stream()
+                .filter(i -> i.getId() != null && i.isGift() == item.isGift()
+                        && Arrays.equals(i.getProductId(), item.getProductId())
+                        && Arrays.equals(i.getVariantId(), item.getVariantId()))
+                .reduce((a, b) -> item.getId() != null ? (item.getId().equals(a.getId()) ? a : b)
+                        : a.getId() > b.getId() ? a : b)
+                .orElse(item);
     }
 
     /** Reserves the units and adds them; the same product, variant and gift flag joins the line already there. */

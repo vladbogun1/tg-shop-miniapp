@@ -45,9 +45,10 @@ class OrderMergeTest {
         orders = mock(OrderRepository.class);
         ops = mock(OrderOps.class);
         when(ops.now()).thenAnswer(inv -> Instant.now());
+        when(ops.saveNow(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         ledger = mock(MoneyLedger.class);
         payments = mock(OrderOnlinePayments.class);
-        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments);
+        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments, mock(OrderItemJournal.class));
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         // The real recompute: subtotal from the lines, the absolute discount capped at it.
         doAnswer(inv -> {
