@@ -149,8 +149,8 @@ public final class OrderApp {
         OrderLifecycle lifecycle = new OrderLifecycle(ops, orders, stock, events,
                 new OrderProperties(), settings);
         OrderPromos orderPromos = new OrderPromos(ops, new com.maxsolch.shop.promo.app.PromoUses(promos), promoService, messages, lowMargin);
-        OrderEditing editing = new OrderEditing(ops, orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, events, gifts, orderPromos,
-                noParcels());
+        OrderLineSteps lines = new OrderLineSteps(ops, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, gifts, noParcels());
+        OrderEditing editing = new OrderEditing(ops, orders, lines, events, orderPromos);
         OrderGiftPrizes prizes = new OrderGiftPrizes(gifts, shelf);
         OrderGiftCases giftCases = new OrderGiftCases(ops, orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, events, messages, gifts, orderPromos,
                 prizes, noParcels());
