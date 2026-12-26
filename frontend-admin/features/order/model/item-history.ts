@@ -109,5 +109,6 @@ export function moneyShift(order: AdminOrderDetail, after: number): MoneyShift {
   const held = order.receivedMinor - (order.refundedMinor ?? 0);
   if (after < held) return { kind: "overpaid", minor: held - after };
   if (paysOnDelivery(order) && codMinor(order) > 0) return { kind: "cod", minor: Math.abs(delta), less: delta < 0 };
-  return held > 0 ? { kind: "topUp", minor: after - held } : null;
+  // Доплату сервер считает от всего полученного, без вычета возвратов (OrderMoney.amountDueMinor).
+  return after > order.receivedMinor && order.receivedMinor > 0 ? { kind: "topUp", minor: after - order.receivedMinor } : null;
 }

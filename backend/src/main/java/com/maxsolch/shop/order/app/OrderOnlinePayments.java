@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.app;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * What the order module needs from online payments (monobank invoices). The order module declares it and the
@@ -24,8 +25,13 @@ public interface OrderOnlinePayments {
     /** Closes the payment pages of an order that will not be paid any more. */
     void closeOpenInvoices(byte[] orderId);
 
-    /** After the sum changed: closes the payment pages for any other amount than what is due now. */
-    void closeOutdatedInvoices(byte[] orderId, long amountDueMinor);
+    /**
+     * Runs a change of the order's sum while the old sum cannot be paid: its open payment pages are closed first and
+     * none can be opened meanwhile. Not inside a transaction: it calls the bank, {@code change} opens its own.
+     *
+     * @throws com.maxsolch.shop.platform.error.DomainException.Conflict when the bank did not confirm the closing
+     */
+    <T> T changingSum(byte[] orderId, Supplier<T> change);
 
     /**
      * Full refund of every paid invoice of the order. A refund the bank refuses is reported in

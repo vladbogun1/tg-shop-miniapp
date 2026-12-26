@@ -27,10 +27,24 @@ export function useGiftLimitQuery(orderId: string | null, enabled: boolean) {
   });
 }
 
+/** Устаревает после смены состава, даже если окно закрыли, не дождавшись ответа: сам заказ, списки и остатки в подборе. */
+function changedByItems(orderId: string | null) {
+  return [
+    orderKeys.detail(orderId as string),
+    orderKeys.audit(orderId as string),
+    orderKeys.board(),
+    orderKeys.table(),
+    orderKeys.dispatch(),
+    orderKeys.inbox(),
+    orderKeys.products(),
+  ];
+}
+
 /** Добавить позицию в заказ (платную или подарок); склад резервирует сервер. */
 export function useAddOrderItem(orderId: string | null) {
   return useApiMutation({
     mutationFn: (body: AddItemBody) => orderApi.addItem(orderId as string, body),
+    invalidate: changedByItems(orderId),
     errorFallback: "Не удалось добавить",
     success: (_order, v) => (v.gift ? "Подарок добавлен 🎁" : "Товар добавлен в заказ"),
   });
@@ -40,6 +54,7 @@ export function useAddOrderItem(orderId: string | null) {
 export function useReplaceOrderItem(orderId: string | null) {
   return useApiMutation({
     mutationFn: ({ itemId, body }: { itemId: number; body: ReplaceItemBody }) => orderApi.replaceItem(orderId as string, itemId, body),
+    invalidate: changedByItems(orderId),
     errorFallback: "Не удалось заменить",
     success: () => "Товар заменён",
   });
@@ -48,6 +63,7 @@ export function useReplaceOrderItem(orderId: string | null) {
 export function useRemoveOrderItem(orderId: string | null) {
   return useApiMutation({
     mutationFn: ({ itemId, body }: { itemId: number; body: RemoveItemBody }) => orderApi.removeItem(orderId as string, itemId, body),
+    invalidate: changedByItems(orderId),
     errorFallback: "Не удалось убрать",
     success: (_order, v) => (v.body.replacedByItemId ? "Отмечено как замена" : "Позиция убрана"),
   });

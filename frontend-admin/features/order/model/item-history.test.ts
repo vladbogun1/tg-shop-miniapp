@@ -100,7 +100,8 @@ describe("итог до и после", () => {
   it("уже возвращённое покупателю переплатой не считается", () => {
     const refunded = order({ receivedMinor: 800_00, refundedMinor: 500_00, totalMinor: 300_00 });
     expect(moneyShift(refunded, 200_00)).toEqual({ kind: "overpaid", minor: 100_00 });
-    expect(moneyShift(refunded, 400_00)).toEqual({ kind: "topUp", minor: 100_00 });
+    expect(moneyShift(refunded, 400_00)).toBeNull();
+    expect(moneyShift(refunded, 900_00)).toEqual({ kind: "topUp", minor: 100_00 });
   });
 
   it("наложка — только там, где её собирает почта", () => {

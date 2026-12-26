@@ -1,7 +1,6 @@
 package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.order.domain.Order;
-import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.SenderType;
 import com.maxsolch.shop.audit.app.AdminAuditService;
@@ -11,6 +10,7 @@ import com.maxsolch.shop.platform.web.CurrentActor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * What the admin does with an order, one method per button: loads the order of the URL, runs the scenario and
@@ -127,10 +127,12 @@ public class AdminOrders {
 
     public Order addItem(String id, String productId, String variantId, int quantity, boolean gift,
                          boolean notifyCustomer) {
-        OrderChange r = editing.addItem(queries.load(id).getId(), productId, variantId, quantity, gift, notifyCustomer,
+        byte[] orderId = queries.load(id).getId();
+        Supplier<OrderChange> add = () -> editing.addItem(orderId, productId, variantId, quantity, gift, notifyCustomer,
                 audit.currentAdminName());
+        // A gift leaves the sum alone: the customer may go on paying.
+        OrderChange r = gift ? add.get() : payments.changingSum(orderId, add);
         audit.record("ORDER_ITEM_ADD", "ORDER", id, r.auditDetails());
-        payments.closeOutdatedInvoices(r.order().getId(), OrderMoney.amountDueMinor(r.order()));
         return r.order();
     }
 
@@ -147,23 +149,23 @@ public class AdminOrders {
     }
 
     public Order changeItemQuantity(String id, long itemId, int quantity, boolean notifyCustomer) {
-        OrderChange r = editing.changeItemQuantity(queries.load(id).getId(), itemId, quantity, notifyCustomer,
-                audit.currentAdminName());
+        byte[] orderId = queries.load(id).getId();
+        OrderChange r = payments.changingSum(orderId, () -> editing.changeItemQuantity(orderId, itemId, quantity,
+                notifyCustomer, audit.currentAdminName()));
         audit.record("ORDER_ITEM_QTY", "ORDER", id, r.auditDetails());
-        payments.closeOutdatedInvoices(r.order().getId(), OrderMoney.amountDueMinor(r.order()));
         return r.order();
     }
 
     public Order applyDiscount(String id, String promoCode, Long amountMinor, Integer percent, boolean clear,
                                boolean notifyCustomer) {
-        Order updated = editing.applyDiscount(queries.load(id).getId(), promoCode, amountMinor, percent, clear,
-                notifyCustomer);
+        byte[] orderId = queries.load(id).getId();
+        Order updated = payments.changingSum(orderId, () -> editing.applyDiscount(orderId, promoCode, amountMinor,
+                percent, clear, notifyCustomer));
         audit.record("ORDER_DISCOUNT", "ORDER", id,
                 clear ? "скидка снята"
                         : "скидка: " + (promoCode != null ? "промокод " + promoCode
                                 : amountMinor != null ? MoneyFormat.uah(amountMinor)
                                 : percent + "%"));
-        payments.closeOutdatedInvoices(updated.getId(), OrderMoney.amountDueMinor(updated));
         return updated;
     }
 

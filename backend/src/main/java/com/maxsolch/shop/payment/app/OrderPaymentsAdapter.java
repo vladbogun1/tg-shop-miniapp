@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Payment's side of {@link OrderOnlinePayments}: what the order module asks about and does to online payments. */
 @Slf4j
@@ -22,11 +23,11 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     private final PaymentInvoiceRepository invoices;
     private final MonobankGateway monobank;
     private final Clock clock;
-    private final OutdatedInvoices outdated;
+    private final SumChangeGuard sumChange;
 
     public OrderPaymentsAdapter(OnlinePaymentService payments, PaymentInvoiceRepository invoices,
-                                MonobankGateway monobank, Clock clock, OutdatedInvoices outdated) {
-        this.outdated = outdated;
+                                MonobankGateway monobank, Clock clock, SumChangeGuard sumChange) {
+        this.sumChange = sumChange;
         this.payments = payments;
         this.invoices = invoices;
         this.monobank = monobank;
@@ -75,8 +76,8 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     }
 
     @Override
-    public void closeOutdatedInvoices(byte[] orderId, long amountDueMinor) {
-        outdated.close(orderId, amountDueMinor);
+    public <T> T changingSum(byte[] orderId, Supplier<T> change) {
+        return sumChange.change(orderId, change);
     }
 
     @Override

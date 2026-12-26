@@ -287,7 +287,9 @@ public final class OrderItemHistory {
         }
         if (c.getKind() != Kind.PRIZE_SWAPPED) {
             List<Past> known = knownToCustomer(t);
-            int standIns = t.later ? 0 : known.stream().mapToInt(p -> p.change().getAfter().getQuantity()).sum();
+            Long here = c.getBefore().getItemId();
+            int standIns = t.later ? 0 : t.past.stream().map(p -> p.change().getAfter())
+                    .filter(a -> here.equals(a.getItemId())).mapToInt(ItemSnapshot::getQuantity).sum();
             if (standIns > 0 && !out.isEmpty()) {
                 out.set(0, Entry.of(c.getKind(), c.getBefore().withQuantity(Math.max(1, own - standIns)), c));
             }

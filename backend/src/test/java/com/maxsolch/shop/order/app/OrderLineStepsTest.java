@@ -43,6 +43,8 @@ class OrderLineStepsTest {
         OrderItem brought = prize("Brought");
         OrderFixtures.set(order, "giftCaseStatus", GiftCaseRules.GIFT_CASE_OPENED);
 
+        when(gifts.casePrizeIs(any(), any())).thenReturn(true);
+
         lines.take(order, brought);
         assertThat(order.getGiftCaseStatus()).isEqualTo(GiftCaseRules.GIFT_CASE_OPENED);
         verify(gifts, never()).deleteCase(any());
@@ -50,6 +52,18 @@ class OrderLineStepsTest {
         lines.take(order, own);
         assertThat(order.getGiftCaseStatus()).isNull();
         verify(gifts).deleteCase(any());
+    }
+
+    @Test
+    void theOwnCaseGaveADiscount_aBroughtPrizeIsNotItsPrize() {
+        OrderItem brought = prize("Brought");
+        OrderFixtures.set(order, "giftCaseStatus", GiftCaseRules.GIFT_CASE_OPENED);
+        when(gifts.casePrizeIs(any(), any())).thenReturn(false);
+
+        lines.take(order, brought);
+
+        assertThat(order.getGiftCaseStatus()).isEqualTo(GiftCaseRules.GIFT_CASE_OPENED);
+        verify(gifts, never()).deleteCase(any());
     }
 
     private OrderItem prize(String title) {

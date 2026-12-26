@@ -381,7 +381,7 @@ public class OnlinePaymentService {
         }
     }
 
-    void removeQuietly(PaymentInvoice inv) {
+    private void removeQuietly(PaymentInvoice inv) {
         try {
             mono.remove(inv.getExternalId());
         } catch (MonobankGateway.MonobankException e) {

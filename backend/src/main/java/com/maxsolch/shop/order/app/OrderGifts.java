@@ -31,6 +31,9 @@ public interface OrderGifts {
     /** What is left of the monthly gift limit of the person of the order, kopecks; {@link Long#MAX_VALUE} without a limit. */
     long limitLeft(Order order);
 
+    /** Is this product what the order's own case gave (not a discount, not exchanged for a code)? True without a record. */
+    boolean casePrizeIs(byte[] orderId, byte[] productId);
+
     /** The order's prize record goes away together with its case. */
     void deleteCase(byte[] orderId);
 

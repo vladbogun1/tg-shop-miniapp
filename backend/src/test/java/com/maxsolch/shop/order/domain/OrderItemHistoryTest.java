@@ -164,6 +164,16 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void replacedTwiceIntoAnOrderedLineThenRemoved_onlyTheLastUnitsWereStandIns() {
+        replaced(snap(1, "A", 1), snap(5, "X", 2), true, 0);
+        replaced(snap(5, "X", 2), snap(2, "B", 1), false, 5);
+        removed(snap(2, "B", 4), 60, false);
+
+        assertThat(customer()).containsExactly("-: REMOVED B", "-: REMOVED A");
+        assertThat(OrderItemHistory.forCustomer(order, log).groups().get(0).entries().get(0).item().getQuantity()).isEqualTo(3);
+    }
+
+    @Test
     void addedFirst_thenMarkedAsAReplacement() {
         line(2, "B", 1);
         added(snap(2, "B", 1), 0, false);

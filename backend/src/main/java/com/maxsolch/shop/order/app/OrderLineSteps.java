@@ -136,7 +136,8 @@ class OrderLineSteps {
     /** The line leaves the order, its units go back on the shelf. */
     void take(Order order, OrderItem item) {
         // A merge may have brought the prize of another case: this order's own case is not touched by it.
-        boolean ownPrize = GiftCaseRules.casePrizeLine(order).filter(p -> p == item).isPresent();
+        boolean ownPrize = GiftCaseRules.casePrizeLine(order).filter(p -> p == item).isPresent()
+                && gifts.casePrizeIs(order.getId(), item.getProductId());
         stock.restoreLine(item);
         order.removeLine(item);
         if (ownPrize) {

@@ -50,6 +50,8 @@ class AdminOrdersTest {
     @BeforeEach
     void setUp() {
         when(queries.load(id)).thenReturn(order);
+        org.mockito.Mockito.lenient().when(payments.changingSum(any(), any()))
+                .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
         when(audit.currentAdminName()).thenReturn("Иван");
         orders = new AdminOrders(queries, lookup, mock(Checkout.class), editing, orderPayments, archive,
                 mock(OrderGiftCases.class), mock(OrderDeliveryEditing.class), merges, payments, dispatch, messages,
@@ -66,14 +68,14 @@ class AdminOrdersTest {
     }
 
     @Test
-    void discount_closesThePaymentPagesOfTheOldSum_afterTheChange() {
+    void discount_isChangedOnlyWhileTheOldSumCannotBePaid() {
         when(editing.applyDiscount(any(), any(), any(), any(), anyBoolean(), anyBoolean())).thenReturn(order);
 
         orders.applyDiscount(id, null, 10_000L, null, true, true);
 
         org.mockito.InOrder in = org.mockito.Mockito.inOrder(editing, payments);
+        in.verify(payments).changingSum(any(), any());
         in.verify(editing).applyDiscount(any(), any(), any(), any(), anyBoolean(), anyBoolean());
-        in.verify(payments).closeOutdatedInvoices(order.getId(), com.maxsolch.shop.order.domain.OrderMoney.amountDueMinor(order));
     }
 
     @Test
