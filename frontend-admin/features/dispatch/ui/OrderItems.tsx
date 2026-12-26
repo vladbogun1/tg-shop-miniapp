@@ -9,14 +9,26 @@ import { useState } from "react";
 const SHOWN = 3;
 
 /** Items — with the photo: packing goes by the picture, the text alone was hard to match at the post office. */
-export function OrderItems({ items, onZoom }: { items: AdminDispatchOrder["items"]; onZoom: (src: string) => void }) {
+export function OrderItems({
+  items,
+  changed,
+  onZoom,
+}: {
+  items: AdminDispatchOrder["items"];
+  /** Состав правили после оформления: собираем по этому списку, а не по памяти или старому сообщению. */
+  changed?: boolean;
+  onZoom: (src: string) => void;
+}) {
   const [all, setAll] = useState(false);
   // One hidden position is shown instead of a «+1 ещё» button.
   const shown = all || items.length <= SHOWN + 1 ? items : items.slice(0, SHOWN);
   const hidden = items.length - shown.length;
   return (
     <div>
-      <div className="field-label mb-1.5">Товары</div>
+      <div className="field-label mb-1.5">
+        Товары
+        {changed && <span className="ml-1.5 normal-case tracking-normal text-[var(--warn)]">· состав менялся</span>}
+      </div>
       <ul className="flex flex-col gap-2">
         {shown.map((it, idx) => (
           <li key={idx} className="flex items-center gap-3">

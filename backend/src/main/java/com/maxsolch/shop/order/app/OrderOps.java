@@ -99,6 +99,13 @@ class OrderOps {
         return afterTransition(order);
     }
 
+    /** Saved and flushed: new lines have their ids. */
+    Order saveNow(Order order) {
+        Order saved = orderRepository.save(order);
+        entityManager.flush();
+        return saved;
+    }
+
     /** After the lines or discounts changed (the order has already recounted itself): a free order is settled. */
     void settleIfFree(Order order) {
         order.settleIfFree(now());

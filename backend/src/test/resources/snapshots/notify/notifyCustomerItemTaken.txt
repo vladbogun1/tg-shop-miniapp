@@ -1,0 +1,111 @@
+=== uk / replaced
+Journal
+  chatId=101
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Склад замовлення оновлено Замовлення #1a2b3c4d 🔁 Замість «Коврик & Co × 2» покладемо «Глайды <v2> (Белые)». Причина: немає в наявності. Сума замовлення: 10 500 ₴
+  tgUserId=101
+  type=ORDER_CHANGED
+SendMessage chat=101 thread=null parse=HTML
+<<<🧾 <b>Склад замовлення оновлено</b>
+Замовлення <b>#1a2b3c4d</b>
+🔁 Замість «Коврик &amp; Co × 2» покладемо «Глайды &lt;v2&gt; (Белые)».
+Причина: немає в наявності.
+Сума замовлення: <b>10 500 ₴</b>>>>
+markup: [{Відкрити замовлення webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+
+=== uk / removed by mistake: the reason stays in the shop
+Journal
+  chatId=101
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Склад замовлення оновлено Замовлення #1a2b3c4d ➖ Прибрали із замовлення «Коврик (L)». Сума замовлення: 10 500 ₴
+  tgUserId=101
+  type=ORDER_CHANGED
+SendMessage chat=101 thread=null parse=HTML
+<<<🧾 <b>Склад замовлення оновлено</b>
+Замовлення <b>#1a2b3c4d</b>
+➖ Прибрали із замовлення «Коврик (L)».
+Сума замовлення: <b>10 500 ₴</b>>>>
+markup: [{Відкрити замовлення webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+
+=== ru / replaced
+Journal
+  chatId=102
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Состав заказа обновлён Заказ #1a2b3c4d 🔁 Вместо «Коврик & Co × 2» положим «Глайды <v2> (Белые)». Причина: нет в наличии. Сумма заказа: 10 500 ₴
+  tgUserId=102
+  type=ORDER_CHANGED
+SendMessage chat=102 thread=null parse=HTML
+<<<🧾 <b>Состав заказа обновлён</b>
+Заказ <b>#1a2b3c4d</b>
+🔁 Вместо «Коврик &amp; Co × 2» положим «Глайды &lt;v2&gt; (Белые)».
+Причина: нет в наличии.
+Сумма заказа: <b>10 500 ₴</b>>>>
+markup: [{Открыть заказ webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+
+=== ru / removed by mistake: the reason stays in the shop
+Journal
+  chatId=102
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Состав заказа обновлён Заказ #1a2b3c4d ➖ Убрали из заказа «Коврик (L)». Сумма заказа: 10 500 ₴
+  tgUserId=102
+  type=ORDER_CHANGED
+SendMessage chat=102 thread=null parse=HTML
+<<<🧾 <b>Состав заказа обновлён</b>
+Заказ <b>#1a2b3c4d</b>
+➖ Убрали из заказа «Коврик (L)».
+Сумма заказа: <b>10 500 ₴</b>>>>
+markup: [{Открыть заказ webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+
+=== en / replaced
+Journal
+  chatId=103
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Order contents updated Order #1a2b3c4d 🔁 Instead of “Коврик & Co × 2” we will send “Глайды <v2> (Белые)”. Reason: out of stock. Order total: 10 500 ₴
+  tgUserId=103
+  type=ORDER_CHANGED
+SendMessage chat=103 thread=null parse=HTML
+<<<🧾 <b>Order contents updated</b>
+Order <b>#1a2b3c4d</b>
+🔁 Instead of “Коврик &amp; Co × 2” we will send “Глайды &lt;v2&gt; (Белые)”.
+Reason: out of stock.
+Order total: <b>10 500 ₴</b>>>>
+markup: [{Open order webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+
+=== en / removed by mistake: the reason stays in the shop
+Journal
+  chatId=103
+  orderId=1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9
+  recipient=CUSTOMER
+  result=OK
+  source=BOT
+  summary=🧾 Order contents updated Order #1a2b3c4d ➖ Removed from the order: “Коврик (L)”. Order total: 10 500 ₴
+  tgUserId=103
+  type=ORDER_CHANGED
+SendMessage chat=103 thread=null parse=HTML
+<<<🧾 <b>Order contents updated</b>
+Order <b>#1a2b3c4d</b>
+➖ Removed from the order: “Коврик (L)”.
+Order total: <b>10 500 ₴</b>>>>
+markup: [{Open order webapp=https://app.example.test?startapp=view_1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9}]
+order: notifyChat=null thread=null message=null dispatch=null
+

@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Dispatch rows of the admin: orders waiting to be packed and shipped, with the photo of every line. */
 @Service
@@ -21,9 +22,11 @@ public class OrderDispatchView {
     private final OrderRepository orderRepository;
     private final OrderThumbnails thumbnails;
     private final OrderShipmentView shipments;
+    private final OrderItemHistoryView itemHistory;
 
-    public OrderDispatchView(OrderRepository orderRepository, OrderThumbnails thumbnails,
-                             OrderShipmentView shipments) {
+    OrderDispatchView(OrderRepository orderRepository, OrderThumbnails thumbnails,
+                             OrderShipmentView shipments, OrderItemHistoryView itemHistory) {
+        this.itemHistory = itemHistory;
         this.shipments = shipments;
         this.orderRepository = orderRepository;
         this.thumbnails = thumbnails;
@@ -56,19 +59,21 @@ public class OrderDispatchView {
                         && (o.getTrackingNumber() == null || o.getTrackingNumber().isBlank())
                         && !parcels.containsKey(UuidUtil.toString(o.getId())))
                 .map(Order::getId).toList());
-        return orders.stream().map(o -> toDispatch(o, photos, parcels, toPack)).toList();
+        Set<String> changed = itemHistory.changedOf(orders);
+        return orders.stream().map(o -> toDispatch(o, photos, parcels, toPack, changed)).toList();
     }
 
     @Transactional(readOnly = true)
     public DispatchOrderDto toDispatch(Order o) {
         Order attached = orderRepository.findById(o.getId()).orElse(o);
         return toDispatch(attached, thumbnails.of(attached.getItems()),
-                shipments.forOrders(List.of(attached.getId())), shipments.toPack(List.of(attached.getId())));
+                shipments.forOrders(List.of(attached.getId())), shipments.toPack(List.of(attached.getId())),
+                itemHistory.changedOf(List.of(attached)));
     }
 
     private DispatchOrderDto toDispatch(Order o, Map<String, String> photos,
                                         Map<String, OrderShipmentView.ShipmentBrief> parcels,
-                                        Map<String, OrderShipmentView.Packing> toPack) {
+                                        Map<String, OrderShipmentView.Packing> toPack, Set<String> changed) {
         OrderPaymentState pay = OrderPaymentState.of(o);
         OrderShipmentView.ShipmentBrief parcel = parcels.get(UuidUtil.toString(o.getId()));
         List<DispatchOrderDto.DispatchItem> items = o.getItems().stream()
@@ -113,6 +118,7 @@ public class OrderDispatchView {
                 .shipmentStatusText(parcel == null ? null : parcel.statusText())
                 .shipmentStaleReasons(parcel == null || parcel.staleReasons() == null ? List.of() : parcel.staleReasons())
                 .shipmentPacking(parcel == null ? toPack.get(UuidUtil.toString(o.getId())) : parcel.packing())
+                .compositionChanged(changed.contains(UuidUtil.toString(o.getId())))
                 .build();
     }
 }

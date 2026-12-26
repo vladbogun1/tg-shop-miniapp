@@ -92,23 +92,6 @@ export function useOrderActions({ orderId, run, modals, close }: OrderActionsArg
     [orderId, run, hide],
   );
 
-  const removeItem = useCallback(
-    async (itemId: number, title: string) => {
-      const id = orderId;
-      if (!id) return;
-      const ok = await confirm({
-        title: "Убрать позицию?",
-        message: `«${title}» исчезнет из заказа, остаток вернётся на склад, сумма заказа пересчитается.`,
-        confirmLabel: "Убрать",
-        danger: true,
-      });
-      if (!ok) return;
-      await run(`item:${itemId}`, () => orderApi.removeItem(id, itemId), "Позиция убрана", "Не удалось убрать");
-      stock.products();
-    },
-    [orderId, run, confirm, stock],
-  );
-
   const changeQty = useCallback(
     async (itemId: number, quantity: number) => {
       const id = orderId;
@@ -206,7 +189,6 @@ export function useOrderActions({ orderId, run, modals, close }: OrderActionsArg
     applyStatus,
     requestStatus,
     applyPayment,
-    removeItem,
     changeQty,
     saveTracking,
     saveDelivery,

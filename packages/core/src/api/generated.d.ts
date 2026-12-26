@@ -2820,12 +2820,46 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove an order item (gift/line) and restore its stock */
-        delete: operations["AdminOrderController_removeItem"];
+        /** Remove an order item (gift/line) and restore its stock; the customer is not told */
+        delete: operations["AdminOrderItemsController_delete"];
         options?: never;
         head?: never;
         /** Change an order item's quantity (reserves/releases stock) */
         patch: operations["AdminOrderController_changeItemQty"];
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/items/{itemId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the line with a reason, or mark it as replaced by another line of the order */
+        post: operations["AdminOrderItemsController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/items/{itemId}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the line with another product: one change, nothing happens when it is out of stock */
+        post: operations["AdminOrderItemsController_replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/orders/{id}/merge": {
@@ -6383,6 +6417,14 @@ export interface components {
             /** Format: int64 */
             tgUserId?: number;
         };
+        AdminDto: {
+            customerNotified: boolean;
+            name: string | null;
+            /** Format: int64 */
+            totalAfterMinor: number | null;
+            /** Format: int64 */
+            totalBeforeMinor: number | null;
+        };
         AdminExtras: {
             archiveReason: string | null;
             /** Format: date-time */
@@ -8366,6 +8408,7 @@ export interface components {
             approvedAt: string | null;
             /** Format: int64 */
             codMinor: number;
+            compositionChanged: boolean;
             /** Format: date-time */
             createdAt: string;
             currency: string;
@@ -8567,6 +8610,27 @@ export interface components {
         };
         EndpointRequest: {
             endpoint?: string;
+        };
+        EntryDto: {
+            admin: components["schemas"]["AdminDto"] | null;
+            /** Format: date-time */
+            at: string;
+            fromOrderId: string | null;
+            /** Format: int32 */
+            fromQuantity: number;
+            gift: boolean;
+            imageUrl: string | null;
+            /** @enum {string} */
+            kind: "ADDED" | "REMOVED" | "REPLACED" | "QUANTITY" | "VARIANT" | "PRIZE_SWAPPED" | "MERGED_IN";
+            /** Format: int64 */
+            priceMinor: number | null;
+            productId: string | null;
+            /** Format: int32 */
+            quantity: number;
+            /** @enum {string|null} */
+            reason: "OUT_OF_STOCK" | "CUSTOMER_ASKED" | "MISTAKE" | null;
+            title: string | null;
+            variantName: string | null;
         };
         ErrorRow: {
             /** Format: int64 */
@@ -8903,6 +8967,11 @@ export interface components {
             /** Format: int64 */
             promoOrders: number;
         };
+        GroupDto: {
+            entries: components["schemas"]["EntryDto"][];
+            /** Format: int64 */
+            itemId: number | null;
+        };
         Hit: {
             snippet: string;
             title: string;
@@ -9133,6 +9202,13 @@ export interface components {
             waitingPeople: number;
             /** Format: int64 */
             waitingQty: number;
+        };
+        ItemHistoryDto: {
+            groups: components["schemas"]["GroupDto"][];
+            /** Format: int64 */
+            initialTotalMinor: number | null;
+            recentlyAddedIds: number[];
+            returns: components["schemas"]["ReturnedDto"][];
         };
         ItemRequest: {
             /** Format: int64 */
@@ -9994,6 +10070,7 @@ export interface components {
             /** Format: int64 */
             giftDiscountMinor: number;
             id: string;
+            itemHistory: components["schemas"]["ItemHistoryDto"] | null;
             items: components["schemas"]["OrderItemDto"][];
             npBuilding: string | null;
             npCityName: string | null;
@@ -10808,6 +10885,13 @@ export interface components {
             /** Format: int32 */
             shortPeople: number;
         };
+        RemoveItemRequest: {
+            notifyCustomer?: boolean;
+            /** @enum {string} */
+            reason?: "OUT_OF_STOCK" | "CUSTOMER_ASKED" | "MISTAKE";
+            /** Format: int64 */
+            replacedByItemId?: number;
+        };
         RenameOption: {
             from: string;
             to: string;
@@ -10861,6 +10945,15 @@ export interface components {
             /** Format: int64 */
             buyers: number;
             label: string;
+        };
+        ReplaceItemRequest: {
+            notifyCustomer?: boolean;
+            productId: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** @enum {string} */
+            reason?: "OUT_OF_STOCK" | "CUSTOMER_ASKED" | "MISTAKE";
+            variantId?: string;
         };
         ReplyRequest: {
             text?: string;
@@ -10936,6 +11029,16 @@ export interface components {
             refunds?: components["schemas"]["Refund"][];
             /** Format: int64 */
             retainMinor?: number;
+        };
+        ReturnedDto: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            itemId: number;
+            newOrderId: string | null;
+            /** Format: int32 */
+            quantity: number;
+            refunded: boolean;
         };
         Returns: {
             byChannel: components["schemas"]["AnalyticsReturnsRowsChannelRow"][];
@@ -16332,7 +16435,7 @@ export interface operations {
             };
         };
     };
-    AdminOrderController_removeItem: {
+    AdminOrderItemsController_delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -16368,6 +16471,60 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangeItemQtyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminOrderItemsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminOrderItemsController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceItemRequest"];
             };
         };
         responses: {

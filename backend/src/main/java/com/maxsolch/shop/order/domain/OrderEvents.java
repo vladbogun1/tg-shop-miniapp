@@ -66,6 +66,10 @@ public final class OrderEvents {
     public enum EditKind {
         /** Composition/price changed. */
         COMPOSITION,
+        /** A line gave way to another product ({@link Taken} says what left). */
+        REPLACED,
+        /** A line left the order ({@link Taken}). */
+        REMOVED,
         /** A discount was applied. */
         DISCOUNT,
         /** A free gift was added. */
@@ -80,6 +84,10 @@ public final class OrderEvents {
         SILENT
     }
 
+    /** The goods that left with an edit: the line is not in the order any more when the message is written. */
+    public record Taken(String title, String variantName, int quantity, ItemChangeReason reason) {
+    }
+
     /**
      * An admin edited the order.
      *
@@ -90,7 +98,13 @@ public final class OrderEvents {
                          boolean notifyCustomer,
                          String productTitle,
                          String variantName,
-                         int quantity) {
+                         int quantity,
+                         Taken taken) {
+
+        public Edited(byte[] orderId, EditKind kind, boolean notifyCustomer, String productTitle, String variantName,
+                      int quantity) {
+            this(orderId, kind, notifyCustomer, productTitle, variantName, quantity, null);
+        }
 
         public static Edited silent(byte[] orderId) {
             return new Edited(orderId, EditKind.SILENT, false, null, null, 0);

@@ -144,6 +144,11 @@ public class OrderItem implements LotAllocations {
 
     // ---- the line
 
+    /** The product prize of the order's gift case. */
+    public boolean isCasePrize() {
+        return autoGift && caseRarity != null;
+    }
+
     /** The chosen size / colour. */
     public OrderItem withVariant(byte[] id, String name) {
         variantId = id;

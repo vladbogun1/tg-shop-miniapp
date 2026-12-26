@@ -4,26 +4,23 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.OrderEvents;
 
-import com.maxsolch.shop.inventory.app.Stock;
-import com.maxsolch.shop.catalog.domain.Product;
-import com.maxsolch.shop.catalog.domain.ProductVariant;
+import com.maxsolch.shop.order.domain.ItemSnapshot;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
+import com.maxsolch.shop.order.domain.OrderItemChange.Cause;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.promo.domain.PromoDiscount;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.promo.domain.PromoCode;
-import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.Money;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
-
 /**
- * What an admin changes in an order that has not shipped: add a gift or a line, remove a line, change a
- * quantity, apply or clear a discount. Each change reserves or returns the stock, recomputes the totals and
+ * What an admin changes in an order that has not shipped: add a gift or a line, change a quantity, apply or clear
+ * a discount (goods leaving the order: {@link OrderItemSwap}). Each change reserves or returns the stock, recomputes the totals and
  * tells the customer when the admin asked to.
  */
 @Service
@@ -31,144 +28,71 @@ public class OrderEditing {
 
     private final OrderOps ops;
     private final OrderRepository orderRepository;
-    private final Products productRepository;
-    private final OrderStock stock;
-    private final Stock shelf;
+    private final OrderLineSteps lines;
+    private final OrderItemJournal journal;
     private final DomainEvents events;
-    private final OrderGifts gifts;
     private final OrderPromos promos;
 
-    /** Nothing changes once Nova Poshta holds the parcel. */
-    private final ParcelGuard parcels;
-
-    OrderEditing(OrderOps ops, OrderRepository orderRepository, Products productRepository, OrderStock stock, Stock shelf,
-                 DomainEvents events, OrderGifts gifts, OrderPromos promos,
-            ParcelGuard parcels) {
-        this.parcels = parcels;
+    OrderEditing(OrderOps ops, OrderRepository orderRepository, OrderLineSteps lines, OrderItemJournal journal,
+                 DomainEvents events, OrderPromos promos) {
         this.ops = ops;
         this.orderRepository = orderRepository;
-        this.productRepository = productRepository;
-        this.stock = stock;
-        this.shelf = shelf;
+        this.lines = lines;
+        this.journal = journal;
         this.events = events;
-        this.gifts = gifts;
         this.promos = promos;
     }
 
-    /** Admin adds a FREE gift product to an order: stock is decremented (unit is reserved),
-     *  the item is added at price 0 (so total/COD do not change), gifts merge by product+variant. */
-    @Transactional
-    public Order addItem(byte[] orderId, String productId, String variantId, int qty,
-                         boolean gift, boolean notifyCustomer) {
-        Order order = ops.lock(orderId);
-        order.requireEditable();
-        parcels.requireNotHandedOver(order);
-        if (qty < 1) {
-            throw new DomainException.BadRequest(OrderError.QUANTITY_TOO_LOW);
-        }
-        // Locked: this path mutates stock too (an admin adding a gift reserves real units).
-        Product product = productRepository.findByIdForUpdate(ops.toBytes(productId, "productId"))
-                .orElseThrow(() -> new DomainException.BadRequest(OrderError.PRODUCT_UNKNOWN, productId));
-        if (product.isArchived()) {
-            throw new DomainException.BadRequest(OrderError.PRODUCT_ARCHIVED, product.getTitle());
-        }
-        boolean hasVariants = product.hasVariants();
-        ProductVariant variant = null;
-        if (hasVariants) {
-            if (variantId == null || variantId.isBlank()) {
-                throw new DomainException.BadRequest(OrderError.VARIANT_REQUIRED_FOR_PRODUCT, product.getTitle());
-            }
-            variant = ops.findVariant(product, variantId);
-            if (variant == null) {
-                throw new DomainException.BadRequest(OrderError.VARIANT_MISMATCH_ITEM, String.valueOf(variantId));
-            }
-        }
-        byte[] vId = variant == null ? null : variant.getId();
-        OrderItem existing = order.getItems().stream()
-                .filter(i -> i.isGift() == gift)
-                .filter(i -> Arrays.equals(i.getProductId(), product.getId()))
-                .filter(i -> Arrays.equals(i.getVariantId(), vId))
-                .findFirst().orElse(null);
-        OrderItem item = existing != null ? existing
-                : gift ? OrderItem.gift(order, product.getId(), product.getTitle(), product.getPriceMinor(), qty)
-                : OrderItem.sold(order, product.getId(), product.getTitle(), product.getPriceMinor(), qty);
-        shelf.reserve(product, variant, qty, item);
-        if (existing != null) {
-            order.addToLine(existing, qty);
-        } else {
-            if (variant != null) {
-                item.withVariant(variant.getId(), variant.getName());
-            }
-            order.addLine(item);
-        }
-        productRepository.save(product);
+    /**
+     * Admin adds a product (at its price) or a FREE gift (price 0, so total/COD do not change): the units are
+     * reserved, the same product+variant joins the line already there.
+     * READ_COMMITTED for the reason in {@link OrderItemSwap}.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public OrderChange addItem(byte[] orderId, String productId, String variantId, int qty,
+                               boolean gift, boolean notifyCustomer, String adminName) {
+        Order order = lines.lockEditable(orderId);
+        long totalBefore = order.getTotalMinor();
+        OrderLineSteps.Put put = lines.put(order, productId, variantId, qty, gift);
         ops.settleIfFree(order);
-        Order saved = orderRepository.save(order);
+        Order saved = ops.saveNow(order);
+        journal.added(saved, put, totalBefore, new Cause(adminName, null, notifyCustomer && reachable(saved)));
         events.publish(new OrderEvents.Edited(
                 saved.getId(),
                 gift ? OrderEvents.EditKind.GIFT : OrderEvents.EditKind.COMPOSITION,
                 notifyCustomer,
-                product.getTitle(),
-                variant == null ? null : variant.getName(),
+                put.product().getTitle(),
+                put.variantName(),
                 qty));
-        return saved;
-    }
-
-    /** Admin removes an order item (a gift or a line), restoring its stock and recomputing totals. */
-    @Transactional
-    public Order removeItem(byte[] orderId, long itemId) {
-        Order order = ops.lock(orderId);
-        order.requireEditable();
-        parcels.requireNotHandedOver(order);
-        OrderItem item = order.getItems().stream()
-                .filter(i -> i.getId() != null && i.getId() == itemId)
-                .findFirst()
-                .orElseThrow(() -> new DomainException.NotFound(OrderError.ORDER_ITEM_NOT_FOUND));
-        stock.restoreLine(item);
-        order.removeLine(item);
-        if (item.isAutoGift() && item.getCaseRarity() != null) {
-            // The case prize is gone: no case left to open.
-            order.dropGiftCase();
-            gifts.deleteCase(order.getId());
-        }
-        ops.settleIfFree(order);
-        Order saved = orderRepository.save(order);
-        events.publish(OrderEvents.Edited.silent(saved.getId()));
-        return saved;
+        return new OrderChange(saved, (gift ? "подарок " : "") + ItemSnapshot.of(put.in(saved), qty).label()
+                + OrderItemSwap.totals(totalBefore, saved.getTotalMinor()));
     }
 
     /** Admin changes an item quantity, reserving/releasing stock by the delta. */
-    @Transactional
-    public Order changeItemQuantity(byte[] orderId, long itemId, int newQty, boolean notifyCustomer) {
-        Order order = ops.lock(orderId);
-        order.requireEditable();
-        parcels.requireNotHandedOver(order);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public OrderChange changeItemQuantity(byte[] orderId, long itemId, int newQty, boolean notifyCustomer,
+                                          String adminName) {
+        Order order = lines.lockEditable(orderId);
         if (newQty < 1) {
             throw new DomainException.BadRequest(OrderError.QUANTITY_TOO_LOW_USE_REMOVE);
         }
-        OrderItem item = order.getItems().stream()
-                .filter(i -> i.getId() != null && i.getId() == itemId)
-                .findFirst()
-                .orElseThrow(() -> new DomainException.NotFound(OrderError.ORDER_ITEM_NOT_FOUND));
-        int delta = newQty - item.getQuantity();
-        if (delta != 0) {
-            stock.resizeLine(item, delta);
-        }
-        order.changeQuantity(item, newQty);
+        OrderItem item = OrderLineSteps.line(order, itemId);
+        OrderItemJournal.Leaving before = OrderItemJournal.leaving(order, item);
+        lines.resize(order, item, newQty);
         ops.settleIfFree(order);
         Order saved = orderRepository.save(order);
+        journal.quantity(saved, before, item, new Cause(adminName, null, notifyCustomer && reachable(saved)));
         events.publish(OrderEvents.Edited.of(
                 saved.getId(), OrderEvents.EditKind.COMPOSITION, notifyCustomer));
-        return saved;
+        return new OrderChange(saved, ItemSnapshot.of(item, 1).label() + ": " + before.item().getQuantity() + " → " + newQty
+                + " шт." + OrderItemSwap.totals(before.totalMinor(), saved.getTotalMinor()));
     }
 
     /** Admin applies / updates / removes a discount: an existing promo code, or a manual amount/percent. */
     @Transactional
     public Order applyDiscount(byte[] orderId, String promoCode, Long amountMinor,
                                Integer percent, boolean clear, boolean notifyCustomer) {
-        Order order = ops.lock(orderId);
-        order.requireEditable();
-        parcels.requireNotHandedOver(order);
+        Order order = lines.lockEditable(orderId);
         long subtotal = OrderMoney.subtotalMinor(order);
 
         // Release any previous REAL promo usage before re-applying.
@@ -203,5 +127,10 @@ public class OrderEditing {
         events.publish(OrderEvents.Edited.of(
                 saved.getId(), OrderEvents.EditKind.DISCOUNT, notifyCustomer));
         return saved;
+    }
+
+    /** «Сообщили» is written only about a customer the bot can write to. */
+    private static boolean reachable(Order order) {
+        return order.getTgUserId() != null && order.getTgUserId() > 0;
     }
 }

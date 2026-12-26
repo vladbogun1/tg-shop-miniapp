@@ -1,6 +1,7 @@
 package com.maxsolch.shop.notification.app;
 
 import com.maxsolch.shop.order.app.OrderSettings;
+import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderFixtures;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.Order;
@@ -254,6 +255,20 @@ class NotificationSnapshotTest {
             h.scene(l, o, () -> h.customer.notifyCustomerOrderChanged(o));
         });
         h.assertSnapshot("notifyCustomerOrderChanged");
+    }
+
+    @Test
+    void notifyCustomerItemTaken() throws Exception {
+        h.eachLang("", (l, tg) -> {
+            Order o = order(tg, OrderStatus.APPROVED);
+            h.scene(l + " / replaced", o, () -> h.customer.notifyCustomerItemTaken(o, new OrderEvents.Edited(o.getId(),
+                    OrderEvents.EditKind.REPLACED, true, "Глайды <v2>", "Белые", 1, new OrderEvents.Taken("Коврик & Co", null, 2,
+                            com.maxsolch.shop.order.domain.ItemChangeReason.OUT_OF_STOCK))));
+            h.scene(l + " / removed by mistake: the reason stays in the shop", o, () -> h.customer.notifyCustomerItemTaken(o,
+                    new OrderEvents.Edited(o.getId(), OrderEvents.EditKind.REMOVED, true, null, null, 0,
+                            new OrderEvents.Taken("Коврик", "L", 1, com.maxsolch.shop.order.domain.ItemChangeReason.MISTAKE))));
+        });
+        h.assertSnapshot("notifyCustomerItemTaken");
     }
 
     @Test

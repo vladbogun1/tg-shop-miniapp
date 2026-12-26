@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.LongSupplier;
@@ -118,6 +119,13 @@ public class GiftForOrders implements OrderGifts {
     @Override
     public long limitLeft(Order order) {
         return registry.remainingMinor(GiftRegistryService.personOf(order), clock.instant());
+    }
+
+    @Override
+    public boolean casePrizeIs(byte[] orderId, byte[] productId) {
+        return giftService.orderCase(orderId)
+                .map(c -> !c.isDiscount() && c.getSwappedAt() == null && Arrays.equals(c.getProductId(), productId))
+                .orElse(true);
     }
 
     @Override

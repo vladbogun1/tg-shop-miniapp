@@ -44,14 +44,14 @@ public class OrderGiftCases {
     private final OrderGifts gifts;
     private final OrderPromos promos;
     private final OrderGiftPrizes prizes;
+    private final OrderItemJournal journal;
 
     /** Nothing changes once Nova Poshta holds the parcel. */
     private final ParcelGuard parcels;
 
     OrderGiftCases(OrderOps ops, OrderRepository orderRepository, Products productRepository, OrderStock stock,
                    DomainEvents events, Messages messages, OrderGifts gifts, OrderPromos promos,
-                   OrderGiftPrizes prizes,
-            ParcelGuard parcels) {
+                   OrderGiftPrizes prizes, OrderItemJournal journal, ParcelGuard parcels) {
         this.parcels = parcels;
         this.ops = ops;
         this.orderRepository = orderRepository;
@@ -62,6 +62,7 @@ public class OrderGiftCases {
         this.gifts = gifts;
         this.promos = promos;
         this.prizes = prizes;
+        this.journal = journal;
     }
 
     /**
@@ -96,10 +97,12 @@ public class OrderGiftCases {
             throw new DomainException.BadRequest(OrderError.GIFT_CASE_SWAP_UNAVAILABLE);
         }
         OrderItem item = GiftCaseRules.casePrizeLine(order).orElseThrow();
+        OrderItemJournal.Leaving before = OrderItemJournal.leaving(order, item);
         stock.restoreLine(item);
         order.removeLine(item);
         ops.settleIfFree(order);
         Order saved = orderRepository.save(order);
+        journal.prizeSwapped(saved, before);
         events.publish(OrderEvents.Edited.silent(saved.getId()));
         return saved;
     }
@@ -147,7 +150,9 @@ public class OrderGiftCases {
         if (target == null || item.getVariantId() == null) {
             throw sizeUnavailable();
         }
-        if (!Arrays.equals(target.getId(), item.getVariantId())) {
+        OrderItemJournal.Leaving before = OrderItemJournal.leaving(order, item);
+        boolean another = !Arrays.equals(target.getId(), item.getVariantId());
+        if (another) {
             if (target.getStock() < item.getQuantity()) {
                 throw sizeUnavailable();
             }
@@ -156,6 +161,9 @@ public class OrderGiftCases {
         }
         item.confirmVariant();
         Order saved = orderRepository.save(order);
+        if (another) {
+            journal.sizeChosen(saved, before, item);
+        }
         events.publish(OrderEvents.Edited.silent(saved.getId()));
         return saved;
     }
@@ -172,11 +180,11 @@ public class OrderGiftCases {
      * order is paid.
      */
     @Transactional
-    public Order grantGiftCase(byte[] orderId, String tierName, boolean notifyCustomer) {
+    public Order grantGiftCase(byte[] orderId, String tierName, boolean notifyCustomer, String adminName) {
         Order order = ops.lock(orderId);
         order.requireEditable();
         parcels.requireNotHandedOver(order);
-        if (order.getGiftCaseStatus() != null) {
+        if (order.getGiftCaseStatus() != null || GiftCaseRules.casePrizeLine(order).isPresent()) {
             throw new DomainException.BadRequest(OrderError.GIFT_CASE_ALREADY_EXISTS);
         }
         OrderGifts.CasePlan plan = gifts.casePlan(tierName);
@@ -188,6 +196,7 @@ public class OrderGiftCases {
         boolean lowMargin = promos.hasLowMargin(order);
         OrderGifts.Decision.Prize prize = plan.draw(prizes.gate(locked), gifts.limitLeft(order), lowMargin)
                 .orElseThrow(() -> new DomainException.BadRequest(OrderError.NO_PRIZE_AVAILABLE));
+        long totalBefore = order.getTotalMinor();
         List<Product> toSave = new ArrayList<>();
         Consumer<byte[]> record = prizes.placeCasePrize(order, prize, locked, toSave);
         if (record == null) {
@@ -195,8 +204,9 @@ public class OrderGiftCases {
         }
         productRepository.saveAll(toSave);
         ops.settleIfFree(order);
-        Order saved = orderRepository.save(order);
+        Order saved = ops.saveNow(order);
         record.accept(saved.getId());
+        journal.casePrizeGiven(saved, totalBefore, adminName);
         events.publish(new OrderEvents.Edited(saved.getId(), OrderEvents.EditKind.GIFT_CASE, notifyCustomer,
                 null, null, 1));
         return saved;

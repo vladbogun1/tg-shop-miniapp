@@ -7,12 +7,19 @@ import { payableMinor } from "@shop/core/orders";
 import type { AdminOrderDetail } from "../../api";
 import { codMinor } from "../../model/status";
 
-export function TotalsBlock({ order }: { order: AdminOrderDetail }) {
+/** `was` — сумма при оформлении, если состав её изменил. */
+export function TotalsBlock({ order, was }: { order: AdminOrderDetail; was: number | null }) {
   const gift = order.gift ?? null;
   const giftDiscount = order.giftDiscountMinor ?? 0;
   const cod = codMinor(order);
   return (
     <div className="tabular mt-4 space-y-1 border-t border-[var(--line)] pt-3 text-[13px]">
+      {was != null && (
+        <div className="flex justify-between text-[var(--text-muted)]">
+          <span>При оформлении</span>
+          <del>{money(was, order.currency)}</del>
+        </div>
+      )}
       <div className="flex justify-between text-[var(--text-muted)]">
         <span>Сумма</span>
         <span>{money(order.subtotalMinor, order.currency)}</span>

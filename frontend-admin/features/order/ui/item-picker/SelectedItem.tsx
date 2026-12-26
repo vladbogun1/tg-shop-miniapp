@@ -17,7 +17,8 @@ interface Props {
   onQtyText: (t: string) => void;
   onQtyBlur: () => void;
   gift: boolean;
-  onGift: (v: boolean) => void;
+  /** Нет — выбирать «подарок» нельзя (замена: подарок меняют на подарок). */
+  onGift?: (v: boolean) => void;
   onReset: () => void;
 }
 
@@ -81,12 +82,14 @@ export function SelectedItem(p: Props) {
         {qty > p.available && <span className="pb-3 text-[12px] font-semibold text-[var(--danger-ink)]">Не хватает на складе</span>}
       </div>
 
-      <div className="card-2 px-3.5 py-3">
-        <Toggle checked={gift} onChange={p.onGift} label="🎁 Подарок (бесплатно)" />
-        <p className="mt-1 text-[12px] text-[var(--text-faint)]">
-          {gift ? "Позиция добавится за 0 ₴ (итог не изменится)." : "Обычная платная позиция — итог заказа увеличится."}
-        </p>
-      </div>
+      {p.onGift && (
+        <div className="card-2 px-3.5 py-3">
+          <Toggle checked={gift} onChange={p.onGift} label="🎁 Подарок (бесплатно)" />
+          <p className="mt-1 text-[12px] text-[var(--text-faint)]">
+            {gift ? "Позиция добавится за 0 ₴ (итог не изменится)." : "Обычная платная позиция — итог заказа увеличится."}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

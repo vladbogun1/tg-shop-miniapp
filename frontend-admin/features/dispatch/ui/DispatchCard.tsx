@@ -165,7 +165,7 @@ export function DispatchCard({ o, np, onOpen, onZoom }: { o: AdminDispatchOrder;
       ) : null}
       {collectsOnHandover(o) && <CodCallout o={o} />}
       <Recipient o={o} />
-      <OrderItems items={o.items} onZoom={onZoom} />
+      <OrderItems items={o.items} changed={o.compositionChanged} onZoom={onZoom} />
       <PaymentDetails o={o} />
       {isNp && <Packing o={o} onPacked={np.onPacked} />}
       {isNp && <ShipmentRow o={o} format={np.format} onTtn={np.onTtn} />}

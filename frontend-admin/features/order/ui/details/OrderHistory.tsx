@@ -15,6 +15,7 @@ const ACTION_LABEL: Record<string, string> = {
   ORDER_ITEM_ADD: "Позиция добавлена",
   ORDER_ITEM_QTY: "Количество",
   ORDER_ITEM_REMOVE: "Позиция удалена",
+  ORDER_ITEM_REPLACE: "Замена",
   ORDER_DISCOUNT: "Скидка",
   ORDER_TRACKING: "ТТН изменена",
   ORDER_DELIVERY: "Получатель / доставка",

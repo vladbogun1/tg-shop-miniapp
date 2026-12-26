@@ -85,7 +85,7 @@ class ShipmentOrderListenerTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = EditKind.class, names = {"COMPOSITION", "GIFT", "DISCOUNT", "SILENT"})
+    @EnumSource(value = EditKind.class, names = {"COMPOSITION", "REPLACED", "REMOVED", "GIFT", "DISCOUNT", "SILENT"})
     void anEditKeepsTheWaybillInStep(EditKind kind) {
         listener.onEdited(OrderEvents.Edited.of(ORDER, kind, false));
         verify(editing).syncWithOrder(ORDER);

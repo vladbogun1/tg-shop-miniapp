@@ -418,6 +418,34 @@
         ],
         "type" : "object"
       },
+      "AdminDto" : {
+        "properties" : {
+          "customerNotified" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "totalAfterMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "totalBeforeMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "customerNotified",
+          "name",
+          "totalAfterMinor",
+          "totalBeforeMinor"
+        ],
+        "type" : "object"
+      },
       "AdminExtras" : {
         "properties" : {
           "archiveReason" : {
@@ -7019,6 +7047,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "compositionChanged" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -7148,6 +7179,7 @@
           "amountDueMinor",
           "approvedAt",
           "codMinor",
+          "compositionChanged",
           "createdAt",
           "currency",
           "customerName",
@@ -7734,6 +7766,95 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "EntryDto" : {
+        "properties" : {
+          "admin" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/AdminDto"
+              }
+            ],
+            "nullable" : true
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fromOrderId" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "fromQuantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "gift" : {
+            "type" : "boolean"
+          },
+          "imageUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "ADDED",
+              "REMOVED",
+              "REPLACED",
+              "QUANTITY",
+              "VARIANT",
+              "PRIZE_SWAPPED",
+              "MERGED_IN"
+            ],
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "productId" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "enum" : [
+              "OUT_OF_STOCK",
+              "CUSTOMER_ASKED",
+              "MISTAKE"
+            ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "title" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "variantName" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "admin",
+          "at",
+          "fromOrderId",
+          "fromQuantity",
+          "gift",
+          "imageUrl",
+          "kind",
+          "priceMinor",
+          "productId",
+          "quantity",
+          "reason",
+          "title",
+          "variantName"
+        ],
         "type" : "object"
       },
       "ErrorRow" : {
@@ -8865,6 +8986,26 @@
         ],
         "type" : "object"
       },
+      "GroupDto" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EntryDto"
+            },
+            "type" : "array"
+          },
+          "itemId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "entries",
+          "itemId"
+        ],
+        "type" : "object"
+      },
       "Hit" : {
         "properties" : {
           "snippet" : {
@@ -9622,6 +9763,41 @@
           "variantName",
           "waitingPeople",
           "waitingQty"
+        ],
+        "type" : "object"
+      },
+      "ItemHistoryDto" : {
+        "properties" : {
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GroupDto"
+            },
+            "type" : "array"
+          },
+          "initialTotalMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "recentlyAddedIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "returns" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReturnedDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "groups",
+          "initialTotalMinor",
+          "recentlyAddedIds",
+          "returns"
         ],
         "type" : "object"
       },
@@ -12451,6 +12627,14 @@
           "id" : {
             "type" : "string"
           },
+          "itemHistory" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/ItemHistoryDto"
+              }
+            ],
+            "nullable" : true
+          },
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/OrderItemDto"
@@ -12667,6 +12851,7 @@
           "giftCaseStatus",
           "giftDiscountMinor",
           "id",
+          "itemHistory",
           "items",
           "npBuilding",
           "npCityName",
@@ -15321,6 +15506,26 @@
         ],
         "type" : "object"
       },
+      "RemoveItemRequest" : {
+        "properties" : {
+          "notifyCustomer" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "enum" : [
+              "OUT_OF_STOCK",
+              "CUSTOMER_ASKED",
+              "MISTAKE"
+            ],
+            "type" : "string"
+          },
+          "replacedByItemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RenameOption" : {
         "properties" : {
           "from" : {
@@ -15497,6 +15702,36 @@
         "required" : [
           "buyers",
           "label"
+        ],
+        "type" : "object"
+      },
+      "ReplaceItemRequest" : {
+        "properties" : {
+          "notifyCustomer" : {
+            "type" : "boolean"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "reason" : {
+            "enum" : [
+              "OUT_OF_STOCK",
+              "CUSTOMER_ASKED",
+              "MISTAKE"
+            ],
+            "type" : "string"
+          },
+          "variantId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "productId"
         ],
         "type" : "object"
       },
@@ -15749,6 +15984,37 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "ReturnedDto" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "itemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "newOrderId" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "refunded" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "at",
+          "itemId",
+          "newOrderId",
+          "quantity",
+          "refunded"
+        ],
         "type" : "object"
       },
       "Returns" : {
@@ -26744,7 +27010,7 @@
     },
     "/api/admin/orders/{id}/items/{itemId}" : {
       "delete" : {
-        "operationId" : "AdminOrderController_removeItem",
+        "operationId" : "AdminOrderItemsController_delete",
         "parameters" : [
           {
             "in" : "path",
@@ -26781,9 +27047,9 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Remove an order item (gift/line) and restore its stock",
+        "summary" : "Remove an order item (gift/line) and restore its stock; the customer is not told",
         "tags" : [
-          "Admin Orders"
+          "Admin Order Items"
         ]
       },
       "patch" : {
@@ -26837,6 +27103,116 @@
         "summary" : "Change an order item's quantity (reserves/releases stock)",
         "tags" : [
           "Admin Orders"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/items/{itemId}/remove" : {
+      "post" : {
+        "operationId" : "AdminOrderItemsController_remove",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "itemId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RemoveItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Remove the line with a reason, or mark it as replaced by another line of the order",
+        "tags" : [
+          "Admin Order Items"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/items/{itemId}/replace" : {
+      "post" : {
+        "operationId" : "AdminOrderItemsController_replace",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "itemId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplaceItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Replace the line with another product: one change, nothing happens when it is out of stock",
+        "tags" : [
+          "Admin Order Items"
         ]
       }
     },
@@ -36001,6 +36377,10 @@
     {
       "description" : "Box catalog used to suggest and confirm the parcel's box",
       "name" : "Admin NP boxes"
+    },
+    {
+      "description" : "Replacing and removing the lines of an open order",
+      "name" : "Admin Order Items"
     },
     {
       "description" : "Website event journal (batched)",
