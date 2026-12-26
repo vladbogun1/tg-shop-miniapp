@@ -46,14 +46,15 @@ export function CheckoutBottomBar({
         className="pointer-events-auto mx-4 flex items-center gap-3 rounded-[16px] border border-[var(--line-strong)] bg-[rgba(26,26,26,.94)] p-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-[12px]"
       >
         {step > 0 && (
-          <Button variant="surface" onClick={onBack}>
+          <Button variant="surface" className="!px-3" onClick={onBack}>
             {t("common.back")}
           </Button>
         )}
         <Button
           variant="accent"
           fullWidth
-          className="flex-1"
+          // «Оформити замовлення» is longer than the room left by «Назад» on a phone: wrap it, never cut.
+          className="min-w-0 flex-1 !px-2 leading-tight [&>span]:whitespace-normal"
           loading={submitting}
           disabled={!stepOk || stepMissing}
           icon={step < 3 ? <ArrowRight className="h-4 w-4" /> : undefined}
