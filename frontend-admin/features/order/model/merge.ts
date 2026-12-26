@@ -7,9 +7,9 @@ export function mustStay(o: { trackingNumber?: string | null; giftCaseStatus?: s
   return null;
 }
 
-/** What the order that stays looks like after the merge (same rules as the server). */
-export function mergePreview(total: number, received: number, prepayment: number) {
-  const dueOnline = prepayment > 0 ? Math.min(prepayment, total) : total;
+/** What the order that stays looks like after the merge (same rules as the server). `onDelivery`: it is paid on receipt. */
+export function mergePreview(total: number, received: number, prepayment: number, onDelivery = false) {
+  const dueOnline = onDelivery ? 0 : prepayment > 0 ? Math.min(prepayment, total) : total;
   const due = Math.max(0, dueOnline - received);
   return { total, received, due, cod: Math.max(0, total - received - due) };
 }
@@ -31,6 +31,8 @@ interface MergeSide {
   totalMinor: number;
   receivedMinor?: number | null;
   prepaymentMinor?: number | null;
+  paymentOnDelivery?: boolean;
+  deliveryMethod?: string | null;
   trackingNumber?: string | null;
   giftCaseStatus?: string | null;
   customerName?: string | null;
@@ -43,20 +45,25 @@ export function mergeView<A extends MergeSide, B extends MergeSide & { blocker?:
   order: A,
   other: B | null,
   keepThis: boolean,
+  sourceAddress = false,
 ) {
-  if (!other) return { target: null, source: null, sameAddress: false, result: null, ready: false };
+  if (!other) return { target: null, source: null, sameAddress: false, pickup: false, result: null, ready: false };
   const target: A | B = keepThis ? order : other;
   const source: A | B = keepThis ? other : order;
   const result = mergePreview(
     order.totalMinor + other.totalMinor,
     (order.receivedMinor ?? 0) + (other.receivedMinor ?? 0),
-    (keepThis ? order.prepaymentMinor : other.prepaymentMinor) ?? 0,
+    target.prepaymentMinor ?? 0,
+    target.paymentOnDelivery,
   );
+  const sameAddress = mergeAddress(order) === mergeAddress(other);
   const stayBlock = keepThis ? mustStay(other) : mustStay(order);
   return {
     target,
     source,
-    sameAddress: mergeAddress(order) === mergeAddress(other),
+    sameAddress,
+    /** The merged order is handed over at the shop: the rest is cash, not cash on delivery. */
+    pickup: (sourceAddress && !sameAddress ? source : target).deliveryMethod === "PICKUP",
     result,
     ready: !other.blocker && !stayBlock,
   };

@@ -177,7 +177,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** What the order that stays will look like. */
-export function ResultBox({ targetId, result, cur }: { targetId: string; result: ReturnType<typeof mergePreview>; cur: string }) {
+export function ResultBox({ targetId, result, cur, pickup }: { targetId: string; result: ReturnType<typeof mergePreview>; cur: string; pickup: boolean }) {
   return (
     <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-[13px]">
       <Row label={`Итого в ${shortId(targetId)}`}>
@@ -191,7 +191,7 @@ export function ResultBox({ targetId, result, cur }: { targetId: string; result:
           <span className="tabular text-[var(--text)]">{money(result.due, cur)}</span>
         </Row>
       )}
-      <Row label="Наложкой при получении">
+      <Row label={pickup ? "Наличными при получении" : "Наложкой при получении"}>
         <b className="tabular text-[var(--text)]">{money(result.cod, cur)}</b>
       </Row>
     </div>

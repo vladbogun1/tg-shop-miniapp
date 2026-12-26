@@ -137,6 +137,9 @@ public record OrderDetailDto(
                                     long receivedMinor,
                                     long prepaymentMinor,
                                     boolean paid,
+                                    /** Everything is paid on receipt: nothing is due online if this order stays. */
+                                    boolean paymentOnDelivery,
+                                    @Nullable String deliveryMethod,
                                     @Nullable String paymentOptionTitle,
                                     @Nullable String npCityName,
                                     @Nullable String npWarehouseName,

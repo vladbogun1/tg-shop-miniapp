@@ -11,6 +11,7 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.CancelRequestStatus;
+import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
@@ -128,9 +129,10 @@ public class OrderMerge {
         if (payments.hasPaymentInFlight(target.getId()) || payments.hasPaymentInFlight(source.getId())) {
             throw new DomainException.BadRequest(OrderError.ONE_ORDER_PAYMENT_PENDING);
         }
-        if (useSourceDelivery) {
-            cashPickups.requireMayBecome(source.getDeliveryMethod(), target, OrderMoney.refundableMinor(source));
-        }
+        // Either side may be the cash pickup: its goods must not leave in a parcel nobody has paid anything for.
+        DeliveryMethod delivery = (useSourceDelivery ? source : target).getDeliveryMethod();
+        cashPickups.requireMayBecome(delivery, target, OrderMoney.refundableMinor(source));
+        cashPickups.requireMayBecome(delivery, source, OrderMoney.refundableMinor(target));
         String targetShort = shortId(target.getId());
         String sourceShort = shortId(source.getId());
 

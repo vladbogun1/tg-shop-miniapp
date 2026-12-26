@@ -22,7 +22,7 @@ Shipping is **not part of the order total**: you pay it separately to Nova Posht
 
 ## Payment
 
-Payment is made **online by card via monobank** (plata by mono): Visa, Mastercard, Apple Pay, Google Pay, or in the monobank app. After you place an order, a secure monobank payment page opens. Card details are entered only there — the store never sees or stores them.
+If you collect the order yourself, you can pay in cash. Otherwise payment is made **online by card via monobank** (plata by mono): Visa, Mastercard, Apple Pay, Google Pay, or in the monobank app. After you place an order, a secure monobank payment page opens. Card details are entered only there — the store never sees or stores them.
 
 The payment options are the same on the website and in the Telegram bot. Which ones are available right now and how much the prepayment is are shown at checkout.
 

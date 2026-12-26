@@ -25,6 +25,11 @@ export function approvedUnpaid(o: DueFields & Pick<AdminDispatchOrder, "status" 
   return o.status !== "NEW" && !!o.paymentDueAt && onlineDue(o) > 0;
 }
 
+/** Show the money block: always for a parcel, at a pickup only when cash is still to be taken from the buyer. */
+export function collectsOnHandover(o: Pick<AdminDispatchOrder, "deliveryMethod" | "paymentOnDelivery" | "codMinor">): boolean {
+  return o.deliveryMethod !== "PICKUP" || (o.paymentOnDelivery && o.codMinor > 0);
+}
+
 /** The payment deadline of an approved-unpaid order has passed. */
 export function dueExpired(o: Pick<AdminDispatchOrder, "paymentDueAt">, unpaid: boolean): boolean {
   return unpaid && !!o.paymentDueAt && Date.parse(o.paymentDueAt) <= nowMs();

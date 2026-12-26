@@ -14,6 +14,7 @@ const SUB = "font-display mt-0.5 text-[11px] font-semibold uppercase tracking-[0
  * under text. Paid in full: a thin green chip instead, there is nothing to collect.
  */
 export function CodCallout({ o }: { o: AdminDispatchOrder }) {
+  const label = o.deliveryMethod === "PICKUP" ? "Взять наличными" : "Наложка";
   const paidInFull = o.codMinor === 0;
 
   if (paidInFull) {
@@ -37,9 +38,9 @@ export function CodCallout({ o }: { o: AdminDispatchOrder }) {
     <div className="rounded-[var(--r-md)] border px-3 py-2.5" style={style}>
       <div className="flex items-center justify-between gap-2">
         <div className={BIG} style={{ color: ink }}>
-          Наложка: {money(o.codMinor, o.currency)}
+          {label}: {money(o.codMinor, o.currency)}
         </div>
-        <CopyButton value={plainAmount(o.codMinor)} label="Скопировать сумму наложки" className="pointer-coarse:h-11 pointer-coarse:w-11" />
+        <CopyButton value={plainAmount(o.codMinor)} label="Скопировать сумму" className="pointer-coarse:h-11 pointer-coarse:w-11" />
       </div>
       <div className={SUB}>
         {partial ? `(сумма ${money(o.totalMinor, o.currency)} − получено ${money(o.receivedMinor, o.currency)})` : "Не оплачено"}

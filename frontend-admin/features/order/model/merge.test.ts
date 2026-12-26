@@ -17,6 +17,9 @@ describe("mergePreview", () => {
     expect(mergePreview(30000, 0, 5000)).toEqual({ total: 30000, received: 0, due: 5000, cod: 25000 });
     expect(mergePreview(3000, 0, 5000)).toEqual({ total: 3000, received: 0, due: 3000, cod: 0 });
   });
+  it("остаётся заказ с оплатой при получении: онлайн — ничего", () => {
+    expect(mergePreview(30000, 0, 0, true)).toEqual({ total: 30000, received: 0, due: 0, cod: 30000 });
+  });
   it("переплата не уходит в минус", () => {
     expect(mergePreview(10000, 15000, 0)).toEqual({ total: 10000, received: 15000, due: 0, cod: 0 });
   });
@@ -59,6 +62,18 @@ describe("mergeView", () => {
     const v = mergeView(a, b, false);
     expect(v.target).toBe(b);
     expect(v.result).toEqual(mergePreview(3000, 300, 0));
+  });
+  it("наличный самовывоз: считается по заказу, который остаётся", () => {
+    const cash = { ...b, paymentOnDelivery: true };
+    expect(mergeView(a, cash, false).result).toMatchObject({ due: 0, cod: 2700 });
+    expect(mergeView(a, cash, true).result).toMatchObject({ due: 200, cod: 2500 });
+  });
+  it("самовывоз или посылка: по выбранному адресу", () => {
+    const np = { ...a, deliveryMethod: "NOVA_POSHTA" };
+    const own = { ...b, npCityName: null, deliveryMethod: "PICKUP" };
+    expect(mergeView(np, own, true).pickup).toBe(false);
+    expect(mergeView(np, own, true, true).pickup).toBe(true);
+    expect(mergeView(np, own, false).pickup).toBe(true);
   });
   it("блокировка или обязанность остаться — нельзя", () => {
     expect(mergeView(a, { ...b, blocker: "x" }, true).ready).toBe(false);

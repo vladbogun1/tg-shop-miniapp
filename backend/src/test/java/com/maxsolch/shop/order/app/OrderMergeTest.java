@@ -141,6 +141,36 @@ class OrderMergeTest {
                 .getDeliveryMethod()).isEqualTo(DeliveryMethod.NOVA_POSHTA);
     }
 
+    /** То же в обратную сторону: остаётся посылка, а наличный самовывоз вливается в неё со своим товаром. */
+    @Test
+    void merge_unpaidCashPickup_doesNotJoinAParcelNobodyPaidFor() {
+        Order parcel = order(OrderStatus.APPROVED, 42, item("Глайды", 15_000, 1));
+        OrderFixtures.set(parcel, "deliveryMethod", DeliveryMethod.NOVA_POSHTA);
+        OrderFixtures.set(parcel, "discountMinor", 15_000);
+        OrderFixtures.set(parcel, "totalMinor", 0);
+        OrderFixtures.set(parcel, "paid", true);
+        Order pickup = cashPickup(100_000);
+
+        assertThatThrownBy(() -> service.merge(parcel.getId(), pickup.getId(), false, false, null, "admin"))
+                .isInstanceOfSatisfying(DomainException.BadRequest.class,
+                        e -> assertThat(e.getCode()).isEqualTo(OrderError.CASH_PICKUP_TO_NP_UNPAID.code()));
+        assertThat(parcel.getItems()).hasSize(1);
+        assertThat(pickup.getStatus()).isEqualTo(OrderStatus.APPROVED);
+
+        // both picked up at the shop: nothing goes by post
+        assertThat(service.merge(parcel.getId(), pickup.getId(), true, false, null, "admin").target()
+                .getDeliveryMethod()).isEqualTo(DeliveryMethod.PICKUP);
+
+        // the parcel has a prepayment: the pickup's goods join its rest, as with any order
+        Order prepaid = order(OrderStatus.APPROVED, 42, item("Мышь", 280_000, 1));
+        OrderFixtures.set(prepaid, "deliveryMethod", DeliveryMethod.NOVA_POSHTA);
+        OrderFixtures.set(prepaid, "receivedMinor", 10_000);
+        OrderFixtures.set(prepaid, "paid", true);
+        Order second = cashPickup(100_000);
+        assertThat(service.merge(prepaid.getId(), second.getId(), false, false, null, "admin").target().getItems())
+                .hasSize(2);
+    }
+
     /** The real case of 25.10: a mouse with 100 ₴ prepaid + glides fully covered by a case prize code. */
     @Test
     void merge_freeOrderIntoPrepaidOne_oneParcelWithTheRestOnDelivery() {
