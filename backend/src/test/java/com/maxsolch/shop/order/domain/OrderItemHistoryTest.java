@@ -206,6 +206,28 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void joinedAnOrderedLineWhichThenBecameTheFirstGoodsAgain_theOrderedLineIsNotForgotten() {
+        line(9, "A", 1);
+        replaced(snap(1, "A", 1), snap(2, "B", 1), false, 0);
+        replaced(snap(2, "B", 4), snap(9, "A", 1), true, 30);
+
+        assertThat(OrderItemHistory.forCustomer(order, log).groups()).flatExtracting(Group::entries)
+                .extracting(e -> e.item().getTitle() + e.item().getQuantity()).containsExactly("B3");
+        assertThat(admin()).containsExactly("9: REPLACED B");
+    }
+
+    @Test
+    void theSameThroughOneMoreStep() {
+        line(9, "A", 1);
+        replaced(snap(1, "A", 1), snap(2, "B", 1), false, 0);
+        replaced(snap(2, "B", 4), snap(5, "Y", 2), true, 30);
+        replaced(snap(5, "Y", 2), snap(9, "A", 1), true, 60);
+
+        assertThat(OrderItemHistory.forCustomer(order, log).groups()).flatExtracting(Group::entries)
+                .extracting(e -> e.item().getTitle() + e.item().getQuantity()).containsExactly("B3");
+    }
+
+    @Test
     void addedFirst_thenMarkedAsAReplacement() {
         line(2, "B", 1);
         added(snap(2, "B", 1), 0, false);

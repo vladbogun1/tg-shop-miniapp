@@ -194,10 +194,14 @@ public final class OrderItemHistory {
         for (int i = 0; i < t.past.size(); i++) {
             Past p = t.past.get(i);
             if (c.getAfter().sameGoods(p.change().getBefore())) {
-                // Back to what it was: the steps in between cancel out.
-                t.past.subList(i, t.past.size()).clear();
+                // Back to what it was: the steps in between cancel out, but not what the customer had ordered itself
+                // and lost on the way (A joined the ordered B, then the whole B became A again).
+                List<Past> undone = t.past.subList(i, t.past.size());
+                List<Past> lost = undone.stream().skip(1).filter(u -> !u.line().later).toList();
+                undone.clear();
                 t.past.replaceAll(kept -> p.line().past.stream()
                         .filter(own -> own.change() == kept.change()).findFirst().orElse(kept));
+                t.past.addAll(lost);
                 t.later = p.line().later;
                 t.added = p.line().added;
                 break;

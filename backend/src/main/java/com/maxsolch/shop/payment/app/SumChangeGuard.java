@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -29,6 +30,10 @@ class SumChangeGuard {
     private static final Duration WAIT = Duration.ofSeconds(15);
     /** The bank calls take no longer than this, so that the lock still has time left for the change itself. */
     private static final Duration BANK_BUDGET = OnlinePaymentService.START_LOCK_TTL.dividedBy(2);
+    /** The bank counts the life of a page from its own creation of it, a little later than our {@code expiresAt}. */
+    private static final Duration BANK_LAG = Duration.ofMinutes(10);
+    private static final Set<String> KNOWN = Set.of(PaymentInvoice.CREATED, PaymentInvoice.FAILURE,
+            PaymentInvoice.EXPIRED, PaymentInvoice.SUCCESS, PaymentInvoice.REVERSED);
 
     private final DbLocks locks;
     private final OnlinePaymentService payments;
@@ -55,13 +60,15 @@ class SumChangeGuard {
         Instant bankUntil = clock.instant().plus(BANK_BUDGET);
         try {
             for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
-                if (inv.isOpen()) {
+                if (inv.isOpen() || PaymentInvoice.FAILURE.equals(inv.getStatus())) {
                     requireTimeLeft(bankUntil);
                     settle(inv);
                 }
             }
             requireTimeLeft(bankUntil);
-            held.extend(OnlinePaymentService.START_LOCK_TTL);
+            if (!held.extend(OnlinePaymentService.START_LOCK_TTL)) {
+                throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
+            }
             return change.get();
         } finally {
             release(held);
@@ -75,22 +82,45 @@ class SumChangeGuard {
     }
 
     /**
-     * What the bank says about the page now, never our own idea of it (an expired page may have been paid, with the
-     * webhook lost): taken money is credited to the old sum, a live page is closed, a payment still being processed
-     * makes the change itself refuse. No answer means the old sum may still arrive.
+     * Leaves the page unable to take the old sum. Only what the bank says now counts, never our own idea of the page
+     * (an expired one may have been paid, with the webhook lost): taken money is credited to the old sum first, a page
+     * that still takes money is closed. Anything unclear means the old sum may still arrive.
      */
     private void settle(PaymentInvoice inv) {
         try {
-            MonobankInvoiceStatus now = monobank.status(inv.getExternalId());
-            payments.applyStatus(now);
-            if (PaymentInvoice.CREATED.equals(now.status())) {
+            if (takesMoney(inv, bankStatus(inv))) {
                 monobank.remove(inv.getExternalId());
-                payments.refresh(inv);
+                if (PaymentInvoice.CREATED.equals(bankStatus(inv))) {
+                    throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
+                }
             }
         } catch (MonobankGateway.MonobankException e) {
             log.warn("invoice {} is not settled, the order keeps its sum: {}", inv.getExternalId(), e.getMessage());
             throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
         }
+    }
+
+    /** After a failed attempt the customer may pay on the same page again, until it expires. */
+    private boolean takesMoney(PaymentInvoice inv, String status) {
+        return PaymentInvoice.CREATED.equals(status) || PaymentInvoice.FAILURE.equals(status)
+                && (inv.getExpiresAt() == null || inv.getExpiresAt().plus(BANK_LAG).isAfter(clock.instant()));
+    }
+
+    /** The bank's status of the page, recorded by us; refuses when it is not a clear one or did not get recorded. */
+    private String bankStatus(PaymentInvoice inv) {
+        MonobankInvoiceStatus answer = monobank.status(inv.getExternalId());
+        payments.applyStatus(answer);
+        String status = answer == null ? null : answer.status();
+        if (PaymentInvoice.PROCESSING.equals(status) || PaymentInvoice.HOLD.equals(status)) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
+        }
+        String recorded = invoices.findById(inv.getId()).map(PaymentInvoice::getStatus).orElse(null);
+        if (status == null || !KNOWN.contains(status) || !status.equals(recorded)) {
+            log.warn("invoice {}: the bank says {}, recorded {} - the order keeps its sum", inv.getExternalId(), status,
+                    recorded);
+            throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
+        }
+        return status;
     }
 
     /** The change is saved by now: a failure here must not look like a failed change (the lock expires by itself). */
