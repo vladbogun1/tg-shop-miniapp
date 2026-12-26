@@ -9,6 +9,7 @@ import { displayName, UserProfileDrawer } from "@/features/customer";
 import type { AdminOrderDetail } from "../../api";
 import type { NewOrderFrom } from "../../model/new-order-prefill";
 import { shortId } from "../../model/status";
+import { useInvalidateStock } from "../../queries/drawer";
 import { ItemPicker } from "../item-picker/ItemPicker";
 import { ItemEditModal } from "../item-edit/ItemEditModal";
 import { ArchiveModal } from "../modals/ArchiveModal";
@@ -58,6 +59,11 @@ export function DrawerModals({
   // «Новый заказ»: from the «Ещё» menu — this order's buyer and address; from the profile — that customer.
   const [newForCustomer, setNewForCustomer] = useState<NewOrderFrom | null>(null);
   const newFrom = useMemo<NewOrderFrom | null>(() => newForCustomer ?? (orderId ? { orderId } : null), [newForCustomer, orderId]);
+  const { products: refreshStock } = useInvalidateStock();
+  const itemsChanged = () => {
+    refreshLists();
+    refreshStock();
+  };
   return (
     <>
       <ActionSheet open={open.more && !isDesktop} title={order ? `Заказ ${shortId(order.id)}` : undefined} onClose={() => hide("more")}>
@@ -144,9 +150,9 @@ export function DrawerModals({
 
       <MergeModal open={open.merge} order={o} loading={busyKey === "merge"} onClose={() => hide("merge")} onSave={flows.saveMerge} />
 
-      <ItemPicker open={open.gift} orderId={orderId} onClose={() => hide("gift")} onDone={refreshLists} />
+      <ItemPicker open={open.gift} orderId={orderId} onClose={() => hide("gift")} onDone={itemsChanged} />
 
-      <ItemEditModal order={order} edit={modals.itemEdit} onClose={modals.closeItemEdit} onChanged={refreshLists} />
+      <ItemEditModal order={order} edit={modals.itemEdit} onClose={modals.closeItemEdit} onChanged={itemsChanged} />
 
       <GiftCaseModal
         open={open.case}

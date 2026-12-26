@@ -96,4 +96,17 @@ describe("итог до и после", () => {
     expect(moneyShift(order(), 300_00)).toBeNull();
     expect(moneyShift(paid, 800_00)).toBeNull();
   });
+
+  it("уже возвращённое покупателю переплатой не считается", () => {
+    const refunded = order({ receivedMinor: 800_00, refundedMinor: 500_00, totalMinor: 300_00 });
+    expect(moneyShift(refunded, 200_00)).toEqual({ kind: "overpaid", minor: 100_00 });
+    expect(moneyShift(refunded, 400_00)).toEqual({ kind: "topUp", minor: 100_00 });
+  });
+
+  it("наложка — только там, где её собирает почта", () => {
+    const np = { deliveryMethod: "NOVA_POSHTA", prepaymentMinor: 0 };
+    expect(moneyShift(order(np), 300_00)).toEqual({ kind: "cod", minor: 500_00, less: true });
+    expect(moneyShift(order({ ...np, paymentDueAt: "2026-12-26T10:00:00Z" }), 300_00)).toBeNull();
+    expect(moneyShift(order({ ...np, paymentDueAt: "2026-12-26T10:00:00Z", prepaymentMinor: 100_00 }), 900_00)).toEqual({ kind: "cod", minor: 100_00, less: false });
+  });
 });

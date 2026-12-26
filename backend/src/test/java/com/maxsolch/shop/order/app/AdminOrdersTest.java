@@ -66,6 +66,17 @@ class AdminOrdersTest {
     }
 
     @Test
+    void discount_closesThePaymentPagesOfTheOldSum_afterTheChange() {
+        when(editing.applyDiscount(any(), any(), any(), any(), anyBoolean(), anyBoolean())).thenReturn(order);
+
+        orders.applyDiscount(id, null, 10_000L, null, true, true);
+
+        org.mockito.InOrder in = org.mockito.Mockito.inOrder(editing, payments);
+        in.verify(editing).applyDiscount(any(), any(), any(), any(), anyBoolean(), anyBoolean());
+        in.verify(payments).closeOutdatedInvoices(order.getId(), com.maxsolch.shop.order.domain.OrderMoney.amountDueMinor(order));
+    }
+
+    @Test
     void discount_clear_auditsRemoval() {
         when(editing.applyDiscount(any(), any(), any(), any(), anyBoolean(), anyBoolean())).thenReturn(order);
 

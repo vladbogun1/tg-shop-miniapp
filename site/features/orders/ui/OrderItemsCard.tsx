@@ -112,7 +112,7 @@ function ItemRow({ it, order, uncollected }: { it: OrderDetail["items"][number];
         <Image src={it.imageUrl} alt={it.title} size={140} className="h-full w-full" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[14px] font-semibold text-[var(--ink)]">
+        <p className="break-words text-[14px] font-semibold text-[var(--ink)]">
           {(it.gift || it.autoGift) && (
             <span className="mr-1 inline-block rounded-full bg-[var(--accent-soft)] px-2 py-0.5 align-middle font-display text-[10px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)]">
               {it.autoGift ? t("case.gift.line") : t("order.giftBadge")}

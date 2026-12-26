@@ -197,7 +197,7 @@ class OrderQueryServiceGoldenTest {
         service = new OrderQueryService(orders, messages, items, thumbnailsView, new OrderDetailView(orders,
                 new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
                         mock(com.maxsolch.shop.payment.app.OnlinePaymentService.class), invoiceRepo, mono,
-                        java.time.Clock.systemUTC()),
+                        java.time.Clock.systemUTC(), null),
                 thumbnailsView, translation, catalogNames, users,
                 rejectReason,
                 returnRecords,

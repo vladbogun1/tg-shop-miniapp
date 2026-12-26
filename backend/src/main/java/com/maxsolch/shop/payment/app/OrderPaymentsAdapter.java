@@ -22,9 +22,11 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     private final PaymentInvoiceRepository invoices;
     private final MonobankGateway monobank;
     private final Clock clock;
+    private final OutdatedInvoices outdated;
 
     public OrderPaymentsAdapter(OnlinePaymentService payments, PaymentInvoiceRepository invoices,
-                                MonobankGateway monobank, Clock clock) {
+                                MonobankGateway monobank, Clock clock, OutdatedInvoices outdated) {
+        this.outdated = outdated;
         this.payments = payments;
         this.invoices = invoices;
         this.monobank = monobank;
@@ -70,6 +72,11 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     @Override
     public void closeOpenInvoices(byte[] orderId) {
         payments.closeOpenInvoices(orderId);
+    }
+
+    @Override
+    public void closeOutdatedInvoices(byte[] orderId, long amountDueMinor) {
+        outdated.close(orderId, amountDueMinor);
     }
 
     @Override

@@ -143,7 +143,7 @@ public final class OrderApp {
                                     || com.maxsolch.shop.payment.domain.PaymentInvoice.HOLD.equals(i.getStatus())));
         }
         OrderOnlinePayments onlinePayments = new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
-                paymentService, invoices, mock(com.maxsolch.shop.payment.domain.MonobankGateway.class), Clock.systemUTC());
+                paymentService, invoices, mock(com.maxsolch.shop.payment.domain.MonobankGateway.class), Clock.systemUTC(), null);
         OrderPayments payments = new OrderPayments(ops, orders, events);
         OrderArchive archive = new OrderArchive(ops, orders, events, onlinePayments);
         CancelRequests cancelRequests = new CancelRequests(ops, orders, stock, events, messages);
@@ -151,7 +151,7 @@ public final class OrderApp {
         OrderLifecycle lifecycle = new OrderLifecycle(ops, orders, stock, events,
                 new OrderProperties(), settings);
         OrderPromos orderPromos = new OrderPromos(ops, new com.maxsolch.shop.promo.app.PromoUses(promos), promoService, messages, lowMargin);
-        OrderLineSteps lines = new OrderLineSteps(ops, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, gifts, noParcels());
+        OrderLineSteps lines = new OrderLineSteps(ops, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, gifts, noParcels(), onlinePayments);
         OrderItemJournal journal = new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops);
         OrderEditing editing = new OrderEditing(ops, orders, lines, journal, events, orderPromos);
         OrderItemSwap swap = new OrderItemSwap(ops, lines, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), journal, events);

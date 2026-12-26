@@ -154,6 +154,16 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void theJoinedLineRemovedLater_theCustomerLosesBothThingsTheyOrdered() {
+        replaced(snap(1, "A", 1), snap(2, "B", 1), false, 0);
+        removed(snap(2, "B", 2), 60, false);
+
+        assertThat(customer()).containsExactly("-: REMOVED B", "-: REMOVED A");
+        assertThat(OrderItemHistory.forCustomer(order, log).groups().get(0).entries().get(0).item().getQuantity())
+                .as("the second unit of B stood in for A").isEqualTo(1);
+    }
+
+    @Test
     void addedFirst_thenMarkedAsAReplacement() {
         line(2, "B", 1);
         added(snap(2, "B", 1), 0, false);

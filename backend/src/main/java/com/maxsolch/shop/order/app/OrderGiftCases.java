@@ -184,7 +184,7 @@ public class OrderGiftCases {
         Order order = ops.lock(orderId);
         order.requireEditable();
         parcels.requireNotHandedOver(order);
-        if (order.getGiftCaseStatus() != null) {
+        if (order.getGiftCaseStatus() != null || GiftCaseRules.casePrizeLine(order).isPresent()) {
             throw new DomainException.BadRequest(OrderError.GIFT_CASE_ALREADY_EXISTS);
         }
         OrderGifts.CasePlan plan = gifts.casePlan(tierName);

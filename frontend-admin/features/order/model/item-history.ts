@@ -96,11 +96,18 @@ export function totalAfter(order: AdminOrderDetail, item: OrderItem, newLineMino
 
 export type MoneyShift = { kind: "cod" | "overpaid" | "topUp"; minor: number; less?: boolean } | null;
 
+/** Остаток собирает почта. Заказ с полной онлайн-оплатой (есть срок, предоплаты нет) наложки не имеет, даже пока не оплачен. */
+function paysOnDelivery(order: AdminOrderDetail): boolean {
+  const fullOnline = !!order.paymentDueAt && !(order.prepaymentMinor > 0) && !order.balanceOnDelivery;
+  return order.deliveryMethod === "NOVA_POSHTA" && !fullOnline;
+}
+
 /** Что смена суммы значит для денег: наложка другая, покупатель переплатил или должен доплатить. */
 export function moneyShift(order: AdminOrderDetail, after: number): MoneyShift {
   const delta = after - order.totalMinor;
   if (delta === 0) return null;
-  if (after < order.receivedMinor) return { kind: "overpaid", minor: order.receivedMinor - after };
-  if (order.deliveryMethod === "NOVA_POSHTA" && codMinor(order) > 0) return { kind: "cod", minor: Math.abs(delta), less: delta < 0 };
-  return order.receivedMinor > 0 ? { kind: "topUp", minor: after - order.receivedMinor } : null;
+  const held = order.receivedMinor - (order.refundedMinor ?? 0);
+  if (after < held) return { kind: "overpaid", minor: held - after };
+  if (paysOnDelivery(order) && codMinor(order) > 0) return { kind: "cod", minor: Math.abs(delta), less: delta < 0 };
+  return held > 0 ? { kind: "topUp", minor: after - held } : null;
 }

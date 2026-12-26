@@ -51,6 +51,10 @@ public class ItemSnapshot {
                 i.getVariantNameSnapshot(), i.getPriceMinorSnapshot(), i.isGift(), quantity);
     }
 
+    ItemSnapshot withQuantity(int units) {
+        return new ItemSnapshot(itemId, productId, variantId, title, variantName, priceMinor, gift, units);
+    }
+
     /** The same goods at the same price in the same number: putting them back undoes the change. */
     boolean sameGoods(ItemSnapshot o) {
         return o != null && productId != null && Arrays.equals(productId, o.productId)

@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.order.domain.Order;
+import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.SenderType;
 import com.maxsolch.shop.audit.app.AdminAuditService;
@@ -129,6 +130,7 @@ public class AdminOrders {
         OrderChange r = editing.addItem(queries.load(id).getId(), productId, variantId, quantity, gift, notifyCustomer,
                 audit.currentAdminName());
         audit.record("ORDER_ITEM_ADD", "ORDER", id, r.auditDetails());
+        payments.closeOutdatedInvoices(r.order().getId(), OrderMoney.amountDueMinor(r.order()));
         return r.order();
     }
 
@@ -148,6 +150,7 @@ public class AdminOrders {
         OrderChange r = editing.changeItemQuantity(queries.load(id).getId(), itemId, quantity, notifyCustomer,
                 audit.currentAdminName());
         audit.record("ORDER_ITEM_QTY", "ORDER", id, r.auditDetails());
+        payments.closeOutdatedInvoices(r.order().getId(), OrderMoney.amountDueMinor(r.order()));
         return r.order();
     }
 
@@ -160,6 +163,7 @@ public class AdminOrders {
                         : "скидка: " + (promoCode != null ? "промокод " + promoCode
                                 : amountMinor != null ? MoneyFormat.uah(amountMinor)
                                 : percent + "%"));
+        payments.closeOutdatedInvoices(updated.getId(), OrderMoney.amountDueMinor(updated));
         return updated;
     }
 

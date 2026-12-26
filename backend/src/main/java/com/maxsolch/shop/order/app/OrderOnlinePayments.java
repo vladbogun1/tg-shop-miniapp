@@ -24,6 +24,9 @@ public interface OrderOnlinePayments {
     /** Closes the payment pages of an order that will not be paid any more. */
     void closeOpenInvoices(byte[] orderId);
 
+    /** After the sum changed: closes the payment pages for any other amount than what is due now. */
+    void closeOutdatedInvoices(byte[] orderId, long amountDueMinor);
+
     /**
      * Full refund of every paid invoice of the order. A refund the bank refuses is reported in
      * {@link RefundAll#errors()} and does not stop the others.

@@ -4,6 +4,7 @@ import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
 import com.maxsolch.shop.inventory.app.Stock;
+import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.OrderItem;
@@ -27,8 +28,11 @@ class OrderLineSteps {
 
     /** Nothing changes once Nova Poshta holds the parcel. */
     private final ParcelGuard parcels;
+    private final OrderOnlinePayments payments;
 
-    OrderLineSteps(OrderOps ops, Products products, OrderStock stock, Stock shelf, OrderGifts gifts, ParcelGuard parcels) {
+    OrderLineSteps(OrderOps ops, Products products, OrderStock stock, Stock shelf, OrderGifts gifts, ParcelGuard parcels,
+                   OrderOnlinePayments payments) {
+        this.payments = payments;
         this.ops = ops;
         this.products = products;
         this.stock = stock;
@@ -37,11 +41,14 @@ class OrderLineSteps {
         this.parcels = parcels;
     }
 
-    /** The order under a row lock, still open for changes. */
+    /** The order under a row lock, still open for changes; not while the bank is taking money for its present sum. */
     Order lockEditable(byte[] orderId) {
         Order order = ops.lock(orderId);
         order.requireEditable();
         parcels.requireNotHandedOver(order);
+        if (payments.hasPaymentInFlight(orderId)) {
+            throw new DomainException.BadRequest(OrderError.PAYMENT_IN_PROGRESS);
+        }
         return order;
     }
 
@@ -128,9 +135,11 @@ class OrderLineSteps {
 
     /** The line leaves the order, its units go back on the shelf. */
     void take(Order order, OrderItem item) {
+        // A merge may have brought the prize of another case: this order's own case is not touched by it.
+        boolean ownPrize = GiftCaseRules.casePrizeLine(order).filter(p -> p == item).isPresent();
         stock.restoreLine(item);
         order.removeLine(item);
-        if (item.isCasePrize()) {
+        if (ownPrize) {
             // The case prize is gone: no case left to open.
             order.dropGiftCase();
             gifts.deleteCase(order.getId());

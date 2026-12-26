@@ -279,10 +279,21 @@ public final class OrderItemHistory {
     private static List<Entry> customerGone(Gone g) {
         OrderItemChange c = g.change();
         Track t = g.line();
+        List<Entry> out = new ArrayList<>();
+        // The line itself; units that stood in for something else are told as that something.
+        int own = c.getBefore().getQuantity();
         if (c.getKind() == Kind.PRIZE_SWAPPED || !t.later || t.toldAdded()) {
-            return List.of(Entry.of(c.getKind(), c.getBefore(), c));
+            out.add(Entry.of(c.getKind(), c.getBefore(), c));
         }
-        return knownToCustomer(t).stream().map(p -> Entry.of(c.getKind(), p.change().getBefore(), c)).toList();
+        if (c.getKind() != Kind.PRIZE_SWAPPED) {
+            List<Past> known = knownToCustomer(t);
+            int standIns = t.later ? 0 : known.stream().mapToInt(p -> p.change().getAfter().getQuantity()).sum();
+            if (standIns > 0 && !out.isEmpty()) {
+                out.set(0, Entry.of(c.getKind(), c.getBefore().withQuantity(Math.max(1, own - standIns)), c));
+            }
+            known.forEach(p -> out.add(Entry.of(c.getKind(), p.change().getBefore(), c)));
+        }
+        return out;
     }
 
     /** The total before the first change, if the lines alone explain the way from it to the current one. */

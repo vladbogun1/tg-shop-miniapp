@@ -1,6 +1,8 @@
 package com.maxsolch.shop.it;
 
 import com.maxsolch.shop.catalog.domain.Product;
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.catalog.domain.ProductVariant;
 import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.order.app.CreateOrderCommand;
 import com.maxsolch.shop.order.app.ItemHistoryDto;
@@ -20,6 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -94,6 +100,62 @@ class OrderItemHistoryIT extends AbstractMysqlIT {
         assertThat(stockOf(b)).isEqualTo(1);
         assertThat(rows(o)).isEmpty();
         assertThat(queries.toDetail(o).itemHistory()).isNull();
+    }
+
+    @Test
+    void replace_thatWaitedForTheProduct_seesTheStockLeftAfterTheWait() throws Exception {
+        Product a = product(10_000, 2);
+        Product b = productWithVariant(1);
+        byte[] variant = variantOf(b);
+        Order o = checkout.createOrder(checkout(9_208, "+380674440108", a, 1));
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<OrderChange> waiting = tx.execute(s -> {
+                products.findByIdForUpdate(b.getId());
+                Future<OrderChange> f = pool.submit(() -> swap.replace(o.getId(), itemOf(o, a),
+                        new NewGoods(id(b), UuidUtil.toString(variant), 1), Note.NONE, "it"));
+                pause(1_500); // it has read its order and stands at the lock of the product
+                assertThat(f.isDone()).isFalse();
+                jdbc.update("UPDATE product_variants SET stock = 0 WHERE id = ?", (Object) variant);
+                lots.sync(b.getId(), variant, 0);
+                return f;
+            });
+            assertThatThrownBy(() -> waiting.get(30, TimeUnit.SECONDS)).hasCauseInstanceOf(DomainException.BadRequest.class);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("SELECT stock FROM product_variants WHERE id = ?", Integer.class, (Object) variant)).isZero();
+        assertThat(lotsLeftOf(b)).isZero();
+        assertThat(stockOf(a)).isEqualTo(1);
+        assertThat(rows(o)).isEmpty();
+    }
+
+    private Product productWithVariant(int stock) {
+        Product p = product(10_000);
+        return tx.execute(s -> {
+            Product managed = products.findById(p.getId()).orElseThrow();
+            ProductVariant v = new ProductVariant();
+            v.attachTo(managed);
+            v.rename("White");
+            managed.getVariants().add(v);
+            Product saved = products.saveAndFlush(managed);
+            byte[] id = saved.getVariants().get(0).getId();
+            jdbc.update("UPDATE product_variants SET stock = ? WHERE id = ?", stock, id);
+            lots.sync(saved.getId(), id, stock);
+            return saved;
+        });
+    }
+
+    private byte[] variantOf(Product p) {
+        return jdbc.queryForObject("SELECT id FROM product_variants WHERE product_id = ?", byte[].class, (Object) p.getId());
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Test

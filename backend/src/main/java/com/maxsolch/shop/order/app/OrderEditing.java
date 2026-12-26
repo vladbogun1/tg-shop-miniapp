@@ -15,6 +15,7 @@ import com.maxsolch.shop.promo.domain.PromoCode;
 import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.Money;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -45,8 +46,9 @@ public class OrderEditing {
     /**
      * Admin adds a product (at its price) or a FREE gift (price 0, so total/COD do not change): the units are
      * reserved, the same product+variant joins the line already there.
+     * READ_COMMITTED for the reason in {@link OrderItemSwap}.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderChange addItem(byte[] orderId, String productId, String variantId, int qty,
                                boolean gift, boolean notifyCustomer, String adminName) {
         Order order = lines.lockEditable(orderId);
@@ -67,7 +69,7 @@ public class OrderEditing {
     }
 
     /** Admin changes an item quantity, reserving/releasing stock by the delta. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderChange changeItemQuantity(byte[] orderId, long itemId, int newQty, boolean notifyCustomer,
                                           String adminName) {
         Order order = lines.lockEditable(orderId);

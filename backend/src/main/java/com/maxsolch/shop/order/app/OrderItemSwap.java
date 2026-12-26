@@ -14,6 +14,7 @@ import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
@@ -23,6 +24,9 @@ import java.util.stream.Stream;
  * «Заменить» and «Убрать» in an open order: the goods leave with a reason and, for a replacement, with a link to
  * what stands there now. One transaction, one journal record, one message to the customer; when the new product is
  * short, the order stays as it was.
+ *
+ * <p>READ_COMMITTED: the order is read before the product row is locked, and under REPEATABLE READ that first read
+ * would freeze the snapshot - the stock of variants and lots would be seen as it was before the wait.
  */
 @Service
 public class OrderItemSwap {
@@ -51,7 +55,7 @@ public class OrderItemSwap {
     }
 
     /** A gift is replaced by a gift, a sold line by one at the current price. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderChange replace(byte[] orderId, long itemId, NewGoods goods, Note note, String adminName) {
         Order order = lines.lockEditable(orderId);
         OrderItem old = OrderLineSteps.line(order, itemId);
@@ -89,7 +93,7 @@ public class OrderItemSwap {
      * @param replacedBy the line of this order that stands in the place of the removed one («Это замена?» — «Да»);
      *                   null = the goods just leave
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderChange remove(byte[] orderId, long itemId, Long replacedBy, Note note, String adminName) {
         Order order = lines.lockEditable(orderId);
         OrderItem old = OrderLineSteps.line(order, itemId);

@@ -60,7 +60,7 @@ function OrderItemRow({ it, order }: { it: Item; order: OrderDetail }) {
         <Image src={it.imageUrl} alt={it.title} size={120} className="h-full w-full" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[14px] font-semibold text-[var(--ink)]">
+        <p className="break-words text-[14px] font-semibold text-[var(--ink)]">
           <GiftBadge it={it} />
           {it.title}
         </p>

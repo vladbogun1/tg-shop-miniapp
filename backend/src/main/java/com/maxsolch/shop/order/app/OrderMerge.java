@@ -77,7 +77,7 @@ public class OrderMerge {
                 .sorted((a, b) -> b.getCreatedAt() == null || a.getCreatedAt() == null ? 0
                         : b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .map(o -> {
-                    DomainException.BadRequest problem = own != null ? own : blocker(o, false);
+                    DomainException.BadRequest problem = own != null ? own : blocker(o, order);
                     String why = problem == null ? null : problem.getMessage();
                     // the target as it would be after the merge: numbers only, nothing saved
                     long total = order.getTotalMinor() + o.getTotalMinor();
@@ -120,7 +120,7 @@ public class OrderMerge {
         }
         DomainException.BadRequest blocked = blocker(target, true);
         if (blocked == null) {
-            blocked = blocker(source, false);
+            blocked = blocker(source, target);
         }
         if (blocked != null) {
             throw blocked;
@@ -235,6 +235,18 @@ public class OrderMerge {
             return new DomainException.BadRequest(OrderError.MERGE_CASE_SEALED, id);
         }
         return null;
+    }
+
+    /** Why {@code source} cannot move into {@code target}. */
+    private static DomainException.BadRequest blocker(Order source, Order target) {
+        DomainException.BadRequest own = blocker(source, false);
+        if (own == null && GiftCaseRules.GIFT_CASE_SEALED.equals(target.getGiftCaseStatus())
+                && GiftCaseRules.casePrizeLine(source).isPresent()) {
+            // Two prizes in one order: the opened one would pass for the prize of the sealed case.
+            return new DomainException.BadRequest(OrderError.MERGE_PRIZE_INTO_SEALED,
+                    "#" + shortId(target.getId()), "#" + shortId(source.getId()));
+        }
+        return own;
     }
 
     /** One customer: the same Telegram account, the same site account or the same phone. */

@@ -187,6 +187,20 @@ class OrderMergeTest {
     }
 
     @Test
+    void merge_anOpenedPrizeIntoAnOrderWithASealedCase_isRefused() {
+        Order sealed = order(OrderStatus.APPROVED, 1, item("A", 1_000, 1));
+        OrderFixtures.set(sealed, "giftCaseStatus", GiftCaseRules.GIFT_CASE_SEALED);
+        Order opened = order(OrderStatus.APPROVED, 1, item("B", 1_000, 1));
+        opened.addLine(OrderItem.autoGift(opened, new byte[16], "Prize", 100, "RARE"));
+        OrderFixtures.set(opened, "giftCaseStatus", GiftCaseRules.GIFT_CASE_OPENED);
+
+        assertThatThrownBy(() -> service.merge(sealed.getId(), opened.getId(), false, false, null, "admin"))
+                .isInstanceOfSatisfying(DomainException.BadRequest.class,
+                        e -> assertThat(e.getCode()).isEqualTo(OrderError.MERGE_PRIZE_INTO_SEALED.code()));
+        assertThat(sealed.getItems()).hasSize(1);
+    }
+
+    @Test
     void sameCustomer_byPhoneInAnyFormat() {
         Order a = new Order();
         OrderFixtures.set(a, "phone", "+38 (067) 123-45-67");

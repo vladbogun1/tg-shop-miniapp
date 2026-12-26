@@ -66,8 +66,8 @@ public class OnlinePaymentService {
     private final ActivityLog activity;
     private final Clock clock;
     private final PaymentReturnUrls urls;
-    private static final String START_LOCK = "payment-start:";
-    private static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
+    static final String START_LOCK = "payment-start:";
+    static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
     private static final java.time.Duration START_LOCK_WAIT = java.time.Duration.ofSeconds(30);
     private final DbLocks locks;
 
@@ -381,7 +381,7 @@ public class OnlinePaymentService {
         }
     }
 
-    private void removeQuietly(PaymentInvoice inv) {
+    void removeQuietly(PaymentInvoice inv) {
         try {
             mono.remove(inv.getExternalId());
         } catch (MonobankGateway.MonobankException e) {

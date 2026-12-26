@@ -5,8 +5,10 @@ import com.maxsolch.shop.order.app.ItemHistoryDto.AdminDto;
 import com.maxsolch.shop.order.app.ItemHistoryDto.EntryDto;
 import com.maxsolch.shop.order.app.ItemHistoryDto.GroupDto;
 import com.maxsolch.shop.order.app.ItemHistoryDto.ReturnedDto;
+import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.ItemSnapshot;
 import com.maxsolch.shop.order.domain.Order;
+import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderItemChange;
 import com.maxsolch.shop.order.domain.OrderItemHistory;
 import com.maxsolch.shop.order.domain.OrderItemHistory.Entry;
@@ -131,12 +133,15 @@ class OrderItemHistoryView {
         if (!any || o.getStatus() == OrderStatus.REJECTED || o.getUncollectedMinor() > 0) {
             return List.of();
         }
+        // The prize of a sealed case is not in the customer's order: neither is a word about its return.
+        Set<Long> secret = !GiftCaseRules.GIFT_CASE_SEALED.equals(o.getGiftCaseStatus()) ? Set.of()
+                : o.getItems().stream().filter(OrderItem::isCasePrize).map(OrderItem::getId).collect(Collectors.toSet());
         List<ReturnedDto> out = new ArrayList<>();
         for (OrderReturnsView.ReturnRecordDto r : returns.records(o, items -> Map.of())) {
             if (r.cancelledAt() != null) {
                 continue;
             }
-            r.lines().stream().filter(l -> !"KEPT".equals(l.outcome()))
+            r.lines().stream().filter(l -> !"KEPT".equals(l.outcome()) && !secret.contains(l.itemId()))
                     .map(l -> new ReturnedDto(l.itemId(), l.quantity(), r.createdAt(), r.refundMinor() > 0, r.newOrderId()))
                     .forEach(out::add);
         }
