@@ -9,6 +9,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.platform.web.CurrentActor;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -88,15 +89,23 @@ public class AdminOrders {
     public Order merge(String id, String sourceId, boolean useSourceDelivery, boolean notifyCustomer, String note) {
         Order target = queries.load(id);
         Order source = queries.load(sourceId);
-        OrderMerge.Result r = merges.merge(target.getId(), source.getId(), useSourceDelivery, notifyCustomer,
-                note, audit.currentAdminName());
-        // The merged order will not be paid any more; the open pages of this one are for the old amount.
-        payments.closeOpenInvoices(source.getId());
-        payments.closeOpenInvoices(target.getId());
+        OrderMerge.Result r = changingBothSums(target.getId(), source.getId(), () -> merges.merge(target.getId(),
+                source.getId(), useSourceDelivery, notifyCustomer, note, audit.currentAdminName()));
         audit.record("ORDER_MERGE", "ORDER", id, r.auditDetails());
         audit.record("ORDER_MERGED_INTO", "ORDER", UuidUtil.toString(source.getId()),
                 "объединён в заказ #" + OrderMerge.shortId(target.getId()));
         return orderLookup.get(r.target().getId());
+    }
+
+    /** Always in id order, so that two admins merging the same pair either way do not wait for each other. */
+    private <T> T changingBothSums(byte[] a, byte[] b, Supplier<T> change) {
+        int order = Arrays.compareUnsigned(a, b);
+        if (order == 0) {
+            return change.get(); // the merge itself refuses an order with itself
+        }
+        byte[] first = order < 0 ? a : b;
+        byte[] second = order < 0 ? b : a;
+        return payments.changingSum(first, () -> payments.changingSum(second, change));
     }
 
     /** A sale typed in by hand; a blank {@code paidChannel} means OTHER. */
