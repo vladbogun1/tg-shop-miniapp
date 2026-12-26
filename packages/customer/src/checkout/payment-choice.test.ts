@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueNowOf, payOnDeliveryOf, paymentOptionAllowed, paymentOptionsFor, resolvePayment } from "./payment-choice";
+import { dueNowOf, isPickupCash, payOnDeliveryOf, paymentOptionAllowed, paymentOptionsFor, resolvePayment } from "./payment-choice";
 
 const full = { id: "full", requiresPrepayment: false };
 const prepay = { id: "pre", requiresPrepayment: true, prepaymentMinor: 20000 };
@@ -43,6 +43,18 @@ describe("checkout v2: оплата при отриманні и огранич�
     expect(paymentOptionAllowed(cod, "WAREHOUSE", 5000)).toBe(true);
     expect(paymentOptionAllowed(cod, "PICKUP", 5000)).toBe(false);
     expect(paymentOptionAllowed(cod, "WAREHOUSE", 5000, true)).toBe(false);
+  });
+
+  it("наличные при самовывозе — только для самовывоза и не для «только онлайн»", () => {
+    const cash = { id: "cash", requiresPrepayment: false, kind: "ON_DELIVERY" as const, deliveryMethods: ["PICKUP" as const] };
+    expect(paymentOptionAllowed(cash, "PICKUP", 9_000_000)).toBe(true);
+    expect(paymentOptionAllowed(cash, "WAREHOUSE", 5000)).toBe(false);
+    expect(paymentOptionAllowed(cash, "PICKUP", 5000, true)).toBe(false);
+    expect(isPickupCash(cod)).toBe(false);
+    // наложка НП, в доставки которой по ошибке добавили самовывоз, наличными не становится
+    const mixed = { ...cash, deliveryMethods: ["WAREHOUSE" as const, "PICKUP" as const] };
+    expect(isPickupCash(mixed)).toBe(false);
+    expect(paymentOptionAllowed(mixed, "PICKUP", 5000)).toBe(false);
   });
 
   it("список доставок варианта и потолок суммы", () => {

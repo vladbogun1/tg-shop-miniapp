@@ -136,7 +136,7 @@ export function PaymentSettingsScreen({ onDirtyChange }: Props = {}) {
               <div className="min-w-0">
                 <h2 className="section-title !text-[15px] text-[var(--ink)]">Способы оплаты · {options.length}</h2>
                 <p className="mt-0.5 text-[12px] leading-snug text-[var(--text-muted)]">
-                  Покупатель выбирает один из них; каждый оплачивается онлайн. Порядок — как в оформлении.
+                  Покупатель выбирает один из них; какие видны — зависит от доставки. Порядок — как в оформлении.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">

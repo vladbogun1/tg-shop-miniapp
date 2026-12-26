@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -224,10 +225,68 @@ class CheckoutDeliveryTest {
         assertCode(() -> delivery.checkOnDeliveryLimits(o, 1L), OrderError.ON_DELIVERY_LIMIT);
 
         OrderFixtures.set(o, "totalMinor", 100_000L);
-        when(orders.countOpenOnDelivery(anyLong())).thenReturn(1L);
+        when(orders.countOpenOnDelivery(anyLong(), eq(DeliveryMethod.NOVA_POSHTA))).thenReturn(1L);
         assertCode(() -> delivery.checkOnDeliveryLimits(o, 1L), OrderError.ON_DELIVERY_OPEN_LIMIT);
 
-        when(orders.countOpenOnDelivery(anyLong())).thenReturn(0L);
+        when(orders.countOpenOnDelivery(anyLong(), any())).thenReturn(0L);
+        delivery.checkOnDeliveryLimits(o, 1L);
+    }
+
+    // ---------- cash at a pickup (V108) ----------
+
+    private static Order pickup() {
+        return orderTo(new DeliveryTarget(DeliveryMethod.PICKUP, null, null, null, null));
+    }
+
+    @Test
+    void pickupCash_worksWithNovaPoshtaCashOnDeliverySwitchedOff() {
+        Order o = pickup();
+        OrderFixtures.set(o, "totalMinor", 150_000L);
+
+        delivery.choosePayment(o, onDelivery("PICKUP"), Instant.now());
+
+        assertThat(o.isPaymentOnDelivery()).isTrue();
+        assertThat(o.getPaymentDueAt()).isNull();
+        assertThat(OrderMoney.amountDueMinor(o)).isZero();
+        assertThat(OrderMoney.codMinor(o)).isEqualTo(150_000L);
+    }
+
+    @Test
+    void pickupCash_isNotForNovaPoshta_switchedOnOrOff() {
+        assertCode(() -> delivery.choosePayment(orderTo(branch()), onDelivery("PICKUP"), Instant.now()),
+                OrderError.PAYMENT_NOT_FOR_DELIVERY);
+        when(settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false)).thenReturn(true);
+        assertCode(() -> delivery.choosePayment(orderTo(branch()), onDelivery("PICKUP"), Instant.now()),
+                OrderError.PAYMENT_NOT_FOR_DELIVERY);
+    }
+
+    @Test
+    void novaPoshtaOptionThatAlsoListsPickup_staysNovaPoshtas() {
+        assertCode(() -> delivery.choosePayment(pickup(), onDelivery("WAREHOUSE,PICKUP"), Instant.now()),
+                OrderError.PAYMENT_METHOD_UNKNOWN);
+        when(settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false)).thenReturn(true);
+        assertCode(() -> delivery.choosePayment(pickup(), onDelivery("WAREHOUSE,PICKUP"), Instant.now()),
+                OrderError.PAYMENT_NOT_FOR_DELIVERY);
+    }
+
+    @Test
+    void prepaymentForNovaPoshtaOnly_isRefusedForPickup() {
+        assertCode(() -> delivery.choosePayment(pickup(), new OrderPaymentOptions.Option(OPTION_ID, "Передоплата", true,
+                10_000, null, "WAREHOUSE,POSTOMAT,DOORS"), Instant.now()), OrderError.PAYMENT_NOT_FOR_DELIVERY);
+    }
+
+    @Test
+    void pickupCash_noSumCeiling_oneOpenPickup_countedApartFromParcels() {
+        Order o = pickup();
+        delivery.choosePayment(o, onDelivery("PICKUP"), Instant.now());
+        OrderFixtures.set(o, "totalMinor", 5_000_000L);
+        when(orders.countOpenOnDelivery(1L, DeliveryMethod.NOVA_POSHTA)).thenReturn(1L);
+        delivery.checkOnDeliveryLimits(o, 1L);
+
+        when(orders.countOpenOnDelivery(1L, DeliveryMethod.PICKUP)).thenReturn(1L);
+        assertCode(() -> delivery.checkOnDeliveryLimits(o, 1L), OrderError.ON_DELIVERY_OPEN_LIMIT);
+
+        OrderFixtures.set(o, "source", OrderSource.ADMIN);
         delivery.checkOnDeliveryLimits(o, 1L);
     }
 

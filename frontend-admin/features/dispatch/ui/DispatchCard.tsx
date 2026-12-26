@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { money } from "@shop/core/money";
 import { ChevronDown, ChevronRight, Hash, MapPin, Phone, Store, Truck, User } from "lucide-react";
 import { useState } from "react";
-import { approvedUnpaid, awaitingPrepayment, dueExpired } from "../model/dispatch";
+import { approvedUnpaid, awaitingPrepayment, collectsOnHandover, dueExpired } from "../model/dispatch";
 import { isStale } from "../model/batch";
 import { CodCallout } from "./CodCallout";
 import { CopyField } from "./CopyField";
@@ -162,9 +162,8 @@ export function DispatchCard({ o, np, onOpen, onZoom }: { o: AdminDispatchOrder;
           <Store className="h-3.5 w-3.5" />
           Самовывоз
         </div>
-      ) : (
-        <CodCallout o={o} />
-      )}
+      ) : null}
+      {collectsOnHandover(o) && <CodCallout o={o} />}
       <Recipient o={o} />
       <OrderItems items={o.items} changed={o.compositionChanged} onZoom={onZoom} />
       <PaymentDetails o={o} />

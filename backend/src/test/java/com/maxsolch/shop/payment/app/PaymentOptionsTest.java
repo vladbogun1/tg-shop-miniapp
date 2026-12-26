@@ -73,6 +73,41 @@ class PaymentOptionsTest {
         verify(site, never()).paymentChanged();
     }
 
+    private static PaymentOption onDelivery(String deliveries) {
+        PaymentOption po = existing("При отриманні", true);
+        po.setKind(PaymentOption.KIND_ON_DELIVERY);
+        po.setDeliveryMethods(deliveries);
+        return po;
+    }
+
+    /** payment.onDeliveryEnabled is off by default: Nova Poshta's cash on delivery is hidden, cash at a pickup is not. */
+    @Test
+    void pickupCashIsOfferedWithoutTheSetting_andWithoutACeiling() {
+        PaymentOption cash = onDelivery("PICKUP");
+        when(repository.findByActiveTrueOrderBySortOrderAsc())
+                .thenReturn(List.of(onDelivery(null), onDelivery("WAREHOUSE,PICKUP"), cash));
+
+        List<PaymentOptionDto> shown = options.active();
+
+        assertThat(shown).extracting(PaymentOptionDto::id).containsExactly(UuidUtil.toString(cash.getId()));
+        assertThat(shown.get(0).maxTotalMinor()).isNull();
+        assertThat(shown.get(0).deliveryMethods()).containsExactly("PICKUP");
+    }
+
+    @Test
+    void pickupCashStaysForPickupWhateverTheEditorSends() {
+        PaymentOption online = existing("Онлайн", true);
+        PaymentOption cash = onDelivery("PICKUP");
+        when(repository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(online, cash));
+
+        options.replace(List.of(dto(UuidUtil.toString(online.getId()), "Онлайн", true),
+                new AdminPaymentOptionDto(UuidUtil.toString(cash.getId()), "Готівка", null, false, 0, 1, true,
+                        PaymentOption.KIND_ON_DELIVERY, "WAREHOUSE,PICKUP")));
+
+        assertThat(cash.getDeliveryMethods()).isEqualTo("PICKUP");
+        assertThat(cash.getTitle()).isEqualTo("Готівка");
+    }
+
     @Test
     void aBlankTitleIsRefused() {
         assertThatThrownBy(() -> options.replace(List.of(dto(null, "  ", true))))

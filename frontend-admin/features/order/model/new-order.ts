@@ -80,6 +80,22 @@ export function defaultChannel(d: Delivery): PaidChannel {
   return d === "PICKUP" ? "CASH" : "CARD_TRANSFER";
 }
 
+interface PayOption {
+  id?: string;
+  title: string;
+  kind?: string | null;
+  deliveryMethods?: readonly string[] | null;
+}
+
+/** Способы оплаты для этой доставки (список доставок способа; пусто — любая): неподходящий сервер не примет. */
+export function paymentsFor(options: PayOption[], v: Pick<NewOrderValues, "delivery" | "service">): { value: string; label: string }[] {
+  const key = v.delivery === "PICKUP" ? "PICKUP" : v.service;
+  return options.flatMap((o) => {
+    const only = o.deliveryMethods ?? [];
+    return o.id && (only.length === 0 || only.includes(key)) ? [{ value: o.id, label: o.title }] : [];
+  });
+}
+
 /** Добавить товар: та же строка — +1, новая — в конец. */
 export function addOrderLine(cur: OrderLine[], product: Product, variant: ProductVariant | null): OrderLine[] {
   const key = `${product.id}:${variant?.id ?? ""}`;

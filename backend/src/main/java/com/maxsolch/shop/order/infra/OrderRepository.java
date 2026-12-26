@@ -60,11 +60,13 @@ public interface OrderRepository extends JpaRepository<Order, byte[]> {
             + "and o.paymentDueAt is not null and o.paymentDueAt < :now")
     List<byte[]> findOverdueUnpaidIds(@Param("now") java.time.Instant now);
 
-    /** The buyer's «при отриманні» orders still open and unpaid (V98: one at a time by default). */
+    /** The buyer's «при отриманні» orders of this delivery still open and unpaid (V98: one at a time by default). */
     @Query("select count(o) from Order o where o.userId = :userId and o.paymentOnDelivery = true and o.paid = false "
+            + "and o.deliveryMethod = :method "
             + "and o.status in (com.maxsolch.shop.order.domain.OrderStatus.NEW, "
             + "com.maxsolch.shop.order.domain.OrderStatus.APPROVED, com.maxsolch.shop.order.domain.OrderStatus.SHIPPED)")
-    long countOpenOnDelivery(@Param("userId") long userId);
+    long countOpenOnDelivery(@Param("userId") long userId,
+                             @Param("method") com.maxsolch.shop.order.domain.DeliveryMethod method);
 
     /** NEW «при отриманні» orders placed before {@code before} that nobody approved (auto-cancel candidates). */
     @Query("select o.id from Order o where o.status = com.maxsolch.shop.order.domain.OrderStatus.NEW "

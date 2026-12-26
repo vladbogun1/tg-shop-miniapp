@@ -11,6 +11,7 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.CancelRequestStatus;
+import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderItemChange.Cause;
@@ -44,11 +45,12 @@ public class OrderMerge {
     private final DomainEvents events;
     private final MoneyLedger moneyLedger;
     private final OrderOnlinePayments payments;
+    private final CashPickupGuard cashPickups;
     private final OrderItemJournal journal;
 
-    OrderMerge(OrderRepository orderRepository, OrderOps ops,
-                             DomainEvents events, MoneyLedger moneyLedger, OrderOnlinePayments payments,
-                             OrderItemJournal journal) {
+    OrderMerge(OrderRepository orderRepository, OrderOps ops, DomainEvents events, MoneyLedger moneyLedger,
+               OrderOnlinePayments payments, CashPickupGuard cashPickups, OrderItemJournal journal) {
+        this.cashPickups = cashPickups;
         this.journal = journal;
         this.orderRepository = orderRepository;
         this.ops = ops;
@@ -83,7 +85,8 @@ public class OrderMerge {
                     long total = order.getTotalMinor() + o.getTotalMinor();
                     long received = Math.max(0, order.getReceivedMinor()) + OrderMoney.refundableMinor(o);
                     return new Candidate(o, why, total, received,
-                            OrderMoney.amountDueMinor(total, order.getPrepaymentMinor(), received),
+                            order.isPaymentOnDelivery() ? 0
+                                    : OrderMoney.amountDueMinor(total, order.getPrepaymentMinor(), received),
                             OrderMoney.codMinor(total, 0, received));
                 })
                 .toList();
@@ -129,6 +132,10 @@ public class OrderMerge {
         if (payments.hasPaymentInFlight(target.getId()) || payments.hasPaymentInFlight(source.getId())) {
             throw new DomainException.BadRequest(OrderError.ONE_ORDER_PAYMENT_PENDING);
         }
+        // Either side may be the cash pickup: its goods must not leave in a parcel nobody has paid anything for.
+        DeliveryMethod delivery = (useSourceDelivery ? source : target).getDeliveryMethod();
+        cashPickups.requireMayBecome(delivery, target, OrderMoney.refundableMinor(source));
+        cashPickups.requireMayBecome(delivery, source, OrderMoney.refundableMinor(target));
         String targetShort = shortId(target.getId());
         String sourceShort = shortId(source.getId());
 

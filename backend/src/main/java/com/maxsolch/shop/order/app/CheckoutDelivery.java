@@ -21,13 +21,16 @@ import static com.maxsolch.shop.platform.util.Texts.trimToNull;
 /**
  * The checkout v2 part of placing an order (V98): who receives it (the name split for the waybill), where Nova Poshta
  * takes it (branch, parcel locker or courier address, checked against the directory by {@link DeliveryAddressCheck})
- * and whether it is paid on delivery — offered only when switched on, for the deliveries the option lists, under the
- * sum ceiling and the number of open such orders per buyer.
+ * and whether it is paid on delivery — for the deliveries the option lists and under the number of open such orders per
+ * buyer; at Nova Poshta also only when switched on and under the sum ceiling.
  *
  * <p>Kept out of {@link Checkout}, which only calls it: a new delivery kind or payment kind changes this class.
  */
 @Component
 class CheckoutDelivery {
+
+    /** The delivery key of a pickup, see {@link #deliveryKey}. */
+    static final String PICKUP_KEY = "PICKUP";
 
     /** The one-line name every screen shows and, when sent split, the waybill's parts. */
     record Recipient(String customerName, RecipientName parts) {
@@ -132,23 +135,24 @@ class CheckoutDelivery {
 
     /** WAREHOUSE / POSTOMAT / DOORS / PICKUP — the key {@link OrderPaymentOptions.Option#allowsDelivery} matches. */
     static String deliveryKey(Order order) {
-        return order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA ? "PICKUP" : order.npService().name();
+        return order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA ? PICKUP_KEY : order.npService().name();
     }
 
     /**
-     * The payment snapshot: online (the clock to pay starts now) or «при отриманні» — only when switched on, for
-     * Nova Poshta and for the deliveries the option lists.
+     * The payment snapshot: online (the clock to pay starts now) or «при отриманні» for the deliveries the option
+     * lists — at Nova Poshta only when switched on, at a pickup only the option made for it (cash).
      */
     void choosePayment(Order order, OrderPaymentOptions.Option po, Instant payBy) {
-        if (po.onDelivery() && !settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false)) {
+        if (po.onDelivery() && !po.pickupCash() && !settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false)) {
             throw new DomainException.BadRequest(OrderError.PAYMENT_METHOD_UNKNOWN);
         }
         if (!po.allowsDelivery(deliveryKey(order))
-                || (po.onDelivery() && order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA)) {
+                || (po.onDelivery() && !po.pickupCash() && order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA)) {
             throw new DomainException.BadRequest(OrderError.PAYMENT_NOT_FOR_DELIVERY);
         }
         if (po.onDelivery()) {
-            // Everything is collected by Nova Poshta («Контроль оплати»): nothing to pay online, no deadline.
+            // Everything is collected at the handover (Nova Poshta's «Контроль оплати», or cash in the shop):
+            // nothing to pay online, no deadline.
             order.choosePaymentOnDelivery(po.id(), po.title());
         } else {
             order.choosePayment(po.id(), po.title(), po.requiresPrepayment() ? po.prepaymentMinor() : 0, payBy);
@@ -156,19 +160,24 @@ class CheckoutDelivery {
     }
 
     /**
-     * After pricing: the sum ceiling, and one unfinished «при отриманні» order per buyer by default — goods do not sit
-     * reserved for someone who never comes to the post office.
+     * After pricing: the sum ceiling (Nova Poshta only: nothing is shipped at our expense for a pickup), and one
+     * unfinished «при отриманні» order per buyer by default — goods do not sit reserved for someone who never comes.
+     * Pickups and parcels are counted apart. A pickup the admin enters by hand is their own decision: no limit.
      */
     void checkOnDeliveryLimits(Order order, Long userId) {
         if (!order.isPaymentOnDelivery()) {
             return;
         }
+        boolean pickup = order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA;
+        if (pickup && order.getSource() == OrderSource.ADMIN) {
+            return;
+        }
         long maxMinor = Math.max(0, settings.get(CheckoutSettings.ON_DELIVERY_MAX_UAH, 5000)) * 100L;
-        if (maxMinor > 0 && order.getTotalMinor() > maxMinor) {
+        if (!pickup && maxMinor > 0 && order.getTotalMinor() > maxMinor) {
             throw new DomainException.BadRequest(OrderError.ON_DELIVERY_LIMIT, MoneyFormat.uah(maxMinor));
         }
         int maxOpen = settings.get(CheckoutSettings.ON_DELIVERY_MAX_OPEN, 1);
-        if (maxOpen > 0 && userId != null && orders.countOpenOnDelivery(userId) >= maxOpen) {
+        if (maxOpen > 0 && userId != null && orders.countOpenOnDelivery(userId, order.getDeliveryMethod()) >= maxOpen) {
             throw new DomainException.BadRequest(OrderError.ON_DELIVERY_OPEN_LIMIT, maxOpen);
         }
     }

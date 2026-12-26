@@ -3,6 +3,7 @@ package com.maxsolch.shop.order.app;
 import com.maxsolch.shop.platform.time.ShopZone;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
+import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderMoney;
@@ -369,7 +370,8 @@ public class OrderCustomerNotifier {
             return "";
         }
         return switch (s) {
-            case APPROVED -> messages.get(locale, "bot.note.APPROVED");
+            case APPROVED -> messages.get(locale, order.getDeliveryMethod() == DeliveryMethod.PICKUP
+                    ? "bot.note.APPROVED.pickup" : "bot.note.APPROVED");
             case SHIPPED -> order.getTrackingNumber() != null
                     ? messages.get(locale, "bot.note.SHIPPED.tracking", escHtml(order.getTrackingNumber()))
                     : messages.get(locale, "bot.note.SHIPPED");

@@ -277,6 +277,8 @@ public class OrderQueryService {
                     .receivedMinor(Math.max(0, o.getReceivedMinor()))
                     .prepaymentMinor(o.getPrepaymentMinor())
                     .paid(o.isPaid())
+                    .paymentOnDelivery(o.isPaymentOnDelivery())
+                    .deliveryMethod(o.getDeliveryMethod() == null ? null : o.getDeliveryMethod().name())
                     .paymentOptionTitle(o.getPaymentOptionTitle())
                     .npCityName(o.getNpCityName())
                     .npWarehouseName(o.getNpWarehouseName())

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminDispatchOrder } from "@/features/order";
-import { approvedUnpaid, awaitingPrepayment, filterCounts, filterOrders, matchesQuery, onlineDue, plainAmount, splitOrders, nextTtnValue } from "./dispatch";
+import { approvedUnpaid, awaitingPrepayment, collectsOnHandover, filterCounts, filterOrders, matchesQuery, onlineDue, plainAmount, splitOrders, nextTtnValue } from "./dispatch";
 
 const base = { amountDueMinor: null as number | null | undefined, prepaymentMinor: 0, receivedMinor: 0 };
 
@@ -10,6 +10,12 @@ describe("dispatch model", () => {
     for (const m of [0, 1, 5, 99, 100, 105, 1005, 12345, 99999, 250000, -5, -100, -250, 1000000]) {
       expect(plainAmount(m)).toBe(old(m));
     }
+  });
+  it("collectsOnHandover: посылка всегда, самовывоз — только пока ждём наличные", () => {
+    expect(collectsOnHandover({ deliveryMethod: "NOVA_POSHTA", paymentOnDelivery: false, codMinor: 0 })).toBe(true);
+    expect(collectsOnHandover({ deliveryMethod: "PICKUP", paymentOnDelivery: true, codMinor: 100 })).toBe(true);
+    expect(collectsOnHandover({ deliveryMethod: "PICKUP", paymentOnDelivery: true, codMinor: 0 })).toBe(false);
+    expect(collectsOnHandover({ deliveryMethod: "PICKUP", paymentOnDelivery: false, codMinor: 100 })).toBe(false);
   });
   it("onlineDue prefers the server amount, else prepayment minus received", () => {
     expect(onlineDue({ ...base, amountDueMinor: 700 })).toBe(700);

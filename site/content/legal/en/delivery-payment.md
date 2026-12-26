@@ -22,7 +22,7 @@ Shipping is **not part of the order total**: you pay it separately to Nova Posht
 
 ## Payment
 
-Payment is made **online by card via monobank** (plata by mono): Visa, Mastercard, Apple Pay, Google Pay, or in the monobank app. After you place an order, a secure monobank payment page opens. Card details are entered only there — the store never sees or stores them.
+If you collect the order yourself, you can pay in cash. Otherwise payment is made **online by card via monobank** (plata by mono): Visa, Mastercard, Apple Pay, Google Pay, or in the monobank app. After you place an order, a secure monobank payment page opens. Card details are entered only there — the store never sees or stores them.
 
 The payment options are the same on the website and in the Telegram bot. Which ones are available right now and how much the prepayment is are shown at checkout.
 
@@ -43,9 +43,15 @@ The payment options are the same on the website and in the Telegram bot. Which o
 - There is a limit on the order amount and on the number of unfinished orders with this payment option per buyer — both are shown at checkout.
 - A pay-on-delivery order is confirmed by a manager by hand; if it is not confirmed within the time shown at checkout, it is cancelled automatically and the goods go back on sale.
 
+### Cash on pickup
+
+- If you collect the order yourself, you pay nothing online: you pay the whole amount in cash when you receive it.
+- A manager confirms the order and arranges the pickup time with you. If the order is not confirmed within 48 hours, it is cancelled automatically and the goods go back on sale.
+- You can have one unfinished order with this payment option at a time.
+
 ### Payment deadline
 
-- The order must be paid **within 24 hours** of placing it. If payment is not received, the order is canceled automatically.
+- An order paid online must be paid **within 24 hours** of placing it. If payment is not received, the order is canceled automatically.
 - If you closed the payment page or the payment failed, pay for the order again using the “Pay” button on the order page in your account — with the same card or a different one.
 - After payment, the manager checks that the goods are in stock and confirms the order. The payment and order status are shown in your account, and the Telegram bot will send you a notification.
 

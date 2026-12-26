@@ -42,6 +42,8 @@ export const checkoutDeliveryRu = {
   "delivery.estimate.loading": "Считаем доставку…",
   "delivery.cost.pickup": "Бесплатно",
   "delivery.pay.onDelivery.sub": "Сейчас ничего не платите: вся сумма — при получении на Новой Почте",
+  "delivery.pay.pickupCash.sub": "Сейчас ничего не платите: вся сумма — наличными, когда забираете заказ",
+  "delivery.pay.pickupCash.note": "Онлайн платить не нужно: менеджер подтвердит заказ и договорится с вами, когда его забрать.",
   "delivery.pay.maxHint": "Для заказов до {amount}",
   "delivery.pay.noDeadline": "Онлайн платить не нужно: мы подтвердим заказ и отправим его. Срока оплаты нет.",
   "delivery.pay.noneForDelivery": "Для этого способа доставки нет подходящих вариантов оплаты.",

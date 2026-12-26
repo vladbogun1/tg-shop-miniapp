@@ -512,6 +512,28 @@ class CheckoutTest extends OrderScenarioTestBase {
                 .hasMessage("нет активного способа оплаты для нового заказа");
     }
 
+    @Test
+    void exchangeOfAPickup_skipsThePrepaymentThatIsForNovaPoshtaOnly() {
+        com.maxsolch.shop.payment.domain.PaymentOption prepay = new com.maxsolch.shop.payment.domain.PaymentOption();
+        prepay.setId(UuidUtil.randomBytes());
+        prepay.setTitle("Передоплата");
+        prepay.setRequiresPrepayment(true);
+        prepay.setPrepaymentMinor(10_000);
+        prepay.setDeliveryMethods("WAREHOUSE,POSTOMAT,DOORS");
+        when(paymentOptionRepository.findById(prepay.getId())).thenReturn(Optional.of(prepay));
+        when(paymentOptionRepository.findByActiveTrueOrderBySortOrderAsc()).thenReturn(List.of(prepay, fullPayment));
+
+        Order pickup = new Order();
+        OrderFixtures.set(pickup, "deliveryMethod", com.maxsolch.shop.order.domain.DeliveryMethod.PICKUP);
+        OrderFixtures.set(pickup, "paymentOptionId", prepay.getId());
+        assertThat(service.exchangePaymentOptionId(pickup)).isEqualTo(UuidUtil.toString(fullPayment.getId()));
+
+        Order parcel = new Order();
+        OrderFixtures.set(parcel, "deliveryMethod", com.maxsolch.shop.order.domain.DeliveryMethod.NOVA_POSHTA);
+        OrderFixtures.set(parcel, "paymentOptionId", prepay.getId());
+        assertThat(service.exchangePaymentOptionId(parcel)).isEqualTo(UuidUtil.toString(prepay.getId()));
+    }
+
     /** A code as the promo module would build it; {@code used} uses already counted. */
     private static PromoCode promoCode(String code, int percent, Integer maxUses, int used, boolean active) {
         PromoCode p = PromoCode.named(code);

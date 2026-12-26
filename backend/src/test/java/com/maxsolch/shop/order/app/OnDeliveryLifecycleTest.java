@@ -108,6 +108,43 @@ class OnDeliveryLifecycleTest {
         assertThat(rejected.getRejectReasonCode()).isEqualTo(RejectReasonCode.NO_RESPONSE.name());
     }
 
+    private Order cashPickup() {
+        Order o = newOrder(100_000);
+        OrderFixtures.set(o, "deliveryMethod", DeliveryMethod.PICKUP);
+        o.choosePaymentOnDelivery(new byte[16], "Готівкою при отриманні");
+        return o;
+    }
+
+    @Test
+    void pickup_cashIsApprovedUnpaid_onlineStillWaitsForTheMoney() {
+        assertThat(lifecycle.approve(cashPickup().getId()).getStatus()).isEqualTo(OrderStatus.APPROVED);
+
+        Order online = newOrder(100_000);
+        OrderFixtures.set(online, "deliveryMethod", DeliveryMethod.PICKUP);
+        online.choosePayment(new byte[16], "Онлайн", 0, Instant.now().plus(Duration.ofHours(24)));
+        assertThatThrownBy(() -> lifecycle.approve(online.getId()))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(OrderError.APPROVE_ONLINE_PAYMENT_MISSING));
+    }
+
+    @Test
+    void neverApprovedCashPickup_isCancelledAfterTheHold_unlessTheAdminEnteredIt() {
+        Instant now = Instant.parse("2026-12-26T12:00:00Z");
+        Order o = cashPickup();
+        OrderFixtures.set(o, "createdAt", now.minus(Duration.ofHours(49)));
+        assertThat(lifecycle.expireOnDeliveryHold(o.getId(), now).getStatus()).isEqualTo(OrderStatus.REJECTED);
+
+        Order byAdmin = cashPickup();
+        OrderFixtures.set(byAdmin, "createdAt", now.minus(Duration.ofHours(49)));
+        OrderFixtures.set(byAdmin, "source", com.maxsolch.shop.order.domain.OrderSource.ADMIN);
+        assertThat(lifecycle.expireOnDeliveryHold(byAdmin.getId(), now)).isNull();
+
+        Order approved = cashPickup();
+        OrderFixtures.set(approved, "createdAt", now.minus(Duration.ofDays(9)));
+        lifecycle.approve(approved.getId());
+        assertThat(lifecycle.expireOnDeliveryHold(approved.getId(), now)).isNull();
+    }
+
     @Test
     void holdSwitchedOff_orOnlineOrder_isLeftAlone() {
         Instant now = Instant.parse("2026-11-12T12:00:00Z");

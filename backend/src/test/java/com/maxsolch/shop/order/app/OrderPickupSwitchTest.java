@@ -49,6 +49,7 @@ class OrderPickupSwitchTest {
     EntityManager entityManager;
 
     final Map<String, OrderShipmentView.ShipmentBrief> parcels = new HashMap<>();
+    final com.maxsolch.shop.settings.app.SettingsService settings = OrderApp.defaultSettings();
     OrderDeliveryEditing service;
 
     @BeforeEach
@@ -56,7 +57,8 @@ class OrderPickupSwitchTest {
         OrderOps ops = new OrderOps(orderRepository, entityManager, mock(MoneyLedger.class),
                 mock(OrderGifts.class), events, mock(com.maxsolch.shop.platform.i18n.Messages.class),
                 Clock.systemUTC());
-        service = new OrderDeliveryEditing(ops, orderRepository, events, new ParcelGuard(ids -> parcels));
+        service = new OrderDeliveryEditing(ops, orderRepository, events, new ParcelGuard(ids -> parcels),
+                new CashPickupGuard(settings));
         lenient().when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -88,6 +90,38 @@ class OrderPickupSwitchTest {
     private static OrderDeliveryEditing.DeliveryPatch toNp(String type, String whRef, String whName) {
         return new OrderDeliveryEditing.DeliveryPatch(null, null, "city-2", "Київ", whRef, whName,
                 type, null, null, null, null, "Петренко", "Іван", null, "NOVA_POSHTA");
+    }
+
+    private Order cashPickup() {
+        Order o = order(OrderStatus.APPROVED, DeliveryMethod.PICKUP);
+        OrderFixtures.set(o, "paymentOnDelivery", true);
+        OrderFixtures.set(o, "totalMinor", 100_000L);
+        return o;
+    }
+
+    /** Наложка на НП выключена: неоплаченный наличный самовывоз не должен стать ею через правку доставки. */
+    @Test
+    void unpaidCashPickup_doesNotTurnIntoCashOnDelivery() {
+        Order o = cashPickup();
+
+        assertThatThrownBy(() -> service.updateDelivery(o.getId(), toNp("WAREHOUSE", "wh-2", "Відділення №2")))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(OrderError.CASH_PICKUP_TO_NP_UNPAID));
+        assertThat(o.getDeliveryMethod()).isEqualTo(DeliveryMethod.PICKUP);
+    }
+
+    @Test
+    void cashPickup_goesToNp_oncePaid_orWithCashOnDeliverySwitchedOn() {
+        Order paid = cashPickup();
+        OrderFixtures.set(paid, "paid", true);
+        OrderFixtures.set(paid, "receivedMinor", 100_000L);
+        assertThat(service.updateDelivery(paid.getId(), toNp("WAREHOUSE", "wh-2", "Відділення №2")).order()
+                .getDeliveryMethod()).isEqualTo(DeliveryMethod.NOVA_POSHTA);
+
+        org.mockito.Mockito.when(settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false)).thenReturn(true);
+        Order cod = cashPickup();
+        assertThat(service.updateDelivery(cod.getId(), toNp("WAREHOUSE", "wh-2", "Відділення №2")).order()
+                .getDeliveryMethod()).isEqualTo(DeliveryMethod.NOVA_POSHTA);
     }
 
     @Test

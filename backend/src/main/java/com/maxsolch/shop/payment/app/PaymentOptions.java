@@ -6,6 +6,7 @@ import com.maxsolch.shop.payment.domain.PaymentOption;
 import com.maxsolch.shop.payment.infra.PaymentOptionRepository;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.order.app.CheckoutSettings;
+import com.maxsolch.shop.order.app.OrderPaymentOptions;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.site.app.SiteRevalidator;
@@ -50,11 +51,12 @@ public class PaymentOptions {
 
     /** Active options in checkout order, in the Russian source texts. */
     public List<PaymentOptionDto> active() {
-        // «Оплата при отриманні» is switched by a setting (payment.onDeliveryEnabled), with a total ceiling.
+        // Nova Poshta's «оплата при отриманні» is switched by a setting (payment.onDeliveryEnabled), with a total
+        // ceiling; cash at a pickup has neither: the option's own switch is enough.
         boolean onDelivery = settings.get(CheckoutSettings.ON_DELIVERY_ENABLED, false);
         long onDeliveryMax = Math.max(0, settings.get(CheckoutSettings.ON_DELIVERY_MAX_UAH, 5000)) * 100L;
         return repository.findByActiveTrueOrderBySortOrderAsc().stream()
-                .filter(p -> !p.isOnDelivery() || onDelivery)
+                .filter(p -> !p.isOnDelivery() || onDelivery || isPickupCash(p))
                 .map(p -> new PaymentOptionDto(
                         UuidUtil.toString(p.getId()),
                         p.getTitle(),
@@ -63,8 +65,12 @@ public class PaymentOptions {
                         p.getPrepaymentMinor(),
                         p.getKind(),
                         p.deliveryMethodList(),
-                        p.isOnDelivery() && onDeliveryMax > 0 ? onDeliveryMax : null))
+                        p.isOnDelivery() && !isPickupCash(p) && onDeliveryMax > 0 ? onDeliveryMax : null))
                 .toList();
+    }
+
+    private static boolean isPickupCash(PaymentOption p) {
+        return OrderPaymentOptions.isPickupCash(p.getKind(), p.getDeliveryMethods());
     }
 
     /** Active options as the customer sees them: title and description in {@code lang} (uk/en overlay, fallback ru). */
@@ -159,7 +165,10 @@ public class PaymentOptions {
             if (po.getId() == null) {
                 po.setKind(PaymentOption.KIND_ON_DELIVERY.equals(dto.kind()) ? dto.kind() : null);
             }
-            po.setDeliveryMethods(PaymentDeliveries.normalize(dto.deliveryMethods()));
+            // Cash at a pickup stays one: with a Nova Poshta delivery added it would turn into cash on delivery there.
+            if (po.getId() == null || !isPickupCash(po)) {
+                po.setDeliveryMethods(PaymentDeliveries.normalize(dto.deliveryMethods()));
+            }
             // The list order IS the checkout order (the editor has up/down buttons).
             po.setSortOrder(order++);
             po.setActive(active);

@@ -205,11 +205,12 @@ public final class OrderApp {
     /** The merge scenario over the same ops, with its own repository / events / ledger mocks. */
     public OrderMerge merge(OrderRepository orders, DomainEvents events, MoneyLedger ledger) {
         return new OrderMerge(orders, ops, events, ledger, org.mockito.Mockito.mock(OrderOnlinePayments.class),
+                new CashPickupGuard(defaultSettings()),
                 new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops));
     }
 
     public OrderDeliveryEditing deliveryEditing(OrderRepository orders, DomainEvents events) {
-        return new OrderDeliveryEditing(ops, orders, events, noParcels());
+        return new OrderDeliveryEditing(ops, orders, events, noParcels(), new CashPickupGuard(defaultSettings()));
     }
 
     OrderOps ops() {

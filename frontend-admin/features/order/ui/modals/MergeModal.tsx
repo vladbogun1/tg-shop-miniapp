@@ -82,7 +82,7 @@ export function MergeModal({
 
   if (!order) return null;
 
-  const { target, source, sameAddress, result, ready } = mergeView(order, other, keepThis);
+  const { target, source, sameAddress, pickup, result, ready } = mergeView(order, other, keepThis, sourceAddress);
 
   function submit() {
     if (!other || !target || !source) return;
@@ -131,7 +131,7 @@ export function MergeModal({
             {!sameAddress && target && source && (
               <AddressChoice target={target} source={source} sourceAddress={sourceAddress} onChange={setSourceAddress} />
             )}
-            {result && target && <ResultBox targetId={target.id} result={result} cur={order.currency} />}
+            {result && target && <ResultBox targetId={target.id} result={result} cur={order.currency} pickup={pickup} />}
             <Textarea label="Комментарий (в историю, по желанию)" rows={2} maxLength={500} {...form.register("note")} />
           </>
         )}

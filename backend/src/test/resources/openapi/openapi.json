@@ -10935,6 +10935,10 @@
             "nullable" : true,
             "type" : "string"
           },
+          "deliveryMethod" : {
+            "nullable" : true,
+            "type" : "string"
+          },
           "giftCaseStatus" : {
             "nullable" : true,
             "type" : "string"
@@ -10975,6 +10979,9 @@
           "paid" : {
             "type" : "boolean"
           },
+          "paymentOnDelivery" : {
+            "type" : "boolean"
+          },
           "paymentOptionTitle" : {
             "nullable" : true,
             "type" : "string"
@@ -11010,6 +11017,7 @@
           "blocker",
           "createdAt",
           "customerName",
+          "deliveryMethod",
           "giftCaseStatus",
           "id",
           "lines",
@@ -11020,6 +11028,7 @@
           "npCityName",
           "npWarehouseName",
           "paid",
+          "paymentOnDelivery",
           "paymentOptionTitle",
           "prepaymentMinor",
           "receivedMinor",

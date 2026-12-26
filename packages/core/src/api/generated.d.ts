@@ -9556,6 +9556,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             customerName: string | null;
+            deliveryMethod: string | null;
             giftCaseStatus: string | null;
             id: string;
             lines: string[];
@@ -9570,6 +9571,7 @@ export interface components {
             npCityName: string | null;
             npWarehouseName: string | null;
             paid: boolean;
+            paymentOnDelivery: boolean;
             paymentOptionTitle: string | null;
             /** Format: int64 */
             prepaymentMinor: number;
