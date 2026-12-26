@@ -196,6 +196,8 @@ public final class OrderItemHistory {
             if (c.getAfter().sameGoods(p.change().getBefore())) {
                 // Back to what it was: the steps in between cancel out.
                 t.past.subList(i, t.past.size()).clear();
+                t.past.replaceAll(kept -> p.line().past.stream()
+                        .filter(own -> own.change() == kept.change()).findFirst().orElse(kept));
                 t.later = p.line().later;
                 t.added = p.line().added;
                 break;

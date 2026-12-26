@@ -1,6 +1,7 @@
 package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.payment.domain.MonobankGateway;
+import com.maxsolch.shop.payment.domain.MonobankInvoiceStatus;
 import com.maxsolch.shop.payment.domain.PaymentError;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
@@ -12,7 +13,6 @@ import org.mockito.InOrder;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -20,6 +20,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -40,11 +41,13 @@ class SumChangeGuardTest {
     private final PaymentInvoiceRepository invoices = mock(PaymentInvoiceRepository.class);
     private final MonobankGateway mono = mock(MonobankGateway.class);
     private final Supplier<String> change = mock(Supplier.class);
-    private final SumChangeGuard guard = new SumChangeGuard(locks, payments, invoices, mono, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final Clock clock = mock(Clock.class);
+    private final SumChangeGuard guard = new SumChangeGuard(locks, payments, invoices, mono, clock);
     private final byte[] id = new byte[16];
 
     @BeforeEach
     void setUp() {
+        when(clock.instant()).thenReturn(NOW);
         when(mono.isEnabled()).thenReturn(true);
         when(locks.lockWaiting(any(), any(), any())).thenReturn(Optional.of(held));
         when(change.get()).thenReturn("done");
@@ -52,34 +55,49 @@ class SumChangeGuardTest {
 
     @Test
     void thePageIsClosedBeforeTheChange_andTheLockIsHeldUntilItIsOver() {
-        PaymentInvoice open = invoice("open", PaymentInvoice.CREATED, 600);
-        PaymentInvoice paid = invoice("paid", "success", 600);
-        PaymentInvoice justExpired = invoice("justExpired", PaymentInvoice.CREATED, -1);
-        PaymentInvoice expired = invoice("expired", PaymentInvoice.CREATED, -3600);
-        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(open, paid, justExpired, expired));
+        PaymentInvoice live = invoice("live", PaymentInvoice.CREATED);
+        PaymentInvoice paidLongAgo = mock(PaymentInvoice.class);
+        PaymentInvoice paidNow = invoice("paidNow", PaymentInvoice.SUCCESS);
+        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(live, paidLongAgo, paidNow));
 
         assertThat(guard.change(id, change)).isEqualTo("done");
 
         InOrder in = inOrder(payments, mono, change, held);
-        in.verify(payments).refreshOrder(id);
-        in.verify(mono).remove("open");
-        in.verify(mono).remove("justExpired");
+        in.verify(mono).remove("live");
+        in.verify(payments).applyStatus(argThat(s -> s.status().equals(PaymentInvoice.SUCCESS)));
+        in.verify(held).extend(any());
         in.verify(change).get();
         in.verify(held).release();
-        verify(mono, never()).remove("paid");
-        verify(mono, never()).remove("expired");
+        verify(mono, never()).remove("paidNow");
     }
 
     @Test
     void theBankDoesNotCloseThePage_theOrderKeepsItsSum() {
-        PaymentInvoice open = invoice("open", PaymentInvoice.CREATED, 600);
+        PaymentInvoice open = invoice("open", PaymentInvoice.CREATED);
         when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(open));
         doThrow(new MonobankGateway.MonobankException(400, "PAID", "already paid")).when(mono).remove("open");
 
         assertRefused();
 
-        verify(payments).refresh(open);
         verify(held).release();
+    }
+
+    @Test
+    void theBankDoesNotTellTheStatus_theOrderKeepsItsSum() {
+        PaymentInvoice silent = invoice("silent", PaymentInvoice.CREATED);
+        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(silent));
+        when(mono.status("silent")).thenThrow(new MonobankGateway.MonobankException(0, "IO", "timeout"));
+
+        assertRefused();
+    }
+
+    @Test
+    void theBankAnswersTooSlowly_theChangeDoesNotRunOnAnExpiringLock() {
+        PaymentInvoice slow = invoice("slow", PaymentInvoice.CREATED);
+        when(invoices.findByOrderIdOrderByCreatedAtDesc(id)).thenReturn(List.of(slow));
+        when(clock.instant()).thenReturn(NOW, NOW, NOW.plusSeconds(61));
+
+        assertRefused();
     }
 
     @Test
@@ -111,11 +129,14 @@ class SumChangeGuardTest {
         verify(change, never()).get();
     }
 
-    private static PaymentInvoice invoice(String externalId, String status, long expiresInSeconds) {
+    /** Open in our database; {@code atBank} is what the bank answers about it. */
+    private PaymentInvoice invoice(String externalId, String atBank) {
         PaymentInvoice i = mock(PaymentInvoice.class);
         when(i.getExternalId()).thenReturn(externalId);
-        when(i.getStatus()).thenReturn(status);
-        when(i.getExpiresAt()).thenReturn(NOW.plusSeconds(expiresInSeconds));
+        when(i.isOpen()).thenReturn(true);
+        MonobankInvoiceStatus status = mock(MonobankInvoiceStatus.class);
+        when(status.status()).thenReturn(atBank);
+        when(mono.status(externalId)).thenReturn(status);
         return i;
     }
 }

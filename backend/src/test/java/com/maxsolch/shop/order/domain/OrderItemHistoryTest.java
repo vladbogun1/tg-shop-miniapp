@@ -195,6 +195,17 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void lineWithAStandInReplacedAndPutBackThenRemoved_keepsTheOrderedQuantity() {
+        replaced(snap(1, "A", 1), snap(2, "B", 1), false, 0);
+        replaced(snap(2, "B", 4), snap(5, "X", 4), true, 30);
+        replaced(snap(5, "X", 4), snap(9, "B", 4), true, 60);
+        removed(snap(9, "B", 4), 90, false);
+
+        assertThat(OrderItemHistory.forCustomer(order, log).groups()).flatExtracting(Group::entries)
+                .extracting(e -> e.item().getTitle() + e.item().getQuantity()).containsExactly("B3", "A1");
+    }
+
+    @Test
     void addedFirst_thenMarkedAsAReplacement() {
         line(2, "B", 1);
         added(snap(2, "B", 1), 0, false);

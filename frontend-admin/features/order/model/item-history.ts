@@ -102,18 +102,28 @@ function paysOnDelivery(order: AdminOrderDetail): boolean {
   return order.deliveryMethod === "NOVA_POSHTA" && !fullOnline;
 }
 
+/**
+ * Сколько оплатившему доплатить онлайн при новом итоге — как на сервере (OrderMoney.amountDueMinor): не больше
+ * предоплаты, от всего полученного, без вычета возвратов. Заказ НП без срока оплаты и с остатком на почту доплатит там.
+ */
+function topUpAfter(order: AdminOrderDetail, after: number): number {
+  const atBranch = order.deliveryMethod === "NOVA_POSHTA" && (!order.paymentDueAt || order.balanceOnDelivery);
+  if (order.receivedMinor <= 0 || atBranch) return 0;
+  const dueOnline = order.prepaymentMinor > 0 ? Math.min(order.prepaymentMinor, after) : after;
+  return Math.max(0, dueOnline - order.receivedMinor);
+}
+
 /** Что смена суммы значит для денег: наложка другая, покупатель переплатил или должен доплатить. */
 export function moneyShift(order: AdminOrderDetail, after: number): MoneyShift {
   const delta = after - order.totalMinor;
   if (delta === 0) return null;
   const held = order.receivedMinor - (order.refundedMinor ?? 0);
   if (after < held) return { kind: "overpaid", minor: held - after };
+  const topUp = topUpAfter(order, after);
+  if (topUp > 0) return { kind: "topUp", minor: topUp };
   if (paysOnDelivery(order)) {
     const cod = codMinor({ ...order, totalMinor: after }) - codMinor(order);
     return cod === 0 ? null : { kind: "cod", minor: Math.abs(cod), less: cod < 0 };
   }
-  // Как на сервере (OrderMoney.amountDueMinor): онлайн берём не больше предоплаты и считаем от всего полученного, без вычета возвратов.
-  const dueOnline = order.prepaymentMinor > 0 ? Math.min(order.prepaymentMinor, after) : after;
-  const topUp = dueOnline - order.receivedMinor;
-  return topUp > 0 && order.receivedMinor > 0 ? { kind: "topUp", minor: topUp } : null;
+  return null;
 }
