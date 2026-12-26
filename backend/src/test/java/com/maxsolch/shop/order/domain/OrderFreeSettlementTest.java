@@ -65,14 +65,62 @@ class OrderFreeSettlementTest {
     }
 
     @Test
+    void freeCashOrder_isUnpaidAgain_whenPaidGoodsAreAdded_andTheHoldStartsThen() {
+        Order o = cashPickup();
+        add(o, 10_000, CREATED);
+        discount(o, 10_000, FREED);
+        assertThat(o.isPaid()).isTrue();
+
+        add(o, 5_000, ADDED);
+
+        assertThat(o.isPaid()).isFalse();
+        assertThat(o.getPaidAt()).isNull();
+        assertThat(o.holdStartedAt()).isEqualTo(ADDED);
+    }
+
+    @Test
+    void freeCashOrder_isUnpaidAgain_whenTheDiscountIsRemoved() {
+        Order o = cashPickup();
+        add(o, 10_000, CREATED);
+        discount(o, 10_000, FREED);
+
+        discount(o, 0, ADDED);
+
+        assertThat(o.isPaid()).isFalse();
+        assertThat(o.holdStartedAt()).isEqualTo(ADDED);
+    }
+
+    @Test
+    void laterEditsOfTheUnpaidOrder_doNotRestartTheHold() {
+        Order o = cashPickup();
+        add(o, 10_000, CREATED);
+        discount(o, 10_000, FREED);
+        add(o, 5_000, ADDED);
+
+        add(o, 5_000, ADDED.plusSeconds(3600));
+
+        assertThat(o.holdStartedAt()).isEqualTo(ADDED);
+    }
+
+    @Test
+    void orderThatWasNeverFree_countsTheHoldFromItsCreation() {
+        Order o = cashPickup();
+        add(o, 10_000, ADDED);
+
+        assertThat(o.holdStartedAt()).isEqualTo(CREATED);
+    }
+
+    @Test
     void freeOnlineOrder_keepsItsMarkWhenGoodsAreAdded() {
         Order o = cashPickup();
         o.choosePayment(new byte[16], "Онлайн", 0, CREATED.plusSeconds(86_400));
+        OrderFixtures.set(o, "paymentOnDelivery", false);
         add(o, 10_000, CREATED);
         discount(o, 10_000, FREED);
 
         add(o, 5_000, ADDED);
 
+        // Отдельный, не чинённый случай (docs/TODO.md): срок оплаты у такого заказа уже стёрт.
         assertThat(o.isPaid()).isTrue();
     }
 }

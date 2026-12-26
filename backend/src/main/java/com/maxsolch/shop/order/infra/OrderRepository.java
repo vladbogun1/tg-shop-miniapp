@@ -68,9 +68,10 @@ public interface OrderRepository extends JpaRepository<Order, byte[]> {
     long countOpenOnDelivery(@Param("userId") long userId,
                              @Param("method") com.maxsolch.shop.order.domain.DeliveryMethod method);
 
-    /** NEW «при отриманні» orders placed before {@code before} that nobody approved (auto-cancel candidates). */
+    /** NEW «при отриманні» orders holding stock since before {@code before} that nobody approved (auto-cancel candidates). */
     @Query("select o.id from Order o where o.status = com.maxsolch.shop.order.domain.OrderStatus.NEW "
-            + "and o.paymentOnDelivery = true and o.paid = false and o.receivedMinor = 0 and o.createdAt < :before")
+            + "and o.paymentOnDelivery = true and o.paid = false and o.receivedMinor = 0 and o.createdAt < :before "
+            + "and (o.holdFrom is null or o.holdFrom < :before)")
     List<byte[]> findStaleOnDeliveryIds(@Param("before") java.time.Instant before);
 
     /**

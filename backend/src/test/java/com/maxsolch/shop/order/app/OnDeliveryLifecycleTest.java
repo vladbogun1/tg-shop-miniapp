@@ -146,6 +146,18 @@ class OnDeliveryLifecycleTest {
     }
 
     @Test
+    void freedCashOrderThatGotPaidGoods_isCancelled48HoursAfterThat_notAtOnce() {
+        Instant now = Instant.parse("2026-12-26T12:00:00Z");
+        Order o = cashPickup();
+        OrderFixtures.set(o, "createdAt", now.minus(Duration.ofDays(5)));
+        OrderFixtures.set(o, "holdFrom", now.minus(Duration.ofHours(47)));
+
+        assertThat(lifecycle.expireOnDeliveryHold(o.getId(), now)).isNull();
+        assertThat(lifecycle.expireOnDeliveryHold(o.getId(), now.plus(Duration.ofHours(2))).getStatus())
+                .isEqualTo(OrderStatus.REJECTED);
+    }
+
+    @Test
     void holdSwitchedOff_orOnlineOrder_isLeftAlone() {
         Instant now = Instant.parse("2026-11-12T12:00:00Z");
         Order online = newOrder(100_000);
