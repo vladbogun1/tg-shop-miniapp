@@ -150,10 +150,11 @@ class SumChangeGuardTest {
     }
 
     @Test
-    void anUnknownStatusIsNoAnswer() {
+    void anUnknownStatusIsNoAnswer_theSecondTimeToo() {
         page("open", PaymentInvoice.CREATED, 30);
         bank("open", "something-new");
 
+        assertRefused(PaymentError.INVOICE_NOT_CLOSED);
         assertRefused(PaymentError.INVOICE_NOT_CLOSED);
     }
 

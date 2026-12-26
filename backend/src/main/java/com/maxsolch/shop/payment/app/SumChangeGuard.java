@@ -32,6 +32,9 @@ class SumChangeGuard {
     private static final Duration BANK_BUDGET = OnlinePaymentService.START_LOCK_TTL.dividedBy(2);
     /** The bank counts the life of a page from its own creation of it, a little later than our {@code expiresAt}. */
     private static final Duration BANK_LAG = Duration.ofMinutes(10);
+    /** The page takes no money any more; a page of any other status, a new one of the bank too, is asked about. */
+    private static final Set<String> OVER = Set.of(PaymentInvoice.EXPIRED, PaymentInvoice.SUCCESS,
+            PaymentInvoice.REVERSED);
     private static final Set<String> KNOWN = Set.of(PaymentInvoice.CREATED, PaymentInvoice.FAILURE,
             PaymentInvoice.EXPIRED, PaymentInvoice.SUCCESS, PaymentInvoice.REVERSED);
 
@@ -60,7 +63,7 @@ class SumChangeGuard {
         Instant bankUntil = clock.instant().plus(BANK_BUDGET);
         try {
             for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
-                if (inv.isOpen() || PaymentInvoice.FAILURE.equals(inv.getStatus())) {
+                if (!OVER.contains(inv.getStatus())) {
                     requireTimeLeft(bankUntil);
                     settle(inv);
                 }
