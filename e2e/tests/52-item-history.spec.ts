@@ -44,10 +44,10 @@ test("замена и удаление: прежние товары остают
   await expect(branches.first().locator("del").first()).toHaveText("E2E Кепка");
   await expect(branches.first()).toContainText("нет в наличии");
 
-  // The socks go for good.
+  // The socks go for good. The backpack came as a replacement, so «Это замена?» is not asked.
   await page.getByRole("button", { name: "Убрать", exact: true }).first().click();
   const remove = dialog(page, "Убрать позицию");
-  await remove.getByRole("button", { name: "Нет, просто убрать" }).click();
+  await expect(remove.getByText("Это замена?")).toHaveCount(0);
   await remove.getByRole("button", { name: "Убрать", exact: true }).click();
   await expect(remove).toBeHidden();
   await expect(page.getByText("Убрано из заказа: 1")).toBeVisible();
