@@ -3,23 +3,23 @@
  * through under the new one; «Убрать» puts it into «Убрано из заказа». The order is created here, in the
  * database: no other spec sees it.
  */
+import { randomUUID } from "node:crypto";
 import { query } from "../lib/db";
 import { PRODUCT } from "../lib/seed";
 import { dialog, expect, test } from "../lib/test";
 
-const ID = "e2e00052-0000-4000-8000-000000000052";
+/** New for each worker: a retry starts from an untouched order. */
+const ID = randomUUID();
 
 test.beforeAll(async () => {
   await query(
-    `INSERT IGNORE INTO orders (id, subtotal_minor, discount_minor, total_minor, currency, customer_name, phone, status,
+    `INSERT INTO orders (id, subtotal_minor, discount_minor, total_minor, currency, customer_name, phone, status,
                                 delivery_method, payment_option_id, payment_option_title, paid, prepayment_minor,
                                 received_minor, source, created_at)
      VALUES (UUID_TO_BIN(?), 69800, 0, 69800, 'UAH', 'Назар Замінний', '+380000000052', 'NEW', 'PICKUP',
              UUID_TO_BIN('e2e0b001-0000-4000-8000-000000000002'), 'Оплата при получении', FALSE, 0, 0, 'ADMIN', NOW())`,
     [ID]
   );
-  const [row] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM order_items WHERE order_id = UUID_TO_BIN(?)", [ID]);
-  if (Number(row?.n) > 0) return;
   await query(
     `INSERT INTO order_items (order_id, product_id, title_snapshot, price_minor_snapshot, quantity, gift, returned_qty, restocked_qty)
      VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), 'E2E Кепка', 34900, 1, FALSE, 0, 0),
