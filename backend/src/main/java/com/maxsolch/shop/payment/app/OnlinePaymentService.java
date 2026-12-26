@@ -66,8 +66,8 @@ public class OnlinePaymentService {
     private final ActivityLog activity;
     private final Clock clock;
     private final PaymentReturnUrls urls;
-    private static final String START_LOCK = "payment-start:";
-    private static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
+    static final String START_LOCK = "payment-start:";
+    static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
     private static final java.time.Duration START_LOCK_WAIT = java.time.Duration.ofSeconds(30);
     private final DbLocks locks;
 
@@ -131,13 +131,14 @@ public class OnlinePaymentService {
         String key = UuidUtil.toString(orderId);
         // One start per order at a time, across backend instances (double tap -> one invoice). The lock lives in the
         // database on its own, outside any transaction: the monobank call below must not run inside one.
-        try (DbLocks.Held ignored = locks.lockWaiting(START_LOCK + key, START_LOCK_TTL, START_LOCK_WAIT)
+        try (DbLocks.Held held = locks.lockWaiting(START_LOCK + key, START_LOCK_TTL, START_LOCK_WAIT)
                 .orElseThrow(() -> new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE))) {
-            return startLocked(orderId, returnTo, locale, embedded);
+            return startLocked(held, orderId, returnTo, locale, embedded);
         }
     }
 
-    private StartedPayment startLocked(byte[] orderId, ReturnTo returnTo, String locale, boolean embedded) {
+    private StartedPayment startLocked(DbLocks.Held held, byte[] orderId, ReturnTo returnTo, String locale,
+                                       boolean embedded) {
         String display = embedded ? "iframe" : "page";
         Instant now = clock.instant();
         String key = UuidUtil.toString(orderId);
@@ -174,15 +175,16 @@ public class OnlinePaymentService {
         String shortId = key.substring(0, 8);
         List<MonobankGateway.BasketItem> basket = PaymentBasket.of(order, amount, shortId, taxCodes(),
                 invoices.findByOrderIdOrderByCreatedAtDesc(orderId));
+        // Lost while old pages were being closed: the sum read above may have changed since (SumChangeGuard).
+        if (!held.extend(START_LOCK_TTL)) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
+        }
         MonobankGateway.CreatedInvoice created = createInvoice(new MonobankGateway.CreateInvoice(
-                amount,
-                key,
+                amount, key,
                 "Оплата замовлення #" + shortId + " — ChiSetup",
                 basket,
-                urls.redirectUrl(order, returnTo, locale, embedded),
-                urls.webhookUrl(),
-                validity,
-                embedded), orderId, returnTo);
+                urls.redirectUrl(order, returnTo, locale, embedded), urls.webhookUrl(),
+                validity, embedded), orderId, returnTo);
         PaymentInvoice inv = PaymentInvoice.open(orderId, created.invoiceId(), amount, created.pageUrl(), display,
                 PaymentBasket.toJson(basket), now.plusSeconds(validity));
         invoices.save(inv);
@@ -192,10 +194,8 @@ public class OnlinePaymentService {
                         ? " (доплата)" : amount < order.getTotalMinor() ? " (предоплата)" : "")
                         + " · " + (returnTo == ReturnTo.SITE ? "сайт" : "Mini App")
                         + (embedded ? ", в окне" : ""))
-                .detail("invoice", created.invoiceId())
-                .detail("amountMinor", amount)
-                .detail("returnTo", returnTo)
-                .detail("display", display)
+                .detail("invoice", created.invoiceId()).detail("amountMinor", amount)
+                .detail("returnTo", returnTo).detail("display", display)
                 .detail("expiresAt", inv.getExpiresAt()));
         return new StartedPayment(inv.getExternalId(), inv.getPageUrl(), amount, inv.getExpiresAt());
     }

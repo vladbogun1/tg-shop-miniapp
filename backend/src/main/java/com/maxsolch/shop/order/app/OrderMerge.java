@@ -13,6 +13,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.CancelRequestStatus;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
+import com.maxsolch.shop.order.domain.OrderItemChange.Cause;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -43,9 +44,12 @@ public class OrderMerge {
     private final DomainEvents events;
     private final MoneyLedger moneyLedger;
     private final OrderOnlinePayments payments;
+    private final OrderItemJournal journal;
 
-    public OrderMerge(OrderRepository orderRepository, OrderOps ops,
-                             DomainEvents events, MoneyLedger moneyLedger, OrderOnlinePayments payments) {
+    OrderMerge(OrderRepository orderRepository, OrderOps ops,
+                             DomainEvents events, MoneyLedger moneyLedger, OrderOnlinePayments payments,
+                             OrderItemJournal journal) {
+        this.journal = journal;
         this.orderRepository = orderRepository;
         this.ops = ops;
         this.events = events;
@@ -73,7 +77,7 @@ public class OrderMerge {
                 .sorted((a, b) -> b.getCreatedAt() == null || a.getCreatedAt() == null ? 0
                         : b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .map(o -> {
-                    DomainException.BadRequest problem = own != null ? own : blocker(o, false);
+                    DomainException.BadRequest problem = own != null ? own : blocker(o, order);
                     String why = problem == null ? null : problem.getMessage();
                     // the target as it would be after the merge: numbers only, nothing saved
                     long total = order.getTotalMinor() + o.getTotalMinor();
@@ -116,7 +120,7 @@ public class OrderMerge {
         }
         DomainException.BadRequest blocked = blocker(target, true);
         if (blocked == null) {
-            blocked = blocker(source, false);
+            blocked = blocker(source, target);
         }
         if (blocked != null) {
             throw blocked;
@@ -129,7 +133,8 @@ public class OrderMerge {
         String sourceShort = shortId(source.getId());
 
         // 1. Lines: copies on the target (the same product at the same price adds up).
-        List<String> moved = moveLines(source, target);
+        long totalBefore = target.getTotalMinor();
+        List<OrderItemJournal.MergedLine> moved = moveLines(source, target);
 
         // 2. Discounts add up (a promo code, a manual one, the case tier's guaranteed one).
         target.absorbDiscountsOf(source, joinPromo(target.getPromoCode(), source.getPromoCode()));
@@ -151,11 +156,12 @@ public class OrderMerge {
         // 4. The merged order is closed, keeping its lines and money history.
         source.markMerged(ops.now(), RejectReason.merged(targetShort), target.getId());
 
-        Order savedTarget = orderRepository.save(target);
+        Order savedTarget = ops.saveNow(target);
         Order savedSource = orderRepository.save(source);
+        journal.merged(savedTarget, savedSource.getId(), moved, totalBefore, Cause.of(adminName));
         events.publish(new OrderEvents.Merged(savedTarget.getId(), savedSource.getId(), notifyCustomer));
 
-        String details = "объединён с #" + sourceShort + ": " + String.join(", ", moved)
+        String details = "объединён с #" + sourceShort + ": " + String.join(", ", source.getItems().stream().map(OrderMerge::movedLabel).toList())
                 + "; итого " + MoneyFormat.uah(savedTarget.getTotalMinor())
                 + (money > 0 ? "; перенесено оплаченное " + MoneyFormat.uah(money) : "")
                 + (useSourceDelivery ? "; адрес из #" + sourceShort : "")
@@ -163,9 +169,9 @@ public class OrderMerge {
         return new Result(savedTarget, savedSource, details);
     }
 
-    /** Copies of the source's lines on the target (the same product at the same price adds up); returns the audit parts. */
-    private static List<String> moveLines(Order source, Order target) {
-        List<String> moved = new ArrayList<>();
+    /** Copies of the source's lines on the target (the same product at the same price adds up); what arrived where. */
+    private static List<OrderItemJournal.MergedLine> moveLines(Order source, Order target) {
+        List<OrderItemJournal.MergedLine> moved = new ArrayList<>();
         for (OrderItem from : source.getItems()) {
             OrderItem same = from.isGift() ? null : target.getItems().stream()
                     .filter(i -> !i.isGift() && Arrays.equals(i.getProductId(), from.getProductId())
@@ -173,6 +179,7 @@ public class OrderMerge {
                             && i.getPriceMinorSnapshot() == from.getPriceMinorSnapshot()
                             && i.isVariantPending() == from.isVariantPending())
                     .findFirst().orElse(null);
+            int before = same == null ? 0 : same.getQuantity();
             OrderItem to;
             if (same != null) {
                 target.addToLine(same, from.getQuantity());
@@ -182,11 +189,15 @@ public class OrderMerge {
                 target.addLine(to);
             }
             to.takeLotsOf(from);
-            moved.add(from.getTitleSnapshot()
-                    + (from.getVariantNameSnapshot() == null ? "" : " (" + from.getVariantNameSnapshot() + ")")
-                    + " ×" + from.getQuantity());
+            moved.add(new OrderItemJournal.MergedLine(to, before));
         }
         return moved;
+    }
+
+    private static String movedLabel(OrderItem i) {
+        return i.getTitleSnapshot()
+                + (i.getVariantNameSnapshot() == null ? "" : " (" + i.getVariantNameSnapshot() + ")")
+                + " ×" + i.getQuantity();
     }
 
     /** The source's comment appended to the target's, marked with the source's short id. */
@@ -224,6 +235,18 @@ public class OrderMerge {
             return new DomainException.BadRequest(OrderError.MERGE_CASE_SEALED, id);
         }
         return null;
+    }
+
+    /** Why {@code source} cannot move into {@code target}. */
+    private static DomainException.BadRequest blocker(Order source, Order target) {
+        DomainException.BadRequest own = blocker(source, false);
+        if (own == null && GiftCaseRules.GIFT_CASE_SEALED.equals(target.getGiftCaseStatus())
+                && GiftCaseRules.casePrizeLine(source).isPresent()) {
+            // Two prizes in one order: the opened one would pass for the prize of the sealed case.
+            return new DomainException.BadRequest(OrderError.MERGE_PRIZE_INTO_SEALED,
+                    "#" + shortId(target.getId()), "#" + shortId(source.getId()));
+        }
+        return own;
     }
 
     /** One customer: the same Telegram account, the same site account or the same phone. */

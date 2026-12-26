@@ -285,13 +285,24 @@ test("ручной путь через ChatGPT: тот же экран пров�
   expect(after.description).toBe(edited);
   expect(after.cardMeta?.sources).toContain("https://example.com/manual");
   expect((await fake("requests")) as unknown[]).toHaveLength(0);
-  const job = await query<{ path: string; pasted: number; outcome: string | null; cost: number | null }>(
-    "SELECT path, pasted, outcome, cost_micro_usd cost FROM ai_jobs WHERE id = ?",
-    [pasted.id],
-  );
-  expect(job[0]).toMatchObject({ path: "MANUAL", pasted: 1, outcome: "APPLIED" });
-  expect(job[0].cost ?? 0).toBe(0);
+  // Итог пишется отдельным запросом после карточки: ждём его, а не читаем сразу.
+  const job = async () =>
+    (
+      await query<{ path: string; pasted: number; outcome: string | null; cost: number | null }>(
+        "SELECT path, pasted, outcome, cost_micro_usd cost FROM ai_jobs WHERE id = ?",
+        [pasted.id],
+      )
+    )[0];
+  await expect.poll(job).toMatchObject({ path: "MANUAL", pasted: 1, outcome: "APPLIED" });
+  expect((await job()).cost ?? 0).toBe(0);
 });
+
+/** Отчёт «применено» приходит отдельным запросом после самого применения: отмена до него оставила бы итог APPLIED. */
+async function outcomeWritten(jobId: number): Promise<void> {
+  await expect
+    .poll(async () => (await query<{ outcome: string | null }>("SELECT outcome FROM ai_jobs WHERE id = ?", [jobId]))[0].outcome)
+    .toBe("APPLIED");
+}
 
 /** Две общие характеристики (TEXT) через API — их и проставим шарфу, а ответ ИИ их не назовёт. */
 async function twoAttributes(api: Api): Promise<string[]> {
@@ -349,6 +360,7 @@ test("«Заменить характеристики целиком»: удал
     expect(after.specs?.e2e_material).toBeUndefined();
     expect(after.specs?.e2e_length).toBeUndefined();
 
+    await outcomeWritten(jobId);
     // Отмена за 24 часа: характеристики (и удалённые заменой) и описание — как были, задача снова ждёт проверки.
     const bar = page.getByTestId("apply-undo");
     await expect(bar).toContainText("Применение можно отменить ещё");
@@ -448,6 +460,7 @@ test("«Отменить применение» возвращает фото, �
       [human, PRODUCT.scarf],
     );
 
+    await outcomeWritten(jobId);
     await bar.getByTestId("apply-undo-btn").click();
     const report = page.getByTestId("apply-undo-report");
     await expect(report).toContainText("Применение отменено");

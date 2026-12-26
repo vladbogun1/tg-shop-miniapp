@@ -45,9 +45,10 @@ class OrderMergeTest {
         orders = mock(OrderRepository.class);
         ops = mock(OrderOps.class);
         when(ops.now()).thenAnswer(inv -> Instant.now());
+        when(ops.saveNow(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         ledger = mock(MoneyLedger.class);
         payments = mock(OrderOnlinePayments.class);
-        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments);
+        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments, mock(OrderItemJournal.class));
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         // The real recompute: subtotal from the lines, the absolute discount capped at it.
         doAnswer(inv -> {
@@ -183,6 +184,20 @@ class OrderMergeTest {
                 .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("кейс");
         // The other way round is fine: the case stays with the order that stays.
         assertThat(service.merge(sealed.getId(), a.getId(), false, false, null, "admin").target().getItems()).hasSize(2);
+    }
+
+    @Test
+    void merge_anOpenedPrizeIntoAnOrderWithASealedCase_isRefused() {
+        Order sealed = order(OrderStatus.APPROVED, 1, item("A", 1_000, 1));
+        OrderFixtures.set(sealed, "giftCaseStatus", GiftCaseRules.GIFT_CASE_SEALED);
+        Order opened = order(OrderStatus.APPROVED, 1, item("B", 1_000, 1));
+        opened.addLine(OrderItem.autoGift(opened, new byte[16], "Prize", 100, "RARE"));
+        OrderFixtures.set(opened, "giftCaseStatus", GiftCaseRules.GIFT_CASE_OPENED);
+
+        assertThatThrownBy(() -> service.merge(sealed.getId(), opened.getId(), false, false, null, "admin"))
+                .isInstanceOfSatisfying(DomainException.BadRequest.class,
+                        e -> assertThat(e.getCode()).isEqualTo(OrderError.MERGE_PRIZE_INTO_SEALED.code()));
+        assertThat(sealed.getItems()).hasSize(1);
     }
 
     @Test

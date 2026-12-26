@@ -10,6 +10,7 @@ import type { AdminOrderDetail } from "../../api";
 import type { NewOrderFrom } from "../../model/new-order-prefill";
 import { shortId } from "../../model/status";
 import { ItemPicker } from "../item-picker/ItemPicker";
+import { ItemEditModal } from "../item-edit/ItemEditModal";
 import { ArchiveModal } from "../modals/ArchiveModal";
 import { DeliveryEditModal } from "../modals/DeliveryEditModal";
 import { DiscountModal } from "../modals/DiscountModal";
@@ -144,6 +145,8 @@ export function DrawerModals({
       <MergeModal open={open.merge} order={o} loading={busyKey === "merge"} onClose={() => hide("merge")} onSave={flows.saveMerge} />
 
       <ItemPicker open={open.gift} orderId={orderId} onClose={() => hide("gift")} onDone={refreshLists} />
+
+      <ItemEditModal order={order} edit={modals.itemEdit} onClose={modals.closeItemEdit} onChanged={refreshLists} />
 
       <GiftCaseModal
         open={open.case}

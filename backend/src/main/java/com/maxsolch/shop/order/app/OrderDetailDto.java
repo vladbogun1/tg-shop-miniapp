@@ -98,6 +98,8 @@ public record OrderDetailDto(
         @Nullable OrderShipmentView.ShipmentBrief shipment,
         /** Admin only: an approved NP order without a waybill — the box to pack into («Упаковано» makes the TTN). */
         @Nullable OrderShipmentView.Packing toPack,
+        /** What was replaced, removed or added since the checkout (V107); null = nothing. */
+        @Nullable ItemHistoryDto itemHistory,
         /** Admin only (V68): archive, money journal, write-offs, the parcel coming back; null for customers. */
         @Nullable AdminExtras admin) {
 

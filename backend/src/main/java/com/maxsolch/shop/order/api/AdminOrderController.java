@@ -237,12 +237,6 @@ public class AdminOrderController {
                 req.notifyCustomer() == null || req.notifyCustomer()));
     }
 
-    @DeleteMapping("/{id}/items/{itemId}")
-    @Operation(summary = "Remove an order item (gift/line) and restore its stock")
-    public OrderDetailDto removeItem(@PathVariable String id, @PathVariable long itemId) {
-        return orderQueryService.toDetail(orders.removeItem(id, itemId));
-    }
-
     @PostMapping("/{id}/discount")
     @Operation(summary = "Apply/update/remove a discount (promo code or manual amount/percent)")
     public OrderDetailDto discount(@PathVariable String id,

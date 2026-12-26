@@ -38,10 +38,12 @@ public final class OrderApp {
     private final OrderPromos promos;
     private final OrderGiftCases giftCases;
     private final Checkout checkout;
+    private final OrderItemSwap swap;
 
     private OrderApp(OrderOps ops, OrderPayments payments, OrderArchive archive, CancelRequests cancelRequests,
                      OrderLifecycle lifecycle, OrderEditing editing, OrderPromos promos,
-                     OrderGiftCases giftCases, Checkout checkout) {
+                     OrderGiftCases giftCases, Checkout checkout, OrderItemSwap swap) {
+        this.swap = swap;
         this.ops = ops;
         this.payments = payments;
         this.archive = archive;
@@ -141,7 +143,7 @@ public final class OrderApp {
                                     || com.maxsolch.shop.payment.domain.PaymentInvoice.HOLD.equals(i.getStatus())));
         }
         OrderOnlinePayments onlinePayments = new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
-                paymentService, invoices, mock(com.maxsolch.shop.payment.domain.MonobankGateway.class), Clock.systemUTC());
+                paymentService, invoices, mock(com.maxsolch.shop.payment.domain.MonobankGateway.class), Clock.systemUTC(), null);
         OrderPayments payments = new OrderPayments(ops, orders, events);
         OrderArchive archive = new OrderArchive(ops, orders, events, onlinePayments);
         CancelRequests cancelRequests = new CancelRequests(ops, orders, stock, events, messages);
@@ -149,17 +151,19 @@ public final class OrderApp {
         OrderLifecycle lifecycle = new OrderLifecycle(ops, orders, stock, events,
                 new OrderProperties(), settings);
         OrderPromos orderPromos = new OrderPromos(ops, new com.maxsolch.shop.promo.app.PromoUses(promos), promoService, messages, lowMargin);
-        OrderEditing editing = new OrderEditing(ops, orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, events, gifts, orderPromos,
-                noParcels());
+        OrderLineSteps lines = new OrderLineSteps(ops, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, shelf, gifts, noParcels(), onlinePayments);
+        OrderItemJournal journal = new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops);
+        OrderEditing editing = new OrderEditing(ops, orders, lines, journal, events, orderPromos);
+        OrderItemSwap swap = new OrderItemSwap(ops, lines, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), journal, events);
         OrderGiftPrizes prizes = new OrderGiftPrizes(gifts, shelf);
         OrderGiftCases giftCases = new OrderGiftCases(ops, orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), stock, events, messages, gifts, orderPromos,
-                prizes, noParcels());
+                prizes, journal, noParcels());
         Checkout checkout = new Checkout(orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), new com.maxsolch.shop.payment.app.OrderPaymentOptionsAdapter(options), events, orderPromos, carts, messages,
                 stock, shelf, payments, gifts, ops, prizes, new OrderProperties(),
                 mock(com.maxsolch.shop.customer.app.Customers.class),
                 new CheckoutDelivery(anyAddress(), settings, orders, ops));
         return new OrderApp(ops, payments, archive, cancelRequests, lifecycle, editing, orderPromos, giftCases,
-                checkout);
+                checkout, swap);
     }
 
     public OrderGiftCases giftCases() {
@@ -182,6 +186,10 @@ public final class OrderApp {
         return editing;
     }
 
+    public OrderItemSwap swap() {
+        return swap;
+    }
+
     public OrderPromos promos() {
         return promos;
     }
@@ -196,7 +204,8 @@ public final class OrderApp {
 
     /** The merge scenario over the same ops, with its own repository / events / ledger mocks. */
     public OrderMerge merge(OrderRepository orders, DomainEvents events, MoneyLedger ledger) {
-        return new OrderMerge(orders, ops, events, ledger, org.mockito.Mockito.mock(OrderOnlinePayments.class));
+        return new OrderMerge(orders, ops, events, ledger, org.mockito.Mockito.mock(OrderOnlinePayments.class),
+                new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops));
     }
 
     public OrderDeliveryEditing deliveryEditing(OrderRepository orders, DomainEvents events) {

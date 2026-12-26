@@ -47,6 +47,7 @@ class OrderDetailView {
     private final CustomerFlags customerFlags;
     /** The Nova Poshta parcel of the order (delivery module). */
     private final OrderShipmentView shipments;
+    private final OrderItemHistoryView itemHistory;
 
     OrderDetailView(OrderRepository orderRepository,
                     OrderOnlinePayments onlinePayments,
@@ -60,7 +61,9 @@ class OrderDetailView {
                     StockWriteoffs writeoffRepository,
                     OrderGiftView gift,
                     CustomerFlags customerFlags,
-                    OrderShipmentView shipments) {
+                    OrderShipmentView shipments,
+                    OrderItemHistoryView itemHistory) {
+        this.itemHistory = itemHistory;
         this.shipments = shipments;
         this.customerFlags = customerFlags;
         this.orderRepository = orderRepository;
@@ -93,6 +96,7 @@ class OrderDetailView {
                 .exchanges(List.of())
                 .gift(gift.orderGift(o, lang, true))
                 .shipment(shipments.forOrder(o.getId()).map(OrderShipmentView.ShipmentBrief::forCustomer).orElse(null))
+                .itemHistory(itemHistory.forCustomer(o, lang))
                 .admin(null)
                 .build();
     }
@@ -108,6 +112,7 @@ class OrderDetailView {
                 .gift(gift.orderGift(o, ContentLocale.RU, false))
                 .shipment(shipments.forOrder(o.getId()).orElse(null))
                 .toPack(shipments.toPack(List.of(o.getId())).get(UuidUtil.toString(o.getId())))
+                .itemHistory(itemHistory.forAdmin(o))
                 .admin(adminExtras(o))
                 .build();
     }

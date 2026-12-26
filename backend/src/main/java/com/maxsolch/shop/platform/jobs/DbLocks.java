@@ -67,9 +67,15 @@ public class DbLocks {
             this.lock = lock;
         }
 
-        /** Keeps the lock for {@code atMostFor} more from now (long work calls this as it progresses). */
-        public void extend(Duration atMostFor) {
-            lock = lock.extend(atMostFor, Duration.ZERO).orElse(lock);
+        /**
+         * Keeps the lock for {@code atMostFor} more from now (long work calls this as it progresses).
+         *
+         * @return false when the lock is lost already: it expired, someone else may be working under it
+         */
+        public boolean extend(Duration atMostFor) {
+            Optional<SimpleLock> extended = lock.extend(atMostFor, Duration.ZERO);
+            extended.ifPresent(l -> lock = l);
+            return extended.isPresent();
         }
 
         public void release() {

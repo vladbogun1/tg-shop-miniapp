@@ -19,7 +19,10 @@ public final class GiftCaseRules {
         return order.isPaid() || (order.getReceivedMinor() > 0 && OrderMoney.amountDueMinor(order) == 0);
     }
 
-    /** The prize line of the order's case (a product prize that is still in the order). */
+    /**
+     * The prize line of the order's case (a product prize that is still in the order). The first one: a prize that
+     * came with a merged order is a later line, and an order that has one is not given another case.
+     */
     public static Optional<OrderItem> casePrizeLine(Order order) {
         return order.getItems().stream().filter(i -> i.isAutoGift() && i.getCaseRarity() != null).findFirst();
     }

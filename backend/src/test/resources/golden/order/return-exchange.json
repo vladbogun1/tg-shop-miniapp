@@ -107,6 +107,34 @@
     "paymentOnDelivery" : false,
     "shipment" : null,
     "toPack" : null,
+    "itemHistory" : {
+      "groups" : [ ],
+      "initialTotalMinor" : null,
+      "returns" : [
+        {
+          "itemId" : 301,
+          "quantity" : 1,
+          "at" : "2026-10-08T12:08:21Z",
+          "refunded" : true,
+          "newOrderId" : null
+        },
+        {
+          "itemId" : 301,
+          "quantity" : 1,
+          "at" : "2026-10-08T12:08:22Z",
+          "refunded" : false,
+          "newOrderId" : "00000000-0000-4000-8000-000000000035"
+        },
+        {
+          "itemId" : 999,
+          "quantity" : 2,
+          "at" : "2026-10-08T12:08:22Z",
+          "refunded" : false,
+          "newOrderId" : "00000000-0000-4000-8000-000000000035"
+        }
+      ],
+      "recentlyAddedIds" : [ ]
+    },
     "admin" : null
   },
   "adminDetail" : {
@@ -230,6 +258,7 @@
     "paymentOnDelivery" : false,
     "shipment" : null,
     "toPack" : null,
+    "itemHistory" : null,
     "admin" : {
       "archivedAt" : "2026-10-20T12:00:00Z",
       "archivedBy" : "claude-tech",
@@ -479,6 +508,7 @@
     "shipmentOrigin" : null,
     "shipmentStatusText" : null,
     "shipmentStaleReasons" : [ ],
-    "shipmentPacking" : null
+    "shipmentPacking" : null,
+    "compositionChanged" : false
   }
 }

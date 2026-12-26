@@ -1,7 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { shortOrderId } from "@shop/core/format";
 import { payableMinor } from "@shop/core/orders";
 import { type OrderDetail } from "@shop/core/types";
+import { hasHistory, totalBefore } from "@shop/customer/order/item-history";
+import { GoneItems, HistoryToggle, ItemBranches, type HistoryKit } from "@shop/customer/order/item-history-tree";
 import { CasePrizeNote } from "@/features/gift/view/OrderGiftCase";
 import { useI18n } from "@/i18n/context";
 import { useOrderDeliveryT } from "@/i18n/order-delivery";
@@ -12,15 +17,32 @@ import { useFmt } from "@/lib/use-fmt";
 export function OrderItemsCard({ order, uncollected }: { order: OrderDetail; uncollected: number }) {
   const t = useOrderDeliveryT();
   const fmt = useFmt();
+  const kit = useHistoryKit(order.currency);
+  const [showHistory, setShowHistory] = useState(true);
+  const was = showHistory ? totalBefore(order) : null;
   return (
-    <section className="nb p-5">
-      <h3 className="eyebrow mb-4 text-[11px]">{t("order.items")}</h3>
+    // Без сезонного узора в углу карточки: он ложится на «Сховати зміни».
+    <section className={hasHistory(order) ? "nb bg-none p-5" : "nb p-5"}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="eyebrow text-[11px]">{t("order.items")}</h3>
+        {hasHistory(order) && <HistoryToggle open={showHistory} onToggle={() => setShowHistory((v) => !v)} t={kit.t} />}
+      </div>
       <ul className="flex flex-col gap-3">
         {order.items.map((it, i) => (
-          <ItemRow key={it.id ?? i} it={it} order={order} uncollected={uncollected} />
+          <li key={it.id ?? i}>
+            <ItemRow it={it} order={order} uncollected={uncollected} />
+            {showHistory && <ItemBranches order={order} item={it} kit={kit} />}
+          </li>
         ))}
       </ul>
+      {showHistory && <GoneItems order={order} kit={kit} />}
       <div className="mt-4 flex flex-col gap-1.5 border-t border-[var(--line)] pt-3 text-[14px]">
+        {was != null && (
+          <div className="flex justify-between font-semibold text-[var(--muted)]">
+            <span>{t("order.history.initialTotal")}</span>
+            <del>{fmt.money(was, order.currency)}</del>
+          </div>
+        )}
         <div className="flex justify-between font-semibold text-[var(--muted)]">
           <span>{t("order.sum")}</span>
           <span className="font-semibold text-[var(--ink)]">{fmt.money(order.subtotalMinor, order.currency)}</span>
@@ -62,6 +84,22 @@ export function OrderItemsCard({ order, uncollected }: { order: OrderDetail; unc
   );
 }
 
+function useHistoryKit(currency: string): HistoryKit {
+  const { href } = useI18n();
+  const t = useOrderDeliveryT();
+  const fmt = useFmt();
+  return {
+    t: t as HistoryKit["t"],
+    money: (minor) => fmt.money(minor, currency),
+    image: (src, alt) => <Image src={src} alt={alt} size={80} className="h-full w-full opacity-80" />,
+    orderLink: (id) => (
+      <Link href={href(`/account/orders/${id}`)} className="font-semibold text-[var(--accent-hi)]">
+        {shortOrderId(id)}
+      </Link>
+    ),
+  };
+}
+
 function ItemRow({ it, order, uncollected }: { it: OrderDetail["items"][number]; order: OrderDetail; uncollected: number }) {
   const { t } = useI18n();
   const fmt = useFmt();
@@ -69,12 +107,12 @@ function ItemRow({ it, order, uncollected }: { it: OrderDetail["items"][number];
   const pending = it.returnPendingQty ?? 0;
   const back = uncollected > 0 ? (it.returnedQty ?? 0) + pending : 0;
   return (
-    <li className="flex items-center gap-3">
+    <div className="flex items-center gap-3">
       <span className="h-16 w-16 shrink-0 overflow-hidden rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)]">
         <Image src={it.imageUrl} alt={it.title} size={140} className="h-full w-full" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[14px] font-semibold text-[var(--ink)]">
+        <p className="break-words text-[14px] font-semibold text-[var(--ink)]">
           {(it.gift || it.autoGift) && (
             <span className="mr-1 inline-block rounded-full bg-[var(--accent-soft)] px-2 py-0.5 align-middle font-display text-[10px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)]">
               {it.autoGift ? t("case.gift.line") : t("order.giftBadge")}
@@ -91,7 +129,7 @@ function ItemRow({ it, order, uncollected }: { it: OrderDetail["items"][number];
       >
         {fmt.money(it.gift || it.autoGift ? 0 : it.priceMinor * it.quantity, order.currency)}
       </span>
-    </li>
+    </div>
   );
 }
 

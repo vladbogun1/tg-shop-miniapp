@@ -44,7 +44,7 @@ class OrderPaymentsAdapterTest {
         payments = mock(OnlinePaymentService.class);
         invoices = mock(PaymentInvoiceRepository.class);
         monobank = mock(MonobankGateway.class);
-        adapter = new OrderPaymentsAdapter(payments, invoices, monobank, Clock.fixed(NOW, ZoneOffset.UTC));
+        adapter = new OrderPaymentsAdapter(payments, invoices, monobank, Clock.fixed(NOW, ZoneOffset.UTC), mock(SumChangeGuard.class));
     }
 
     private static PaymentInvoice paid(String id, long amount, long refunded) {

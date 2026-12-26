@@ -212,6 +212,7 @@ public class OrderNotificationListener {
                     customer.notifyCustomerOrderChanged(order);
                 }
             };
+            case REPLACED, REMOVED -> () -> customer.notifyCustomerItemTaken(order, event);
             case TRACKING -> () -> customer.notifyCustomerTracking(order);
             // dispatch card refresh only
             case DETAILS, SILENT -> () -> { };

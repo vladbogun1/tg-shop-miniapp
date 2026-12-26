@@ -40,6 +40,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_ITEM_QTY: "Количество позиции",
   ORDER_TOPUP: "Как берём доплату",
   ORDER_ITEM_REMOVE: "Позиция удалена",
+  ORDER_ITEM_REPLACE: "Замена позиции",
   ORDER_EXCHANGE: "Обмен товара",
   ORDER_MERGE: "Объединение заказов",
   ORDER_MERGED_INTO: "Заказ объединён в другой",
