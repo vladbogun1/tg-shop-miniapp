@@ -72,6 +72,7 @@ class OrderLineSteps {
     static OrderItem saved(Order saved, OrderItem item) {
         return saved.getItems().stream()
                 .filter(i -> i.getId() != null && i.isGift() == item.isGift()
+                        && i.getPriceMinorSnapshot() == item.getPriceMinorSnapshot()
                         && Arrays.equals(i.getProductId(), item.getProductId())
                         && Arrays.equals(i.getVariantId(), item.getVariantId()))
                 .reduce((a, b) -> item.getId() != null ? (item.getId().equals(a.getId()) ? a : b)

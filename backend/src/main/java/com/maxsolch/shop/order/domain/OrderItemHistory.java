@@ -61,6 +61,8 @@ public final class OrderItemHistory {
         private final List<Past> past = new ArrayList<>();
         private final List<OrderItemChange> merged = new ArrayList<>();
         private int quantityDelta;
+        /** How many there were before the first change of the quantity. */
+        private int quantityFrom;
         private OrderItemChange quantity;
         private ItemSnapshot firstVariant;
         private OrderItemChange variant;
@@ -138,6 +140,7 @@ public final class OrderItemHistory {
             case ADDED -> added(c);
             case QUANTITY -> {
                 Track t = track(c.getAfter());
+                t.quantityFrom = t.quantity == null ? c.getBefore().getQuantity() : t.quantityFrom;
                 t.quantityDelta += c.getAfter().getQuantity() - c.getBefore().getQuantity();
                 t.quantity = c;
             }
@@ -238,9 +241,13 @@ public final class OrderItemHistory {
         return out;
     }
 
+    /** Units that came another way (a merge, a replacement joining the line) are not part of it: 1 → 2, then +3 merged. */
     private static Entry quantityEntry(Track t, OrderItem line) {
-        return new Entry(Kind.QUANTITY, ItemSnapshot.of(line), line.getQuantity() - t.quantityDelta, line.getQuantity(),
-                t.quantity);
+        int to = t.quantityFrom + t.quantityDelta;
+        boolean tookMergedUnitsToo = to < 1;
+        return tookMergedUnitsToo
+                ? new Entry(Kind.QUANTITY, ItemSnapshot.of(line), line.getQuantity() - t.quantityDelta, line.getQuantity(), t.quantity)
+                : new Entry(Kind.QUANTITY, ItemSnapshot.of(line), t.quantityFrom, to, t.quantity);
     }
 
     private static Entry mergedEntry(OrderItemChange m) {

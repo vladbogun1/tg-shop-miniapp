@@ -69,6 +69,10 @@ public class OrderItemSwap {
                 .forEach(id -> products.findByIdForUpdate(UuidUtil.toBytes(id)));
         Leaving before = OrderItemJournal.leaving(order, old);
         OrderLineSteps.Put put = lines.put(order, goods.productId(), goods.variantId(), goods.quantity(), old.isGift());
+        if (put.item() == old) {
+            // A variant id sent for goods without variants gets past the check above.
+            throw new DomainException.BadRequest(OrderError.REPLACED_BY_SAME);
+        }
         if (put.item().isCasePrize()) {
             throw new DomainException.BadRequest(OrderError.CASE_PRIZE_NOT_REPLACEABLE);
         }

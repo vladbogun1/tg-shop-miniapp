@@ -66,12 +66,25 @@ export function goodsName(e: Pick<HistoryEntry, "title" | "variantName" | "quant
   return e.quantity > 1 ? `${name} × ${e.quantity}` : name;
 }
 
-/** Товар, добавленный только что: скорее всего, он и есть замена убираемого. */
+/** Добавили только что и покупателю не сказали: убирая такую позицию, писать ему не о чем. */
+export function addedQuietly(order: AdminOrderDetail, itemId: number): boolean {
+  const recent = order.itemHistory?.recentlyAddedIds ?? [];
+  return recent.includes(itemId) && entriesOf(order, itemId).some((e) => e.kind === "ADDED" && !e.admin?.customerNotified);
+}
+
+/** Цена, по которой встанет новый товар: такой же уже есть в заказе — единицы добавятся к нему по его цене. */
+export function priceInOrder(order: AdminOrderDetail, product: { id: string; priceMinor: number }, variantId: string | null, gift: boolean): number {
+  const same = order.items.find((it) => it.productId === product.id && (it.variantId ?? null) === variantId && it.gift === gift);
+  return same?.priceMinor ?? product.priceMinor;
+}
+
+/** Товар, добавленный только что: возможно, он и есть замена убираемого. Подарок вместо купленного — не замена. */
 export function likelyReplacement(order: AdminOrderDetail, itemId: number): OrderItem | null {
   const removed = order.items.find((it) => it.id === itemId);
   const recent = order.itemHistory?.recentlyAddedIds ?? [];
-  if (!removed || removed.caseRarity) return null;
-  return order.items.filter((it) => it.id != null && it.id !== itemId && recent.includes(it.id) && !it.caseRarity).pop() ?? null;
+  if (!removed || removed.caseRarity || recent.includes(itemId)) return null;
+  const fits = (it: OrderItem) => it.id != null && recent.includes(it.id) && !it.caseRarity && it.gift === removed.gift;
+  return order.items.filter(fits).pop() ?? null;
 }
 
 /** Итог, если вместо позиции в заказе будет `newLineMinor` (0 — позицию убрали). Скидка не больше суммы товаров. */

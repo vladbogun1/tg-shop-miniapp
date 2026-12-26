@@ -86,6 +86,10 @@ class OrderItemHistoryIT extends AbstractMysqlIT {
         assertThatThrownBy(() -> swap.replace(o.getId(), itemOf(o, a), new NewGoods(id(a), null, 1), Note.NONE, "it"))
                 .isInstanceOf(DomainException.BadRequest.class);
 
+        assertThatThrownBy(() -> swap.replace(o.getId(), itemOf(o, a), new NewGoods(id(a), id(b), 1), Note.NONE, "it"))
+                .as("a variant id on goods without variants does not make them other goods")
+                .isInstanceOf(DomainException.BadRequest.class);
+
         assertThat(stockOf(a)).isEqualTo(1);
         assertThat(stockOf(b)).isEqualTo(1);
         assertThat(rows(o)).isEmpty();

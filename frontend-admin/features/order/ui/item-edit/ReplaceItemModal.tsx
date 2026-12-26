@@ -5,7 +5,7 @@ import type { Product, ProductVariant } from "@shop/core/types";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { useMemo, useState } from "react";
-import { totalAfter, type ChangeReason, type OrderItem } from "../../model/item-history";
+import { priceInOrder, totalAfter, type ChangeReason, type OrderItem } from "../../model/item-history";
 import { availableStock, canAddItem, filterPickable } from "../../model/item-picker";
 import { useProductPickQuery, useReplaceOrderItem } from "../../queries/items";
 import { PickList } from "../item-picker/PickList";
@@ -28,14 +28,14 @@ function useNewGoods(it: OrderItem) {
 
 type NewGoods = ReturnType<typeof useNewGoods>;
 
-function GoodsPicker({ goods, gift }: { goods: NewGoods; gift: boolean }) {
+function GoodsPicker({ goods, gift, price }: { goods: NewGoods; gift: boolean; price: number }) {
   const [q, setQ] = useState("");
   const { data: products = [] } = useProductPickQuery(true);
   const filtered = useMemo(() => filterPickable(products, q), [products, q]);
   if (!goods.product) return <PickList q={q} onQ={setQ} products={filtered} onPick={goods.pick} />;
   return (
     <SelectedItem
-      product={goods.product}
+      product={{ ...goods.product, priceMinor: price }}
       variant={goods.variant}
       onVariant={goods.setVariant}
       qtyText={goods.qtyText}
@@ -55,6 +55,7 @@ export function ReplaceItemModal({ order, it, onClose, onDone }: ItemEditProps) 
   const [notify, setNotify] = useState(true);
   const replace = useReplaceOrderItem(order.id);
   const { product, ready } = goods;
+  const price = product ? priceInOrder(order, product, goods.variant?.id ?? null, it.gift) : 0;
 
   function submit() {
     if (!product || !ready) return;
@@ -92,13 +93,13 @@ export function ReplaceItemModal({ order, it, onClose, onDone }: ItemEditProps) 
         </div>
         <div>
           <div className="field-label mb-1.5">Ставим вместо него{it.gift && " (тоже подарок, 0 ₴)"}</div>
-          <GoodsPicker goods={goods} gift={it.gift} />
+          <GoodsPicker goods={goods} gift={it.gift} price={price} />
           {goods.same && <p className="mt-2 text-[12.5px] font-semibold text-[var(--warn)]">Это тот же товар — выберите другой</p>}
         </div>
         {product && (
           <>
             <ReasonChips value={reason} onChange={setReason} />
-            <TotalShift order={order} after={totalAfter(order, it, it.gift ? 0 : product.priceMinor * goods.qty)} />
+            <TotalShift order={order} after={totalAfter(order, it, it.gift ? 0 : price * goods.qty)} />
           </>
         )}
       </div>

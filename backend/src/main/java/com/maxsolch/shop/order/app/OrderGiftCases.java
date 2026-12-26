@@ -180,7 +180,7 @@ public class OrderGiftCases {
      * order is paid.
      */
     @Transactional
-    public Order grantGiftCase(byte[] orderId, String tierName, boolean notifyCustomer) {
+    public Order grantGiftCase(byte[] orderId, String tierName, boolean notifyCustomer, String adminName) {
         Order order = ops.lock(orderId);
         order.requireEditable();
         parcels.requireNotHandedOver(order);
@@ -196,6 +196,7 @@ public class OrderGiftCases {
         boolean lowMargin = promos.hasLowMargin(order);
         OrderGifts.Decision.Prize prize = plan.draw(prizes.gate(locked), gifts.limitLeft(order), lowMargin)
                 .orElseThrow(() -> new DomainException.BadRequest(OrderError.NO_PRIZE_AVAILABLE));
+        long totalBefore = order.getTotalMinor();
         List<Product> toSave = new ArrayList<>();
         Consumer<byte[]> record = prizes.placeCasePrize(order, prize, locked, toSave);
         if (record == null) {
@@ -203,8 +204,9 @@ public class OrderGiftCases {
         }
         productRepository.saveAll(toSave);
         ops.settleIfFree(order);
-        Order saved = orderRepository.save(order);
+        Order saved = ops.saveNow(order);
         record.accept(saved.getId());
+        journal.casePrizeGiven(saved, totalBefore, adminName);
         events.publish(new OrderEvents.Edited(saved.getId(), OrderEvents.EditKind.GIFT_CASE, notifyCustomer,
                 null, null, 1));
         return saved;

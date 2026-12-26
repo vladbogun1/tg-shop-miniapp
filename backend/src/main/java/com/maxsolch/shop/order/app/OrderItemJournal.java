@@ -47,6 +47,13 @@ class OrderItemJournal {
                 .build());
     }
 
+    /** The prize of a case the admin gave; a discount prize brings no line. Hidden for good: the customer has the case itself. */
+    void casePrizeGiven(Order saved, long totalBefore, String adminName) {
+        saved.getItems().stream().filter(OrderItem::isCasePrize).findFirst().ifPresent(line ->
+                repository.save(change(saved, Kind.ADDED, totalBefore, new Cause(adminName, null, false))
+                        .after(ItemSnapshot.of(line)).newLine(true).customerHidden(true).build()));
+    }
+
     void quantity(Order saved, Leaving before, OrderItem line, Cause cause) {
         if (before.item().getQuantity() == line.getQuantity()) {
             return;

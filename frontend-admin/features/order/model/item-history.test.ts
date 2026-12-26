@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminOrderDetail } from "../api";
-import { entriesOf, goneGroups, hasItemHistory, initialTotal, likelyReplacement, moneyShift, returnsOf, totalAfter } from "./item-history";
+import { addedQuietly, entriesOf, goneGroups, hasItemHistory, initialTotal, likelyReplacement, moneyShift, priceInOrder, returnsOf, totalAfter } from "./item-history";
 
 const item = (id: number, priceMinor: number, more = {}) => ({ id, title: `T${id}`, priceMinor, quantity: 1, gift: false, caseRarity: null, ...more });
 const order = (more = {}) =>
@@ -59,10 +59,29 @@ describe("«это замена?»", () => {
     expect(likelyReplacement(order(), 1)).toBeNull();
     const prize = order({ items: [item(1, 1), item(2, 0, { caseRarity: "RARE" })], itemHistory: history({ recentlyAddedIds: [2] }) });
     expect(likelyReplacement(prize, 1)).toBeNull();
+    const sticker = order({ items: [item(1, 1), item(2, 0, { gift: true })], itemHistory: history({ recentlyAddedIds: [2] }) });
+    expect(likelyReplacement(sticker, 1)).toBeNull();
+  });
+
+  it("только что добавленное тихо убираем тоже тихо", () => {
+    const added = (customerNotified: boolean) =>
+      order({
+        itemHistory: history({ recentlyAddedIds: [2], groups: [{ itemId: 2, entries: [{ kind: "ADDED", admin: { customerNotified } }] }] }),
+      });
+    expect(addedQuietly(added(false), 2)).toBe(true);
+    expect(addedQuietly(added(true), 2)).toBe(false);
+    expect(addedQuietly(added(false), 1)).toBe(false);
   });
 });
 
 describe("итог до и после", () => {
+  it("такой же товар уже в заказе — новые штуки встанут по его цене", () => {
+    const o = order({ items: [item(1, 1), item(2, 100_00, { productId: "p", variantId: null })] });
+    expect(priceInOrder(o, { id: "p", priceMinor: 120_00 }, null, false)).toBe(100_00);
+    expect(priceInOrder(o, { id: "p", priceMinor: 120_00 }, null, true)).toBe(120_00);
+    expect(priceInOrder(o, { id: "p", priceMinor: 120_00 }, "v", false)).toBe(120_00);
+  });
+
   it("вычитает старую строку, прибавляет новую, скидка не больше суммы", () => {
     const o = order({ discountMinor: 200_00, totalMinor: 600_00 });
     expect(totalAfter(o, o.items[0]!, 150_00)).toBe(100_00);

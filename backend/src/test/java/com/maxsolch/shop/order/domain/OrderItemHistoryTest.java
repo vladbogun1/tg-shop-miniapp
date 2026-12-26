@@ -62,6 +62,35 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void quantityThenUnitsFromAMerge_areTwoDifferentThings() {
+        line(1, "A", 5);
+        quantity(1, "A", 1, 2, 0);
+        log.add(change(Kind.MERGED_IN, 60, false).before(snap(1, "A", 2)).after(snap(1, "A", 5)).build());
+
+        assertThat(admin()).containsExactly("1: QUANTITY A 1→2, MERGED_IN A");
+        assertThat(customer()).containsExactly("1: QUANTITY A 1→2, MERGED_IN A");
+    }
+
+    @Test
+    void quantityCutBelowWhatWasMerged_neverShowsANegativeNumber() {
+        line(1, "A", 1);
+        quantity(1, "A", 1, 2, 0);
+        log.add(change(Kind.MERGED_IN, 60, false).before(snap(1, "A", 2)).after(snap(1, "A", 5)).build());
+        quantity(1, "A", 5, 1, 120);
+
+        assertThat(admin()).containsExactly("1: QUANTITY A 4→1, MERGED_IN A");
+    }
+
+    @Test
+    void removedAndPutBackAtAnotherPrice_staysVisible() {
+        line(2, "A", 1);
+        removed(snap(1, "A", 1), 0, false);
+        added(new ItemSnapshot(2L, product("A"), null, "A", null, 150L, false, 1), 1, false);
+
+        assertThat(admin()).containsExactly("2: ADDED A", "-: REMOVED A");
+    }
+
+    @Test
     void quantityThereAndBack_leavesNothing() {
         line(1, "A", 2);
         quantity(1, "A", 2, 3, 0);

@@ -37,7 +37,7 @@ function EntryBranch({ e, first, it, currency, h }: { e: HistoryEntry; first: bo
           tag="Количество"
           text={
             <>
-              <Was>{e.fromQuantity}</Was> → {it.quantity}
+              <Was>{e.fromQuantity}</Was> → {e.quantity}
             </>
           }
           note={changeNote(e)}

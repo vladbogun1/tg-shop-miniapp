@@ -51,11 +51,11 @@ public class ItemSnapshot {
                 i.getVariantNameSnapshot(), i.getPriceMinorSnapshot(), i.isGift(), quantity);
     }
 
-    /** The same goods in the same number: putting them back undoes the change. */
+    /** The same goods at the same price in the same number: putting them back undoes the change. */
     boolean sameGoods(ItemSnapshot o) {
         return o != null && productId != null && Arrays.equals(productId, o.productId)
                 && Arrays.equals(variantId, o.variantId) && Objects.equals(gift, o.gift)
-                && Objects.equals(quantity, o.quantity);
+                && Objects.equals(quantity, o.quantity) && Objects.equals(priceMinor, o.priceMinor);
     }
 
     /** «Название (вариант) ×2», for the admin journal. */

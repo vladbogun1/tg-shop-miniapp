@@ -51,7 +51,7 @@ function EntryBranch({ e, item, kit }: { e: HistoryEntry; item: Item; kit: Histo
           tag={t("order.history.quantity")}
           text={
             <>
-              <Was>{e.fromQuantity}</Was> → {item.quantity}
+              <Was>{e.fromQuantity}</Was> → {e.quantity}
             </>
           }
           note={e.reason ? t(`order.history.reason.${e.reason}`) : undefined}

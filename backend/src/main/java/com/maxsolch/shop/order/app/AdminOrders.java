@@ -134,7 +134,8 @@ public class AdminOrders {
 
     /** An unknown or blank {@code tierName} gives SILVER. */
     public Order grantGiftCase(String id, String tierName, boolean notifyCustomer) {
-        Order updated = giftCases.grantGiftCase(queries.load(id).getId(), tierName, notifyCustomer);
+        Order updated = giftCases.grantGiftCase(queries.load(id).getId(), tierName, notifyCustomer,
+                audit.currentAdminName());
         String prize = updated.getItems().stream()
                 .filter(i -> i.isAutoGift() && i.getCaseRarity() != null)
                 .map(i -> i.getTitleSnapshot() + " (" + i.getCaseRarity() + ")")
