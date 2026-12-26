@@ -5,7 +5,7 @@ import { useApiMutation } from "@shop/ui/mutation";
 import { useQuery } from "@tanstack/react-query";
 import { productApi } from "@/features/product";
 import { giftApi } from "@/features/gift";
-import { orderApi, type AddItemBody } from "../api";
+import { orderApi, type AddItemBody, type RemoveItemBody, type ReplaceItemBody } from "../api";
 import { orderKeys } from "../keys";
 
 /** Каталог для подбора позиции: ручной заказ и «Добавить в заказ». Ключ общий с экраном товаров. */
@@ -33,5 +33,22 @@ export function useAddOrderItem(orderId: string | null) {
     mutationFn: (body: AddItemBody) => orderApi.addItem(orderId as string, body),
     errorFallback: "Не удалось добавить",
     success: (_order, v) => (v.gift ? "Подарок добавлен 🎁" : "Товар добавлен в заказ"),
+  });
+}
+
+/** «Заменить»: новый товар бронируется, старый возвращается на склад, одно сообщение покупателю. */
+export function useReplaceOrderItem(orderId: string | null) {
+  return useApiMutation({
+    mutationFn: ({ itemId, body }: { itemId: number; body: ReplaceItemBody }) => orderApi.replaceItem(orderId as string, itemId, body),
+    errorFallback: "Не удалось заменить",
+    success: () => "Товар заменён",
+  });
+}
+
+export function useRemoveOrderItem(orderId: string | null) {
+  return useApiMutation({
+    mutationFn: ({ itemId, body }: { itemId: number; body: RemoveItemBody }) => orderApi.removeItem(orderId as string, itemId, body),
+    errorFallback: "Не удалось убрать",
+    success: (_order, v) => (v.body.replacedByItemId ? "Отмечено как замена" : "Позиция убрана"),
   });
 }

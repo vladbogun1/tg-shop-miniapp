@@ -38,6 +38,8 @@ export type ReplyTemplate = Schemas["TemplateDto"];
 export type ReplyTemplateWrite = Schemas["TemplateUpsertRequest"];
 /** Шаблон, заполненный под один заказ, на языке покупателя. */
 export type RenderedTemplate = Omit<Schemas["RenderedTemplateDto"], "locale"> & { locale: Locale };
+export type ReplaceItemBody = Schemas["ReplaceItemRequest"];
+export type RemoveItemBody = Schemas["RemoveItemRequest"];
 export type AuditEntry = Schemas["AuditEntryDto"];
 
 /** Доска + настоящие суммы по колонкам с сервера (колонки — пять статусов + RETURNING). */
@@ -207,8 +209,12 @@ export const orderApi = {
   /** Изменить количество позиции (резервирует/освобождает склад). */
   changeItemQty: (id: string, itemId: number, body: { quantity: number; notifyCustomer?: boolean }) =>
     apiPatch<AdminOrderDetail>(`/api/admin/orders/${id}/items/${itemId}`, body),
-  /** Убрать позицию, вернув остаток на склад. */
-  removeItem: (id: string, itemId: number) => apiDelete<AdminOrderDetail>(`/api/admin/orders/${id}/items/${itemId}`),
+  /** Поставить другой товар вместо позиции одним действием; не хватает на складе — заказ не меняется. */
+  replaceItem: (id: string, itemId: number, body: ReplaceItemBody) =>
+    apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/items/${itemId}/replace`, body),
+  /** Убрать позицию, вернув остаток на склад; replacedByItemId — «это замена», позиция уже в заказе. */
+  removeItem: (id: string, itemId: number, body: RemoveItemBody) =>
+    apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/items/${itemId}/remove`, body),
   /** Скидка: промокод, ручная сумма/процент или сброс. */
   applyDiscount: (id: string, body: DiscountBody) => apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/discount`, body),
   /** Как берём доплату оплаченного заказа: онлайн (по умолчанию), наложкой при получении или за счёт магазина. */

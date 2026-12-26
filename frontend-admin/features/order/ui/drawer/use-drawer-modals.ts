@@ -22,6 +22,13 @@ export type ModalName =
   | "archive"
   | "more";
 
+/** Окно над одной позицией: «Заменить товар» или «Убрать позицию». */
+export type ItemEditMode = "replace" | "remove";
+export interface ItemEdit {
+  mode: ItemEditMode;
+  itemId: number;
+}
+
 const CLOSED: Record<ModalName, boolean> = {
   pay: false,
   gift: false,
@@ -52,6 +59,10 @@ export function useDrawerModals(orderId: string | null, initialTab: "details" | 
   const requestBack = useCallback((code: RejectReasonCode) => setPending({ target: "REJECTED", back: code }), []);
   const [profile, setProfile] = useState<UserCardDto | null>(null);
 
+  const [itemEdit, setItemEdit] = useState<ItemEdit | null>(null);
+  const editItem = useCallback((mode: ItemEditMode, itemId: number) => setItemEdit({ mode, itemId }), []);
+  const closeItemEdit = useCallback(() => setItemEdit(null), []);
+
   const show = useCallback((name: ModalName) => setOpen((o) => ({ ...o, [name]: true })), []);
   const hide = useCallback((name: ModalName) => setOpen((o) => ({ ...o, [name]: false })), []);
 
@@ -60,6 +71,7 @@ export function useDrawerModals(orderId: string | null, initialTab: "details" | 
     if (!orderId) return;
     setTab(initialTab);
     setPendingTarget(null);
+    setItemEdit(null);
     setOpen((o) => {
       const next = { ...o };
       for (const name of RESET_ON_ORDER) next[name] = false;
@@ -79,6 +91,9 @@ export function useDrawerModals(orderId: string | null, initialTab: "details" | 
     requestBack,
     profile,
     setProfile,
+    itemEdit,
+    editItem,
+    closeItemEdit,
   };
 }
 

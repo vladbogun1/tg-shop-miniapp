@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import type { AdminOrderDetail } from "../api";
+import { entriesOf, goneGroups, hasItemHistory, initialTotal, likelyReplacement, moneyShift, returnsOf, totalAfter } from "./item-history";
+
+const item = (id: number, priceMinor: number, more = {}) => ({ id, title: `T${id}`, priceMinor, quantity: 1, gift: false, caseRarity: null, ...more });
+const order = (more = {}) =>
+  ({
+    items: [item(1, 650_00), item(2, 150_00)],
+    subtotalMinor: 800_00,
+    discountMinor: 0,
+    totalMinor: 800_00,
+    receivedMinor: 0,
+    deliveryMethod: "PICKUP",
+    itemHistory: null,
+    admin: { returns: [] },
+    ...more,
+  }) as unknown as AdminOrderDetail;
+const history = (more = {}) => ({ groups: [], initialTotalMinor: null, returns: [], recentlyAddedIds: [], ...more });
+
+describe("ветки", () => {
+  it("свои у каждой строки, убранное — отдельно", () => {
+    const o = order({
+      itemHistory: history({
+        groups: [
+          { itemId: 2, entries: [{ title: "Коврик" }] },
+          { itemId: null, entries: [{ title: "Карта" }] },
+        ],
+        initialTotalMinor: 1_300_00,
+      }),
+    });
+    expect(entriesOf(o, 2)).toHaveLength(1);
+    expect(entriesOf(o, 1)).toEqual([]);
+    expect(goneGroups(o)).toHaveLength(1);
+    expect(hasItemHistory(o)).toBe(true);
+    expect(initialTotal(o)).toBe(1_300_00);
+    expect(initialTotal({ ...o, totalMinor: 1_300_00 })).toBeNull();
+  });
+
+  it("старый бэкенд поля не присылает — истории нет", () => {
+    const o = order({ itemHistory: undefined, admin: undefined });
+    expect(hasItemHistory(o)).toBe(false);
+    expect(initialTotal(o)).toBeNull();
+  });
+
+  it("возвраты: отменённые и оставленные покупателю не считаем", () => {
+    const line = (outcome: string) => ({ itemId: 1, quantity: 1, outcome });
+    const o = order({
+      admin: { returns: [{ cancelledAt: "x", lines: [line("RESTOCK")] }, { cancelledAt: null, lines: [line("KEPT"), line("DEFECT")] }] },
+    });
+    expect(returnsOf(o, 1).map((r) => r.line.outcome)).toEqual(["DEFECT"]);
+  });
+});
+
+describe("«это замена?»", () => {
+  it("предлагаем товар, добавленный только что, но не сам убираемый и не приз кейса", () => {
+    const o = order({ itemHistory: history({ recentlyAddedIds: [2] }) });
+    expect(likelyReplacement(o, 1)?.id).toBe(2);
+    expect(likelyReplacement(o, 2)).toBeNull();
+    expect(likelyReplacement(order(), 1)).toBeNull();
+    const prize = order({ items: [item(1, 1), item(2, 0, { caseRarity: "RARE" })], itemHistory: history({ recentlyAddedIds: [2] }) });
+    expect(likelyReplacement(prize, 1)).toBeNull();
+  });
+});
+
+describe("итог до и после", () => {
+  it("вычитает старую строку, прибавляет новую, скидка не больше суммы", () => {
+    const o = order({ discountMinor: 200_00, totalMinor: 600_00 });
+    expect(totalAfter(o, o.items[0]!, 150_00)).toBe(100_00);
+    expect(totalAfter(o, o.items[0]!, 0)).toBe(0);
+    expect(totalAfter(order(), item(3, 500_00, { gift: true }) as never, 0)).toBe(800_00);
+  });
+
+  it("переплата и доплата у оплаченного, ничего — у неоплаченного самовывоза", () => {
+    const paid = order({ receivedMinor: 800_00 });
+    expect(moneyShift(paid, 300_00)).toEqual({ kind: "overpaid", minor: 500_00 });
+    expect(moneyShift(paid, 900_00)).toEqual({ kind: "topUp", minor: 100_00 });
+    expect(moneyShift(order(), 300_00)).toBeNull();
+    expect(moneyShift(paid, 800_00)).toBeNull();
+  });
+});

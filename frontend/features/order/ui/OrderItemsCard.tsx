@@ -2,7 +2,12 @@
 
 import { motion } from "framer-motion";
 import { Package } from "lucide-react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { shortOrderId } from "@shop/core/format";
 import { payableMinor } from "@shop/core/orders";
+import { hasHistory, totalBefore } from "@shop/customer/order/item-history";
+import { GoneItems, HistoryToggle, ItemBranches, type HistoryKit } from "@shop/customer/order/item-history-tree";
 import { CasePrizeNote } from "@/features/gift";
 import { useT } from "@/i18n/context";
 import { useOrderDeliveryT } from "@/i18n/order-delivery";
@@ -81,12 +86,27 @@ function OrderItemRow({ it, order }: { it: Item; order: OrderDetail }) {
   );
 }
 
+function useHistoryKit(currency: string): HistoryKit {
+  const t = useOrderDeliveryT();
+  return {
+    t: t as HistoryKit["t"],
+    money: (minor) => money(minor, currency),
+    image: (src, alt) => <Image src={src} alt={alt} size={80} className="h-full w-full opacity-80" />,
+    orderLink: (id) => (
+      <Link href={`/account/orders/${id}`} className="font-semibold text-[var(--accent-hi)]">
+        {shortOrderId(id)}
+      </Link>
+    ),
+  };
+}
+
 /** Sum, discount, then either total or total / uncollected / payable. */
-function OrderTotals({ order }: { order: OrderDetail }) {
+function OrderTotals({ order, was }: { order: OrderDetail; was: number | null }) {
   const t = useOrderDeliveryT();
   const uncollected = order.uncollectedMinor ?? 0;
   return (
     <div className="mt-4 flex flex-col gap-2 border-t border-[var(--line)] pt-3">
+      {was != null && <TotalRow label={t("order.history.initialTotal")} value={<del>{money(was, order.currency)}</del>} />}
       <TotalRow label={t("order.sum")} value={money(order.subtotalMinor, order.currency)} />
       {order.discountMinor > 0 && (
         <TotalRow
@@ -112,17 +132,26 @@ function OrderTotals({ order }: { order: OrderDetail }) {
 /** Items with thumbnails + the totals (sum, discount, uncollected, payable). */
 export function OrderItemsCard({ order }: { order: OrderDetail }) {
   const t = useT();
+  const kit = useHistoryKit(order.currency);
+  const [showHistory, setShowHistory] = useState(true);
   return (
     <motion.section variants={riseItem} className="nb p-4">
-      <h3 className="eyebrow flex items-center gap-2 !text-[10px] !tracking-[0.2em] mb-3">
-        <Package className="h-4 w-4" strokeWidth={2.25} /> {t("order.items")}
-      </h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="eyebrow flex items-center gap-2 !text-[10px] !tracking-[0.2em]">
+          <Package className="h-4 w-4" strokeWidth={2.25} /> {t("order.items")}
+        </h3>
+        {hasHistory(order) && <HistoryToggle open={showHistory} onToggle={() => setShowHistory((v) => !v)} t={kit.t} />}
+      </div>
       <div className="flex flex-col gap-3">
         {order.items.map((it, i) => (
-          <OrderItemRow key={it.id ?? i} it={it} order={order} />
+          <div key={it.id ?? i}>
+            <OrderItemRow it={it} order={order} />
+            {showHistory && <ItemBranches order={order} item={it} kit={kit} />}
+          </div>
         ))}
       </div>
-      <OrderTotals order={order} />
+      {showHistory && <GoneItems order={order} kit={kit} />}
+      <OrderTotals order={order} was={showHistory ? totalBefore(order) : null} />
     </motion.section>
   );
 }
@@ -135,7 +164,7 @@ function TotalRow({
   danger,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   strong?: boolean;
   discount?: boolean;
   danger?: boolean;

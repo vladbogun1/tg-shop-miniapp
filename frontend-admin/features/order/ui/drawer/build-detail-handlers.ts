@@ -1,7 +1,7 @@
 import type { AdminOrderDetail } from "../../api";
 import type { DrawerRules } from "../../model/drawer-rules";
 import type { DetailHandlers } from "../details/types";
-import type { ModalName } from "./use-drawer-modals";
+import type { ItemEditMode, ModalName } from "./use-drawer-modals";
 import type { useOrderActions } from "./use-order-actions";
 
 /** Что «Детали» могут делать с заказом: каждая кнопка открывает окно или запускает действие; недоступные — undefined. */
@@ -12,16 +12,18 @@ export function buildDetailHandlers(args: {
   busyKey: string | null;
   actions: ReturnType<typeof useOrderActions>;
   show: (name: ModalName) => void;
+  editItem: (mode: ItemEditMode, itemId: number) => void;
   openOrder: (id: string) => void;
   openCustomer: () => void;
   openProduct: (id: string) => void;
   onPaymentChanged: () => void;
 }): DetailHandlers {
-  const { order, rules, canMerge, actions, show } = args;
+  const { order, rules, canMerge, actions, show, editItem } = args;
   return {
     busyKey: args.busyKey,
     onChangeQty: actions.changeQty,
-    onRemoveItem: actions.removeItem,
+    onRemoveItem: (id) => editItem("remove", id),
+    onReplaceItem: (id) => editItem("replace", id),
     onAddItem: () => show("gift"),
     onGiftCase: () => show("case"),
     onDiscount: () => show("discount"),

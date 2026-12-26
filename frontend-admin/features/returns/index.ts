@@ -10,6 +10,7 @@ export { RestoreWriteoffModal } from "./ui/RestoreWriteoffModal";
 /** Карточка выбора и счётчик — их используют и окна других фич (объединение заказов). */
 export { ChoiceCard, Counter } from "./ui/parts";
 
+export { lineDone } from "./model/records";
 export { returnsApi, MONO_REFUND_FAILED_CODE } from "./api";
 export type {
   ReturnWizardBody,

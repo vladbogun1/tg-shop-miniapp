@@ -2,7 +2,8 @@
 export interface DetailHandlers {
   busyKey: string | null;
   onChangeQty: (id: number, qty: number) => void;
-  onRemoveItem: (id: number, title: string) => void;
+  onRemoveItem: (id: number) => void;
+  onReplaceItem: (id: number) => void;
   onAddItem: () => void;
   /** «🎁 Выдать кейс» (editable orders without a case): opens the confirm dialog. */
   onGiftCase?: () => void;
