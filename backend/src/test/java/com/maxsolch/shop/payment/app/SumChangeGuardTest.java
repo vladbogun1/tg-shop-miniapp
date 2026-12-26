@@ -202,9 +202,35 @@ class SumChangeGuardTest {
     @Test
     void monobankIsOff_theChangeJustRuns() {
         when(mono.isEnabled()).thenReturn(false);
+        page("over", PaymentInvoice.EXPIRED, -60);
 
         assertThat(guard.change(id, change)).isEqualTo("done");
-        verifyNoInteractions(locks, invoices);
+        verifyNoInteractions(locks);
+    }
+
+    @Test
+    void monobankWasSwitchedOff_aPageOpenedBeforeMayStillTakeMoney() {
+        when(mono.isEnabled()).thenReturn(false);
+        page("open", PaymentInvoice.CREATED, 30);
+
+        assertRefused(PaymentError.INVOICE_NOT_CLOSED);
+    }
+
+    @Test
+    void anAnswerWithoutTheInvoiceIsNoAnswer_evenWhenTheStatusIsTheOneWeHave() {
+        page("failed", PaymentInvoice.FAILURE, -60);
+        when(mono.status("failed")).thenReturn(status(null, PaymentInvoice.FAILURE));
+
+        assertRefused(PaymentError.INVOICE_NOT_CLOSED);
+    }
+
+    @Test
+    void anAnswerWeCouldNotApplyIsNoAnswer() {
+        page("failed", PaymentInvoice.FAILURE, -60);
+        bank("failed", PaymentInvoice.FAILURE);
+        doReturn(false).when(payments).applyStatus(any());
+
+        assertRefused(PaymentError.INVOICE_NOT_CLOSED);
     }
 
     private void assertRefused(PaymentError why) {

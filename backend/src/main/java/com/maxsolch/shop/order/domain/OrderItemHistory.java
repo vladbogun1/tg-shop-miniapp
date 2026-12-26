@@ -77,6 +77,18 @@ public final class OrderItemHistory {
         private boolean toldAdded() {
             return added != null && added.isCustomerNotified();
         }
+
+        /** These goods are {@code earlier} again: whatever happened to them before they left is true again. */
+        private void resume(Track earlier) {
+            later = earlier.later;
+            added = earlier.added;
+            quantityFrom += earlier.quantityFrom;
+            quantityDelta += earlier.quantityDelta;
+            quantity = quantity == null ? earlier.quantity : quantity;
+            firstVariant = earlier.firstVariant == null ? firstVariant : earlier.firstVariant;
+            variant = variant == null ? earlier.variant : variant;
+            merged.addAll(0, earlier.merged);
+        }
     }
 
     private final Map<Long, Track> tracks = new LinkedHashMap<>();
@@ -202,8 +214,7 @@ public final class OrderItemHistory {
                 t.past.replaceAll(kept -> p.line().past.stream()
                         .filter(own -> own.change() == kept.change()).findFirst().orElse(kept));
                 t.past.addAll(lost);
-                t.later = p.line().later;
-                t.added = p.line().added;
+                t.resume(p.line());
                 break;
             }
         }

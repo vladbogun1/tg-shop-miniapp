@@ -55,6 +55,10 @@ class SumChangeGuard {
 
     <T> T change(byte[] orderId, Supplier<T> change) {
         if (!monobank.isEnabled()) {
+            // The bank keeps the pages opened before the token was gone, and there is nobody to close them.
+            if (invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream().anyMatch(SumChangeGuard::unsettled)) {
+                throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
+            }
             return change.get();
         }
         DbLocks.Held held = locks.lockWaiting(OnlinePaymentService.START_LOCK + UuidUtil.toString(orderId),
@@ -63,7 +67,7 @@ class SumChangeGuard {
         Instant bankUntil = clock.instant().plus(BANK_BUDGET);
         try {
             for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
-                if (!OVER.contains(inv.getStatus())) {
+                if (unsettled(inv)) {
                     requireTimeLeft(bankUntil);
                     settle(inv);
                 }
@@ -76,6 +80,10 @@ class SumChangeGuard {
         } finally {
             release(held);
         }
+    }
+
+    private static boolean unsettled(PaymentInvoice inv) {
+        return !OVER.contains(inv.getStatus());
     }
 
     private void requireTimeLeft(Instant until) {
@@ -112,8 +120,9 @@ class SumChangeGuard {
     /** The bank's status of the page, recorded by us; refuses when it is not a clear one or did not get recorded. */
     private String bankStatus(PaymentInvoice inv) {
         MonobankInvoiceStatus answer = monobank.status(inv.getExternalId());
-        payments.applyStatus(answer);
-        String status = answer == null ? null : answer.status();
+        // An answer that does not name the page is not applied: our record may match it by chance.
+        boolean applied = payments.applyStatus(answer) && inv.getExternalId().equals(answer.invoiceId());
+        String status = applied ? answer.status() : null;
         if (PaymentInvoice.PROCESSING.equals(status) || PaymentInvoice.HOLD.equals(status)) {
             throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
         }

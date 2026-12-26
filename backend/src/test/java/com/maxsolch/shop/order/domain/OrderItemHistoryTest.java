@@ -228,6 +228,38 @@ class OrderItemHistoryTest {
     }
 
     @Test
+    void quantityChanged_thenReplacedAndPutBack_theQuantityIsStillTold() {
+        line(3, "A", 2);
+        quantity(1, "A", 3, 2, 0);
+        replaced(snap(1, "A", 2), snap(2, "B", 2), true, 30);
+        replaced(snap(2, "B", 2), snap(3, "A", 2), true, 60);
+
+        assertThat(admin()).containsExactly("3: QUANTITY A 3→2");
+        assertThat(customer()).containsExactly("3: QUANTITY A 3→2");
+    }
+
+    @Test
+    void quantityChangedBeforeAndAfterTheRoundTrip_isOneChange() {
+        line(3, "A", 1);
+        quantity(1, "A", 3, 2, 0);
+        replaced(snap(1, "A", 2), snap(2, "B", 2), true, 30);
+        replaced(snap(2, "B", 2), snap(3, "A", 2), true, 60);
+        quantity(3, "A", 2, 1, 90);
+
+        assertThat(customer()).containsExactly("3: QUANTITY A 3→1");
+    }
+
+    @Test
+    void mergedUnits_thenReplacedAndPutBack_theMergeIsStillTold() {
+        line(3, "A", 2);
+        log.add(change(Kind.MERGED_IN, 0, false).before(snap(1, "A", 1)).after(snap(1, "A", 2)).build());
+        replaced(snap(1, "A", 2), snap(2, "B", 1), true, 30);
+        replaced(snap(2, "B", 1), snap(3, "A", 2), true, 60);
+
+        assertThat(customer()).containsExactly("3: MERGED_IN A");
+    }
+
+    @Test
     void addedFirst_thenMarkedAsAReplacement() {
         line(2, "B", 1);
         added(snap(2, "B", 1), 0, false);
