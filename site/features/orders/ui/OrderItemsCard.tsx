@@ -21,7 +21,8 @@ export function OrderItemsCard({ order, uncollected }: { order: OrderDetail; unc
   const [showHistory, setShowHistory] = useState(true);
   const was = showHistory ? totalBefore(order) : null;
   return (
-    <section className="nb p-5">
+    // Без сезонного узора в углу карточки: он ложится на «Сховати зміни».
+    <section className={hasHistory(order) ? "nb bg-none p-5" : "nb p-5"}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="eyebrow text-[11px]">{t("order.items")}</h3>
         {hasHistory(order) && <HistoryToggle open={showHistory} onToggle={() => setShowHistory((v) => !v)} t={kit.t} />}

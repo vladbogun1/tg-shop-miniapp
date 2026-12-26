@@ -155,6 +155,45 @@ class OrderItemHistoryIT extends AbstractMysqlIT {
         assertThat(e.quantity()).isEqualTo(3);
     }
 
+    @Test
+    void prizeOfASealedCase_leavesWithoutAWordToTheCustomer() {
+        Product a = product(10_000, 5);
+        Product prize = product(5_000, 5);
+        Order o = orderWithSealedPrize(9_206, a, prize);
+        Mockito.reset(customerNotifier);
+
+        swap.remove(o.getId(), itemOf(o, prize), null, new Note(ItemChangeReason.OUT_OF_STOCK, true), "it");
+
+        assertThat(rows(o)).extracting(r -> r.get("kind")).containsExactly("REMOVED");
+        verify(customerNotifier, never()).notifyCustomerItemTaken(any(), any());
+        ItemHistoryDto told = queries.toDetail(o, "uk").itemHistory();
+        assertThat(String.valueOf(told)).as("neither the title nor a hint").doesNotContain("REMOVED");
+        assertThat(queries.toDetail(o).itemHistory().groups()).isNotEmpty();
+    }
+
+    @Test
+    void prizeOfACase_isNotReplaceable() {
+        Product a = product(10_000, 5);
+        Product prize = product(5_000, 5);
+        Order o = orderWithSealedPrize(9_207, a, prize);
+
+        assertThatThrownBy(() -> swap.replace(o.getId(), itemOf(o, prize), new NewGoods(id(a), null, 1), Note.NONE, "it"))
+                .isInstanceOf(DomainException.BadRequest.class);
+
+        assertThat(stockOf(prize)).isEqualTo(4);
+        assertThat(rows(o)).isEmpty();
+    }
+
+    /** The gift is put in by the admin and then marked as the prize of a sealed case. */
+    private Order orderWithSealedPrize(long tg, Product a, Product prize) {
+        Order o = checkout.createOrder(checkout(tg, "+38067444" + tg, a, 1));
+        editing.addItem(o.getId(), id(prize), null, 1, true, false, "it");
+        jdbc.update("UPDATE order_items SET auto_gift = TRUE, case_rarity = 'COMMON' WHERE id = ?", itemOf(o, prize));
+        jdbc.update("DELETE FROM order_item_changes WHERE order_id = ?", (Object) o.getId()); // it is there from the checkout
+        jdbc.update("UPDATE orders SET gift_case_status = 'SEALED' WHERE id = ?", (Object) o.getId());
+        return o;
+    }
+
     private long itemOf(Order o, Product p) {
         Long id = jdbc.queryForObject("SELECT MAX(id) FROM order_items WHERE order_id = ? AND product_id = ?", Long.class,
                 o.getId(), p.getId());

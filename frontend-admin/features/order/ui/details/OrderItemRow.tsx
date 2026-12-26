@@ -71,7 +71,7 @@ const STEP_BTN =
   "nb-press grid h-9 w-9 place-items-center text-[16px] font-semibold leading-none text-[var(--text)] transition-colors hover:bg-[var(--surface-3)] disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11";
 
 const ROW_BTN =
-  "nb-press h-9 rounded-[var(--r-md)] border px-3 text-[13px] font-semibold transition-colors disabled:opacity-40 pointer-coarse:h-11";
+  "nb-press h-9 rounded-[var(--r-md)] border px-2.5 text-[13px] font-semibold max-[350px]:px-1.5 max-[350px]:text-[12px] transition-colors disabled:opacity-40 pointer-coarse:h-11";
 
 /**
  * «Заменить», «− 2 +» одной таблеткой (36 px, на тач 44) и «Убрать» с зазором: промах по «+» не убирает товар.
@@ -80,7 +80,8 @@ const ROW_BTN =
 function QtyControls({ it, h }: { it: Item; h: DetailHandlers }) {
   const id = it.id!;
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+    // На телефоне ряд во всю ширину под фото: рядом с ценой три кнопки не помещаются в одну строку.
+    <div className="mt-1.5 flex flex-wrap items-center gap-2 basis-full max-sm:mt-0 max-[350px]:gap-1 sm:pl-[60px]">
       {/* Приз кейса не меняют на товар: им распоряжается кейс. */}
       {!it.caseRarity && (
         <button
@@ -102,7 +103,7 @@ function QtyControls({ it, h }: { it: Item; h: DetailHandlers }) {
         >
           −
         </button>
-        <span className="tabular w-8 text-center text-[13px] font-semibold text-[var(--text)]" aria-live="polite">
+        <span className="tabular w-8 text-center text-[13px] max-[350px]:w-6 font-semibold text-[var(--text)]" aria-live="polite">
           {it.quantity}
         </span>
         <button
@@ -166,7 +167,7 @@ export function OrderItemRow({ it, order, h }: { it: Item; order: AdminOrderDeta
   const returnedNote = (it.returnedQty ?? 0) > 0 && !returnsOf(order, it.id).length;
   const open = h.onOpenProduct && pid ? () => h.onOpenProduct!(pid) : undefined;
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2 sm:gap-y-0">
       {/* Photo and title open the product's quick view; the qty buttons below stay their own targets. */}
       <button
         type="button"
@@ -187,13 +188,10 @@ export function OrderItemRow({ it, order, h }: { it: Item; order: AdminOrderDeta
         <VariantLine it={it} order={order} />
         <CaseLines it={it} order={order} />
         {returnedNote && <div className="text-[12px] font-semibold text-[var(--warn)]">↩ возвращено {it.returnedQty} шт.</div>}
-        {editable && it.id != null ? (
-          <QtyControls it={it} h={h} />
-        ) : (
-          <div className="mt-0.5 text-[12px] text-[var(--text-faint)]">×{it.quantity}</div>
-        )}
+        {!editable && <div className="mt-0.5 text-[12px] text-[var(--text-faint)]">×{it.quantity}</div>}
       </div>
       <ItemPrice it={it} currency={order.currency} />
+      {editable && it.id != null && <QtyControls it={it} h={h} />}
     </div>
   );
 }

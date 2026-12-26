@@ -43,7 +43,7 @@ export function Branch({ picture, tag, tone = "accent", text, note, side }: Bran
       {/* Уголок от строки выше; у последней ветки вертикальная черта кончается на нём. */}
       <span
         aria-hidden
-        className="absolute -top-1.5 left-0 hidden h-7 w-4 rounded-bl-lg border-b border-l border-[var(--line-strong)] [.branch-joined_&]:block"
+        className="absolute left-0 top-0 hidden h-[22px] w-4 rounded-bl-lg border-b border-l border-[var(--line-strong)] [.branch-joined_&]:block"
       />
       <span
         aria-hidden

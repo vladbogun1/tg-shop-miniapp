@@ -135,7 +135,8 @@ export function OrderItemsCard({ order }: { order: OrderDetail }) {
   const kit = useHistoryKit(order.currency);
   const [showHistory, setShowHistory] = useState(true);
   return (
-    <motion.section variants={riseItem} className="nb p-4">
+    // Без сезонного узора в углу карточки: он ложится на «Сховати зміни».
+    <motion.section variants={riseItem} className={hasHistory(order) ? "nb bg-none p-4" : "nb p-4"}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="eyebrow flex items-center gap-2 !text-[10px] !tracking-[0.2em]">
           <Package className="h-4 w-4" strokeWidth={2.25} /> {t("order.items")}
