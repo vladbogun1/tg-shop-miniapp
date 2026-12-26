@@ -40,6 +40,8 @@ export const checkoutDeliveryUk: Record<keyof typeof checkoutDeliveryRu, string>
   "delivery.estimate.loading": "Рахуємо доставку…",
   "delivery.cost.pickup": "Безкоштовно",
   "delivery.pay.onDelivery.sub": "Зараз нічого не платите: вся сума — під час отримання на Новій Пошті",
+  "delivery.pay.pickupCash.sub": "Зараз нічого не платите: уся сума — готівкою, коли забираєте замовлення",
+  "delivery.pay.pickupCash.note": "Онлайн платити не потрібно: менеджер підтвердить замовлення й узгодить з вами, коли його забрати.",
   "delivery.pay.maxHint": "Для замовлень до {amount}",
   "delivery.pay.noDeadline": "Онлайн платити не потрібно: ми підтвердимо замовлення і відправимо його. Строку оплати немає.",
   "delivery.pay.noneForDelivery": "Для цього способу доставки немає відповідних варіантів оплати.",

@@ -23,6 +23,7 @@ import {
   defaultChannel,
   EMPTY_NEW_ORDER,
   isOrderDirty,
+  paymentsFor,
   qtyOf,
   searchProducts,
   type Delivery,
@@ -72,11 +73,13 @@ export function NewOrderModal({ open, onClose, onCreated, from }: Props) {
 
   const { data: products = [] } = useProductPickQuery(open);
   const { data: payments = [] } = usePaymentOptionsQuery("active", { enabled: open });
-  const paymentOptions = useMemo(() => payments.filter((p) => !!p.id).map((p) => ({ value: p.id as string, label: p.title })), [payments]);
+  const paymentOptions = paymentsFor(payments, values);
+  // Сменили доставку, а способ оплаты для неё не подходит — выбрать заново.
+  const form = paymentOptions.some((p) => p.value === values.paymentId) ? values : { ...values, paymentId: "" };
   const found = useMemo(() => searchProducts(products, q), [products, q]);
 
   const total = lines.reduce((sum, l) => sum + l.product.priceMinor * qtyOf(l), 0);
-  const canSubmit = ready && canSubmitOrder(lines, values);
+  const canSubmit = ready && canSubmitOrder(lines, form);
 
   const create = useCreateOrder(
     (orderId) => {
@@ -99,7 +102,7 @@ export function NewOrderModal({ open, onClose, onCreated, from }: Props) {
   function submit() {
     if (!canSubmit || create.isPending) return;
     setError(null);
-    create.mutate(buildCreateBody(lines, values));
+    create.mutate(buildCreateBody(lines, form));
   }
 
   return (
@@ -141,7 +144,7 @@ export function NewOrderModal({ open, onClose, onCreated, from }: Props) {
 
           <CustomerSection values={values} onChange={patch} />
           <DeliverySection values={values} onChange={patch} onDelivery={pickDelivery} legacyAddress={legacyAddress} />
-          <PaymentSection values={values} onChange={patch} paymentOptions={paymentOptions} />
+          <PaymentSection values={form} onChange={patch} paymentOptions={paymentOptions} />
 
           {error && (
             <p role="alert" className="text-[13px] font-semibold text-[var(--danger-ink)]">

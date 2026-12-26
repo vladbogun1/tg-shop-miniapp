@@ -23,11 +23,11 @@ public class OrderPaymentOptionsAdapter implements OrderPaymentOptions {
     }
 
     @Override
-    public Optional<Option> firstActive() {
+    public Optional<Option> firstActive(String deliveryKey) {
         return repository.findByActiveTrueOrderBySortOrderAsc().stream()
-                .filter(po -> !po.isOnDelivery())
-                .findFirst()
-                .map(OrderPaymentOptionsAdapter::toOption);
+                .map(OrderPaymentOptionsAdapter::toOption)
+                .filter(po -> !po.onDelivery() && po.allowsDelivery(deliveryKey))
+                .findFirst();
     }
 
     private static Option toOption(PaymentOption po) {

@@ -27,12 +27,20 @@ export function isOnDelivery(o: Pick<PayOption, "kind"> | null | undefined): boo
 }
 
 /**
+ * «Готівкою при отриманні» при самовывозе: вариант «при отриманні», у которого в доставках только PICKUP (правило
+ * сервера, OrderPaymentOptions.isPickupCash). Остальные «при отриманні» — наложка «Нової пошти».
+ */
+export function isPickupCash(o: Pick<PayOption, "kind" | "deliveryMethods"> | null | undefined): boolean {
+  return isOnDelivery(o) && o?.deliveryMethods?.length === 1 && o.deliveryMethods[0] === "PICKUP";
+}
+
+/**
  * Можно ли этот вариант для доставки `tab` и суммы — правила сервера: список доставок варианта (пусто — все),
- * потолок суммы, «при отриманні» только для «Нової пошти» и не для покупателя «только онлайн» (метка в админке).
+ * потолок суммы, «при отриманні» не для покупателя «только онлайн» (метка в админке), а при самовывозе — только наличные.
  */
 export function paymentOptionAllowed(o: PayOption, tab: DeliveryKey | null, totalMinor: number, onlinePaymentOnly = false): boolean {
   if (tab && o.deliveryMethods && o.deliveryMethods.length > 0 && !o.deliveryMethods.includes(tab)) return false;
-  if (isOnDelivery(o) && (tab === "PICKUP" || onlinePaymentOnly)) return false;
+  if (isOnDelivery(o) && (onlinePaymentOnly || (tab === "PICKUP" && !isPickupCash(o)))) return false;
   return !(o.maxTotalMinor != null && o.maxTotalMinor > 0 && totalMinor > o.maxTotalMinor);
 }
 
@@ -72,16 +80,21 @@ export function payOnDeliveryOf(chosen: PayOption | null, total: number): number
  * Варианты оплаты для суммы `total` и доставки `tab`, выбранный. Выбор считается на лету (сводка не покажет
  * скрытый вариант) и дописывается в состояние, чтобы закрепиться. `switched` — выбор сменился сам
  * (прежний недоступен для этой доставки или суммы): экран говорит об этом покупателю.
+ *
+ * При самовывозе, пока подходящего выбора нет, подставлены наличные — в состояние они не пишутся: вернулся
+ * на «Нову пошту» — там снова то, что выбирал сам (или ничего).
  */
 export function useChosenPayment<T extends PayOption>(loaded: T[] | undefined, total: number, onlinePaymentOnly = false, tab: DeliveryKey | null = null) {
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [switched, setSwitched] = useState(false);
   const options = paymentOptionsFor(loaded ?? [], tab, total, onlinePaymentOnly);
-  const chosen = resolvePayment(options, paymentId);
+  const picked = options.find((o) => o.id === paymentId);
+  const pickupDefault = !picked && tab === "PICKUP" ? options.find(isPickupCash) : undefined;
+  const chosen = pickupDefault ?? resolvePayment(options, paymentId);
   const chosenId = chosen?.id ?? null;
   const optionsLoaded = !!loaded;
   // Закрепляем выбор прямо в рендере (а не эффектом): к моменту отрисовки сводки состояние уже совпадает с `chosen`.
-  if (optionsLoaded && chosenId !== paymentId) {
+  if (optionsLoaded && !pickupDefault && chosenId !== paymentId) {
     if (paymentId) setSwitched(true);
     setPaymentId(chosenId);
   }
@@ -97,6 +110,6 @@ export function useChosenPayment<T extends PayOption>(loaded: T[] | undefined, t
     dueNow: dueNowOf(chosen, total),
     payOnDelivery: payOnDeliveryOf(chosen, total),
     onDelivery: isOnDelivery(chosen),
-    switched,
+    switched: switched || (!!pickupDefault && !!paymentId),
   };
 }

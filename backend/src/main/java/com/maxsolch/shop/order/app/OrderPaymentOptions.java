@@ -8,14 +8,24 @@ import java.util.Optional;
  */
 public interface OrderPaymentOptions {
 
-    /** {@link Option#kind()} of «оплата при отриманні»: Nova Poshta collects the whole sum. */
+    /** {@link Option#kind()} of «оплата при отриманні»: nothing online, the whole sum when the goods are handed over. */
     String KIND_ON_DELIVERY = "ON_DELIVERY";
 
     /** An option that is still on offer; empty for an unknown or switched-off one. */
     Optional<Option> findActive(byte[] id);
 
-    /** The first active option paid online, in checkout order (never «при отриманні»). */
-    Optional<Option> firstActive();
+    /** The first active option paid online that this delivery allows, in checkout order (never «при отриманні»). */
+    Optional<Option> firstActive(String deliveryKey);
+
+    /**
+     * «Готівкою при отриманні» at a pickup: an {@link #KIND_ON_DELIVERY} option offered for PICKUP and nothing else.
+     * Its own on/off switch is the option itself. Any other «при отриманні» option (no list or a mixed one) is Nova
+     * Poshta's cash on delivery, under {@link CheckoutSettings#ON_DELIVERY_ENABLED}, and never fits a pickup.
+     */
+    static boolean isPickupCash(String kind, String deliveryMethods) {
+        return KIND_ON_DELIVERY.equals(kind) && deliveryMethods != null
+                && CheckoutDelivery.PICKUP_KEY.equalsIgnoreCase(deliveryMethods.trim());
+    }
 
     /**
      * @param kind            null = paid online (in full or a prepayment); {@link #KIND_ON_DELIVERY}
@@ -30,6 +40,10 @@ public interface OrderPaymentOptions {
 
         public boolean onDelivery() {
             return KIND_ON_DELIVERY.equals(kind);
+        }
+
+        public boolean pickupCash() {
+            return isPickupCash(kind, deliveryMethods);
         }
 
         /** Whether it may be chosen for this delivery key (WAREHOUSE / POSTOMAT / DOORS / PICKUP). */

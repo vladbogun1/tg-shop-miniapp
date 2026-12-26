@@ -1,16 +1,24 @@
 "use client";
 
-import { CreditCard, Trash2, Truck } from "lucide-react";
+import { Banknote, CreditCard, Trash2, Truck } from "lucide-react";
 import { Button } from "@shop/ui/admin-button";
 import { money } from "@/lib/money";
 import { Input } from "@/components/ui/Input";
 import { Toggle } from "@/components/ui/Toggle";
-import { isOnDelivery, prepayMinor, type OptionRow } from "../model/options";
+import { isOnDelivery, isPickupCash, prepayMinor, type OptionRow } from "../model/options";
 import { DeliveryPicker } from "./DeliveryPicker";
 
 /** Строка под способом: что покупатель платит онлайн и что остаётся для почты. */
 function OptionSummary({ row }: { row: OptionRow }) {
   const pre = prepayMinor(row);
+  if (isPickupCash(row)) {
+    return (
+      <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[var(--text-muted)]">
+        <Banknote className="mt-px h-3.5 w-3.5 shrink-0" />
+        <span>Вся сумма — наличными при самовывозе. Заказ можно одобрять без оплаты.</span>
+      </p>
+    );
+  }
   if (isOnDelivery(row)) {
     return (
       <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[var(--text-muted)]">
@@ -81,7 +89,7 @@ export function OptionEditor({
         )}
       </div>
       <OptionSummary row={o} />
-      <DeliveryPicker value={o.deliveries} onChange={(deliveries) => onPatch({ deliveries })} />
+      {!isPickupCash(o) && <DeliveryPicker value={o.deliveries} onChange={(deliveries) => onPatch({ deliveries })} />}
       {inSheet && <Toggle checked={o.active} onChange={(v) => onPatch({ active: v })} label="Показывать покупателям" />}
       <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
         <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} onClick={onRemove} className="hover:text-[var(--danger-ink)]">

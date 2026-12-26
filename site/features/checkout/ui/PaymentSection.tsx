@@ -1,5 +1,5 @@
 import { Banknote, CreditCard, Wallet } from "lucide-react";
-import { isOnDelivery } from "@shop/customer/checkout/payment-choice";
+import { isOnDelivery, isPickupCash } from "@shop/customer/checkout/payment-choice";
 import type { NpPaymentOption } from "@shop/customer/delivery/contract";
 import { RadioCard } from "@shop/ui/primitives";
 import { PaymentTrust } from "@/features/payment";
@@ -24,7 +24,7 @@ interface Props {
 export function PaymentSection({ status, options, chosenId, onChoose, currency, showRequired, noneForDelivery, switched }: Props) {
   const t = useCheckoutT();
   const fmt = useFmt();
-  const onDelivery = isOnDelivery(options.find((o) => o.id === chosenId));
+  const chosen = options.find((o) => o.id === chosenId);
   return (
     <Section id="co-payment" n={3} title={t("checkout.payment")}>
       {status === "loading" ? (
@@ -52,9 +52,9 @@ export function PaymentSection({ status, options, chosenId, onChoose, currency, 
       )}
       {switched && <p className="mt-3 text-[13px] font-medium text-[var(--muted)]">{t("delivery.pay.switched")}</p>}
       {options.length > 0 &&
-        (onDelivery ? (
+        (isOnDelivery(chosen) ? (
           // Онлайн платить нечего: ни monobank, ни 24 часов на оплату.
-          <p className="mt-4 text-[12px] font-medium text-[var(--faint)]">{t("delivery.pay.noDeadline")}</p>
+          <p className="mt-4 text-[12px] font-medium text-[var(--faint)]">{t(isPickupCash(chosen) ? "delivery.pay.pickupCash.note" : "delivery.pay.noDeadline")}</p>
         ) : (
           <div className="mt-4 flex flex-col gap-1.5">
             <PaymentTrust />
@@ -76,7 +76,7 @@ function OptionSubtitle({ o, currency }: { o: NpPaymentOption; currency: string 
   const fmt = useFmt();
   const prepay = o.requiresPrepayment && !!o.prepaymentMinor;
   const main = isOnDelivery(o)
-    ? t("delivery.pay.onDelivery.sub")
+    ? t(isPickupCash(o) ? "delivery.pay.pickupCash.sub" : "delivery.pay.onDelivery.sub")
     : prepay
       ? t("checkout.pay.prepay", { amount: fmt.money(o.prepaymentMinor, currency) })
       : t("checkout.pay.full");

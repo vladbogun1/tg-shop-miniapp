@@ -9,6 +9,7 @@ import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
+import com.maxsolch.shop.order.domain.OrderSource;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.domain.RejectCause;
 import com.maxsolch.shop.order.domain.RejectReasonCode;
@@ -217,16 +218,21 @@ public class OrderLifecycle {
                 RejectReasonCode.PAYMENT_TIMEOUT.name(), false));
     }
 
+    private static boolean pickupByAdmin(Order order) {
+        return order.getSource() == OrderSource.ADMIN && order.getDeliveryMethod() == DeliveryMethod.PICKUP;
+    }
+
     /**
      * A NEW «при отриманні» order nobody approved within {@code payment.onDeliveryHoldHours}: rejected like an unpaid
-     * one, the goods back on the shelf. Null when it no longer qualifies (approved, paid, switched off, too fresh).
+     * one, the goods back on the shelf. Null when it no longer qualifies (approved, paid, switched off, too fresh) or
+     * is a pickup the admin entered by hand.
      */
     @Transactional
     public Order expireOnDeliveryHold(byte[] orderId, Instant now) {
         Order order = ops.lock(orderId);
         int hours = settings.get(CheckoutSettings.ON_DELIVERY_HOLD_HOURS, 48);
         if (hours <= 0 || order.getStatus() != OrderStatus.NEW || !order.isPaymentOnDelivery() || order.isPaid()
-                || order.getReceivedMinor() > 0 || order.getCreatedAt() == null
+                || order.getReceivedMinor() > 0 || order.getCreatedAt() == null || pickupByAdmin(order)
                 || order.getCreatedAt().plus(java.time.Duration.ofHours(hours)).isAfter(now)) {
             return null;
         }

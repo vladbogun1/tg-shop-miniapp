@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { money } from "@/lib/money";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/Toggle";
-import { isOnDelivery, prepayMinor, type OptionRow } from "../model/options";
+import { isOnDelivery, isPickupCash, prepayMinor, type OptionRow } from "../model/options";
 
 function OrderBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -25,6 +25,7 @@ function OrderBtn({ label, disabled, onClick, children }: { label: string; disab
 
 /** Подпись под названием, когда описания нет. */
 function defaultHint(o: OptionRow): string {
+  if (isPickupCash(o)) return "Вся сумма наличными при самовывозе";
   if (isOnDelivery(o)) return "Вся сумма при получении на Новой Почте";
   return o.requiresPrepayment ? "Предоплата онлайн, остаток наложкой" : "Полная оплата онлайн";
 }

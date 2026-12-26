@@ -1,7 +1,7 @@
 "use client";
 
 import { Banknote, CreditCard, ShieldCheck, Wallet } from "lucide-react";
-import { isOnDelivery } from "@shop/customer/checkout/payment-choice";
+import { isOnDelivery, isPickupCash } from "@shop/customer/checkout/payment-choice";
 import type { NpPaymentOption } from "@shop/customer/delivery/contract";
 import { RadioCard } from "@shop/ui/primitives";
 import { useCheckoutT } from "@/i18n/checkout";
@@ -52,7 +52,7 @@ export function PaymentStep({
       </p>
     );
   }
-  const onDelivery = isOnDelivery(options.find((o) => o.id === selected));
+  const chosen = options.find((o) => o.id === selected);
   return (
     <div className="flex flex-col gap-3">
       {options.map((o) => (
@@ -66,7 +66,7 @@ export function PaymentStep({
         />
       ))}
       {switched && <p className="px-0.5 text-[12px] font-semibold text-[var(--muted)]">{t("delivery.pay.switched")}</p>}
-      {onDelivery ? <p className="px-0.5 text-[12px] font-medium text-[var(--muted)]">{t("delivery.pay.noDeadline")}</p> : <PaymentTrust />}
+      {isOnDelivery(chosen) ? <p className="px-0.5 text-[12px] font-medium text-[var(--muted)]">{t(isPickupCash(chosen) ? "delivery.pay.pickupCash.note" : "delivery.pay.noDeadline")}</p> : <PaymentTrust />}
     </div>
   );
 }
@@ -84,7 +84,7 @@ function OptionSubtitle({ o, currency }: { o: NpPaymentOption; currency: string 
   const t = useCheckoutT();
   const prepay = o.requiresPrepayment && !!o.prepaymentMinor;
   const main = isOnDelivery(o)
-    ? t("delivery.pay.onDelivery.sub")
+    ? t(isPickupCash(o) ? "delivery.pay.pickupCash.sub" : "delivery.pay.onDelivery.sub")
     : prepay
       ? t("checkout.payment.prepayOnline", { amount: money(o.prepaymentMinor!, currency) })
       : t("checkout.payment.full");

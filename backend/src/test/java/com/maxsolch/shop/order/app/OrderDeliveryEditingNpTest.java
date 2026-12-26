@@ -51,7 +51,8 @@ class OrderDeliveryEditingNpTest {
         OrderOps ops = new OrderOps(orderRepository, entityManager, mock(MoneyLedger.class),
                 mock(OrderGifts.class), events, mock(com.maxsolch.shop.platform.i18n.Messages.class),
                 Clock.systemUTC());
-        service = new OrderDeliveryEditing(ops, orderRepository, events, new ParcelGuard(ids -> parcels));
+        service = new OrderDeliveryEditing(ops, orderRepository, events, new ParcelGuard(ids -> parcels),
+                new CashPickupGuard(OrderApp.defaultSettings()));
         lenient().when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 

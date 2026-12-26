@@ -1,5 +1,6 @@
 package com.maxsolch.shop.order.app;
 
+import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.OrderFixtures;
 import com.maxsolch.shop.order.domain.OrderStates;
@@ -47,7 +48,8 @@ class OrderMergeTest {
         when(ops.now()).thenAnswer(inv -> Instant.now());
         ledger = mock(MoneyLedger.class);
         payments = mock(OrderOnlinePayments.class);
-        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments);
+        service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments,
+                new CashPickupGuard(OrderApp.defaultSettings()));
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         // The real recompute: subtotal from the lines, the absolute discount capped at it.
         doAnswer(inv -> {
@@ -104,6 +106,39 @@ class OrderMergeTest {
         assertThat(a.getItems()).hasSize(1);
         assertThat(b.getStatus()).isEqualTo(OrderStatus.APPROVED);
         verify(ops, org.mockito.Mockito.atLeastOnce()).lock(any());
+    }
+
+    private Order cashPickup(long price) {
+        Order o = order(OrderStatus.APPROVED, 42, item("Коврик", price, 1));
+        OrderFixtures.set(o, "deliveryMethod", DeliveryMethod.PICKUP);
+        OrderFixtures.set(o, "paymentOnDelivery", true);
+        return o;
+    }
+
+    /** Наложка на НП выключена: неоплаченный наличный самовывоз не уезжает посылкой через адрес второго заказа. */
+    @Test
+    void merge_unpaidCashPickup_doesNotTakeTheParcelAddress_unlessMoneyComesWithIt() {
+        Order pickup = cashPickup(100_000);
+        Order parcel = order(OrderStatus.APPROVED, 42, item("Глайды", 15_000, 1));
+        OrderFixtures.set(parcel, "deliveryMethod", DeliveryMethod.NOVA_POSHTA);
+
+        assertThatThrownBy(() -> service.merge(pickup.getId(), parcel.getId(), true, false, null, "admin"))
+                .isInstanceOfSatisfying(DomainException.BadRequest.class,
+                        e -> assertThat(e.getCode()).isEqualTo(OrderError.CASH_PICKUP_TO_NP_UNPAID.code()));
+        assertThat(pickup.getItems()).hasSize(1);
+        assertThat(parcel.getStatus()).isEqualTo(OrderStatus.APPROVED);
+
+        // its own address kept: the parcel's goods are simply picked up too, paid in cash
+        assertThat(service.merge(pickup.getId(), parcel.getId(), false, false, null, "admin").target().getItems())
+                .hasSize(2);
+
+        Order second = cashPickup(100_000);
+        Order prepaid = order(OrderStatus.APPROVED, 42, item("Мышь", 280_000, 1));
+        OrderFixtures.set(prepaid, "deliveryMethod", DeliveryMethod.NOVA_POSHTA);
+        OrderFixtures.set(prepaid, "receivedMinor", 10_000);
+        OrderFixtures.set(prepaid, "paid", true);
+        assertThat(service.merge(second.getId(), prepaid.getId(), true, false, null, "admin").target()
+                .getDeliveryMethod()).isEqualTo(DeliveryMethod.NOVA_POSHTA);
     }
 
     /** The real case of 25.10: a mouse with 100 ₴ prepaid + glides fully covered by a case prize code. */

@@ -30,8 +30,11 @@ public class OrderDeliveryEditing {
     private final OrderRepository orderRepository;
     private final DomainEvents events;
     private final ParcelGuard parcels;
+    private final CashPickupGuard cashPickups;
 
-    OrderDeliveryEditing(OrderOps ops, OrderRepository orderRepository, DomainEvents events, ParcelGuard parcels) {
+    OrderDeliveryEditing(OrderOps ops, OrderRepository orderRepository, DomainEvents events, ParcelGuard parcels,
+                         CashPickupGuard cashPickups) {
+        this.cashPickups = cashPickups;
         this.parcels = parcels;
         this.ops = ops;
         this.orderRepository = orderRepository;
@@ -128,6 +131,9 @@ public class OrderDeliveryEditing {
         boolean toNovaPoshta = method == DeliveryMethod.NOVA_POSHTA
                 && order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA;
         requireEditable(order, toPickup, toNovaPoshta);
+        if (toNovaPoshta) {
+            cashPickups.requireMayBecome(DeliveryMethod.NOVA_POSHTA, order, 0);
+        }
         if (patch.touchesWaybill() || toPickup) {
             // The waybill at NP keeps the old recipient and branch; ours would silently disagree.
             parcels.requireNotHandedOver(order);

@@ -9,6 +9,7 @@ import {
   isOrderDirty,
   isLatinName,
   isTgIdValid,
+  paymentsFor,
   searchProducts,
   type NewOrderValues,
   type OrderLine,
@@ -135,6 +136,18 @@ describe("прочее", () => {
     expect(isLatinName("Ivan Petrenko")).toBe(true);
     expect(isLatinName("Іван Петренко")).toBe(false);
     expect(isLatinName("")).toBe(false);
+  });
+
+  it("способы оплаты — только подходящие для доставки", () => {
+    const list = [
+      { id: "cash", title: "Наличными", kind: "ON_DELIVERY", deliveryMethods: ["PICKUP"] },
+      { id: "pre", title: "Предоплата", deliveryMethods: ["WAREHOUSE", "POSTOMAT"] },
+      { id: "full", title: "Полная", deliveryMethods: null },
+    ];
+    const ids = (delivery: "PICKUP" | "NOVA_POSHTA", service: "WAREHOUSE" | "DOORS") => paymentsFor(list, { delivery, service }).map((p) => p.value);
+    expect(ids("PICKUP", "WAREHOUSE")).toEqual(["cash", "full"]);
+    expect(ids("NOVA_POSHTA", "WAREHOUSE")).toEqual(["pre", "full"]);
+    expect(ids("NOVA_POSHTA", "DOORS")).toEqual(["full"]);
   });
 
   it("поиск: пусто — ничего, архивные не показываем, не больше 8", () => {

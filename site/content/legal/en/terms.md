@@ -25,7 +25,7 @@ These terms apply to purchases made on the chisetup.com.ua website and in the st
 ## Placing an order
 
 1. You select the goods, delivery method, and payment method and place the order.
-2. You pay for the order online by card (in full or as a prepayment) within 24 hours. An order not paid within this time is canceled automatically.
+2. You pay for the order online by card (in full or as a prepayment) within 24 hours. An order not paid within this time is canceled automatically. If you collect the order yourself, you can choose to pay in cash on pickup — then nothing is paid online.
 3. The manager checks stock availability and confirms the order. The sales contract is deemed concluded at the moment of confirmation.
 4. We ship the goods and send you the tracking number (TTN).
 
@@ -33,7 +33,7 @@ The store may decline an order if the goods are out of stock, the delivery detai
 
 ## Payment and delivery
 
-Payment methods and delivery terms are described on the [Delivery and Payment](/delivery) page. Payment is accepted online by card via the monobank payment service (Visa, Mastercard, Apple Pay, Google Pay): either the full amount up front, or a prepayment with the remainder paid by cash on delivery at a Nova Poshta branch. Card details are entered on the monobank page; the store neither receives nor stores them.
+Payment methods and delivery terms are described on the [Delivery and Payment](/delivery) page. Payment is accepted online by card via the monobank payment service (Visa, Mastercard, Apple Pay, Google Pay): either the full amount up front, or a prepayment with the remainder paid by cash on delivery at a Nova Poshta branch. If you collect the order yourself, you can pay the whole amount in cash on pickup. Card details are entered on the monobank page; the store neither receives nor stores them.
 
 Refunds are made to the same card the order was paid with. How long the funds take to arrive depends on the bank, usually up to 3–7 banking days.
 

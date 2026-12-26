@@ -43,9 +43,11 @@ public class OrderMerge {
     private final DomainEvents events;
     private final MoneyLedger moneyLedger;
     private final OrderOnlinePayments payments;
+    private final CashPickupGuard cashPickups;
 
-    public OrderMerge(OrderRepository orderRepository, OrderOps ops,
-                             DomainEvents events, MoneyLedger moneyLedger, OrderOnlinePayments payments) {
+    OrderMerge(OrderRepository orderRepository, OrderOps ops, DomainEvents events, MoneyLedger moneyLedger,
+               OrderOnlinePayments payments, CashPickupGuard cashPickups) {
+        this.cashPickups = cashPickups;
         this.orderRepository = orderRepository;
         this.ops = ops;
         this.events = events;
@@ -79,7 +81,8 @@ public class OrderMerge {
                     long total = order.getTotalMinor() + o.getTotalMinor();
                     long received = Math.max(0, order.getReceivedMinor()) + OrderMoney.refundableMinor(o);
                     return new Candidate(o, why, total, received,
-                            OrderMoney.amountDueMinor(total, order.getPrepaymentMinor(), received),
+                            order.isPaymentOnDelivery() ? 0
+                                    : OrderMoney.amountDueMinor(total, order.getPrepaymentMinor(), received),
                             OrderMoney.codMinor(total, 0, received));
                 })
                 .toList();
@@ -124,6 +127,9 @@ public class OrderMerge {
         // Checked under the order locks: a payment cannot start between the check and the merge.
         if (payments.hasPaymentInFlight(target.getId()) || payments.hasPaymentInFlight(source.getId())) {
             throw new DomainException.BadRequest(OrderError.ONE_ORDER_PAYMENT_PENDING);
+        }
+        if (useSourceDelivery) {
+            cashPickups.requireMayBecome(source.getDeliveryMethod(), target, OrderMoney.refundableMinor(source));
         }
         String targetShort = shortId(target.getId());
         String sourceShort = shortId(source.getId());

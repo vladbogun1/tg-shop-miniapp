@@ -341,19 +341,20 @@ public class Checkout {
     }
 
     /**
-     * Payment option of an exchange replacement: the original order's while it is still offered,
-     * otherwise the first active one (the rest of a dearer replacement is collected through it).
+     * Payment option of an exchange replacement: the original order's while it is still offered for this delivery,
+     * otherwise the first active one that is (the rest of a dearer replacement is collected through it).
      */
     public String exchangePaymentOptionId(Order original) {
+        String deliveryKey = CheckoutDelivery.deliveryKey(original);
         if (original.getPaymentOptionId() != null) {
             // «При отриманні» is not carried over: the replacement would count against the original's open limit.
             Optional<OrderPaymentOptions.Option> po = paymentOptions.findActive(original.getPaymentOptionId())
-                    .filter(o -> !o.onDelivery());
+                    .filter(o -> !o.onDelivery() && o.allowsDelivery(deliveryKey));
             if (po.isPresent()) {
                 return UuidUtil.toString(po.get().id());
             }
         }
-        return paymentOptions.firstActive()
+        return paymentOptions.firstActive(deliveryKey)
                 .map(po -> UuidUtil.toString(po.id()))
                 .orElseThrow(() -> new DomainException.BadRequest(OrderError.NO_ACTIVE_PAYMENT_METHOD));
     }

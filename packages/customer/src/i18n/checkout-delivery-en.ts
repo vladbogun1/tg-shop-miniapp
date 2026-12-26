@@ -40,6 +40,8 @@ export const checkoutDeliveryEn: Record<keyof typeof checkoutDeliveryRu, string>
   "delivery.estimate.loading": "Calculating delivery…",
   "delivery.cost.pickup": "Free",
   "delivery.pay.onDelivery.sub": "Pay nothing now: the whole amount is due on receipt at Nova Poshta",
+  "delivery.pay.pickupCash.sub": "Nothing to pay now: the whole amount in cash when you collect the order",
+  "delivery.pay.pickupCash.note": "No online payment needed: a manager will confirm the order and arrange the pickup time with you.",
   "delivery.pay.maxHint": "For orders up to {amount}",
   "delivery.pay.noDeadline": "Nothing to pay online: we confirm the order and ship it. There is no payment deadline.",
   "delivery.pay.noneForDelivery": "There are no suitable payment options for this delivery method.",

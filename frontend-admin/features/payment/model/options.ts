@@ -52,9 +52,14 @@ export function toRows(list: PaymentOptionFull[]): OptionRow[] {
   }));
 }
 
-/** «Оплата при получении»: её включают в настройках НП, она не держит оформление открытым. */
+/** «Оплата при получении» (наложка НП или наличные при самовывозе): одна оформление открытым не держит. */
 export function isOnDelivery(o: Pick<OptionRow, "kind">): boolean {
   return o.kind === KIND_ON_DELIVERY;
+}
+
+/** Наличные при самовывозе: «при получении» только для PICKUP. Настройки НП её не касаются, доставку не меняют. */
+export function isPickupCash(o: Pick<OptionRow, "kind" | "deliveries">): boolean {
+  return isOnDelivery(o) && o.deliveries.length === 1 && o.deliveries[0] === "PICKUP";
 }
 
 /** Сравнимый вид (без ключей React) для проверки «есть несохранённое». */
