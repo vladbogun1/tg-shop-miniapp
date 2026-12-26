@@ -76,6 +76,8 @@ class OrderFreeSettlementTest {
         assertThat(o.isPaid()).isFalse();
         assertThat(o.getPaidAt()).isNull();
         assertThat(o.holdStartedAt()).isEqualTo(ADDED);
+        // По этим двум признакам его считает лимит «одного открытого заказа при получении».
+        assertThat(o.isPaymentOnDelivery()).isTrue();
     }
 
     @Test
