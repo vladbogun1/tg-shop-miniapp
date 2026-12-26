@@ -113,3 +113,62 @@ describe("http: signal вызывающего", () => {
   });
 });
 
+
+describe("http onFailure", () => {
+  const failing = (status: number, body: unknown) =>
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
+
+  it("сообщает о неудачном запросе и отдаёт вызывающему ту же ошибку", async () => {
+    vi.stubGlobal("fetch", failing(409, { message: "Нет в наличии", code: "OUT_OF_STOCK" }));
+    const seen: unknown[] = [];
+    const c = createHttpClient({ baseUrl: "http://x", getToken: () => null, onFailure: (f) => seen.push(f) });
+    await expect(c.post("/api/orders", {})).rejects.toMatchObject({ status: 409, code: "OUT_OF_STOCK" });
+    expect(seen).toEqual([expect.objectContaining({ method: "POST", path: "/api/orders", status: 409, code: "OUT_OF_STOCK", timeout: false })]);
+  });
+
+  it("таймаут помечен отдельно от обрыва сети; сбой наблюдателя не меняет ошибку", async () => {
+    vi.stubGlobal("fetch", hangingFetch());
+    const seen: { timeout: boolean; status: number }[] = [];
+    const c = createHttpClient({
+      baseUrl: "http://x",
+      getToken: () => null,
+      onFailure: (f) => {
+        seen.push(f);
+        throw new Error("observer broke");
+      },
+    });
+    const p = c.get("/api/x");
+    const assertion = expect(p).rejects.toMatchObject({ name: "ApiError", status: 0 });
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    await assertion;
+    expect(seen).toEqual([expect.objectContaining({ status: 0, timeout: true })]);
+
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    await expect(c.get("/api/y")).rejects.toMatchObject({ status: 0 });
+    expect(seen[1]).toMatchObject({ status: 0, timeout: false });
+  });
+
+  it("загрузка с прогрессом (XHR): таймаут тоже помечен как таймаут", async () => {
+    class TimingOutXhr {
+      upload = {};
+      ontimeout: (() => void) | null = null;
+      open() {}
+      setRequestHeader() {}
+      send() {
+        queueMicrotask(() => this.ontimeout?.());
+      }
+    }
+    vi.stubGlobal("XMLHttpRequest", TimingOutXhr);
+    const onFailure = vi.fn();
+    const c = createHttpClient({ baseUrl: "http://x", getToken: () => null, onFailure });
+    await expect(c.upload("/api/files", new File(["x"], "a.jpg"), () => {})).rejects.toMatchObject({ status: 0 });
+    expect(onFailure).toHaveBeenCalledWith(expect.objectContaining({ method: "POST", path: "/api/files", status: 0, timeout: true }));
+  });
+
+  it("успешный запрос наблюдатель не видит", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { status: 200 }))));
+    const onFailure = vi.fn();
+    await createHttpClient({ baseUrl: "http://x", getToken: () => null, onFailure }).get("/api/ok");
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+});

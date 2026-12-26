@@ -53,6 +53,26 @@ export function describeError(
     if (e.lineno) meta.at = `${e.lineno}:${e.colno}`;
     meta.stack = stackHead(e.error);
   }
+  return finish(message, meta);
+}
+
+/**
+ * Describes an error that never reached `window`: React caught it in an error boundary (the
+ * «Щось пішло не так» screen) and only logged it to the console — before this, such a crash left
+ * no trace on the server at all. `kind` says where it was caught; `digest` is Next's id of a
+ * server-side error (the same id is in the site's server log).
+ */
+export function describeCaught(err: unknown, kind: string, extra?: Record<string, unknown>): ErrorInfo {
+  const meta: Record<string, unknown> = { kind, ...extra };
+  const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  const digest = (err as { digest?: unknown } | null | undefined)?.digest;
+  if (typeof digest === "string") meta.digest = digest.slice(0, 40);
+  meta.stack = stackHead(err);
+  return finish(message, meta);
+}
+
+/** Adds the user agent and fits meta into the server's 512 chars, trimming the stack first. */
+function finish(message: string, meta: Record<string, unknown>): ErrorInfo {
   try {
     meta.ua = navigator.userAgent.slice(0, 160);
   } catch {

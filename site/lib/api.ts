@@ -8,7 +8,7 @@
  * only that call carries it) and repeats the request; a second failure means "guest".
  */
 import { ApiError } from "@shop/core/errors";
-import { createHttpClient, newIdempotencyKey } from "@shop/core/http";
+import { createHttpClient, newIdempotencyKey, type RequestFailure } from "@shop/core/http";
 import { type AuthUser, type CreateOrderResult, type Message, type NpCity, type NpWarehouse, type OrderDetail, type OrderLimits, type OrderSummary, type PaymentOption, type PaymentStart, type Product, type PromoPreview, type SendMessageRequest } from "@shop/core/types";
 import { type CatalogSchema } from "@shop/core/catalog";
 import { type CartLineInput, type ServerCart } from "@shop/core/cart";
@@ -34,7 +34,18 @@ const http = createHttpClient({
     unauthorized: () => makeT(getActiveLocale())("common.sessionExpired"),
     http: (status) => makeT(getActiveLocale())("common.httpError", { status }),
   },
+  onFailure: (failure) => failureListener?.(failure),
 });
+
+/**
+ * Who hears about failed requests — the visitor journal (lib/analytics, a client module), which
+ * registers itself; importing it here would drag client code into everything that uses the API.
+ */
+let failureListener: ((failure: RequestFailure) => void) | null = null;
+
+export function onApiFailure(listener: (failure: RequestFailure) => void): void {
+  failureListener = listener;
+}
 
 // ---- refresh-once ----------------------------------------------------------
 

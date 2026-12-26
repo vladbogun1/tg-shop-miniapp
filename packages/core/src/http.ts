@@ -8,8 +8,8 @@
 
 import { nowMs } from "./time";
 import { ApiError, type ErrorParams } from "./errors";
-import { fetchWithTimeout } from "./fetch-timeout";
-import { asResponse, xhrSend } from "./xhr-upload";
+import { FetchTimeoutError, fetchWithTimeout } from "./fetch-timeout";
+import { asResponse, XHR_TIMEOUT, xhrSend } from "./xhr-upload";
 
 /**
  * Сколько ждём ответа. Обычный запрос — 15 с: дольше человек уже не ждёт, а «нет связи / повторить»
@@ -50,6 +50,19 @@ const RU_MESSAGES: HttpMessages = {
   http: (status) => `Ошибка ${status}`,
 };
 
+/** A request that ended in an {@link ApiError}, as told to {@link HttpClientOptions.onFailure}. */
+export interface RequestFailure {
+  method: string;
+  /** With the query string: the listener decides what of it may be kept. */
+  path: string;
+  /** 0 — no answer at all (no signal, timeout, connection dropped half-way). */
+  status: number;
+  code?: string;
+  /** No answer because our own time limit ran out. */
+  timeout: boolean;
+  ms: number;
+}
+
 export interface HttpClientOptions {
   /** Origin WITHOUT a trailing /api — request paths already start with "/api/...". */
   baseUrl: string;
@@ -62,6 +75,8 @@ export interface HttpClientOptions {
    * `path` — the request path ("/api/admin/..."): the admin panel's telemetry reports which call was refused.
    */
   onUnauthorized?: (status: number, code?: string, path?: string) => void;
+  /** Hears about every failed request (the error journal). Only watches: the caller gets the same error either way. */
+  onFailure?: (failure: RequestFailure) => void;
   /**
    * Language to ask the server to answer in, as a BCP-47 tag. Sent as `Accept-Language` on every
    * request — including the unauthenticated ones, which is the only way the promo check in the
@@ -113,7 +128,7 @@ export function normalizeBaseUrl(raw: string | undefined, fallback: string): str
 }
 
 export function createHttpClient(options: HttpClientOptions): HttpClient {
-  const { baseUrl, getToken, onUnauthorized, getLocale, credentials } = options;
+  const { baseUrl, getToken, onUnauthorized, onFailure, getLocale, credentials } = options;
   const defaultTimeout = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const texts: HttpMessages = { ...RU_MESSAGES, ...options.messages };
 
@@ -147,11 +162,41 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     }
   }
 
-  async function request<T>(
+  /** Runs a request and tells {@link HttpClientOptions.onFailure} if it failed; the error passes through unchanged. */
+  async function observed<T>(method: string, path: string, run: (timedOut: () => void) => Promise<T>): Promise<T> {
+    const startedAt = nowMs();
+    let timeout = false;
+    try {
+      return await run(() => {
+        timeout = true;
+      });
+    } catch (e) {
+      if (e instanceof ApiError) {
+        try {
+          onFailure?.({ method, path, status: e.status, code: e.code, timeout, ms: nowMs() - startedAt });
+        } catch {
+          /* a broken listener must not replace the real error */
+        }
+      }
+      throw e;
+    }
+  }
+
+  function request<T>(
     path: string,
     init: RequestInit = {},
     extraHeaders?: Record<string, string>,
     timeoutMs: number = extraHeaders?.["Idempotency-Key"] ? Math.max(defaultTimeout, CHECKOUT_TIMEOUT_MS) : defaultTimeout
+  ): Promise<T> {
+    return observed(init.method ?? "GET", path, (timedOut) => send<T>(path, init, extraHeaders, timeoutMs, timedOut));
+  }
+
+  async function send<T>(
+    path: string,
+    init: RequestInit,
+    extraHeaders: Record<string, string> | undefined,
+    timeoutMs: number,
+    timedOut: () => void
   ): Promise<T> {
     const headers = buildHeaders(init, extraHeaders);
 
@@ -162,7 +207,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
         { ...init, headers, ...(credentials ? { credentials } : {}) },
         timeoutMs
       );
-    } catch {
+    } catch (e) {
+      if (e instanceof FetchTimeoutError) timedOut();
       // Network error / timeout / backend offline — status 0 lets callers tell it apart from an HTTP error.
       throw new ApiError(texts.offline(), 0);
     }
@@ -190,7 +236,16 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   }
 
   /** Upload with a progress callback: XHR, the same headers, timeout and error handling as {@link request}. */
-  async function uploadTracked<T>(path: string, form: FormData, onProgress: (sent: number) => void): Promise<T> {
+  function uploadTracked<T>(path: string, form: FormData, onProgress: (sent: number) => void): Promise<T> {
+    return observed("POST", path, (timedOut) => sendTracked<T>(path, form, onProgress, timedOut));
+  }
+
+  async function sendTracked<T>(
+    path: string,
+    form: FormData,
+    onProgress: (sent: number) => void,
+    timedOut: () => void
+  ): Promise<T> {
     let answer: { status: number; text: string };
     try {
       answer = await xhrSend({
@@ -201,7 +256,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
         timeoutMs: UPLOAD_TIMEOUT_MS,
         onProgress,
       });
-    } catch {
+    } catch (e) {
+      if (e instanceof Error && e.message === XHR_TIMEOUT) timedOut();
       throw new ApiError(texts.offline(), 0);
     }
     return readResponse<T>(asResponse(answer.status, answer.text), path);

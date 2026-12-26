@@ -13,7 +13,7 @@ import {
   orderCreatedEvent,
   productViewEvent,
 } from "@shop/customer/analytics/events";
-import { getAccessToken, getApiBase } from "@/lib/api";
+import { getAccessToken, getApiBase, onApiFailure } from "@/lib/api";
 import { webApp } from "@/platform/telegram/webapp";
 import { nowMs } from "@shop/core/time";
 
@@ -41,8 +41,10 @@ const analytics = createAnalytics({
   errorRuntime: telegramRuntime,
 });
 
-export const { track, flush } = analytics;
+export const { track, flush, reportCaught } = analytics;
 export const startAnalytics = analytics.start;
+// Failed requests go into the journal next to the taps that caused them.
+onApiFailure(analytics.reportApiFailure);
 
 export const trackProductView = (productId: string) => track(...productViewEvent(productId));
 export const trackAddToCart = (productId: string, variantId: string | null, qty: number) =>

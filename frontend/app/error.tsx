@@ -9,6 +9,7 @@
  */
 import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
+import { announceCaught } from "@shop/core/caught-error";
 import { recoverFromChunkError, retryAfterError } from "@shop/core/chunk-recovery";
 import { Logo } from "@/shell/Logo";
 import { useT } from "@/i18n/context";
@@ -22,6 +23,7 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
+    announceCaught(error, "boundary");
     recoverFromChunkError(error);
   }, [error]);
 

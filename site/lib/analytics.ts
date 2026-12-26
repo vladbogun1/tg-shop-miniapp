@@ -17,6 +17,7 @@ import {
   productViewEvent,
 } from "@shop/customer/analytics/events";
 import { nowMs } from "@shop/core/time";
+import { onApiFailure } from "@/lib/api";
 
 const analytics = createAnalytics({
   keys: { buffer: "mx-analytics-buffer", session: "mx-sid", anon: "mx-aid" },
@@ -27,8 +28,10 @@ const analytics = createAnalytics({
 });
 
 const { track } = analytics;
-export const { flush } = analytics;
+export const { flush, reportCaught } = analytics;
 export const startAnalytics = analytics.start;
+// Failed requests go into the journal next to the clicks that caused them.
+onApiFailure(analytics.reportApiFailure);
 
 export const trackPageView = () => track(...pageViewEvent());
 export const trackProductView = (productId: string) => track(...productViewEvent(productId));

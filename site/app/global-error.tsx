@@ -17,7 +17,11 @@ function urlLocale(): Locale {
  * the dictionaries are plain data and are used directly, with inline styles in the v3 dark spirit.
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => recoverFromChunkError(error), [error]);
+  useEffect(() => {
+    // The part of the app that starts the journal is what crashed, so the journal is loaded here, on demand.
+    void import("@/lib/analytics").then((a) => a.reportCaught(error, "global")).catch(() => {});
+    recoverFromChunkError(error);
+  }, [error]);
   const locale = urlLocale();
   const t = makeT(locale);
   return (

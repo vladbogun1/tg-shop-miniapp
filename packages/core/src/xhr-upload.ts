@@ -15,6 +15,9 @@ export interface XhrSend {
   onProgress: (sent: number) => void;
 }
 
+/** Message of the rejection when the time limit ran out (other failures have their own). */
+export const XHR_TIMEOUT = "timeout";
+
 /** Status and body of the answer; rejects only when there is no answer (no network, timeout, abort). */
 export function xhrSend(req: XhrSend): Promise<{ status: number; text: string }> {
   return new Promise((resolve, reject) => {
@@ -29,7 +32,7 @@ export function xhrSend(req: XhrSend): Promise<{ status: number; text: string }>
     xhr.upload.onload = () => req.onProgress(1);
     xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText ?? "" });
     xhr.onerror = () => reject(new Error("network"));
-    xhr.ontimeout = () => reject(new Error("timeout"));
+    xhr.ontimeout = () => reject(new Error(XHR_TIMEOUT));
     xhr.onabort = () => reject(new Error("abort"));
     xhr.send(req.body);
   });
