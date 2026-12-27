@@ -70,6 +70,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     @Autowired
     com.maxsolch.shop.mail.app.Mailer mailer;
     @Autowired
+    com.maxsolch.shop.translation.app.TranslationService translations;
+    @Autowired
     JwtService jwt;
     @Autowired
     com.maxsolch.shop.platform.config.AllowedOrigins origins;
@@ -354,6 +356,16 @@ class GuestOrderIT extends AbstractMysqlIT {
         jdbc.update("insert into mail_outbox (dedupe_key, kind, ref_id, recipient, subject, next_attempt_at, created_at) "
                 + "values (?, 'ORDER_LINK', ?, 'b@example.test', 's', now(), now())", "it-" + a.id(), id);
         assertThat(undelivered(id)).isZero();
+    }
+
+    @Test
+    void theLetterNamesTheGoodsInTheLanguageOfTheCustomer() throws Exception {
+        jdbc.update("insert into content_translations (entity_type, entity_id, field, locale, text, source_hash, origin) "
+                + "values ('PRODUCT', ?, 'title', 'uk', 'Килимок тестовий', sha2(?, 256), 'MANUAL')", product.getId(), product.getTitle());
+        translations.invalidate();
+        Shop a = place(phone());
+        assertThat(jdbc.queryForObject("select body_text from mail_outbox where ref_id = ?", String.class,
+                UuidUtil.toBytes(a.id()))).contains("Килимок тестовий × 1");
     }
 
     private long undelivered(byte[] orderId) {

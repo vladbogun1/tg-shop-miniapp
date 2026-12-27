@@ -1,5 +1,7 @@
 package com.maxsolch.shop.order.app;
 
+import com.maxsolch.shop.catalog.app.CatalogNames;
+import com.maxsolch.shop.translation.domain.ContentLocale;
 import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.mail.app.Mailer;
 import com.maxsolch.shop.mail.domain.Letter;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -32,6 +35,7 @@ public class GuestMail {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final int MAX_SUBJECT = 120;
+    private static final String CHAT_REPLY = "CHAT_REPLY";
 
     private final OrderRepository orders;
     private final OrderGuestRepository guests;
@@ -40,9 +44,10 @@ public class GuestMail {
     private final Messages messages;
     private final ShopZone shopZone;
     private final ActivityLog activity;
+    private final CatalogNames catalogNames;
 
     GuestMail(OrderRepository orders, OrderGuestRepository guests, GuestLinks links, Mailer mailer, Messages messages,
-              ShopZone shopZone, ActivityLog activity) {
+              ShopZone shopZone, ActivityLog activity, CatalogNames catalogNames) {
         this.orders = orders;
         this.guests = guests;
         this.links = links;
@@ -50,6 +55,7 @@ public class GuestMail {
         this.messages = messages;
         this.shopZone = shopZone;
         this.activity = activity;
+        this.catalogNames = catalogNames;
     }
 
     public boolean enabled() {
@@ -78,20 +84,14 @@ public class GuestMail {
         }
         CustomerNote note = compose.apply(localeOf(order));
         return note != null && mailer.queue(UUID.randomUUID().toString(), type, order.getId(), guest.getEmail(),
-                content(order, guest, note.text(), button(note)));
+                content(order, guest, note.text(), CHAT_REPLY.equals(type)));
     }
 
     /** «We have your order»: the goods, what to pay and until when, the link. In the transaction of the order. */
     void queueConfirmation(Order order, OrderGuest guest) {
         Locale locale = localeOf(order);
         StringBuilder t = new StringBuilder(messages.get(locale, "mail.guest.placed", shortId(order))).append("\n\n");
-        for (OrderItem i : order.getItems()) {
-            t.append("• ").append(escHtml(i.getTitleSnapshot()));
-            if (i.getVariantNameSnapshot() != null) {
-                t.append(" (").append(escHtml(i.getVariantNameSnapshot())).append(")");
-            }
-            t.append(" × ").append(i.getQuantity()).append('\n');
-        }
+        appendGoods(t, order, locale.getLanguage());
         t.append(messages.get(locale, "mail.guest.total", MoneyFormat.uah(order.getTotalMinor()))).append("\n\n");
         if (!order.isPaid() && order.getPaymentDueAt() != null) {
             t.append(messages.get(locale, "mail.guest.payUntil",
@@ -99,7 +99,25 @@ public class GuestMail {
         }
         t.append(messages.get(locale, "mail.guest.howToOpen"));
         mailer.queue(UUID.randomUUID().toString(), "ORDER_LINK", order.getId(), guest.getEmail(),
-                content(order, guest, t.toString(), null));
+                content(order, guest, t.toString(), false));
+    }
+
+    /** Names in the customer's language, as on the order's page: the snapshots are Russian. */
+    private void appendGoods(StringBuilder t, Order order, String lang) {
+        CatalogNames.ItemNames names = ContentLocale.isTranslated(lang) ? catalogNames.orderItemNames(
+                order.getItems().stream().map(OrderItem::getProductId).filter(Objects::nonNull).toList(),
+                order.getItems().stream().map(OrderItem::getVariantId).filter(Objects::nonNull).toList(), lang)
+                : CatalogNames.ItemNames.EMPTY;
+        for (OrderItem i : order.getItems()) {
+            String variant = names.variant(idOf(i.getVariantId()), i.getVariantNameSnapshot());
+            t.append("• ").append(escHtml(names.title(idOf(i.getProductId()), i.getTitleSnapshot())))
+                    .append(variant == null ? "" : " (" + escHtml(variant) + ")")
+                    .append(" × ").append(i.getQuantity()).append('\n');
+        }
+    }
+
+    private static String idOf(byte[] id) {
+        return id == null ? null : UuidUtil.toString(id);
     }
 
     /** A payment receipt with the PDF, sent at once: the receipt job repeats by itself. Not inside a transaction. */
@@ -108,7 +126,7 @@ public class GuestMail {
         if (guest == null) {
             return new Mailer.Sent(false, true, "no address");
         }
-        Mailer.Sent sent = mailer.sendNow(guest.getEmail(), content(order, guest, html, null),
+        Mailer.Sent sent = mailer.sendNow(guest.getEmail(), content(order, guest, html, false),
                 new Letter.Attachment(fileName, "application/pdf", pdf));
         ActivityLog.Entry line = ActivityLog.Entry.of(ActivityLog.MAIL, "RECEIPT").order(order.getId())
                 .text(html).detail("to", Letter.mask(guest.getEmail())).detail("file", fileName);
@@ -116,22 +134,16 @@ public class GuestMail {
         return sent;
     }
 
-    private LetterLayout.Content content(Order order, OrderGuest guest, String html, CustomerNote.Button button) {
+    /**
+     * One button, always to the order: its page has everything the bot's buttons lead to (the cart, a product and the
+     * review need the bot), and only an answer in the chat opens it at the chat.
+     */
+    private LetterLayout.Content content(Order order, OrderGuest guest, String html, boolean chat) {
         Locale locale = localeOf(order);
-        String label = button == null ? messages.get(locale, "bot.openOrder") : button.label();
-        String url = links.url(order, guest);
-        if (button != null && button.url() != null) {
-            url = button.url();
-        } else if (button != null && button.startApp().startsWith("order_")) {
-            url = links.chatUrl(order, guest);
-        }
-        return new LetterLayout.Content(locale.getLanguage(), links.site(), subject(order, html, locale), html, label,
-                url, messages.get(locale, "mail.guest.footer"));
-    }
-
-    private static CustomerNote.Button button(CustomerNote note) {
-        // The order's page has everything the other buttons lead to; an outside link stays in the text of the page.
-        return note.buttons().stream().filter(b -> b.url() == null).findFirst().orElse(null);
+        return new LetterLayout.Content(locale.getLanguage(), links.site(), subject(order, html, locale), html,
+                messages.get(locale, chat ? "bot.openChat" : "bot.openOrder"),
+                chat ? links.chatUrl(order, guest) : links.url(order, guest),
+                messages.get(locale, "mail.guest.footer"));
     }
 
     /** The first line of the message without the markup and the emoji, and the order's number when it is not there. */
