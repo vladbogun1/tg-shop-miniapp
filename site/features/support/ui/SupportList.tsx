@@ -75,7 +75,7 @@ function ThreadRow({ thread }: { thread: SupportThread }) {
   const preview = thread.lastPreview?.trim() || null;
   return (
     <li>
-      <Link href={href(`/account/support/${thread.id}`)} className="nb nb-hover flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+      <Link href={href(`/account/support/${thread.id}`)} data-analytics="support-thread" className="nb nb-hover flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)]">
           {thread.productImageUrl ? (
             <Image imageKey={thread.productImageUrl} alt={thread.productTitle ?? ""} size={120} className="h-full w-full" />

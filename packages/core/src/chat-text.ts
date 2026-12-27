@@ -75,7 +75,8 @@ const copy = (kind: CopyKind, raw: string, value: string, offset = 0): Found => 
 const PRODUCT_PATH = /^\/(?:(?:ru|en|uk)\/)?product\/([a-z0-9-]+)\/?$/i;
 
 function productSlug(url: URL): string | null {
-  if (!/(^|\.)chisetup\.com\.ua$/i.test(url.hostname)) return null;
+  // demo. и admin. — другие стенды: у них свои товары.
+  if (!/^(www\.|app\.)?chisetup\.com\.ua$/i.test(url.hostname)) return null;
   return PRODUCT_PATH.exec(url.pathname)?.[1] ?? null;
 }
 
@@ -87,6 +88,8 @@ function trimUrl(raw: string): string {
 }
 
 function link(m: RegExpExecArray): Found {
+  // Без https:// — не конец почты («info@…») и не конец другого адреса («demo.…»).
+  if (/[@./_-]/.test(m.input[m.index - 1] ?? "")) return null;
   const raw = trimUrl(m[0]);
   try {
     const url = new URL(/^https?:/i.test(raw) ? raw : `https://${raw}`);
@@ -117,21 +120,23 @@ const MATCHERS: Matcher[] = [
     re: /\d{4}(?:[ \u00a0-]?\d{4}){3}/g,
     make: (m) => (isValidCard(digits(m[0])) ? copy("card", m[0], digits(m[0])) : null),
   },
-  { re: /(?:20|59)(?:[ \u00a0-]?\d){12}/g, make: (m) => copy("ttn", m[0], digits(m[0])) },
+  // Без дефиса между цифрами: «2026-12-28 2026-12-30» — даты, а не ТТН.
+  { re: /(?:20|59)(?:[ \u00a0]?\d){12}/g, make: (m) => copy("ttn", m[0], digits(m[0])) },
   {
-    re: /(?:\+?38[ \u00a0-]?)?\(?0\d{2}\)?(?:[ \u00a0-]?\d){7}/g,
+    // «067…», «+38 (067) …» и «+380 (67) …».
+    re: /(?:\+?38[ \u00a0-]?0[ \u00a0-]?\(?\d{2}\)?|(?:\+?38[ \u00a0-]?)?\(?0\d{2}\)?)(?:[ \u00a0-]?\d){7}/g,
     make: (m) => copy("phone", m[0], (m[0].startsWith("+") ? "+" : "") + digits(m[0])),
   },
   { re: /(#[0-9a-f]{8})/gi, make: order },
   { re: /(?:замовлен|заказ|order)[а-яіїєa-z]*[\s:№-]{1,4}([0-9a-f]{8})/gi, make: order },
   {
-    re: /промо-?код[а-яіїє]*[\s:«"-]{1,4}([A-Z0-9][A-Z0-9-]{3,23})/gi,
-    // Код магазина — заглавные латинские и цифры; «промокод знижка» кодом не считаем.
-    make: (m) => (m[1] === m[1].toUpperCase() ? copy("promo", m[1], m[1], m[0].length - m[1].length) : null),
+    re: /промо-?код[а-яіїє]*[\s:«"-]{1,4}([A-Z0-9][A-Z0-9_-]{3,63})/gi,
+    // Код магазина — заглавные латинские и цифры; «промокод знижка» и «промокод 1000 грн» кодом не считаем.
+    make: (m) => (m[1] === m[1].toUpperCase() && /[A-Z]/.test(m[1]) ? copy("promo", m[1], m[1], m[0].length - m[1].length) : null),
   },
 ];
 
-const WORDISH = /[0-9A-Za-zА-Яа-яІіЇїЄєҐґЁё]/;
+const WORDISH = /[0-9A-Za-z_А-Яа-яІіЇїЄєҐґЁё]/;
 
 /** Кусок не вырезан из середины числа или слова. */
 function isolated(text: string, from: number, to: number): boolean {
@@ -186,6 +191,8 @@ const rawOf = (tokens: ChatToken[]): string => tokens.map((t) => t.raw).join("")
 const isFiller = (line: ChatToken[]): boolean => /^[\s–—-]*$/.test(rawOf(line));
 const plain = (line: ChatToken[]): boolean => line.every((t) => t.type === "text");
 const MAX_VALUE = 200;
+/** Назначение платежа копируют целиком, даже если в нём номер заказа или ТТН; у остальных подписей — только текст. */
+const whole = (line: ChatToken[], kind: CopyKind): boolean => plain(line) || (kind === "purpose" && line.every((t) => t.type !== "link"));
 
 /** Значение по подписи: код — 8 или 10 цифр, получатель и назначение — строка как есть. */
 function labelledValue(kind: CopyKind, raw: string): CopyToken | null {
@@ -199,20 +206,19 @@ function wrapValue(prefix: string, rest: string, kind: CopyKind): ChatToken[] | 
   const token = labelledValue(kind, value);
   if (!token) return null;
   const at = prefix.length + rest.indexOf(value);
-  const whole = prefix + rest;
+  const all = prefix + rest;
   const out: ChatToken[] = [];
-  if (at > 0) out.push({ type: "text", raw: whole.slice(0, at) });
+  if (at > 0) out.push({ type: "text", raw: all.slice(0, at) });
   out.push(token);
-  if (at + value.length < whole.length) out.push({ type: "text", raw: whole.slice(at + value.length) });
+  if (at + value.length < all.length) out.push({ type: "text", raw: all.slice(at + value.length) });
   return out;
 }
 
 /** «Подпись: значение» в одной строке. */
 function labelledLine(line: ChatToken[]): ChatToken[] | null {
-  if (!plain(line)) return null;
   const m = /^([^:–—-]{3,40}(?::|\s[–—-]\s))(.+)$/.exec(rawOf(line));
   const kind = m && labelKind(m[1]);
-  return m && kind ? wrapValue(m[1], m[2], kind) : null;
+  return m && kind && whole(line, kind) ? wrapValue(m[1], m[2], kind) : null;
 }
 
 /** Строка-значение, для которой подпись стоит строкой выше (вставка из приложения банка). */
@@ -230,7 +236,7 @@ function applyLabels(lines: ChatToken[][]): void {
     }
     const kind = plain(lines[i]) ? labelKind(rawOf(lines[i])) : null;
     const j = kind ? nextValueLine(lines, i + 1) : -1;
-    if (!kind || j < 0 || !plain(lines[j]) || labelKind(rawOf(lines[j]))) continue;
+    if (!kind || j < 0 || !whole(lines[j], kind) || labelKind(rawOf(lines[j]))) continue;
     lines[j] = wrapValue("", rawOf(lines[j]), kind) ?? lines[j];
   }
   // Сообщение из одного 10-значного числа — код получателя, который менеджер шлёт отдельно.

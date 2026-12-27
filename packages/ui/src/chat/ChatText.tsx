@@ -70,7 +70,7 @@ function CopyRow({ token, label, ...p }: { token: CopyToken; label: string | nul
     <button
       type="button"
       data-analytics={`chat-copy:${token.kind}`}
-      aria-label={p.texts.copy(name)}
+      aria-label={p.texts.copy(`${name}: ${token.raw}`)}
       onClick={() => void copy(token.value)}
       className="flex min-h-11 w-full items-center gap-2 rounded-[var(--r,6px)] border border-[var(--line)] bg-[rgba(0,0,0,.22)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--accent)] active:bg-[rgba(0,0,0,.38)]"
     >
@@ -94,13 +94,16 @@ function CopyInline({ token, ...p }: { token: CopyToken } & ChatTextProps) {
     <button
       type="button"
       data-analytics={`chat-copy:${token.kind}`}
-      aria-label={p.texts.copy(p.texts.kind[token.kind])}
+      aria-label={p.texts.copy(`${p.texts.kind[token.kind]}: ${token.raw}`)}
       onClick={() => void copy(token.value)}
       className="inline select-text text-left font-semibold tabular-nums underline decoration-dotted decoration-[var(--muted)] underline-offset-[3px] hover:decoration-[var(--accent)]"
     >
       {token.raw}
       <span className="ml-1 inline-block align-[-2px]">
         <CopyIcon copied={copied} />
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {copied ? p.texts.copied : ""}
       </span>
     </button>
   );

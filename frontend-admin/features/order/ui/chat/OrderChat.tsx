@@ -138,7 +138,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
       toast.error("Можно отправлять только изображения");
       return;
     }
-    photoM.mutate(file);
+    photoM.mutate({ file, replyToMessageId: replyTo?.id }, { onSuccess: () => setReplyTo(null) });
   }
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {

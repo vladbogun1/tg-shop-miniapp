@@ -36,6 +36,7 @@ export const sharedUk: SharedDictionary = {
   "chat.replyTo": "Відповідь · {name}",
   "chat.cancelReply": "Скасувати відповідь",
   "chat.openOrder": "Відкрити замовлення #{id}",
+  "chat.track": "Відстежити",
   "chat.kind.iban": "IBAN",
   "chat.kind.card": "Номер картки",
   "chat.kind.ttn": "Номер ТТН",

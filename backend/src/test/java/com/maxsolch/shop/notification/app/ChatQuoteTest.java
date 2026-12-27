@@ -32,7 +32,7 @@ class ChatQuoteTest {
     @Test
     void wrongChecksumPhonesLinksAndOrderNumbersStayText() {
         for (String s : new String[] {"4242 4242 4242 4243", IBAN.substring(0, 28) + "7", "0671234567", "+380671234567",
-                "https://example.test/59000000000001", "#12345678", "за 5 днів"}) {
+                "https://example.test/59000000000001", "#12345678", "за 5 днів", "2026-12-28 2026-12-30"}) {
             assertThat(ChatQuote.html(s)).isEqualTo(quote(s));
         }
     }
@@ -55,6 +55,14 @@ class ChatQuoteTest {
         assertThat(ChatQuote.html("я".repeat(ChatQuote.MAX + 1))).isEqualTo(quote("я".repeat(ChatQuote.MAX - 1) + "…"));
         assertThat(ChatQuote.html("я".repeat(ChatQuote.MAX))).isEqualTo(quote("я".repeat(ChatQuote.MAX)));
         assertThat(ChatQuote.html(TTN + " " + "я".repeat(ChatQuote.MAX))).startsWith("<blockquote><code>59000000000001</code> я");
+    }
+
+    @Test
+    void longTextIsCutBeforeALink() {
+        String lead = "я".repeat(ChatQuote.MAX - 10) + " ";
+        assertThat(ChatQuote.html(lead + "https://example.test/product/mouse")).isEqualTo(quote(lead + "…"));
+        String link = "https://example.test/" + "a".repeat(ChatQuote.MAX);
+        assertThat(ChatQuote.html(link)).isEqualTo(quote(link.substring(0, ChatQuote.MAX - 1) + "…"));
     }
 
     @Test

@@ -55,7 +55,7 @@ export function Composer({
     if (closeAfter.current) onSendAndClose?.();
     closeAfter.current = false;
   });
-  const sendFile = useSendSupportFile(threadId);
+  const sendFile = useSendSupportFile(threadId, onSent);
 
   function send(andClose = false) {
     const t = text.trim();
@@ -75,7 +75,7 @@ export function Composer({
       toast.error("Можно отправить изображение или PDF");
       return;
     }
-    sendFile.mutate(file);
+    sendFile.mutate({ file, replyToMessageId });
   }
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {

@@ -7,7 +7,7 @@ export function chatTexts(t: LooseT): ChatTextTexts {
     copy: (label) => t("common.copy", { label }),
     copied: t("common.copied"),
     copyFailed: t("common.copyFailed"),
-    track: t("parcel.track"),
+    track: t("chat.track"),
     kind: {
       iban: t("chat.kind.iban"),
       card: t("chat.kind.card"),

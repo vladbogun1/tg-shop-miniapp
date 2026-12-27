@@ -44,6 +44,7 @@ export const sharedRu = {
   "chat.replyTo": "Ответ · {name}",
   "chat.cancelReply": "Отменить ответ",
   "chat.openOrder": "Открыть заказ #{id}",
+  "chat.track": "Отследить",
   "chat.kind.iban": "IBAN",
   "chat.kind.card": "Номер карты",
   "chat.kind.ttn": "Номер ТТН",

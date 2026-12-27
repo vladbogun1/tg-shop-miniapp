@@ -22,7 +22,7 @@ public final class ChatQuote {
             "(?<link>https?://\\S+)"
                     + "|(?<iban>(?<![\\p{L}\\d])UA[ \\u00a0]?\\d{2}(?:[ \\u00a0]?\\d){25}(?![\\p{L}\\d]))"
                     + "|(?<card>(?<![\\p{L}\\d+])\\d{4}(?:[ \\u00a0-]?\\d{4}){3}(?![\\p{L}\\d]))"
-                    + "|(?<ttn>(?<![\\p{L}\\d+])(?:20|59)(?:[ \\u00a0-]?\\d){12}(?![\\p{L}\\d]))"
+                    + "|(?<ttn>(?<![\\p{L}\\d+])(?:20|59)(?:[ \\u00a0]?\\d){12}(?![\\p{L}\\d]))"
                     + "|(?<code>(?<![\\p{L}\\d+#])(?!0)(?:\\d{8}|\\d{10})(?![\\p{L}\\d]))",
             Pattern.CASE_INSENSITIVE);
 
@@ -63,7 +63,7 @@ public final class ChatQuote {
         int end = MAX - 1;
         Matcher m = PART.matcher(text);
         while (m.find() && m.start() < end) {
-            if (m.end() > end && m.group("link") == null) {
+            if (m.end() > end && m.start() > 0) {
                 return m.start();
             }
         }

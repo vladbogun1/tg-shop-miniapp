@@ -82,14 +82,15 @@ export function useSendMessageMutation(orderId: string) {
 /** Картинка: загрузка и отправка одним действием. */
 export function useSendPhotoMutation(orderId: string) {
   const append = useAppendToChat(orderId);
-  return useApiMutation<OrderMessage, File>({
-    mutationFn: async (file) => {
+  return useApiMutation<OrderMessage, { file: File; replyToMessageId?: number }>({
+    mutationFn: async ({ file, replyToMessageId }) => {
       const { key } = await orderApi.uploadChatAttachment(orderId, file);
       return orderApi.sendMessage(orderId, {
         type: "PHOTO",
         attachmentUrl: key,
         fileName: file.name,
         mimeType: file.type,
+        replyToMessageId,
       });
     },
     errorFallback: "Не удалось загрузить",

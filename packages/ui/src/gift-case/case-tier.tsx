@@ -8,6 +8,7 @@
  */
 import { copyText } from "../copy-text";
 import { hexChannels } from "../tint";
+import { toast } from "../toast";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CASE_RARITY_COLOR,
@@ -78,6 +79,7 @@ export interface CasePromoTexts {
   label: string;
   copy: string;
   copied: string;
+  copyFailed: string;
   /** «Діє до {date}» */
   validUntil: string;
   /** «Використано» */
@@ -102,8 +104,10 @@ export function CasePromoBox({
   const timer = useRef<number | null>(null);
   useEffect(() => () => (timer.current ? window.clearTimeout(timer.current) : undefined), []);
   const copy = async () => {
-    // Не вышло — код остаётся на экране, «скопировано» не врём.
-    if (!(await copyText(promo.code))) return;
+    if (!(await copyText(promo.code))) {
+      toast.error(texts.copyFailed);
+      return;
+    }
     setCopied(true);
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 1800);

@@ -36,6 +36,7 @@ export const sharedEn: SharedDictionary = {
   "chat.replyTo": "Reply · {name}",
   "chat.cancelReply": "Cancel reply",
   "chat.openOrder": "Open order #{id}",
+  "chat.track": "Track",
   "chat.kind.iban": "IBAN",
   "chat.kind.card": "Card number",
   "chat.kind.ttn": "Tracking number",

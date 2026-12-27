@@ -83,7 +83,7 @@ describe("parseChatText: copyable values", () => {
   });
 
   it("finds phones in the usual spellings", () => {
-    for (const p of ["0670000001", "+380670000001", "+38 (067) 000-00-01", "067 000 00 01", "380670000001"]) {
+    for (const p of ["0670000001", "+380670000001", "+38 (067) 000-00-01", "067 000 00 01", "380670000001", "+380 67 000 00 01", "+380 (67) 000-00-01"]) {
       expect(copies(`Номер ${p}`), p).toEqual([["phone", p.startsWith("+") ? "+380670000001" : p.replace(/\D/g, "")]]);
     }
   });
@@ -92,6 +92,8 @@ describe("parseChatText: copyable values", () => {
     expect(copies("Ваш промокод: REVIEW-10AB діє до неділі")).toEqual([["promo", "REVIEW-10AB"]]);
     expect(copies("промокод знижка не працює")).toEqual([]);
     expect(copies("промокод test")).toEqual([]);
+    expect(copies("промокод 1000 грн")).toEqual([]);
+    expect(copies("промокод SPRING_10")).toEqual([["promo", "SPRING_10"]]);
   });
 
   it("leaves random digits alone", () => {
@@ -102,9 +104,18 @@ describe("parseChatText: copyable values", () => {
       `1${TTN}`,
       "Ціна 1499 грн, 2 шт",
       "2026-12-28 14:05",
+      "2026-12-28 2026-12-30",
+      "з 2026-12-28 до 2026-12-30",
       `у мене ${TAX} подій`,
     ])
       expect(copies(s), s).toEqual([]);
+  });
+
+  it("copies the whole purpose, even with an order number in it", () => {
+    const purpose = "Оплата замовлення #1a2b3c4d";
+    expect(copies(`Призначення платежу: ${purpose}`)).toEqual([["purpose", purpose]]);
+    expect(copies(`Призначення платежу:\n${purpose}`)).toEqual([["purpose", purpose]]);
+    expect(rows(`Призначення платежу: ${purpose}`)).toEqual([["Призначення платежу", "purpose", purpose]]);
   });
 
   it("does not take an ordinary sentence for a requisite", () => {
@@ -128,6 +139,12 @@ describe("parseChatText: links and orders", () => {
     expect(links("chisetup.com.ua/ru/product/atk-x1")).toEqual([["https://chisetup.com.ua/ru/product/atk-x1", "atk-x1"]]);
     expect(links("https://chisetup.com.ua.evil.com/product/atk-x1")[0][1]).toBeNull();
     expect(links("https://evil-chisetup.com.ua/product/atk-x1")[0][1]).toBeNull();
+    expect(links("https://demo.chisetup.com.ua/product/atk-x1")[0][1]).toBeNull();
+  });
+
+  it("does not cut a link out of an e-mail or another host", () => {
+    for (const s of ["info@chisetup.com.ua", "demo.chisetup.com.ua/product/x", "evil-chisetup.com.ua"]) expect(links(s), s).toEqual([]);
+    expect(links("(chisetup.com.ua)")).toEqual([["https://chisetup.com.ua/", null]]);
   });
 
   it("does not look for numbers inside a link", () => {
