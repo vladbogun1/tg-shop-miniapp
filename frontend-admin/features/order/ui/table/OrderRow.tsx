@@ -10,6 +10,7 @@ import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { money } from "@/lib/money";
 import type { AdminOrderCard } from "../../api";
 import { DELIVERY_LABEL, shortId } from "../../model/status";
+import { AdBadge } from "../board/AdBadge";
 import { SourceBadge } from "../board/SourceBadge";
 
 function UnreadCell({ count }: { count: number }) {
@@ -37,6 +38,7 @@ export function OrderRow({ order: o, onOpen }: { order: AdminOrderCard; onOpen: 
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="whitespace-nowrap">{o.customerName || "—"}</span>
           <SourceBadge source={o.source} />
+          <AdBadge orderId={o.id} />
         </span>
       </td>
       <td className="r font-display whitespace-nowrap font-bold !text-[var(--ink)]">{money(payableMinor(o), o.currency)}</td>

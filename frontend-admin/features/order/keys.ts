@@ -5,6 +5,8 @@
 export const orderKeys = {
   all: () => ["order"] as const,
   detail: (id: string | null) => ["order", id] as const,
+  /** Из какой рекламы пришёл заказ. */
+  adMark: (id: string | undefined) => ["order-ad", id] as const,
   audit: (id: string | null) => ["order-audit", id] as const,
   messages: (id: string | null) => ["messages", id] as const,
   board: () => ["board"] as const,

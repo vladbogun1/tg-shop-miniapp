@@ -7,6 +7,7 @@ import { ReturnBadge } from "@/features/returns";
 import type { ReactNode } from "react";
 import type { AdminOrderDetail } from "../../api";
 import { shortId } from "../../model/status";
+import { AdBadge } from "../board/AdBadge";
 import { SourceBadge } from "../board/SourceBadge";
 import { headerLine } from "./header-line";
 
@@ -43,6 +44,7 @@ export function DrawerHeader({ order, archived, tabs }: { order: AdminOrderDetai
           <StatusBadge status={order.status} className="shrink-0 sm:hidden" />
           <PaymentBadge order={order} />
           <SourceBadge source={order.source} />
+          <AdBadge orderId={order.id} named />
           <ReturnBadge status={order.admin?.returnStatus} />
           {archived && <Badge>В архиве</Badge>}
           {line && <span className={cn("tabular shrink-0 text-[12.5px] font-semibold", LINE_TONE[line.tone])}>{line.text}</span>}

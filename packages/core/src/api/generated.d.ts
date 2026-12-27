@@ -7262,13 +7262,6 @@ export interface components {
             /** Format: int64 */
             visitors: number;
         };
-        AnalyticsFunnel: {
-            dataSince: string;
-            lowConversion: components["schemas"]["InterestRow"][];
-            note: string;
-            period: components["schemas"]["PeriodInfo"];
-            steps: components["schemas"]["FunnelStep"][];
-        };
         AnalyticsOverview: {
             categories: components["schemas"]["CategoryRow"][];
             channels: components["schemas"]["AnalyticsChannelRow"][];
@@ -9171,6 +9164,13 @@ export interface components {
             costMicroUsd: number;
             hits: components["schemas"]["Hit"][];
             provider: string;
+        };
+        Funnel: {
+            dataSince: string;
+            lowConversion: components["schemas"]["InterestRow"][];
+            note: string;
+            period: components["schemas"]["PeriodInfo"];
+            steps: components["schemas"]["FunnelStep"][];
         };
         FunnelStep: {
             /** Format: int64 */
@@ -15882,7 +15882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AnalyticsFunnel"];
+                    "*/*": components["schemas"]["Funnel"];
                 };
             };
         };

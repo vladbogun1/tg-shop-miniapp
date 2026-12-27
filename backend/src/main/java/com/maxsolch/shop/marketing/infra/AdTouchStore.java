@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 public class AdTouchStore {
 
     /** Visits of one link in a period and how far they got. */
-    public record Funnel(long linkId, int clicks, int signedIn, int checkouts) {
+    public record ClickTotals(long linkId, int clicks, int signedIn, int checkouts) {
     }
 
     private static final String SELECT = "select id, link_id, surface, ttclid, landing_path, telegram_user_id, clicked_at, "
@@ -92,12 +92,12 @@ public class AdTouchStore {
                 + "and clicked_at >= ?", Long.class, Timestamp.from(since));
     }
 
-    public Map<Long, Funnel> funnels(Instant from, Instant to) {
+    public Map<Long, ClickTotals> funnels(Instant from, Instant to) {
         return jdbc.query("select link_id, count(*) c, count(telegram_user_id) s, count(checkout_at) k from ad_touches "
                                 + "where clicked_at >= ? and clicked_at < ? group by link_id",
-                        (rs, i) -> new Funnel(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)),
+                        (rs, i) -> new ClickTotals(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)),
                         Timestamp.from(from), Timestamp.from(to))
-                .stream().collect(Collectors.toMap(Funnel::linkId, Function.identity()));
+                .stream().collect(Collectors.toMap(ClickTotals::linkId, Function.identity()));
     }
 
     /** The click ids of TikTok are not needed after the sending window: counts stay, the id goes. */

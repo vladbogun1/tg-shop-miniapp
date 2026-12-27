@@ -14,6 +14,7 @@ describe("меню: вкладки разделов", () => {
     expect(isActive("/opening-cost", "/metrics")).toBe(true);
     expect(isActive("/incidents", "/audit")).toBe(true);
     expect(isActive("/settings/payment", "/settings")).toBe(true);
+    expect(isActive("/ads/k3f9", "/ads")).toBe(true);
     expect(isActive("/brands", "/cards")).toBe(false);
   });
   it("строка вкладок — только на точных адресах вкладок, не на проверке ИИ", () => {
@@ -33,6 +34,7 @@ describe("меню: вкладки разделов", () => {
     expect(pageTitle("/settings/admins")).toBe("Админы");
     expect(pageTitle("/settings/delivery")).toBe("Настройки");
     expect(pageTitle("/orders/abc")).toBe("Заказ");
+    expect(pageTitle("/ads/k3f9")).toBe("Реклама");
     expect(pageTitle("/nope")).toBe("Панель");
   });
 });

@@ -58,10 +58,10 @@ public class AdReport {
     @Transactional(readOnly = true)
     public AdReportDto report(String token, String from, String to) {
         MetricsPeriod period = metrics.period(token, from, to);
-        Map<Long, AdTouchStore.Funnel> funnels = touches.funnels(period.from(), period.to());
+        Map<Long, AdTouchStore.ClickTotals> funnels = touches.funnels(period.from(), period.to());
         Map<Long, List<OrderFact>> orders = ordersByLink(period);
         List<AdRowDto> rows = links.all().stream().map(l -> {
-            AdTouchStore.Funnel f = funnels.getOrDefault(l.id(), new AdTouchStore.Funnel(l.id(), 0, 0, 0));
+            AdTouchStore.ClickTotals f = funnels.getOrDefault(l.id(), new AdTouchStore.ClickTotals(l.id(), 0, 0, 0));
             List<OrderFact> own = orders.getOrDefault(l.id(), List.of());
             return new AdRowDto(l.code(), f.clicks(), f.signedIn(), f.checkouts(), own.size(),
                     (int) own.stream().filter(OrderFact::sold).count());

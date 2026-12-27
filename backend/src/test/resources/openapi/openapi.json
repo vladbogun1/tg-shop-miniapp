@@ -2742,39 +2742,6 @@
         ],
         "type" : "object"
       },
-      "AnalyticsFunnel" : {
-        "properties" : {
-          "dataSince" : {
-            "type" : "string"
-          },
-          "lowConversion" : {
-            "items" : {
-              "$ref" : "#/components/schemas/InterestRow"
-            },
-            "type" : "array"
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "period" : {
-            "$ref" : "#/components/schemas/PeriodInfo"
-          },
-          "steps" : {
-            "items" : {
-              "$ref" : "#/components/schemas/FunnelStep"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [
-          "dataSince",
-          "lowConversion",
-          "note",
-          "period",
-          "steps"
-        ],
-        "type" : "object"
-      },
       "AnalyticsOverview" : {
         "properties" : {
           "categories" : {
@@ -9118,6 +9085,39 @@
           "costMicroUsd",
           "hits",
           "provider"
+        ],
+        "type" : "object"
+      },
+      "Funnel" : {
+        "properties" : {
+          "dataSince" : {
+            "type" : "string"
+          },
+          "lowConversion" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InterestRow"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/PeriodInfo"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FunnelStep"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "dataSince",
+          "lowConversion",
+          "note",
+          "period",
+          "steps"
         ],
         "type" : "object"
       },
@@ -25941,7 +25941,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/AnalyticsFunnel"
+                  "$ref" : "#/components/schemas/Funnel"
                 }
               }
             },
