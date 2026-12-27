@@ -9,6 +9,9 @@ import com.maxsolch.shop.procurement.domain.evidence.Reading;
 import com.maxsolch.shop.procurement.domain.evidence.ReadingJson;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Set;
 
 /** The JSON columns of the supplies and the answers of the AI. Unknown fields are skipped: a newer build may have written them. */
@@ -31,6 +34,14 @@ class SupplyJson {
             return mapper.writeValueAsString(value);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(value.getClass().getSimpleName() + " of a supply cannot be written", e);
+        }
+    }
+
+    static byte[] sha256(String s) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

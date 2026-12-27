@@ -1,0 +1,188 @@
+package com.maxsolch.shop.procurement.domain;
+
+import com.maxsolch.shop.platform.util.UuidUtil;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * One position of a supplier's order: the words of the document, the card of the shop it means, how many and for how
+ * much. While the supply is a draft the review writes it anew; once the order is fixed only receiving and corrections do.
+ */
+@Getter
+@Entity
+@Table(name = "supply_lines")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class SupplyLine {
+
+    /** SKIPPED — not goods for the shop; NOT_IN_DOCUMENT — a newer reading no longer has it. */
+    public enum State { ACTIVE, SKIPPED, NOT_IN_DOCUMENT, SPLIT, CANCELLED }
+
+    /** Which card it is: chosen, to be created, not chosen yet, or carried over from the old screen. */
+    public enum Link { CHOSEN, NEW, OPEN, LEGACY }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "supply_id", nullable = false)
+    private long supplyId;
+
+    @Column(name = "document_id", nullable = false, updatable = false)
+    private long documentId;
+
+    @Column(name = "parent_id")
+    private Long parentId;
+
+    @Column(name = "origin_line_id")
+    private Long originLineId;
+
+    @Column(name = "legacy_item_id", updatable = false)
+    private Long legacyItemId;
+
+    @Column(name = "source_key", nullable = false, updatable = false, length = 96)
+    private String sourceKey;
+
+    @Column(name = "position_no", nullable = false)
+    private int positionNo;
+
+    @Column(name = "title_original", columnDefinition = "TEXT")
+    private String titleOriginal;
+
+    @Column(name = "title_ru", columnDefinition = "TEXT")
+    private String titleRu;
+
+    @Column(name = "variant_original", columnDefinition = "TEXT")
+    private String variantOriginal;
+
+    @Column(name = "variant_ru", columnDefinition = "TEXT")
+    private String variantRu;
+
+    @Column(name = "product_id", columnDefinition = "BINARY(16)")
+    private byte[] productId;
+
+    @Column(name = "variant_id", columnDefinition = "BINARY(16)")
+    private byte[] variantId;
+
+    @Column(name = "qty_ordered")
+    private Integer qtyOrdered;
+
+    @Column(name = "qty_received", nullable = false)
+    private int qtyReceived;
+
+    @Column(name = "qty_replaced", nullable = false)
+    private int qtyReplaced;
+
+    @Column(name = "qty_closed", nullable = false)
+    private int qtyClosed;
+
+    @Column(name = "unit_fx_minor")
+    private Long unitFxMinor;
+
+    @Column(name = "gross_fx_minor")
+    private Long grossFxMinor;
+
+    @Column(name = "discount_fx_minor", nullable = false)
+    private long discountFxMinor;
+
+    @Column(name = "net_fx_minor")
+    private Long netFxMinor;
+
+    @Column(name = "net_uah_minor")
+    private Long netUahMinor;
+
+    @Column(name = "weight_g")
+    private Integer weightG;
+
+    @JdbcTypeCode(SqlTypes.BINARY)
+    @Column(name = "memory_key", length = 32)
+    private byte[] memoryKey;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "match_state", nullable = false, length = 16)
+    private Link link;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "line_state", nullable = false, length = 16)
+    private State state;
+
+    @Column(name = "facts", nullable = false, columnDefinition = "JSON")
+    private String facts;
+
+    @Column(name = "proof", nullable = false, columnDefinition = "JSON")
+    private String proof;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** @param key the place of the line on the pictures: the next review finds the same line by it */
+    public static SupplyLine of(long supplyId, long documentId, String key, Instant now) {
+        SupplyLine l = new SupplyLine();
+        l.supplyId = supplyId;
+        l.documentId = documentId;
+        l.sourceKey = key;
+        l.link = Link.OPEN;
+        l.state = State.ACTIVE;
+        l.createdAt = now;
+        return l;
+    }
+
+    /** The words of the document. */
+    public record Words(String title, String titleRu, String variant, String variantRu) {
+    }
+
+    /** In the currency of the document and in UAH; anything may be unknown yet. */
+    public record Sums(Integer qty, Long unit, Long gross, long discount, Long net, Long netUah) {
+    }
+
+    public void reviewed(int position, State state, Words w, Sums m, String facts, String proof, Instant now) {
+        this.positionNo = position;
+        this.state = state;
+        this.titleOriginal = w.title();
+        this.titleRu = w.titleRu();
+        this.variantOriginal = w.variant();
+        this.variantRu = w.variantRu();
+        this.qtyOrdered = m.qty() == null || m.qty() < 1 ? null : m.qty();
+        this.unitFxMinor = m.unit();
+        this.grossFxMinor = m.gross();
+        this.discountFxMinor = m.discount();
+        this.netFxMinor = m.net();
+        this.netUahMinor = m.netUah();
+        this.facts = facts;
+        this.proof = proof;
+        this.updatedAt = now;
+    }
+
+    public void means(Link link, UUID product, UUID variant) {
+        this.link = link;
+        this.productId = UuidUtil.toBytes(product);
+        this.variantId = UuidUtil.toBytes(variant);
+    }
+
+    public UUID product() {
+        return UuidUtil.toUuid(productId);
+    }
+
+    public UUID variant() {
+        return UuidUtil.toUuid(variantId);
+    }
+}

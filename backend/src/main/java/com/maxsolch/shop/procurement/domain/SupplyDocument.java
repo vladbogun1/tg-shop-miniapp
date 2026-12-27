@@ -133,6 +133,50 @@ public class SupplyDocument {
         return ++readingRev;
     }
 
+    /** The next order found on the same pictures: it has no pictures of its own. */
+    public static SupplyDocument follower(SupplyDocument of, Instant now) {
+        return of(of.supplyId, of.ownerId == null ? 0 : of.ownerId, State.REVIEW, null, now);
+    }
+
+    public boolean live() {
+        return state != State.EXCLUDED;
+    }
+
+    /** What the review made of it. */
+    public void reviewed(OrderHead h, String evidence, State state, Instant now) {
+        this.supplierId = h.supplierId();
+        this.orderNo = h.orderNo();
+        this.orderKey = h.orderKey();
+        this.orderLive = h.orderLive();
+        this.orderedOn = h.orderedOn();
+        this.currency = h.currency();
+        this.fxRate = h.rate();
+        this.rateOn = h.rateOn();
+        this.rateSource = h.rateSource();
+        this.goodsMinor = h.goodsMinor();
+        this.payableMinor = h.payableMinor();
+        this.freightMinor = h.freightMinor();
+        this.evidence = evidence;
+        this.state = state;
+        this.updatedAt = now;
+    }
+
+    /**
+     * The head of one order.
+     *
+     * @param orderLive false — another live supply has this number already: the unique key belongs to it
+     */
+    public record OrderHead(Long supplierId, String orderNo, byte[] orderKey, boolean orderLive, LocalDate orderedOn, String currency,
+                            BigDecimal rate, LocalDate rateOn, String rateSource, Long goodsMinor, Long payableMinor, Long freightMinor) {
+
+        public static final OrderHead NONE = new OrderHead(null, null, null, true, null, null, null, null, null, null, null, null);
+    }
+
+    /** The supply is deleted, cancelled or merged — or back: its order numbers are free or taken again. */
+    public void orderLive(boolean live) {
+        this.orderLive = live;
+    }
+
     /** @param active the timer goes on with it */
     public void read(String json, boolean active, Instant now) {
         readings = json;

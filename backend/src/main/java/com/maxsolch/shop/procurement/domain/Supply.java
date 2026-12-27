@@ -142,6 +142,36 @@ public class Supply {
         return s;
     }
 
+    /** What people said and what the readings gave, shown in the lists and on the head of the supply. */
+    public void describe(String title, Long supplierId, boolean onHand, Freight freight, LocalDate freightDue, String details) {
+        this.title = title;
+        this.supplierId = supplierId;
+        this.onHand = onHand;
+        this.freightState = freight;
+        this.freightDue = freightDue;
+        this.details = details;
+    }
+
+    /** Between the reading and the check a draft goes both ways: the pictures may be read again. */
+    public void draftIs(Phase next) {
+        if (!phase.draft() || !next.draft()) {
+            throw new IllegalStateException("supply " + id + ": " + phase + " -> " + next);
+        }
+        phase = next;
+    }
+
+    public boolean deleted() {
+        return deletedAt != null;
+    }
+
+    public void delete(Instant now) {
+        deletedAt = now;
+    }
+
+    public void restore() {
+        deletedAt = null;
+    }
+
     /** A command is done: the next version, which its event carries. */
     public long changed(Instant now) {
         updatedAt = now;

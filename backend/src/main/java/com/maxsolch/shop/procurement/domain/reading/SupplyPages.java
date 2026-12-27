@@ -11,11 +11,11 @@ public record SupplyPages(int schemaVersion, List<Picture> pages) {
     /** @param turns clockwise quarter turns that make it readable; the size is that of the stored picture */
     public record Picture(long fileId, String name, String sha256, int width, int height, int turns) {
 
-        int turnedWidth() {
+        public int turnedWidth() {
             return turns % 2 == 0 ? width : height;
         }
 
-        int turnedHeight() {
+        public int turnedHeight() {
             return turns % 2 == 0 ? height : width;
         }
     }

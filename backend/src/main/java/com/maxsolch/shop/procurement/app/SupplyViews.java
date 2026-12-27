@@ -1,0 +1,138 @@
+package com.maxsolch.shop.procurement.app;
+
+import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyDocument;
+import com.maxsolch.shop.procurement.domain.SupplyEdit;
+import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.SupplyStep;
+import com.maxsolch.shop.procurement.domain.evidence.Feature;
+import com.maxsolch.shop.procurement.domain.evidence.Field;
+import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney;
+import com.maxsolch.shop.procurement.domain.evidence.Proof;
+import com.maxsolch.shop.procurement.domain.evidence.Question;
+import com.maxsolch.shop.procurement.domain.evidence.QuestionCode;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Blocker;
+import com.maxsolch.shop.procurement.domain.reading.ReadingRound;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What the screens of the supplies get. Numbers of rows are strings, money is in minor units; whatever tells what we pay is null
+ * without «Финансы» — the server leaves it out, the screen only shows a lock.
+ */
+public final class SupplyViews {
+
+    /** @param next the cursor of the next page; null — the end */
+    public record SupplyPageView(List<SupplyCard> items, String next) {
+    }
+
+    /** One supply in the list. */
+    public record SupplyCard(String id, Supply.Phase phase, Supply.Transport transport, String title, String supplier, SupplyStep nextAction,
+                             SupplySums sums, String owner, boolean deleted, Instant createdAt, Instant updatedAt) {
+    }
+
+    /** @param costUahMinor of the goods after the discounts, without the delivery; null — hidden or not known yet */
+    public record SupplySums(int lines, int units, int received, Long costUahMinor) {
+    }
+
+    /**
+     * @param readRev changes while the pictures are read, though the version does not
+     * @param rates   UAH for one unit, by currency
+     */
+    public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
+                             Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
+                             List<SupplyOrder> orders, List<SupplyAsk> questions, String batchId, String owner, boolean deleted,
+                             boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
+    }
+
+    /** One order of a supplier, or pictures nothing was found on. */
+    public record SupplyOrder(String id, SupplyDocument.State state, Map<SupplyEdit, String> fields, Map<Field, SupplyProof> proofs,
+                              SupplyOrderMoney money, String sameAs, List<SupplyPicture> pictures, SupplyReadState reading,
+                              List<SupplyPosition> positions) {
+    }
+
+    public record SupplyOrderMoney(Long goodsMinor, Long chargesMinor, Long payableMinor, List<SupplyAmount> amounts,
+                                   List<InvoiceMoney.Problem> problems) {
+    }
+
+    /** @param belongs null — not known yet */
+    public record SupplyAmount(String kind, String text, long amountMinor, String belongs) {
+    }
+
+    /** @param width of the picture turned the right way up */
+    public record SupplyPicture(String fileId, String name, int width, int height) {
+    }
+
+    /**
+     * @param done    looks of the AI that are over, of all
+     * @param why     codes of what went wrong
+     * @param compare a newer reading waits for a decision
+     */
+    public record SupplyReadState(boolean active, int done, int all, ReadingRound.End end, Set<String> why, boolean compare) {
+    }
+
+    /** @param link chosen, to be created or not chosen */
+    public record SupplyPosition(String id, String key, SupplyLine.State state, String title, String titleRu, String variant, String variantRu,
+                                 Integer qty, int received, int replaced, int closed, SupplyPrice price, SupplyLine.Link link, SupplyShopCard card,
+                                 List<SupplyShopCard> fit, List<SupplyShopCard> near, Map<Field, SupplyProof> proofs, List<SupplyPlace> places,
+                                 Map<SupplyEdit, String> fields) {
+    }
+
+    /** In the currency of the order, the last one in UAH. */
+    public record SupplyPrice(Long unitMinor, Long grossMinor, long discountMinor, Long netMinor, Long netUahMinor) {
+    }
+
+    /**
+     * An execution of the shop.
+     *
+     * @param value   what choosing it sends
+     * @param missing what the card says and the line does not
+     */
+    public record SupplyShopCard(String value, String productId, String variantId, String title, String variant, String picture, long priceMinor,
+                                 Long compareAtMinor, boolean active, boolean archived, int stock, Set<Feature> missing) {
+    }
+
+    public record SupplyProof(Proof.Status status, String rule, List<String> conflicts) {
+    }
+
+    /** Ten-thousandths of the picture turned the right way up. */
+    public record SupplyPlace(String documentId, String fileId, int left, int top, int right, int bottom) {
+    }
+
+    /**
+     * @param hidden it is about what we pay: somebody with «Финансы» must answer, the words are not shown
+     */
+    public record SupplyAsk(String id, String fingerprint, QuestionCode code, String scope, Field field, boolean hidden, String reason, String prompt,
+                            Question.Answer answer, List<Question.Choice> choices, List<SupplyPlace> places, String consequence) {
+    }
+
+    /** What the newer reading of some pictures would change. */
+    public record SupplyComparison(List<SupplyDifference> differences) {
+    }
+
+    /** @param was null — a line that was not there; {@code becomes} null — a line that would go away */
+    public record SupplyDifference(String title, String variant, Field field, String was, String becomes) {
+    }
+
+    public record SupplyHistoryPage(List<SupplyEntry> items, String next) {
+    }
+
+    /** @param reversible «Отменить» may be offered */
+    public record SupplyEntry(String id, long version, String type, String by, Instant at, String reason, String note, List<SupplyWord> said,
+                              List<String> added, List<String> removed, boolean reversible) {
+    }
+
+    /** @param hidden the values tell what we pay */
+    public record SupplyWord(String scope, Field field, String was, String becomes, boolean hidden) {
+    }
+
+    public record SupplyAddress(String id) {
+    }
+
+    private SupplyViews() {
+    }
+}

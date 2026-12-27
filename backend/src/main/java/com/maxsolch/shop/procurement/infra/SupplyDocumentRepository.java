@@ -20,6 +20,7 @@ public interface SupplyDocumentRepository extends JpaRepository<SupplyDocument, 
 
     List<SupplyDocument> findBySupplyIdOrderById(long supplyId);
 
+
     /** After the lock of the supply: a plain read could still see the state from before the wait. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from SupplyDocument d where d.supplyId = :supplyId order by d.id")

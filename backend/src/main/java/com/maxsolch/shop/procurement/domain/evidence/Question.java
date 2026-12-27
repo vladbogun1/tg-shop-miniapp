@@ -20,6 +20,16 @@ public record Question(QuestionCode code, String scope, Field field, String reas
     public record Place(String pageId, Reading.Box box) {
     }
 
+    static final String SAME = "SAME";
+    public static final String OTHER = "OTHER";
+
+    /** Q1, the only question that needs the other supplies of the shop. */
+    public static Question sameOrder(String documentKey, String orderNo, long otherSupply, String basis) {
+        return new Question(QuestionCode.Q1, documentKey, Field.SAME_ORDER, "Заказ " + orderNo + " уже есть в поставке №" + otherSupply + ".",
+                "Это тот же самый заказ?", Answer.CHOICE, List.of(new Choice(SAME, "Да, тот же: не заводить второй раз"),
+                new Choice(OTHER, "Нет, это другой заказ")), List.of(), "Иначе одна закупка попадёт в магазин дважды.", basis);
+    }
+
     public String id() {
         return code + ":" + scope + ":" + field;
     }

@@ -15,4 +15,9 @@ public interface SupplyRepository extends JpaRepository<Supply, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Supply s where s.id = :id")
     Optional<Supply> lockById(@Param("id") long id);
+
+    /** The supply these very files were already uploaded to; a deleted, cancelled or merged one does not count. */
+    @Query("select s from Supply s where s.inputHash = :hash and s.deletedAt is null and s.phase not in "
+            + "(com.maxsolch.shop.procurement.domain.Supply.Phase.CANCELLED, com.maxsolch.shop.procurement.domain.Supply.Phase.MERGED)")
+    Optional<Supply> liveByInput(@Param("hash") byte[] hash);
 }

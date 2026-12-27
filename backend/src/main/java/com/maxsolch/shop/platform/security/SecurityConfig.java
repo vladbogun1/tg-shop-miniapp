@@ -132,7 +132,7 @@ public class SecurityConfig {
         // LocaleConfig). It is CORS-safelisted, so it would pass anyway — listed explicitly so the
         // next person changing this list does not quietly drop it, the way Idempotency-Key was.
         cfg.setAllowedHeaders(List.of(
-                "Authorization", "Content-Type", "Accept", "Accept-Language", "Idempotency-Key",
+                "Authorization", "Content-Type", "Accept", "Accept-Language", "Idempotency-Key", "If-Match",
                 "ngrok-skip-browser-warning"));
         // The label PDF tells the admin how many it holds and which waybills it left out.
         cfg.setExposedHeaders(List.of("Authorization", "X-Labels-Count", "X-Labels-Skipped", "X-Dry-Run"));

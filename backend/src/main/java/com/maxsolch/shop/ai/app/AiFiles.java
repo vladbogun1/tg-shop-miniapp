@@ -72,7 +72,7 @@ public class AiFiles {
     public List<FileDto> upload(String name, byte[] content) {
         long adminId = actor.userId();
         List<AiImagePrep.Image> images = prep.prepare(content);
-        int waiting = files.findByAdminIdAndJobIdIsNullOrderByIdAsc(adminId).size();
+        int waiting = unused(adminId).size();
         if (waiting + images.size() > MAX_WAITING) {
             throw new DomainException.BadRequest(AiError.FILES_OVER, MAX_WAITING, waiting, images.size());
         }
@@ -121,10 +121,31 @@ public class AiFiles {
         return out;
     }
 
+    /** @param used a task or a supply has it already */
+    public record Kept(long id, String name, String sha256, Integer page, boolean used) {
+    }
+
+    /** The admin's own pictures, in the order asked for; refuses a missing, foreign or expired one. */
+    @Transactional(readOnly = true)
+    public List<Kept> kept(List<Long> ids) {
+        Instant now = clock.instant();
+        return ids.stream().map(this::own).map(f -> {
+            if (f.getExpiresAt().isBefore(now)) {
+                throw new DomainException.Conflict(AiError.FILES_GONE);
+            }
+            return new Kept(f.getId(), f.getName(), f.getContentSha256(), f.getPage(), f.attached() || f.held(now));
+        }).toList();
+    }
+
     /** The admin's own pictures that no task has taken yet (a reopened screen shows them again). */
     @Transactional(readOnly = true)
     public List<FileDto> waiting() {
-        return files.findByAdminIdAndJobIdIsNullOrderByIdAsc(actor.userId()).stream().map(FileDto::of).toList();
+        return unused(actor.userId()).stream().map(FileDto::of).toList();
+    }
+
+    private List<AiFile> unused(long adminId) {
+        Instant now = clock.instant();
+        return files.findByAdminIdAndJobIdIsNullOrderByIdAsc(adminId).stream().filter(f -> !f.held(now)).toList();
     }
 
     /** Removes a picture, and the whole upload it came from when it is a PDF page: a half of an invoice is worse than none. */

@@ -4,16 +4,28 @@ package com.maxsolch.shop.procurement.domain.evidence;
 public enum Field {
     /** the document */
     SELLER, ORDER_NO, ORDERED_ON, CURRENCY, TOTAL,
+    /** who we buy from in the shop's own list; is an order with a number we already have another one */
+    SUPPLIER, SAME_ORDER,
     /** one money row of the document: what a discount or a fee belongs to */
     AMOUNT, BELONGS,
+    /** pictures uploaded by mistake are left out */
+    UPLOAD,
     /** a place nobody read; two pictures that may repeat each other */
     HOLE, REPEAT,
-    /** the supply */
-    FREIGHT,
+    /** the supply; the scope of a rate is {@link Facts#rate} */
+    TITLE, ON_HAND, FREIGHT, FREIGHT_DUE, RATE,
     /** a line: is it goods at all, what is written, how much */
     STATE, NAME, MODEL, COLOR, MARKING, QTY, UNIT,
     /** the product of the shop: an execution or NEW; why it is right although the texts disagree */
     PRODUCT, PRODUCT_REASON,
     /** why the price is unusual or zero */
-    PRICE_REASON, FREE_REASON
+    PRICE_REASON, FREE_REASON;
+
+    /** Tells what we pay: shown and changed only with the finance right. */
+    public boolean money() {
+        return switch (this) {
+            case TOTAL, AMOUNT, BELONGS, UNIT, RATE, PRICE_REASON, FREE_REASON -> true;
+            default -> false;
+        };
+    }
 }

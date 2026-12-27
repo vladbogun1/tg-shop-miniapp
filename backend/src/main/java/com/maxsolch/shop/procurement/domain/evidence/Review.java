@@ -37,6 +37,9 @@ public final class Review {
         List<Document> out = new ArrayList<>();
         List<Question> questions = new ArrayList<>();
         for (Stitch.Document d : docs) {
+            if (Question.SAME.equals(in.facts().get(d.key(), Field.SAME_ORDER, null))) {
+                continue;                   // bought once, uploaded twice
+            }
             DocumentReview r = new DocumentReview(d, in, tools);
             out.add(r.run());
             questions.addAll(r.questions());

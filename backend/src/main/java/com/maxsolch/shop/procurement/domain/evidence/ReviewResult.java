@@ -26,9 +26,12 @@ public record ReviewResult(List<Document> documents, List<Question> questions, L
     public record CloserLook(String pageId, String rowKey, boolean item, Box box) {
     }
 
-    /** @param proofs of the document itself; the lines have their own */
+    /**
+     * @param proofs     of the document itself; the lines have their own
+     * @param totalBasis the fingerprint of the printed totals, for a typed one
+     */
     public record Document(String key, String seller, String orderNo, LocalDate orderedOn, String currency, Long totalMinor,
-                           List<AmountRow> amounts, List<Line> lines, InvoiceMoney.Invoice money, Map<Field, Proof> proofs) {
+                           List<AmountRow> amounts, List<Line> lines, InvoiceMoney.Invoice money, Map<Field, Proof> proofs, String totalBasis) {
     }
 
     /** @param belongs ORDER, DELIVERY, INCLUDED or the key of a line; null — not known yet */
@@ -49,10 +52,10 @@ public record ReviewResult(List<Document> documents, List<Question> questions, L
     }
 
     public record Choice(UUID productId, UUID variantId, boolean fresh) {
-        static final String NEW = "NEW";
+        public static final String NEW = "NEW";
 
         /** «NEW», «product» or «product/variant». */
-        static Choice parse(String s) {
+        public static Choice parse(String s) {
             if (NEW.equals(s)) {
                 return new Choice(null, null, true);
             }

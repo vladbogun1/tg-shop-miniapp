@@ -32,6 +32,21 @@ public record Facts(Map<String, Fact> all) {
         return new Facts(m);
     }
 
+    /** The scope of the rate of a currency: one for the whole supply. */
+    public static String rate(String currency) {
+        return "rate:" + currency;
+    }
+
+    /** The scope of the pictures uploaded together. */
+    public static String upload(long documentId) {
+        return "upload:" + documentId;
+    }
+
+    /** What was said, whatever was read meanwhile; null — nothing. */
+    public Fact said(String scope, Field field) {
+        return all.get(key(scope, field));
+    }
+
     /** null — nothing was said, or it was said about other readings. */
     String get(String scope, Field field, String basis) {
         Fact f = all.get(key(scope, field));

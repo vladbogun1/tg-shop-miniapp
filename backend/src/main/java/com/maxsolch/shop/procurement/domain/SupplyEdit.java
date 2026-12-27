@@ -1,0 +1,121 @@
+package com.maxsolch.shop.procurement.domain;
+
+import com.maxsolch.shop.procurement.domain.evidence.Facts;
+import com.maxsolch.shop.procurement.domain.evidence.Field;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Everything a person may change on a supply, one by one: where the value belongs, how it looks and until when it may be
+ * changed. A field that is not here cannot be changed.
+ */
+public enum SupplyEdit {
+
+    TITLE(Target.SUPPLY, Form.TEXT, true),
+    ON_HAND(Target.SUPPLY, Form.CHOICE, false, "YES"),
+    FREIGHT(Target.SUPPLY, Form.CHOICE, false, "INCLUDED", "FREE", "INVOICED", "WAITING", Facts.UNKNOWN),
+    FREIGHT_DUE(Target.SUPPLY, Form.DATE, true),
+    /** its target is the currency */
+    RATE(Target.SUPPLY, Form.RATE, false),
+
+    /** SKIP — these pictures do not belong here */
+    UPLOAD(Target.UPLOAD, Form.CHOICE, false, "SKIP"),
+
+    SUPPLIER(Target.DOCUMENT, Form.ID, false),
+    SELLER(Target.DOCUMENT, Form.TEXT, false),
+    ORDER_NO(Target.DOCUMENT, Form.TEXT, false),
+    ORDERED_ON(Target.DOCUMENT, Form.DATE, false),
+    CURRENCY(Target.DOCUMENT, Form.CHOICE, false, "CNY", "USD", "EUR", "PLN", "UAH"),
+    TOTAL(Target.DOCUMENT, Form.MONEY, false),
+
+    /** SKIP — not for the shop */
+    STATE(Target.LINE, Form.CHOICE, false, "SKIP"),
+    /** «as on the picture»: one look of a person at everything the readings agree about */
+    NAME(Target.LINE, Form.CHOICE, false, "LOOKED"),
+    MODEL(Target.LINE, Form.TEXT, false),
+    COLOR(Target.LINE, Form.TEXT, false),
+    MARKING(Target.LINE, Form.TEXT, false),
+    QTY(Target.LINE, Form.COUNT, false),
+    UNIT(Target.LINE, Form.MONEY, false),
+    PRODUCT(Target.LINE, Form.PRODUCT, false),
+    PRODUCT_REASON(Target.LINE, Form.TEXT, false);
+
+    public enum Target { SUPPLY, UPLOAD, DOCUMENT, LINE }
+
+    private enum Form { TEXT, CHOICE, COUNT, MONEY, DATE, RATE, ID, PRODUCT }
+
+    private static final Pattern MONEY = Pattern.compile("\\d{1,9}(\\.\\d{1,2})?");
+    private static final Pattern COUNT = Pattern.compile("[1-9]\\d{0,3}");
+    private static final int TEXT_MAX = 255;
+
+    private final Target target;
+    private final Form form;
+    private final boolean afterFix;
+    private final Set<String> choices;
+
+    SupplyEdit(Target target, Form form, boolean afterFix, String... choices) {
+        this.target = target;
+        this.form = form;
+        this.afterFix = afterFix;
+        this.choices = Set.of(choices);
+    }
+
+    public Target target() {
+        return target;
+    }
+
+    /** May still be changed when the order is fixed: it touches neither the goods nor the money. */
+    public boolean afterFix() {
+        return afterFix;
+    }
+
+    public Field field() {
+        return Field.valueOf(name());
+    }
+
+    /** The value as it is kept; null — it does not look like one. */
+    public String clean(String value) {
+        String v = value == null ? "" : value.strip();
+        if (v.isEmpty()) {
+            return null;
+        }
+        return switch (form) {
+            case TEXT -> v.length() <= TEXT_MAX ? v : null;
+            case CHOICE -> choices.contains(v) ? v : null;
+            case COUNT -> COUNT.matcher(v).matches() ? v : null;
+            case MONEY -> MONEY.matcher(v.replace(',', '.')).matches() ? v.replace(',', '.') : null;
+            case DATE -> date(v);
+            case RATE -> rate(v.replace(',', '.'));
+            case ID -> v.matches("\\d{1,18}") ? v : null;
+            case PRODUCT -> product(v);
+        };
+    }
+
+    private static String date(String v) {
+        try {
+            return LocalDate.parse(v).toString();
+        } catch (java.time.DateTimeException e) {
+            return null;
+        }
+    }
+
+    private static String rate(String v) {
+        if (!v.matches("\\d{1,6}(\\.\\d{1,4})?")) {
+            return null;
+        }
+        return new BigDecimal(v).signum() > 0 ? v : null;
+    }
+
+    private static String product(String v) {
+        try {
+            Choice.parse(v);
+            return v;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

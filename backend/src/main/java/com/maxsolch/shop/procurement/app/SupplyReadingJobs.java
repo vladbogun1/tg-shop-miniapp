@@ -29,12 +29,15 @@ public class SupplyReadingJobs {
     private final SupplyReading reading;
     private final AiPictures pictures;
     private final SupplyOcr ocr;
+    private final SupplyReadingEnd ended;
 
-    public SupplyReadingJobs(SupplyDocumentRepository documents, SupplyReading reading, AiPictures pictures, SupplyOcr ocr) {
+    public SupplyReadingJobs(SupplyDocumentRepository documents, SupplyReading reading, AiPictures pictures, SupplyOcr ocr,
+                             SupplyReadingEnd ended) {
         this.documents = documents;
         this.reading = reading;
         this.pictures = pictures;
         this.ocr = ocr;
+        this.ended = ended;
     }
 
     @SchedulerLock(name = "SupplyReadingJobs.tick", lockAtMostFor = "PT5M", lockAtLeastFor = "PT1S")
@@ -42,7 +45,9 @@ public class SupplyReadingJobs {
     public void tick() {
         for (Long id : documents.beingRead()) {
             try {
-                if (!reading.advance(id)) {
+                if (reading.advance(id)) {
+                    ended.take(id);
+                } else {
                     recognize(id);
                 }
             } catch (RuntimeException e) {

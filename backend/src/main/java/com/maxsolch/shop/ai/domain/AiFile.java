@@ -94,6 +94,11 @@ public class AiFile {
         return jobId != null;
     }
 
+    /** Something keeps it longer than an ordinary upload lives. */
+    public boolean held(Instant now) {
+        return expiresAt.isAfter(now.plus(KEEP));
+    }
+
     /** Moves the deletion time: later while something still needs the file, back to the usual term once it does not. */
     public void keepUntil(Instant until) {
         this.expiresAt = until;

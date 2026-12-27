@@ -82,7 +82,7 @@ final class DocumentReview {
         head(Field.SELLER, Kind.SELLER);
         head(Field.ORDER_NO, Kind.ORDER_NO);
         return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
-                date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, money.invoice(), Map.copyOf(proofs));
+                date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, money.invoice(), Map.copyOf(proofs), totalBasis());
     }
 
     private boolean holes() {

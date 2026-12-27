@@ -4255,6 +4255,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplies, the newest first */
+        get: operations["AdminSuppliesController_list"];
+        put?: never;
+        /** A new supply; the same set of pictures answers with the supply that has them (changed = false) */
+        post: operations["AdminSuppliesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The supply an address of the former screens leads to */
+        get: operations["AdminSuppliesController_resolve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The whole supply; what we pay only with the finance right */
+        get: operations["AdminSuppliesController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change one field */
+        patch: operations["AdminSuppliesController_edit"];
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a question */
+        post: operations["AdminSuppliesController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete a draft, or bring it back within 30 days */
+        post: operations["AdminSuppliesController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add pictures; they are read in the background */
+        post: operations["AdminSupplyDocumentsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/documents/{documentId}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the newer reading would change */
+        get: operations["AdminSupplyDocumentsController_compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/documents/{documentId}/image/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The original picture, the right way up; size — of its longer side */
+        get: operations["AdminSupplyDocumentsController_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who did what, the newest first */
+        get: operations["AdminSuppliesController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a line by hand */
+        post: operations["AdminSuppliesController_addLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the pictures again, stop the reading, take the newer one or keep the former */
+        post: operations["AdminSupplyDocumentsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back what an event of the history did */
+        post: operations["AdminSuppliesController_undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supply-drafts": {
         parameters: {
             query?: never;
@@ -6997,6 +7203,11 @@ export interface components {
             /** Format: int64 */
             totalMinor: number;
         };
+        AnswerCommand: {
+            answer?: string;
+            fingerprint?: string;
+            questionId?: string;
+        };
         AovBucket: {
             label: string;
             /** Format: int64 */
@@ -8604,6 +8815,13 @@ export interface components {
             /** Format: int64 */
             roomMinor: number;
         };
+        EditCommand: {
+            expected?: string;
+            /** @enum {string} */
+            field?: "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "UPLOAD" | "SUPPLIER" | "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON";
+            targetId?: string;
+            value?: string;
+        };
         Editor: {
             /** Format: date-time */
             at: string;
@@ -9249,6 +9467,12 @@ export interface components {
             /** Format: int64 */
             tgUserId: number | null;
             type: string;
+        };
+        JournalActivityLogControllerPage: {
+            items: components["schemas"]["JournalActivityFeedRow"][];
+            totals: {
+                [key: string]: number;
+            } | null;
         };
         JsonNode: unknown;
         KeyCheck: {
@@ -10314,12 +10538,6 @@ export interface components {
             unconfirmed: boolean;
             waiting: string | null;
         };
-        Page: {
-            items: components["schemas"]["JournalActivityFeedRow"][];
-            totals: {
-                [key: string]: number;
-            } | null;
-        };
         Parcel: {
             documents: boolean;
             /** Format: int32 */
@@ -10489,6 +10707,18 @@ export interface components {
             /** Format: double */
             score: number;
             variantId: string;
+        };
+        ProcurementQuestionChoice: {
+            label: string;
+            value: string;
+        };
+        ProcurementSupplyEditsNewLine: {
+            documentId?: string;
+            product?: string;
+            qty?: string;
+            title?: string;
+            unitPrice?: string;
+            variant?: string;
         };
         Product: {
             productId?: string;
@@ -10792,6 +11022,11 @@ export interface components {
             /** Format: date */
             date: string;
             rate: number;
+        };
+        ReadingCommand: {
+            /** @enum {string} */
+            action?: "START" | "STOP" | "APPLY" | "KEEP";
+            documentId?: string;
         };
         ReasonRow: {
             reason: string;
@@ -11664,6 +11899,283 @@ export interface components {
             name?: string;
             note?: string;
         };
+        SupplyAddress: {
+            id: string;
+        };
+        SupplyAmount: {
+            /** Format: int64 */
+            amountMinor: number;
+            belongs: string;
+            kind: string;
+            text: string;
+        };
+        SupplyAsk: {
+            /** @enum {string} */
+            answer: "CHOICE" | "MONEY" | "COUNT" | "TEXT" | "PRODUCT";
+            choices: components["schemas"]["ProcurementQuestionChoice"][];
+            /** @enum {string} */
+            code: "Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6" | "Q7" | "Q8" | "Q9" | "Q10" | "Q11" | "Q12" | "Q13" | "Q14" | "Q15" | "Q16" | "Q17" | "Q18";
+            consequence: string;
+            /** @enum {string} */
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            fingerprint: string;
+            hidden: boolean;
+            id: string;
+            places: components["schemas"]["SupplyPlace"][];
+            prompt: string;
+            reason: string;
+            scope: string;
+        };
+        SupplyBinRequest: {
+            /** @enum {string} */
+            action?: "DELETE" | "RESTORE";
+        };
+        SupplyCard: {
+            /** Format: date-time */
+            createdAt: string;
+            deleted: boolean;
+            id: string;
+            /** @enum {string} */
+            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
+            owner: string;
+            /** @enum {string} */
+            phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
+            sums: components["schemas"]["SupplySums"];
+            supplier: string;
+            title: string;
+            /** @enum {string} */
+            transport: "ORDERED" | "IN_TRANSIT" | "CUSTOMS";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SupplyComparison: {
+            differences: components["schemas"]["SupplyDifference"][];
+        };
+        SupplyCreateRequest: {
+            fileIds?: number[];
+            firstLine?: components["schemas"]["ProcurementSupplyEditsNewLine"];
+        };
+        SupplyDifference: {
+            becomes: string;
+            /** @enum {string} */
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            title: string;
+            variant: string;
+            was: string;
+        };
+        SupplyEntry: {
+            added: string[];
+            /** Format: date-time */
+            at: string;
+            by: string;
+            id: string;
+            note: string;
+            reason: string;
+            removed: string[];
+            reversible: boolean;
+            said: components["schemas"]["SupplyWord"][];
+            type: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SupplyHistoryPage: {
+            items: components["schemas"]["SupplyEntry"][];
+            next: string;
+        };
+        SupplyMutation: {
+            changed: boolean;
+            id: string;
+            /** @enum {string} */
+            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
+            /** Format: int64 */
+            version: number;
+            warnings: string[];
+        };
+        SupplyOrder: {
+            fields: {
+                [key: string]: string;
+            };
+            id: string;
+            money: components["schemas"]["SupplyOrderMoney"];
+            pictures: components["schemas"]["SupplyPicture"][];
+            positions: components["schemas"]["SupplyPosition"][];
+            proofs: {
+                [key: string]: components["schemas"]["SupplyProof"];
+            };
+            reading: components["schemas"]["SupplyReadState"];
+            sameAs: string;
+            /** @enum {string} */
+            state: "READING" | "REVIEW" | "FIXED" | "LEGACY" | "EXCLUDED";
+        };
+        SupplyOrderMoney: {
+            amounts: components["schemas"]["SupplyAmount"][];
+            /** Format: int64 */
+            chargesMinor: number;
+            /** Format: int64 */
+            goodsMinor: number;
+            /** Format: int64 */
+            payableMinor: number;
+            problems: ("NO_LINES" | "NEGATIVE_AMOUNT" | "DISCOUNT_OVER_LINES" | "TOTAL_DIFFERS" | "NO_RATE")[];
+        };
+        SupplyPageView: {
+            items: components["schemas"]["SupplyCard"][];
+            next: string;
+        };
+        SupplyPicture: {
+            fileId: string;
+            /** Format: int32 */
+            height: number;
+            name: string;
+            /** Format: int32 */
+            width: number;
+        };
+        SupplyPicturesRequest: {
+            fileIds?: number[];
+        };
+        SupplyPlace: {
+            /** Format: int32 */
+            bottom: number;
+            documentId: string;
+            fileId: string;
+            /** Format: int32 */
+            left: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            top: number;
+        };
+        SupplyPosition: {
+            card: components["schemas"]["SupplyShopCard"];
+            /** Format: int32 */
+            closed: number;
+            fields: {
+                [key: string]: string;
+            };
+            fit: components["schemas"]["SupplyShopCard"][];
+            id: string;
+            key: string;
+            /** @enum {string} */
+            link: "CHOSEN" | "NEW" | "OPEN" | "LEGACY";
+            near: components["schemas"]["SupplyShopCard"][];
+            places: components["schemas"]["SupplyPlace"][];
+            price: components["schemas"]["SupplyPrice"];
+            proofs: {
+                [key: string]: components["schemas"]["SupplyProof"];
+            };
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            received: number;
+            /** Format: int32 */
+            replaced: number;
+            /** @enum {string} */
+            state: "ACTIVE" | "SKIPPED" | "NOT_IN_DOCUMENT" | "SPLIT" | "CANCELLED";
+            title: string;
+            titleRu: string;
+            variant: string;
+            variantRu: string;
+        };
+        SupplyPrice: {
+            /** Format: int64 */
+            discountMinor: number;
+            /** Format: int64 */
+            grossMinor: number;
+            /** Format: int64 */
+            netMinor: number;
+            /** Format: int64 */
+            netUahMinor: number;
+            /** Format: int64 */
+            unitMinor: number;
+        };
+        SupplyProof: {
+            conflicts: string[];
+            rule: string;
+            /** @enum {string} */
+            status: "PROVEN" | "MANUAL" | "UNCONFIRMED" | "QUESTION" | "BLOCKED";
+        };
+        SupplyReadState: {
+            active: boolean;
+            /** Format: int32 */
+            all: number;
+            compare: boolean;
+            /** Format: int32 */
+            done: number;
+            /** @enum {string} */
+            end: "FULL" | "PARTLY" | "STOPPED";
+            why: string[];
+        };
+        SupplyShopCard: {
+            active: boolean;
+            archived: boolean;
+            /** Format: int64 */
+            compareAtMinor: number;
+            missing: ("GENERATION" | "COLOR" | "SURFACE" | "BASE" | "PACKAGING" | "SIZE" | "CUT" | "SET_SIZE" | "CONNECTOR" | "MICROPHONE")[];
+            picture: string;
+            /** Format: int64 */
+            priceMinor: number;
+            productId: string;
+            /** Format: int32 */
+            stock: number;
+            title: string;
+            value: string;
+            variant: string;
+            variantId: string;
+        };
+        SupplySums: {
+            /** Format: int64 */
+            costUahMinor: number;
+            /** Format: int32 */
+            lines: number;
+            /** Format: int32 */
+            received: number;
+            /** Format: int32 */
+            units: number;
+        };
+        SupplyUndoRequest: {
+            /** Format: int64 */
+            eventId?: number;
+        };
+        SupplyView: {
+            batchId: string;
+            blockers: ("NO_LINES" | "QUESTIONS" | "UNCONFIRMED" | "MONEY" | "NO_RATE" | "NO_PRODUCT" | "DEFERRED")[];
+            /** Format: date-time */
+            createdAt: string;
+            deleted: boolean;
+            fields: {
+                [key: string]: string;
+            };
+            finance: boolean;
+            id: string;
+            mayEdit: boolean;
+            /** @enum {string} */
+            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
+            orders: components["schemas"]["SupplyOrder"][];
+            owner: string;
+            /** @enum {string} */
+            phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
+            questions: components["schemas"]["SupplyAsk"][];
+            rates: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            readRev: number;
+            sums: components["schemas"]["SupplySums"];
+            title: string;
+            /** @enum {string} */
+            transport: "ORDERED" | "IN_TRANSIT" | "CUSTOMS";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SupplyWord: {
+            becomes: string;
+            /** @enum {string} */
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            hidden: boolean;
+            scope: string;
+            was: string;
+        };
         SupportMessageDto: {
             attachmentUrl: string;
             /** Format: date-time */
@@ -12292,7 +12804,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Page"];
+                    "*/*": components["schemas"]["JournalActivityLogControllerPage"];
                 };
             };
         };
@@ -18859,6 +19371,380 @@ export interface operations {
                     "*/*": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    AdminSuppliesController_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                phase?: ("READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED")[];
+                supplier?: number;
+                deleted?: boolean;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyPageView"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_resolve: {
+        parameters: {
+            query?: {
+                draftId?: number;
+                batchId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyAddress"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyView"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_archive: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyBinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyDocumentsController_add: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPicturesRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyDocumentsController_compare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                documentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyComparison"];
+                };
+            };
+        };
+    };
+    AdminSupplyDocumentsController_image: {
+        parameters: {
+            query?: {
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+                documentId: number;
+                fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    AdminSuppliesController_history: {
+        parameters: {
+            query?: {
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyHistoryPage"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_addLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcurementSupplyEditsNewLine"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyDocumentsController_read: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingCommand"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_undo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyUndoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
                 };
             };
         };

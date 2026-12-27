@@ -90,6 +90,11 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
         return new ReadingRound(rev, now, all, passes, Map.of(), Map.of(), Map.of(), Map.of(), false, null);
     }
 
+    /** Looks that are over, one way or the other, of all that were asked for. */
+    public int looksDone() {
+        return passes.size() - open().size();
+    }
+
     public boolean ended() {
         return end != null;
     }
