@@ -66,6 +66,7 @@ public class OnlinePaymentService {
     private final ActivityLog activity;
     private final Clock clock;
     private final PaymentReturnUrls urls;
+    private final PaymentPages pages;
     /** A guest order is held briefly: no new payment page when there is no time left to pay on it. */
     private static final Duration GUEST_PAGE_MIN = Duration.ofMinutes(3);
     static final String START_LOCK = "payment-start:";
@@ -89,6 +90,7 @@ public class OnlinePaymentService {
         this.settings = settings;
         this.activity = activity;
         this.clock = clock;
+        this.pages = new PaymentPages(invoices, this::removeQuietly);
     }
 
     private void journal(ActivityLog.Entry entry) {
@@ -150,7 +152,7 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
         }
 
-        Optional<StartedPayment> live = reuseLiveInvoice(order, amount, display, now);
+        Optional<StartedPayment> live = pages.reuse(order, amount, display, now);
         if (live.isPresent()) {
             return live.get();
         }
@@ -190,38 +192,6 @@ public class OnlinePaymentService {
                 .detail("returnTo", returnTo).detail("display", display)
                 .detail("expiresAt", inv.getExpiresAt()));
         return new StartedPayment(inv.getExternalId(), inv.getPageUrl(), amount, inv.getExpiresAt());
-    }
-
-    /**
-     * A live page of the order for the same amount and display, if there is one; otherwise the outdated pages (other
-     * amount / about to expire) are closed so nobody pays twice. A payment the bank is processing blocks a new one.
-     */
-    private Optional<StartedPayment> reuseLiveInvoice(Order order, long amount, String display, Instant now) {
-        List<PaymentInvoice> existing = invoices.findByOrderIdOrderByCreatedAtDesc(order.getId());
-        for (PaymentInvoice inv : existing) {
-            if (PaymentInvoice.PROCESSING.equals(inv.getStatus()) || PaymentInvoice.HOLD.equals(inv.getStatus())) {
-                throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
-            }
-            if (inv.isPayable(now) && inv.getAmountMinor() == amount && display.equals(inv.getDisplayType())) {
-                return Optional.of(new StartedPayment(inv.getExternalId(), inv.getPageUrl(), inv.getAmountMinor(),
-                        inv.getExpiresAt()));
-            }
-        }
-        for (PaymentInvoice inv : existing) {
-            // After a declined card the page still takes money until it expires.
-            boolean declined = order.isGuest() && PaymentInvoice.FAILURE.equals(inv.getStatus())
-                    && (inv.getExpiresAt() == null || inv.getExpiresAt().isAfter(now));
-            if (declined || PaymentInvoice.CREATED.equals(inv.getStatus())) {
-                removeQuietly(inv);
-                if (order.isGuest() && invoices.findById(inv.getId()).map(PaymentInvoice::getStatus)
-                        .filter(s -> PaymentInvoice.EXPIRED.equals(s) || declined && PaymentInvoice.FAILURE.equals(s))
-                        .isEmpty()) {
-                    // Paid this second, or the bank did not answer. There is nobody to write to about a double payment.
-                    throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
-                }
-            }
-        }
-        return Optional.empty();
     }
 
     /** monobank asked for the invoice; a refusal is journalled and turns into PAYMENT_FAILED. */
@@ -274,11 +244,13 @@ public class OnlinePaymentService {
     }
 
     /** Polls monobank for one invoice and applies the answer. */
-    public void refresh(PaymentInvoice inv) {
+    public boolean refresh(PaymentInvoice inv) {
         try {
             applyStatus(mono.status(inv.getExternalId()));
+            return true;
         } catch (MonobankGateway.MonobankException e) {
             log.warn("monobank status {} failed: {}", inv.getExternalId(), e.getMessage());
+            return false;
         }
     }
 
@@ -382,14 +354,17 @@ public class OnlinePaymentService {
         }
     }
 
-    private void removeQuietly(PaymentInvoice inv) {
+    /** @return whether the bank confirmed both the closing and the state after it */
+    private boolean removeQuietly(PaymentInvoice inv) {
+        boolean removed = true;
         try {
             mono.remove(inv.getExternalId());
         } catch (MonobankGateway.MonobankException e) {
             log.debug("monobank remove {} failed: {}", inv.getExternalId(), e.getMessage());
+            removed = false;
         }
         // Re-read the real state: if it was paid a second ago, that must still be credited.
-        refresh(inv);
+        return refresh(inv) && removed;
     }
 
     /** Is there a payment the bank is still processing (do not cancel the order under it)? */

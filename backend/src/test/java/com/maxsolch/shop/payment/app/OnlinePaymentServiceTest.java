@@ -466,6 +466,25 @@ class OnlinePaymentServiceTest {
         verify(mono).remove(old.getExternalId());
     }
 
+    /** Not closed for certain = it may still take money: the customer goes on with it, there is never a second one. */
+    @Test
+    void start_aGuestsDeclinedPageTheBankDidNotCloseIsUsedAgain() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(old));
+        org.mockito.Mockito.doThrow(new MonobankGateway.MonobankException(0, null, "timeout"))
+                .when(mono).remove(old.getExternalId());
+
+        assertThat(service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk").invoiceId())
+                .isEqualTo(old.getExternalId());
+
+        OrderFixtures.set(old, "amountMinor", 500_00); // the sum changed meanwhile: nothing safe to offer
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        verify(mono, never()).createInvoice(any());
+    }
+
     @Test
     void start_aGuestsDeclinedPagePaidMeanwhileOpensNoOther() {
         Order o = order();

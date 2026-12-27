@@ -5,6 +5,7 @@ import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
@@ -65,6 +66,8 @@ public class OrderCustomerChannel {
     private boolean queueLetter(String name, String type, To to, Function<Locale, CustomerNote> compose) {
         try {
             return mail.queue(to.orderId(), type, compose);
+        } catch (ConcurrencyFailureException e) {
+            throw e; // see GuestLetterListener
         } catch (RuntimeException e) {
             log.warn("{} letter failed for order {}: {}", name, UuidUtil.toString(to.orderId()), e.toString());
             return false;

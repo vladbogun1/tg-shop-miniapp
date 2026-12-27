@@ -121,11 +121,7 @@ class ShipmentPreparation {
         if (!order.novaPoshta()) {
             problems.add("Заказ не на доставку Новой почтой");
         }
-        if (order.guest() && order.onlinePaymentMissing()) {
-            // Not the «unpaid» an admin may confirm: nothing is agreed with a guest, nothing is collected on delivery.
-            problems.add("Заказ оформлен без входа и не оплачен (ждём " + MoneyFormat.uah(order.amountDueMinor())
-                    + ") — отправлять такие нельзя");
-        }
+        problems.addAll(guestDebt(order));
     }
 
     private Destination destination(ShippingOrder order, NpServiceType service, List<String> problems,
@@ -236,6 +232,22 @@ class ShipmentPreparation {
             }
         }
         return from;
+    }
+
+    /**
+     * What an unpaid order placed without signing in is refused with; empty = nothing. Not the «unpaid» an admin may
+     * confirm: nothing is agreed with a guest, nothing is collected on delivery.
+     */
+    static List<String> guestDebt(ShippingOrder order) {
+        return order.guest() && order.onlinePaymentMissing() ? List.of("Заказ оформлен без входа и не оплачен (ждём "
+                + MoneyFormat.uah(order.amountDueMinor()) + ") — отправлять такие нельзя") : List.of();
+    }
+
+    /** Also for a waybill made while the order was paid: an item added later stops the packing. */
+    static void requireGuestPaid(ShippingOrder order) {
+        if (!guestDebt(order).isEmpty()) {
+            throw NpErrors.bad(guestDebt(order).get(0));
+        }
     }
 
     /** Blocking problems, or an unpaid online order without the admin's confirmation. */

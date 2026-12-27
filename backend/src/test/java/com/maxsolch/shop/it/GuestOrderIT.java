@@ -78,6 +78,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     @Autowired
     com.maxsolch.shop.order.app.OrderLifecycle lifecycle;
     @Autowired
+    com.maxsolch.shop.order.app.OrderCustomerChannel channel;
+    @Autowired
     com.maxsolch.shop.platform.config.AllowedOrigins origins;
 
     private final ObjectMapper json = new ObjectMapper();
@@ -392,6 +394,50 @@ class GuestOrderIT extends AbstractMysqlIT {
 
         assertThat(statusOf(id)).isEqualTo("APPROVED");
         assertThat(seen).containsExactly("APPROVED, others see NEW");
+    }
+
+    /** The real mail queue: the row goes with the change, and a letter that fails leaves the change alone. */
+    @Test
+    void theQueuedLetterSharesTheFateOfTheChange() throws Exception {
+        byte[] id = UuidUtil.toBytes(place(phone()).id());
+        org.mockito.Mockito.doAnswer(inv -> channel.send("it", "ORDER_STATUS",
+                new com.maxsolch.shop.order.app.OrderCustomerChannel.To(id, null),
+                l -> new com.maxsolch.shop.order.app.CustomerNote("text", List.of())))
+                .when(customerNotifier).notifyCustomerStatus(org.mockito.ArgumentMatchers.any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx.executeWithoutResult(t -> {
+            payAndApprove(id);
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void beforeCommit(boolean readOnly) {
+                            assertThat(statusLetters(id)).isEqualTo(1); // written already, not saved yet
+                            throw new IllegalStateException("undone");
+                        }
+                    });
+        })).hasMessage("undone");
+        assertThat(statusOf(id)).isEqualTo("NEW");
+        assertThat(statusLetters(id)).isZero();
+
+        tx.executeWithoutResult(t -> payAndApprove(id));
+        assertThat(statusOf(id)).isEqualTo("APPROVED");
+        assertThat(statusLetters(id)).isEqualTo(1);
+
+        byte[] other = UuidUtil.toBytes(place(phone()).id());
+        org.mockito.Mockito.doThrow(new IllegalStateException("no text")).when(customerNotifier)
+                .notifyCustomerStatus(org.mockito.ArgumentMatchers.any());
+        tx.executeWithoutResult(t -> payAndApprove(other));
+        assertThat(statusOf(other)).isEqualTo("APPROVED");
+    }
+
+    private void payAndApprove(byte[] id) {
+        payments.markPaid(id, 10_000, com.maxsolch.shop.order.domain.OrderMoneyMovement.Channel.MONO, "it", "it");
+        lifecycle.approve(id);
+    }
+
+    private int statusLetters(byte[] id) {
+        return jdbc.queryForObject("select count(*) from mail_outbox where ref_id = ? and kind = 'ORDER_STATUS'",
+                Integer.class, (Object) id);
     }
 
     private long undelivered(byte[] orderId) {

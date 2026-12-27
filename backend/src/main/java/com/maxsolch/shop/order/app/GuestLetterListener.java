@@ -5,6 +5,7 @@ import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.tx.BeforeCommit;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,6 +33,8 @@ public class GuestLetterListener {
             if (mail.canReach(event.orderId())) {
                 orders.findWithItemsById(event.orderId()).ifPresent(order -> news.tell(order, event));
             }
+        } catch (ConcurrencyFailureException e) {
+            throw e; // the database may have undone the whole transaction: the publisher must not go on as if saved
         } catch (RuntimeException e) {
             log.warn("Letter about {} of order {} failed: {}", event.getClass().getSimpleName(),
                     UuidUtil.toString(event.orderId()), e.getMessage(), e);
