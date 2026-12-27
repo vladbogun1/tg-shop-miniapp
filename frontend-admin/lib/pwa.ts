@@ -19,7 +19,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export interface PwaState {
-  /** A new worker is installed and waiting — offer «Обновить приложение». */
+  /** This page is older than the installed worker — offer «Обновить приложение». */
   updateReady: boolean;
   /** Chrome offered installation (Android / desktop); `promptInstall()` shows its dialog. */
   canInstall: boolean;
@@ -85,15 +85,49 @@ export function iosVersion(): IosVersion | null {
 
 const SW_ENABLED = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_SW_DEV === "1";
 
+/** Build of this page; its worker is registered as /sw.js?v=<build>. */
+const PAGE_BUILD = process.env.NEXT_PUBLIC_APP_BUILD || "dev";
+
+/** How long «Обновить приложение» waits for the new worker before reloading anyway. */
+const ACTIVATION_TIMEOUT_MS = 3000;
+
+/** The user tapped «Обновить приложение» in this window (another window's update must not reload it). */
+let updateRequested = false;
+let reloading = false;
+
+function reloadOnce(): void {
+  if (reloading) return;
+  reloading = true;
+  window.location.reload();
+}
+
+function buildOf(worker: ServiceWorker): string | null {
+  return new URL(worker.scriptURL).searchParams.get("v");
+}
+
+/**
+ * A worker is installed and waiting. Usually it was registered by this very page, freshly loaded after a
+ * deploy: the page is already new, so the worker takes over silently. Only a window still running an older
+ * build has something to update. (Controlled by its own build already = the server's sw.js has changed under
+ * this window since: the window is the old one, although the new worker carries its build in the URL.)
+ */
+function onWaiting(worker: ServiceWorker): void {
+  const controller = navigator.serviceWorker.controller;
+  if (!controller) return; // the very first install
+  const pageIsNew = buildOf(worker) === PAGE_BUILD && buildOf(controller) !== PAGE_BUILD;
+  if (pageIsNew) worker.postMessage({ type: "SKIP_WAITING" });
+  set({ updateReady: !pageIsNew });
+}
+
 function watchWaiting(reg: ServiceWorkerRegistration): void {
-  // An update that was already waiting when the page opened.
-  if (reg.waiting && navigator.serviceWorker.controller) set({ updateReady: true });
+  // An update that was already waiting when the page opened. While this page's own worker is still installing,
+  // the waiting one is a skipped older release about to be replaced — not an update.
+  if (reg.waiting && !reg.installing) onWaiting(reg.waiting);
   reg.addEventListener("updatefound", () => {
     const worker = reg.installing;
     if (!worker) return;
     worker.addEventListener("statechange", () => {
-      // "installed" with a controller present = an update (the first install has no controller).
-      if (worker.state === "installed" && navigator.serviceWorker.controller) set({ updateReady: true });
+      if (worker.state === "installed") onWaiting(worker);
     });
   });
 }
@@ -134,19 +168,15 @@ export function startPwa(): void {
       .catch(() => undefined);
   }
 
-  let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     set({ controlled: true });
-    // Only reload for an update the user asked for — not for the very first install.
-    if (reloading || !state.updateReady) return;
-    reloading = true;
-    window.location.reload();
+    // Only reload for an update the user asked for in this window.
+    if (updateRequested) reloadOnce();
   });
 
-  const build = process.env.NEXT_PUBLIC_APP_BUILD || "dev";
   const register = () =>
     navigator.serviceWorker
-      .register(`/sw.js?v=${encodeURIComponent(build)}`, { scope: "/", updateViaCache: "none" })
+      .register(`/sw.js?v=${encodeURIComponent(PAGE_BUILD)}`, { scope: "/", updateViaCache: "none" })
       .then((reg) => {
         registration = reg;
         watchWaiting(reg);
@@ -160,11 +190,18 @@ export function startPwa(): void {
   else window.addEventListener("load", () => void register(), { once: true });
 }
 
-/** «Обновить приложение»: activate the waiting worker; the page reloads on controllerchange. */
+/**
+ * «Обновить приложение»: activate the waiting worker; the page reloads on controllerchange. The browser holds
+ * the activation back while the old worker has an unfinished request (a stalled one on a phone — for minutes),
+ * so after ACTIVATION_TIMEOUT_MS the page reloads anyway: pages come from the network, not from the worker.
+ */
 export function applyUpdate(): void {
+  updateRequested = true;
+  reloading = false; // a previous reload may have been cancelled in the «unsaved changes» dialog
   const waiting = registration?.waiting;
-  if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
-  else window.location.reload();
+  if (!waiting) return reloadOnce();
+  waiting.postMessage({ type: "SKIP_WAITING" });
+  window.setTimeout(reloadOnce, ACTIVATION_TIMEOUT_MS);
 }
 
 export async function promptInstall(): Promise<boolean> {
