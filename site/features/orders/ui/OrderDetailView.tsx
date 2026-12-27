@@ -21,10 +21,9 @@ import { OrderChat } from "@/features/chat/view/OrderChat";
 import { isPaymentTimeout, OrderPayment } from "@/features/payment";
 import { OrderReceipts } from "./Receipts";
 import { Button, StatusChip } from "@shop/ui/primitives";
-import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
-import { api, ApiError } from "@/lib/api";
-import { Image } from "@/lib/image";
+import { ApiError } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 import { PaymentBadge } from "./PaymentBadge";
 import { StatusTimeline } from "./StatusTimeline";
@@ -45,10 +44,11 @@ export function OrderDetailView(props: { id: string }) {
 
 function OrderDetailViewContent({ id }: { id: string }) {
   const { t, href, locale } = useI18n();
+  const { api } = useOrderAccess();
   const { data, isLoading, isError, error, refetch } = useQuery({
     // Line titles are translated per language — keep one entry per locale.
     queryKey: orderKeys.detail(id, locale),
-    queryFn: () => api.order(id),
+    queryFn: () => api.get(id),
   });
 
   // A link to the order with #chat — scroll there once the page has content.
@@ -99,10 +99,10 @@ function OrderBody({
   onChange: () => void;
 }) {
   const { t, href } = useI18n();
+  const { page } = useOrderAccess();
   const fmt = useFmt();
   const qc = useQueryClient();
   const router = useRouter();
-  const isPickup = order.deliveryMethod === "PICKUP";
   const uncollected = Math.max(0, order.uncollectedMinor ?? 0);
   const cancelMode = customerCancelMode(order);
   // Gift case (V57): the case card on top (locked until paid), the opening screen (once).
@@ -118,8 +118,8 @@ function OrderBody({
   const hasCreated = useSearchParams().get("created") === "1"; // `?created=1` — заказ только что оформлен
   const [created] = useStateFrom(order.id, () => hasCreated);
   useEffect(() => {
-    if (hasCreated) router.replace(href(`/account/orders/${order.id}`), { scroll: false });
-  }, [order.id, hasCreated, router, href]);
+    if (hasCreated) router.replace(href(page(order.id)), { scroll: false });
+  }, [order.id, hasCreated, router, href, page]);
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelRef = useRef<HTMLDivElement>(null);

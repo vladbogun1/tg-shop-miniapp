@@ -7,10 +7,12 @@ import { CANCEL_REASONS, type CancelReasonId } from "@shop/core/cancel-reasons";
 import { Button } from "@shop/ui/primitives";
 import type { MessageKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 
 export function CancelOrder({ orderId, onClose, onDone }: { orderId: string; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
+  const { api } = useOrderAccess();
   const [reason, setReason] = useState<CancelReasonId | null>(null);
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export function CancelOrder({ orderId, onClose, onDone }: { orderId: string; onC
     setBusy(true);
     setErr(null);
     try {
-      await api.cancelOrder(orderId, finalReason || undefined);
+      await api.cancel(orderId, finalReason || undefined);
       onDone();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : t("cancel.failed"));
@@ -96,6 +98,7 @@ export function CancelOrder({ orderId, onClose, onDone }: { orderId: string; onC
 /** Paid order: the reason is required and goes to the shop as typed. */
 export function RequestCancel({ orderId, onClose, onDone }: { orderId: string; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
+  const { api } = useOrderAccess();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

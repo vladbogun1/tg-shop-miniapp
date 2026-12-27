@@ -27,8 +27,9 @@ import { type OrderDetail } from "@shop/core/types";
 import { shortOrderId } from "@shop/core/format";
 import { POLL_EVERY_MS } from "@shop/customer/payment/model";
 import { useI18n } from "@/i18n/context";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { useEscape, useHydrated, useScrollLock } from "@/lib/hooks";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 
 /** Why the modal closed: paid; payment may have happened (check for a while); just dismissed. */
@@ -160,6 +161,7 @@ function useMonobankMessages(pageUrl: string, close: (why: PaymentModalClose) =>
 
 /** Status polling while open: paid → close; failure → keep open (the form shows it) with fresh data. */
 function usePaymentPolling(orderId: string, cb: { current: Callbacks }, close: (why: PaymentModalClose) => void) {
+  const { api } = useOrderAccess();
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
@@ -189,7 +191,7 @@ function usePaymentPolling(orderId: string, cb: { current: Callbacks }, close: (
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [orderId, close, cb]);
+  }, [orderId, close, cb, api]);
 }
 
 function PaymentDialog({
@@ -204,6 +206,7 @@ function PaymentDialog({
   onClose: (why: PaymentModalClose) => void;
 }) {
   const { t, locale } = useI18n();
+  const { api } = useOrderAccess();
   const fmt = useFmt();
   const panelRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);

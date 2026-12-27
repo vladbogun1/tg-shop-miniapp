@@ -19,7 +19,8 @@ import { Button } from "@shop/ui/primitives";
 import { toast } from "@shop/ui/toast";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useI18n } from "@/i18n/context";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 import { isPaymentTimeout } from "../model/helpers";
 import { useNow, usePageRestore, usePaymentCheck, useScrollTopWhenPaid } from "../queries";
 import { PaymentModal, type PaymentModalClose } from "./PaymentModal";
@@ -39,6 +40,7 @@ export function OrderPayment({
   onCancel?: () => void;
 }) {
   const { t, locale } = useI18n();
+  const { api } = useOrderAccess();
   const [starting, setStarting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /** The monobank form (the framed invoice page) shown in the modal; null = closed. */

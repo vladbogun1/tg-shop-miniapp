@@ -16,9 +16,10 @@ import { type Message, type OrderDetail, type SendMessageRequest } from "@shop/c
 import { noFadeFlash } from "@shop/ui/motion";
 import { Button } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
-import { api, refreshSession } from "@/lib/api";
+import { refreshSession } from "@/lib/api";
 import { useEscape } from "@/lib/hooks";
 import { Image } from "@/lib/image";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 import { connectOrderChat } from "@/lib/ws";
 import { ChatTopUpBanner } from "./ChatTopUpBanner";
@@ -28,6 +29,7 @@ import { MessageBubble } from "./MessageBubble";
 export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDetail }) {
   const t = useT();
   const fmt = useFmt();
+  const { api } = useOrderAccess();
   const [connected, setConnected] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -69,7 +71,7 @@ export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDe
     if (hasUnreadFromShop(messages)) {
       api.markRead(orderId).catch(() => {});
     }
-  }, [orderId, messages]);
+  }, [api, orderId, messages]);
 
   async function handleSend(req: SendMessageRequest) {
     const sent = await api.sendMessage(orderId, req);
@@ -188,6 +190,7 @@ export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDe
 
 function Composer({ onSend }: { onSend: (req: SendMessageRequest) => Promise<void> }) {
   const t = useT();
+  const { api } = useOrderAccess();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -235,7 +238,7 @@ function Composer({ onSend }: { onSend: (req: SendMessageRequest) => Promise<voi
         setUploading(false);
       }
     },
-    [onSend, text, t]
+    [api, onSend, text, t]
   );
 
   return (
