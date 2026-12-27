@@ -341,7 +341,7 @@ class NotificationSnapshotTest {
         h.eachLang("", (l, tg) -> {
             Order o = order(tg, OrderStatus.APPROVED);
             h.scene(l + " / text", o, () -> h.customer.onAdminChatMessage(o, "Відправили <сьогодні>"));
-            h.scene(l + " / long text (160)", o, () -> h.customer.onAdminChatMessage(o, "я".repeat(200)));
+            h.scene(l + " / long text (1000)", o, () -> h.customer.onAdminChatMessage(o, "я".repeat(1100)));
             h.scene(l + " / photo preview", o, () -> h.customer.onAdminChatMessage(o, "📷 Фото"));
             h.scene(l + " / file preview", o, () -> h.customer.onAdminChatMessage(o, "📎 Файл"));
             h.scene(l + " / no preview", o, () -> h.customer.onAdminChatMessage(o, null));

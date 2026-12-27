@@ -7,6 +7,7 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.jobs.Workers;
+import com.maxsolch.shop.platform.util.Texts;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -188,7 +189,8 @@ public class OrderNotificationListener {
     public void onChatMessage(OrderEvents.ChatMessagePosted event) {
         withOrder(event.orderId(), order -> {
             if (event.fromAdmin()) {
-                customer.onAdminChatMessage(order, event.preview());
+                // The whole text: the one-line preview would lose the line breaks of payment details.
+                customer.onAdminChatMessage(order, Texts.blankToNull(event.text()) == null ? event.preview() : event.text());
             } else {
                 seller.onCustomerChatMessage(order, event.preview());
             }

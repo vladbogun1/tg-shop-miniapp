@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.platform.time.ShopZone;
+import com.maxsolch.shop.notification.app.ChatQuote;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.DeliveryMethod;
@@ -23,7 +24,6 @@ import java.util.function.Function;
 
 import static com.maxsolch.shop.notification.app.TgFormat.money;
 import static com.maxsolch.shop.notification.app.TgFormat.nz;
-import static com.maxsolch.shop.notification.app.TgFormat.trim;
 import static com.maxsolch.shop.order.app.OrderTg.idStr;
 import static com.maxsolch.shop.order.app.OrderTg.shortId;
 import static com.maxsolch.shop.platform.util.Texts.escHtml;
@@ -269,17 +269,13 @@ public class OrderCustomerNotifier {
         });
     }
 
-    /** Admin posted a chat message → DM the customer with a deep-link to the order chat. */
-    public void onAdminChatMessage(Order order, String preview) {
+    /** Admin posted a chat message (its text, or the placeholder of a photo/file) → DM with a deep-link to the chat. */
+    public void onAdminChatMessage(Order order, String message) {
         send("onAdminChatMessage", "CHAT_REPLY", order, locale -> {
-            StringBuilder t = new StringBuilder();
-            t.append(messages.get(locale, "bot.newMessage", shortId(order))).append('\n');
-            if (preview != null && !preview.isBlank()) {
-                t.append("<blockquote>").append(escHtml(trim(ChatPreview.localize(preview, locale, messages), 160)))
-                        .append("</blockquote>\n");
-            }
-            t.append(messages.get(locale, "bot.newMessage.cta"));
-            return new CustomerBot.Dm(t.toString(), chatButton(order, locale));
+            String text = messages.get(locale, "bot.newMessage", shortId(order)) + "\n"
+                    + ChatQuote.html(ChatPreview.localize(message, locale, messages))
+                    + messages.get(locale, "bot.newMessage.cta");
+            return new CustomerBot.Dm(text, chatButton(order, locale));
         });
     }
 
