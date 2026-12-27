@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdOpened, AdsApi } from "./api";
 import { adParamsQuery, readAdParams, withoutAdParams } from "./params";
-import { adConsentCell, adToldCell, adVisitCell, asksConsent, createAdTracker } from "./tracker";
+import { adConsentCell, adToldCell, adVisitCell, createAdTracker } from "./tracker";
 
-const opened = (p: Partial<AdOpened> = {}): AdOpened => ({ touchId: "t1", askConsent: false, target: "HOME", targetId: null, ...p });
+const opened = (p: Partial<AdOpened> = {}): AdOpened => ({ touchId: "t1", events: false, target: "HOME", targetId: null, ...p });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function setup(res: Partial<AdOpened> = {}) {
@@ -11,7 +11,6 @@ function setup(res: Partial<AdOpened> = {}) {
   const update = vi.fn<AdsApi["update"]>(async () => undefined);
   return { open, update, ads: createAdTracker({ open, update }) };
 }
-const asks = () => asksConsent(adVisitCell.read(), adConsentCell.read());
 
 beforeEach(() => {
   adVisitCell.write(null);
@@ -71,37 +70,63 @@ describe("переход с рекламы", () => {
     ads.checkout();
     await flush();
     expect(update).not.toHaveBeenCalled();
-    expect(asks()).toBe(false);
   });
 });
 
-describe("согласие", () => {
-  it("до ответа просмотры и корзина не уходят; «Разрешить» отправляет согласие, затем открытый товар", async () => {
-    const { ads, update } = setup({ askConsent: true });
-    await ads.open({ ttclid: "x" });
-    expect(asks()).toBe(true);
+describe("события без вопроса", () => {
+  const events = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.map((c) => c[1]);
+
+  it("товар, открытый раньше ответа сервера, уходит один раз; дальше — корзина и следующие товары", async () => {
+    const { ads, update } = setup({ events: true });
+    ads.view("p1");
+    void ads.open({ ttclid: "x" });
+    ads.cart("p1");
+    await flush();
+    ads.view("p2");
+    await flush();
+    expect(events(update).filter((e) => e.event === "VIEW").map((e) => e.productId)).toEqual(["p1", "p2"]);
+    expect(events(update).filter((e) => e.event === "CART")).toHaveLength(1);
+  });
+
+  it("сервер события не шлёт: просмотры и корзина не уходят", async () => {
+    const { ads, update } = setup();
+    await ads.open({ code: "a" });
     ads.view("p1");
     ads.cart("p1");
     await flush();
     expect(update).not.toHaveBeenCalled();
-    ads.consent(true);
-    await flush();
-    expect(asks()).toBe(false);
-    ads.cart("p1");
-    await flush();
-    expect(update.mock.calls.map((c) => c[1])).toEqual([{ consent: true }, { event: "VIEW", productId: "p1" }, { event: "CART", productId: "p1" }]);
   });
 
-  it("«Отклонить» действует и для следующего перехода: не спрашиваем и не шлём", async () => {
-    const { ads, open, update } = setup({ askConsent: true });
+  it("нет связи: просмотр уходит один раз, когда переход записался", async () => {
+    const { ads, open, update } = setup({ events: true });
+    open.mockRejectedValueOnce(new Error("offline"));
+    await ads.open({ ttclid: "x" });
+    ads.view("p1");
+    await flush();
+    expect(events(update)).toEqual([{ event: "VIEW", productId: "p1" }]);
+  });
+
+  it("отказ действует и для следующего перехода: сервер узнаёт о нём сразу", async () => {
+    const { ads, open, update } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     ads.consent(false);
     await flush();
-    open.mockResolvedValueOnce(opened({ touchId: "t2", askConsent: true }));
+    open.mockResolvedValueOnce(opened({ touchId: "t2", events: true }));
     await ads.open({ ttclid: "y" });
     ads.view("p1");
+    ads.cart("p1");
     await flush();
-    expect(asks()).toBe(false);
+    expect(open).toHaveBeenLastCalledWith({ ttclid: "y", previous: "t1", refused: true });
+    expect(update.mock.calls).toEqual([["t1", { consent: false }]]);
+  });
+
+  it("отказ гостя доходит до всех его переходов, хотя «да» он не говорил", async () => {
+    const { ads, open, update } = setup({ events: true });
+    await ads.open({ ttclid: "x" });
+    open.mockResolvedValueOnce(opened({ touchId: "t2", events: true }));
+    await ads.open({ ttclid: "y" });
+    ads.consent(false);
+    await flush();
     expect(update.mock.calls).toEqual([["t1", { consent: false }], ["t2", { consent: false }]]);
   });
 });
@@ -110,11 +135,11 @@ describe("отказ доходит до сервера", () => {
   const refusals = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.filter((c) => c[1].consent === false).map((c) => c[0]);
 
   it("по всем переходам, где было «да», и через неделю", async () => {
-    const { ads, open, update } = setup({ askConsent: true });
+    const { ads, open, update } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     ads.consent(true);
     await flush();
-    open.mockResolvedValueOnce(opened({ touchId: "t2", askConsent: true }));
+    open.mockResolvedValueOnce(opened({ touchId: "t2", events: true }));
     await ads.open({ ttclid: "y" });
     await flush();
     adVisitCell.write(null);
@@ -124,7 +149,7 @@ describe("отказ доходит до сервера", () => {
   });
 
   it("после сбоя сети повторяется при следующем открытии, а дошедший — нет", async () => {
-    const { ads, update } = setup({ askConsent: true });
+    const { ads, update } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     ads.consent(true);
     await flush();
@@ -139,7 +164,7 @@ describe("отказ доходит до сервера", () => {
   });
 
   it("передумал обратно, пока отказ не дошёл: resume согласие не отменяет", async () => {
-    const { ads, update } = setup({ askConsent: true });
+    const { ads, update } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     ads.consent(false);
     ads.consent(true);
@@ -160,13 +185,13 @@ describe("ответы подряд на медленной сети", () => {
     void ads.open({ ttclid: "x" });
     ads.consent(true);
     ads.consent(false);
-    done(opened({ askConsent: true }));
+    done(opened({ events: true }));
     await flush();
     expect(answers(update).at(-1)).toBe(false);
   });
 
   it("«нет» ещё в пути, потом «да», потом снова «нет»: отказ доходит последним", async () => {
-    const { ads, update } = setup({ askConsent: true });
+    const { ads, update } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     let done: () => void = () => {};
     update.mockReturnValueOnce(new Promise<void>((r) => (done = r)));

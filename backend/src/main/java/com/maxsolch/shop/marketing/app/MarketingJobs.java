@@ -78,7 +78,7 @@ class MarketingJobs {
         Instant now = clock.instant();
         AdTouch touch = touches.byId(event.touchId()).orElse(null);
         if (touch == null || !touch.sendable()) {
-            outbox.skipped(event.id(), "no consent", now);
+            outbox.skipped(event.id(), "refused", now);
             return;
         }
         if (event.expired(now)) {

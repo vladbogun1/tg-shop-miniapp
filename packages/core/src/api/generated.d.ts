@@ -6610,7 +6610,7 @@ export interface components {
             inputMinor?: number;
         };
         AdTouchDto: {
-            askConsent: boolean;
+            events: boolean;
             /** @enum {string} */
             target: "HOME" | "PRODUCT" | "CATEGORY" | "SEARCH";
             targetId: string;
@@ -6620,6 +6620,7 @@ export interface components {
             code?: string;
             path?: string;
             previous?: string;
+            refused?: boolean;
             source?: string;
             ttclid?: string;
         };

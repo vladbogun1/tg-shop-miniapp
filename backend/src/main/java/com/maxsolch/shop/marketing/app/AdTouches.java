@@ -70,9 +70,12 @@ public class AdTouches {
             if (user != null) {
                 touches.bind(touch.id(), user, now());
             }
+            if (Boolean.TRUE.equals(in.refused())) {
+                touches.deny(touch.id(), now());
+            }
         }
         return new AdTouchDto(touch == null ? null : UuidUtil.toString(touch.id()),
-                touch != null && touch.ttclid() != null && touch.consent() == null && events.active(),
+                touch != null && touch.ttclid() != null && events.active(),
                 link.target(), UuidUtil.toString(link.targetId()));
     }
 
@@ -80,8 +83,7 @@ public class AdTouches {
     @Transactional
     public void update(String touchId, AdTouchUpdate in) {
         byte[] id = uuid(touchId);
-        AdTouch touch = id == null ? null : touches.byId(id).orElse(null);
-        if (touch == null) {
+        if (id == null || touches.byId(id).isEmpty()) {
             return;
         }
         Long user = user();
@@ -92,8 +94,9 @@ public class AdTouches {
         }
         if (in.consent() != null) {
             consent(id, in.consent());
-            touch = touches.byId(id).orElse(touch);
         }
+        // Read after the binding and the answer: both can carry a refusal.
+        AdTouch touch = touches.byId(id).orElseThrow();
         if (Boolean.TRUE.equals(in.checkout()) && touches.checkout(id, now())) {
             events.checkout(touch);
         }
@@ -102,11 +105,11 @@ public class AdTouches {
         }
     }
 
-    /** A refusal counts even while the sending is off, and for every visit of the customer: their order may hang on another. */
+    /** A refusal counts for every visit of the customer: their order may hang on another. */
     private void consent(byte[] id, boolean granted) {
         if (!granted) {
             touches.deny(id, now());
-        } else if (events.active()) {
+        } else {
             touches.grant(id, now());
         }
     }

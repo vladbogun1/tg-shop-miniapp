@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Puts events for TikTok into the outbox, and only when all of it holds: the sending is on, the visit came by a TikTok
- * click and the visitor agreed. Otherwise nothing is even stored.
+ * click and the visitor has not refused. Otherwise nothing is even stored.
  */
 @Component
 class AdEventQueue {

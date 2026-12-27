@@ -57,7 +57,7 @@ We do not receive or store full card details (number, expiration date, CVV): the
 - **Telegram** — bot messages are delivered through Telegram's servers.
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
-- **TikTok** — only if you came from its ad and pressed “Allow”: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.
+- **TikTok** — if you came from its ad and have not opted out: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.
 
 We do not sell your data. We do not share it with other advertising networks or third parties, except as required by law.
 
@@ -71,7 +71,7 @@ The website uses only essential cookies:
 - a mark that you came from an ad — a cookie for 2 minutes and a browser record valid for 7 days, so that the order is credited to the ad;
 - your answer about TikTok and the numbers of the visits it covers — in the browser, until you clear its data.
 
-The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server and only with your permission. You can change your mind on this page at any time: if you have already answered, the button is below.
+The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server, and only about people who came from its ads. You can opt out at any time with the button on this page.
 
 <!-- live -->
 

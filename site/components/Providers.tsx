@@ -8,7 +8,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { STALE_TIME } from "@shop/core/query";
 import { useEffect, useState } from "react";
-import { AdConsent } from "@/components/AdConsent";
 import { Analytics } from "@/components/Analytics";
 import { CartDrawer } from "@/features/cart/view/CartDrawer";
 import { CompareModal } from "@/features/compare/view/CompareModal";
@@ -95,7 +94,6 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
         <Analytics />
         <AdClaim />
         {children}
-        <AdConsent />
         <CartDrawer />
         <CompareTabSync />
         <CompareModal />

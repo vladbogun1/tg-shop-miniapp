@@ -8,8 +8,8 @@ import type { HttpClient } from "@shop/core/http";
 export interface AdOpened {
   /** null — не реклама или свой человек (админ): дальше сообщать нечего. */
   touchId: string | null;
-  /** Спросить, можно ли сообщать TikTok о просмотрах и покупках. */
-  askConsent: boolean;
+  /** Сервер шлёт TikTok события этого перехода (если человек не отказался). */
+  events: boolean;
   /** Что открывает ссылка: нужно Mini App, у которого в адресе только код. */
   target: Schemas["AdLinkDto"]["target"] | null;
   targetId: string | null;

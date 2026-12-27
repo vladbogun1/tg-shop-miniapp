@@ -473,7 +473,7 @@
       },
       "AdTouchDto" : {
         "properties" : {
-          "askConsent" : {
+          "events" : {
             "type" : "boolean"
           },
           "target" : {
@@ -493,7 +493,7 @@
           }
         },
         "required" : [
-          "askConsent",
+          "events",
           "target",
           "targetId",
           "touchId"
@@ -510,6 +510,9 @@
           },
           "previous" : {
             "type" : "string"
+          },
+          "refused" : {
+            "type" : "boolean"
           },
           "source" : {
             "type" : "string"

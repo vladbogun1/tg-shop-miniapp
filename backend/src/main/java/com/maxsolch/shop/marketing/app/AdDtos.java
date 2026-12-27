@@ -66,12 +66,15 @@ public final class AdDtos {
     public record AdOrderMarkDto(String orderId, String code, String name, AdPlacement placement, Instant clickedAt) {
     }
 
-    /** A page opened from an ad. {@code previous}: the visit this browser already has. */
-    public record AdTouchOpen(String code, String ttclid, String source, String path, String previous) {
+    /**
+     * A page opened from an ad. {@code previous}: the visit this browser already has;
+     * {@code refused}: this browser has said no to TikTok before.
+     */
+    public record AdTouchOpen(String code, String ttclid, String source, String path, String previous, Boolean refused) {
     }
 
-    /** {@code touchId} is null when this is not an ad visit; {@code askConsent}: show the TikTok question. */
-    public record AdTouchDto(String touchId, boolean askConsent, AdTarget target, String targetId) {
+    /** {@code touchId} is null when this is not an ad visit; {@code events}: TikTok may be told what happens next. */
+    public record AdTouchDto(String touchId, boolean events, AdTarget target, String targetId) {
     }
 
     /**

@@ -60,8 +60,8 @@ public class AdTouchStore {
 
     /** Remembers whose visit it is; a visit already bound keeps its person (two accounts on one phone). */
     public boolean bind(byte[] id, long userId, Instant now) {
-        return jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where id = ? "
-                + "and telegram_user_id is null", userId, Timestamp.from(now), id) > 0;
+        return spreadRefusal(userId, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where id = ? "
+                + "and telegram_user_id is null", userId, Timestamp.from(now), id) > 0);
     }
 
     public void startLogin(byte[] id, byte[] loginId) {
@@ -70,8 +70,19 @@ public class AdTouchStore {
 
     /** The visit whose sign-in was just confirmed in the bot. */
     public boolean bindByLogin(byte[] loginId, long userId, Instant now) {
-        return jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where login_id = ? "
-                + "and telegram_user_id is null", userId, Timestamp.from(now), loginId) > 0;
+        return spreadRefusal(userId, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where login_id = ? "
+                + "and telegram_user_id is null", userId, Timestamp.from(now), loginId) > 0);
+    }
+
+    /** A refusal given on one device or before the sign-in holds for all visits of the customer without an own answer. */
+    private boolean spreadRefusal(long userId, boolean bound) {
+        if (bound) {
+            jdbc.update("update ad_touches t join (select consent, consent_at from ad_touches where telegram_user_id = ? "
+                    + "and consent is not null order by consent_at desc, consent limit 1) answer "
+                    + "set t.consent = answer.consent, t.consent_at = answer.consent_at "
+                    + "where t.telegram_user_id = ? and t.consent is null and answer.consent = ?", userId, userId, AdTouch.DENIED);
+        }
+        return bound;
     }
 
     /** True on the first checkout of the visit. */
