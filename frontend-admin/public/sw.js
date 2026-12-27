@@ -9,7 +9,8 @@
  *  - Web Push: shows the notification, sets the app-icon badge, opens the right screen on tap.
  *
  * Versioned by the ?v= of its registration URL (the build id): every deploy installs a new worker,
- * which waits until the user taps «Обновить приложение» (SKIP_WAITING) and then drops old caches.
+ * which waits for SKIP_WAITING and then drops old caches. A page of the same build sends it at once;
+ * a window still on an older build — when the user taps «Обновить приложение» (lib/pwa.ts).
  */
 "use strict";
 
@@ -33,8 +34,7 @@ self.addEventListener("install", (event) => {
       .open(SHELL_CACHE)
       .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" }))))
   );
-  // No skipWaiting() here: the page asks for it (button «Обновить приложение»), so a form being
-  // filled in is never reloaded under the user's fingers.
+  // No skipWaiting() here: the page decides when (lib/pwa.ts, onWaiting / applyUpdate).
 });
 
 self.addEventListener("activate", (event) => {

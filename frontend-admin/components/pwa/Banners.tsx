@@ -64,6 +64,8 @@ export function UpdateBanner() {
             onClick={() => {
               setBusy(true);
               applyUpdate();
+              // Still here: the reload was cancelled in the «unsaved changes» dialog — let the user tap again.
+              window.setTimeout(() => setBusy(false), 8000);
             }}
           >
             Обновить приложение
