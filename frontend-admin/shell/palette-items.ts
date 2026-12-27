@@ -1,4 +1,4 @@
-import { PALETTE_EXTRA, PRIMARY, SECTIONS, visibleTabs, type NavItem } from "./nav-config";
+import { PALETTE_EXTRA, PRIMARY, SECTIONS, WHATS_NEW_ITEM, visibleTabs, type NavItem } from "./nav-config";
 
 export interface PaletteEntry {
   /** Ключ строки; у разделов — их адрес. */
@@ -32,7 +32,7 @@ function itemEntries(item: NavItem, section: string, superAdmin: boolean | undef
 
 /** Разделы для палитры из nav-config — с тем же фильтром superOnly, что и в меню, плюс страницы настроек. */
 export function paletteItems(superAdmin: boolean | undefined): PaletteItem[] {
-  const out: PaletteItem[] = PRIMARY.map((i) => entry(i.href, i.label, "Главное", i.icon));
+  const out: PaletteItem[] = [...PRIMARY, WHATS_NEW_ITEM].map((i) => entry(i.href, i.label, "Главное", i.icon));
   for (const sec of SECTIONS) {
     for (const i of sec.items) {
       if (i.superOnly && !superAdmin) continue;

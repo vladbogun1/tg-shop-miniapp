@@ -4943,6 +4943,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/whats-new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Release notes, newest version first */
+        get: operations["AdminWhatsNewController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/whats-new/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** This admin has seen the notes up to lastId */
+        post: operations["AdminWhatsNewController_seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/whats-new/unseen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many notes this admin has not seen, for the banner */
+        get: operations["AdminWhatsNewController_unseen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/whats-new/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publish the note of a release; again = correct its text */
+        put: operations["AdminWhatsNewController_publish"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-info": {
         parameters: {
             query?: never;
@@ -11206,6 +11274,41 @@ export interface components {
             field: string;
             reason: string;
         };
+        ReleaseNoteDto: {
+            after: string | null;
+            attention: string[];
+            before: string | null;
+            items: components["schemas"]["ReleaseNoteItemDto"][];
+            /** Format: date */
+            releasedOn: string;
+            summary: string;
+            title: string;
+            unseen: boolean;
+            version: string;
+        };
+        ReleaseNoteInput: {
+            after?: string;
+            attention?: string[];
+            before?: string;
+            items?: components["schemas"]["ReleaseNoteItemDto"][];
+            /** Format: date */
+            releasedOn?: string;
+            summary?: string;
+            title?: string;
+        };
+        ReleaseNoteItemDto: {
+            areas: ("ADMIN" | "SITE" | "MINI_APP" | "BOT" | "INTERNAL")[];
+            /** @enum {string} */
+            kind: "NEW" | "CHANGED" | "FIXED";
+            text: string;
+            title: string;
+        };
+        ReleaseNotesDto: {
+            hasMore: boolean;
+            /** Format: int64 */
+            lastId: number;
+            notes: components["schemas"]["ReleaseNoteDto"][];
+        };
         ReleaseRequest: {
             productId?: string;
             variantId?: string;
@@ -11219,6 +11322,10 @@ export interface components {
             heldQty: number;
             /** Format: int32 */
             shortPeople: number;
+        };
+        ReleasesSeenInput: {
+            /** Format: int64 */
+            lastId?: number;
         };
         RemoveItemRequest: {
             notifyCustomer?: boolean;
@@ -12296,6 +12403,13 @@ export interface components {
         TypeFacet: {
             source: string;
             type: string;
+        };
+        UnseenReleasesDto: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            lastId: number;
+            title: string | null;
         };
         UpdateDeliveryRequest: {
             customerName?: string;
@@ -20298,6 +20412,94 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminWhatsNewController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReleaseNotesDto"];
+                };
+            };
+        };
+    };
+    AdminWhatsNewController_seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleasesSeenInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminWhatsNewController_unseen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnseenReleasesDto"];
+                };
+            };
+        };
+    };
+    AdminWhatsNewController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseNoteInput"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

@@ -15965,6 +15965,152 @@
         ],
         "type" : "object"
       },
+      "ReleaseNoteDto" : {
+        "properties" : {
+          "after" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "attention" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "before" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReleaseNoteItemDto"
+            },
+            "type" : "array"
+          },
+          "releasedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unseen" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "after",
+          "attention",
+          "before",
+          "items",
+          "releasedOn",
+          "summary",
+          "title",
+          "unseen",
+          "version"
+        ],
+        "type" : "object"
+      },
+      "ReleaseNoteInput" : {
+        "properties" : {
+          "after" : {
+            "type" : "string"
+          },
+          "attention" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "before" : {
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReleaseNoteItemDto"
+            },
+            "type" : "array"
+          },
+          "releasedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReleaseNoteItemDto" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "enum" : [
+                "ADMIN",
+                "SITE",
+                "MINI_APP",
+                "BOT",
+                "INTERNAL"
+              ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "kind" : {
+            "enum" : [
+              "NEW",
+              "CHANGED",
+              "FIXED"
+            ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "areas",
+          "kind",
+          "text",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "ReleaseNotesDto" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "lastId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "notes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReleaseNoteDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "lastId",
+          "notes"
+        ],
+        "type" : "object"
+      },
       "ReleaseRequest" : {
         "properties" : {
           "productId" : {
@@ -16001,6 +16147,15 @@
           "heldQty",
           "shortPeople"
         ],
+        "type" : "object"
+      },
+      "ReleasesSeenInput" : {
+        "properties" : {
+          "lastId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "RemoveItemRequest" : {
@@ -19576,6 +19731,28 @@
         "required" : [
           "source",
           "type"
+        ],
+        "type" : "object"
+      },
+      "UnseenReleasesDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "count",
+          "lastId",
+          "title"
         ],
         "type" : "object"
       },
@@ -33699,6 +33876,137 @@
         ]
       }
     },
+    "/api/admin/whats-new" : {
+      "get" : {
+        "operationId" : "AdminWhatsNewController_list",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseNotesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Release notes, newest version first",
+        "tags" : [
+          "Admin what's new"
+        ]
+      }
+    },
+    "/api/admin/whats-new/seen" : {
+      "post" : {
+        "operationId" : "AdminWhatsNewController_seen",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleasesSeenInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "This admin has seen the notes up to lastId",
+        "tags" : [
+          "Admin what's new"
+        ]
+      }
+    },
+    "/api/admin/whats-new/unseen" : {
+      "get" : {
+        "operationId" : "AdminWhatsNewController_unseen",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnseenReleasesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "How many notes this admin has not seen, for the banner",
+        "tags" : [
+          "Admin what's new"
+        ]
+      }
+    },
+    "/api/admin/whats-new/{version}" : {
+      "put" : {
+        "operationId" : "AdminWhatsNewController_publish",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "version",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseNoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Publish the note of a release; again = correct its text",
+        "tags" : [
+          "Admin what's new"
+        ]
+      }
+    },
     "/api/app-info" : {
       "get" : {
         "operationId" : "AppInfoController_appInfo",
@@ -37330,6 +37638,10 @@
     {
       "description" : "Visitor locations by IP + online now",
       "name" : "Admin Users Map"
+    },
+    {
+      "description" : "Release notes for the admins",
+      "name" : "Admin what's new"
     },
     {
       "description" : "AI spend, share of the built-in way, accepted without edits (finance only)",

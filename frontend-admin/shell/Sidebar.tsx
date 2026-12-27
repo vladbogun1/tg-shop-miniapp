@@ -8,7 +8,7 @@ import { logout } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { useLogoutEverywhere } from "@/features/staff";
 import { NavLinks } from "./NavLinks";
-import { SETTINGS_ITEM, isActive, type NavItem } from "./nav-config";
+import { SETTINGS_ITEM, WHATS_NEW_ITEM, isActive, type NavItem } from "./nav-config";
 
 /**
  * Footer links: «Настройки» (the shop's settings, active on every /settings/*) and «Мой аккаунт»
@@ -124,6 +124,13 @@ export function SidebarInner({
         layoutScope={layoutScope}
       />
       <div className="mt-auto flex flex-col gap-0.5 border-t border-[var(--line)] pt-3">
+        <FooterLink
+          href={WHATS_NEW_ITEM.href}
+          label={WHATS_NEW_ITEM.label}
+          icon={WHATS_NEW_ITEM.icon}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
         <FooterLink
           href={SETTINGS_ITEM.href}
           label={SETTINGS_ITEM.label}
