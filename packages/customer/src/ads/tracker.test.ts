@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdOpened, AdsApi } from "./api";
 import { adParamsQuery, readAdParams, withoutAdParams } from "./params";
-import { adConsentCell, adToldCell, adVisitCell, createAdTracker } from "./tracker";
+import { adConsentCell, adToldCell, adUnsentCell, adVisitCell, createAdTracker } from "./tracker";
 
 const opened = (p: Partial<AdOpened> = {}): AdOpened => ({ touchId: "t1", events: false, target: "HOME", targetId: null, ...p });
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -9,13 +9,15 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 function setup(res: Partial<AdOpened> = {}) {
   const open = vi.fn<AdsApi["open"]>(async () => opened(res));
   const update = vi.fn<AdsApi["update"]>(async () => undefined);
-  return { open, update, ads: createAdTracker({ open, update }) };
+  const choose = vi.fn<AdsApi["choose"]>(async (b) => ({ refused: b.refused === true, account: false }));
+  return { open, update, choose, ads: createAdTracker({ open, update, choose }) };
 }
 
 beforeEach(() => {
   adVisitCell.write(null);
   adConsentCell.write(null);
   adToldCell.write(null);
+  adUnsentCell.write(null);
 });
 
 describe("переход с рекламы", () => {
@@ -107,7 +109,7 @@ describe("события без вопроса", () => {
   });
 
   it("отказ действует и для следующего перехода: сервер узнаёт о нём сразу", async () => {
-    const { ads, open, update } = setup({ events: true });
+    const { ads, open, update, choose } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     ads.consent(false);
     await flush();
@@ -117,93 +119,93 @@ describe("события без вопроса", () => {
     ads.cart("p1");
     await flush();
     expect(open).toHaveBeenLastCalledWith({ ttclid: "y", previous: "t1", refused: true });
-    expect(update.mock.calls).toEqual([["t1", { consent: false }]]);
+    expect(choose.mock.calls).toEqual([[{ refused: true, touchIds: ["t1"] }]]);
+    expect(update).not.toHaveBeenCalled();
+    ads.checkout();
+    await flush();
+    expect(update.mock.calls).toEqual([["t2", { checkout: true, consent: false }]]);
   });
 
   it("отказ гостя доходит до всех его переходов, хотя «да» он не говорил", async () => {
-    const { ads, open, update } = setup({ events: true });
+    const { ads, open, choose } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     open.mockResolvedValueOnce(opened({ touchId: "t2", events: true }));
     await ads.open({ ttclid: "y" });
     ads.consent(false);
     await flush();
-    expect(update.mock.calls).toEqual([["t1", { consent: false }], ["t2", { consent: false }]]);
+    expect(choose.mock.calls).toEqual([[{ refused: true, touchIds: ["t1", "t2"] }]]);
   });
 });
 
-describe("отказ доходит до сервера", () => {
-  const refusals = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.filter((c) => c[1].consent === false).map((c) => c[0]);
+describe("ответ доходит до сервера", () => {
+  const said = (choose: ReturnType<typeof setup>["choose"]) => choose.mock.calls.map((c) => c[0].refused);
 
-  it("по всем переходам, где было «да», и через неделю", async () => {
-    const { ads, open, update } = setup({ events: true });
-    await ads.open({ ttclid: "x" });
-    ads.consent(true);
-    await flush();
-    open.mockResolvedValueOnce(opened({ touchId: "t2", events: true }));
-    await ads.open({ ttclid: "y" });
-    await flush();
-    adVisitCell.write(null);
+  it("без перехода с рекламы: отказ вошедшего нужен другим его устройствам", async () => {
+    const { ads, choose } = setup();
     ads.consent(false);
     await flush();
-    expect(refusals(update)).toEqual(["t1", "t2"]);
+    expect(choose.mock.calls).toEqual([[{ refused: true, touchIds: [] }]]);
   });
 
-  it("после сбоя сети повторяется при следующем открытии, а дошедший — нет", async () => {
-    const { ads, update } = setup({ events: true });
-    await ads.open({ ttclid: "x" });
-    ads.consent(true);
-    await flush();
-    update.mockRejectedValueOnce(new Error("offline"));
+  it("отвечал гостем: после входа ответ уходит ещё раз, уже для аккаунта, и больше не повторяется", async () => {
+    const { ads, choose } = setup();
     ads.consent(false);
+    await flush();
+    choose.mockResolvedValueOnce({ refused: true, account: true });
+    ads.claim();
+    await flush();
+    ads.claim();
+    ads.resume();
+    await flush();
+    expect(said(choose)).toEqual([true, true]);
+  });
+
+  it.each([true, false])("после сбоя сети повторяется при следующем открытии (можно: %s)", async (yes) => {
+    const { ads, choose } = setup({ events: true });
+    choose.mockRejectedValueOnce(new Error("offline"));
+    ads.consent(yes);
     await flush();
     ads.resume();
     await flush();
     ads.resume();
     await flush();
-    expect(refusals(update)).toEqual(["t1", "t1"]);
+    expect(said(choose)).toEqual([!yes, !yes]);
   });
 
-  it("передумал обратно, пока отказ не дошёл: resume согласие не отменяет", async () => {
-    const { ads, update } = setup({ events: true });
-    await ads.open({ ttclid: "x" });
-    ads.consent(false);
-    ads.consent(true);
-    await flush();
-    ads.resume();
-    await flush();
-    expect(update.mock.calls.at(-1)?.[1]).toEqual({ consent: true });
-  });
-});
-
-describe("ответы подряд на медленной сети", () => {
-  const answers = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.map((c) => c[1].consent).filter((c) => c !== undefined);
-
-  it("«да», потом «нет», пока переход записывается: последним уходит отказ", async () => {
-    const { ads, open, update } = setup();
-    let done: (v: AdOpened) => void = () => {};
-    open.mockReturnValueOnce(new Promise<AdOpened>((r) => (done = r)));
-    void ads.open({ ttclid: "x" });
-    ads.consent(true);
-    ads.consent(false);
-    done(opened({ events: true }));
-    await flush();
-    expect(answers(update).at(-1)).toBe(false);
-  });
-
-  it("«нет» ещё в пути, потом «да», потом снова «нет»: отказ доходит последним", async () => {
-    const { ads, update } = setup({ events: true });
+  it("ответы подряд: последним уходит последний", async () => {
+    const { ads, choose } = setup({ events: true });
     await ads.open({ ttclid: "x" });
     let done: () => void = () => {};
-    update.mockReturnValueOnce(new Promise<void>((r) => (done = r)));
+    choose.mockReturnValueOnce(new Promise((r) => (done = () => r({ refused: true, account: true }))));
     ads.consent(false);
     await flush();
     ads.consent(true);
     done();
     await flush();
-    expect(answers(update)).toEqual([false, true]);
     ads.consent(false);
     await flush();
-    expect(answers(update).at(-1)).toBe(false);
+    expect(said(choose)).toEqual([true, false, true]);
+  });
+
+  it("отказ, пока переход записывается, его не минует", async () => {
+    const { ads, open, update, choose } = setup();
+    let done: (v: AdOpened) => void = () => {};
+    open.mockReturnValueOnce(new Promise<AdOpened>((r) => (done = r)));
+    ads.view("p1");
+    void ads.open({ ttclid: "x" });
+    ads.consent(false);
+    done(opened({ events: true }));
+    await flush();
+    expect(choose.mock.calls).toEqual([[{ refused: true, touchIds: ["t1"] }]]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("отказ с другого устройства виден и здесь", async () => {
+    const { ads, choose } = setup();
+    choose.mockResolvedValueOnce({ refused: true, account: true });
+    ads.sync();
+    await flush();
+    expect(adConsentCell.read()).toBe("0");
   });
 });
 

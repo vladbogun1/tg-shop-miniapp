@@ -1,14 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
 import { adConsentCell } from "@shop/customer/ads/tracker";
 import { useStoredCell } from "@shop/ui/use-stored-cell";
 import { useT } from "@/i18n/context";
 import { ads } from "@/lib/ads";
+import { useSession } from "@/features/auth";
 
 /** Политика конфиденциальности: отказаться от событий TikTok или вернуть их. */
 export function AdChoice() {
   const t = useT();
   const consent = useStoredCell(adConsentCell);
+  const { status } = useSession();
+  useEffect(() => {
+    if (status === "authed") ads.sync();
+  }, [status]);
   const on = consent !== "0";
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-[var(--r-card)] border border-[var(--line)] p-4">

@@ -1,7 +1,7 @@
 /**
  * Переход с рекламы в этом браузере: запомнить его и сообщать серверу, что было дальше (вход, оформление,
- * просмотры и корзина). От событий TikTok можно отказаться на странице «Конфиденциальность». Ни одна ошибка отсюда не выходит: реклама не должна мешать покупке. Одинаково у сайта и Mini App,
- * отличается только `api`.
+ * просмотры и корзина). От событий TikTok можно отказаться на странице «Конфиденциальность». Ни одна ошибка отсюда не
+ * выходит: реклама не должна мешать покупке. Одинаково у сайта и Mini App, отличается только `api`.
  */
 import { localStore } from "@shop/core/storage";
 import { storageCell } from "@shop/core/storage-cell";
@@ -28,12 +28,14 @@ export const adConsentCell = storageCell(localStore, "mx-ad-consent");
 /** Переходы, по которым TikTok могли сообщить: отказ обязан дойти до каждого, даже через неделю и после сбоя сети. */
 export const adToldCell = storageCell(localStore, "mx-ad-told");
 const MAX_TOLD = 30;
+/** Ответ ещё не дошёл: «1» — до сервера, «guest» — до аккаунта (отвечал гостем, досказать после входа). */
+export const adUnsentCell = storageCell(localStore, "mx-ad-unsent");
 
 function told(): string[] {
   const raw = adToldCell.read();
   return raw ? raw.split(",") : [];
 }
-const saveTold = (ids: string[]) => adToldCell.write(ids.length ? [...new Set(ids)].slice(-MAX_TOLD).join(",") : null);
+const addTold = (id: string) => adToldCell.write([...new Set([...told(), id])].slice(-MAX_TOLD).join(","));
 
 function parseVisit(raw: string | null): AdVisit | null {
   if (!raw) return null;
@@ -64,6 +66,8 @@ export interface AdTracker {
   view(productId: string | null): void;
   cart(productId: string): void;
   consent(granted: boolean): void;
+  /** Вошедший мог отказаться на другом устройстве: показать это и здесь. */
+  sync(): void;
   /** При каждом открытии магазина: досказать то, что не дошло, и убрать просроченное. */
   resume(): void;
 }
@@ -89,7 +93,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
     try {
       const id = await touchId();
       if (!id) return false;
-      await api.update(id, body);
+      await api.update(id, refused() ? { ...body, consent: false } : body);
       return true;
     } catch {
       return false;
@@ -106,7 +110,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
       const res = await api.open({ ...from, previous: before.id ?? undefined, refused: refused() || undefined });
       if (res.touchId) {
         save(recorded(res.touchId, res.events, before));
-        if (res.events) saveTold([...told(), res.touchId]);
+        if (res.events) addTold(res.touchId);
       } else if (before.pending) save({ ...before, pending: undefined });
       return res;
     } catch {
@@ -133,32 +137,20 @@ export function createAdTracker(api: AdsApi): AdTracker {
   const answer = () => inTurn(tell);
 
   async function tell(): Promise<void> {
-    const id = await touchId().catch(() => null);
-    // До отправки: ответ сервера может потеряться, а согласие — уже записаться.
-    if (id) saveTold([...told(), id]);
-    if (adConsentCell.read() !== "1") return refuse();
-    // Сначала ответ, потом просмотр: до него сервер события отбрасывает.
-    if (await send({ consent: true })) viewed();
-  }
-
-  /** Что не дошло, остаётся в списке до следующего открытия магазина. */
-  async function refuse(): Promise<void> {
-    for (const id of told()) {
-      if (adConsentCell.read() !== "0") return;
-      try {
-        await api.update(id, { consent: false });
-        // Пока ждали, в другой вкладке могли разрешить: тогда переход остаётся в списке.
-        if (adConsentCell.read() === "0") saveTold(told().filter((x) => x !== id));
-      } catch {
-        // Нет связи: повторит resume().
-      }
-    }
+    await touchId();
+    const said = adConsentCell.read();
+    const { account } = await api.choose({ refused: said === "0", touchIds: told() });
+    // Пока ждали, могли передумать: тогда следующий шаг очереди отправит новый ответ.
+    if (adConsentCell.read() === said) adUnsentCell.write(account ? null : "guest");
+    // До ответа «можно» сервер события отбрасывал.
+    if (said === "1") viewed();
   }
 
   return {
     open,
     login: (loginId) => void send({ loginId }),
     claim() {
+      if (adUnsentCell.read()) answer();
       const v = visit();
       if (!opening && (!v || v.claimed)) return;
       void send({}).then((ok) => {
@@ -180,14 +172,17 @@ export function createAdTracker(api: AdsApi): AdTracker {
     },
     consent(yes) {
       adConsentCell.write(yes ? "1" : "0");
-      // Ответ относится к переходу, который открыт сейчас, даже если следом начнётся новый.
-      const id = visit()?.id;
-      if (id) saveTold([...told(), id]);
+      adUnsentCell.write("1");
       answer();
     },
     resume() {
       if (adVisitCell.read() !== null && !visit()) adVisitCell.write(null);
-      if (refused()) inTurn(refuse);
+      if (adUnsentCell.read() === "1") answer();
     },
+    sync: () =>
+      inTurn(async () => {
+        const known = await api.choose({});
+        if (known.refused && !adUnsentCell.read()) adConsentCell.write("0");
+      }),
   };
 }

@@ -79,6 +79,35 @@
         ],
         "type" : "object"
       },
+      "AdChoiceDto" : {
+        "properties" : {
+          "account" : {
+            "type" : "boolean"
+          },
+          "refused" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "account",
+          "refused"
+        ],
+        "type" : "object"
+      },
+      "AdChoiceInput" : {
+        "properties" : {
+          "refused" : {
+            "type" : "boolean"
+          },
+          "touchIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "AdLinkCreate" : {
         "properties" : {
           "locale" : {
@@ -36390,6 +36419,37 @@
         "summary" : "Preview a promo code's discount for a subtotal",
         "tags" : [
           "Public"
+        ]
+      }
+    },
+    "/api/public/ads/choice" : {
+      "post" : {
+        "operationId" : "PublicAdController_choose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdChoiceInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdChoiceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "May TikTok be told about this visitor: saves the answer, or returns the current one",
+        "tags" : [
+          "Public ads"
         ]
       }
     },

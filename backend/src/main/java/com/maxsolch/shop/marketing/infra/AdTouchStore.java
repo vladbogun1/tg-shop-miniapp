@@ -7,9 +7,11 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -60,7 +62,7 @@ public class AdTouchStore {
 
     /** Remembers whose visit it is; a visit already bound keeps its person (two accounts on one phone). */
     public boolean bind(byte[] id, long userId, Instant now) {
-        return spreadRefusal(userId, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where id = ? "
+        return spreadRefusal(userId, now, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where id = ? "
                 + "and telegram_user_id is null", userId, Timestamp.from(now), id) > 0);
     }
 
@@ -70,19 +72,21 @@ public class AdTouchStore {
 
     /** The visit whose sign-in was just confirmed in the bot. */
     public boolean bindByLogin(byte[] loginId, long userId, Instant now) {
-        return spreadRefusal(userId, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where login_id = ? "
+        return spreadRefusal(userId, now, jdbc.update("update ad_touches set telegram_user_id = ?, bound_at = ? where login_id = ? "
                 + "and telegram_user_id is null", userId, Timestamp.from(now), loginId) > 0);
     }
 
-    /** A refusal given on one device or before the sign-in holds for all visits of the customer without an own answer. */
-    private boolean spreadRefusal(long userId, boolean bound) {
-        if (bound) {
-            jdbc.update("update ad_touches t join (select consent, consent_at from ad_touches where telegram_user_id = ? "
-                    + "and consent is not null order by consent_at desc, consent limit 1) answer "
-                    + "set t.consent = answer.consent, t.consent_at = answer.consent_at "
-                    + "where t.telegram_user_id = ? and t.consent is null and answer.consent = ?", userId, userId, AdTouch.DENIED);
+    /** The customer refused before, or the visit brought a refusal given as a guest: either holds for all their visits. */
+    private boolean spreadRefusal(long userId, Instant now, boolean bound) {
+        if (bound && (optedOut(userId) || jdbc.queryForObject("select count(*) from ad_touches where telegram_user_id = ? "
+                + "and consent = ?", Integer.class, userId, AdTouch.DENIED) > 0)) {
+            refuse(List.of(), userId, now);
         }
         return bound;
+    }
+
+    public boolean optedOut(long userId) {
+        return jdbc.queryForObject("select count(*) from ad_opt_outs where telegram_user_id = ?", Integer.class, userId) > 0;
     }
 
     /** True on the first checkout of the visit. */
@@ -91,14 +95,34 @@ public class AdTouchStore {
                 Timestamp.from(now), id) > 0;
     }
 
-    public void grant(byte[] id, Instant now) {
-        jdbc.update("update ad_touches set consent = ?, consent_at = ? where id = ?", AdTouch.GRANTED, Timestamp.from(now), id);
+    /** These visits and everything of the customers they belong to; {@code userId}: who is signed in, may be null. */
+    public void refuse(List<byte[]> ids, Long userId, Instant now) {
+        Timestamp at = Timestamp.from(now);
+        Set<Long> users = new HashSet<>();
+        if (userId != null) {
+            users.add(userId);
+        }
+        for (byte[] id : ids) {
+            jdbc.update("update ad_touches set consent = ?, consent_at = ? where id = ?", AdTouch.DENIED, at, id);
+            byId(id).map(AdTouch::telegramUserId).ifPresent(users::add);
+        }
+        for (Long user : users) {
+            jdbc.update("insert ignore into ad_opt_outs (telegram_user_id, created_at) values (?, ?)", user, at);
+            jdbc.update("update ad_touches set consent = ?, consent_at = ? where telegram_user_id = ?", AdTouch.DENIED, at, user);
+        }
     }
 
-    /** This visit and all the others of the same customer. */
-    public void deny(byte[] id, Instant now) {
-        jdbc.update("update ad_touches t join ad_touches me on me.id = ? set t.consent = ?, t.consent_at = ? "
-                + "where t.id = me.id or t.telegram_user_id = me.telegram_user_id", id, AdTouch.DENIED, Timestamp.from(now));
+    /** All visits of the signed-in customer and the guest ones among {@code ids}; nobody allows for another customer. */
+    public void allow(List<byte[]> ids, Long userId, Instant now) {
+        Timestamp at = Timestamp.from(now);
+        for (byte[] id : ids) {
+            jdbc.update("update ad_touches set consent = ?, consent_at = ? where id = ? and telegram_user_id is null",
+                    AdTouch.GRANTED, at, id);
+        }
+        if (userId != null) {
+            jdbc.update("delete from ad_opt_outs where telegram_user_id = ?", userId);
+            jdbc.update("update ad_touches set consent = ?, consent_at = ? where telegram_user_id = ?", AdTouch.GRANTED, at, userId);
+        }
     }
 
     /** The last ad visit of this customer in {@code [from, to]}. */

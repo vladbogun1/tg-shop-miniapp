@@ -77,6 +77,14 @@ public final class AdDtos {
     public record AdTouchDto(String touchId, boolean events, AdTarget target, String targetId) {
     }
 
+    /** The answer about TikTok and the visits of this browser; without {@code refused} it only asks for the current one. */
+    public record AdChoiceInput(Boolean refused, List<String> touchIds) {
+    }
+
+    /** {@code account}: somebody is signed in, and the answer is kept for them on every device. */
+    public record AdChoiceDto(boolean refused, boolean account) {
+    }
+
     /**
      * What happened next in the visit; every field is optional. An empty body only ties the visit to the signed-in
      * customer. {@code event}: VIEW or CART with {@code productId}.

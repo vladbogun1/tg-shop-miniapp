@@ -2,6 +2,8 @@ package com.maxsolch.shop.it;
 
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.customer.domain.WebLoginConfirmed;
+import com.maxsolch.shop.marketing.app.AdDtos.AdChoiceDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdChoiceInput;
 import com.maxsolch.shop.marketing.app.AdDtos.AdLinkCreate;
 import com.maxsolch.shop.marketing.app.AdDtos.AdLinkDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdLinkPatch;
@@ -259,10 +261,35 @@ class AdAttributionIT extends AbstractMysqlIT {
         touches.update(guest.touchId(), new AdTouchUpdate(null, true, null, "VIEW", id(product(10_000, 1))));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketing_outbox", Integer.class)).isZero();
 
-        // Allowed again: the next visit has nothing to inherit.
-        jdbc.update("UPDATE ad_touches SET consent_at = consent_at - INTERVAL 1 MINUTE WHERE telegram_user_id = ?", user);
-        touches.update(signedIn.touchId(), new AdTouchUpdate(null, null, true, null, null));
+        // Allowed again: every visit of the customer, and the next one has nothing to inherit.
+        as(user, () -> touches.choose(new AdChoiceInput(false, List.of())));
+        assertThat(List.of(consentOf(signedIn), consentOf(byBot))).containsOnly("GRANTED");
         assertThat(consentOf(visitOf(link().code()))).isNull();
+    }
+
+    @Test
+    void aRefusalWithoutAnyVisitWaitsForTheFirstOne() {
+        as(user, () -> assertThat(touches.choose(new AdChoiceInput(true, null)))
+                .isEqualTo(new AdChoiceDto(true, true)));
+        AdTouchDto visit = visitOf(link().code());
+        payments.recordOnlinePayment(order(user, product(50_000, 5)).getId(), 50_000);
+
+        assertThat(consentOf(visit)).isEqualTo("DENIED");
+        assertThat(purchases()).isEmpty();
+        as(user, () -> assertThat(touches.choose(new AdChoiceInput(null, null)).refused()).isTrue());
+    }
+
+    @Test
+    void aGuestRefusalFollowsIntoTheAccountAndNobodyAllowsForAnother() {
+        AdTouchDto old = visitOf(link().code());
+        AdTouchDto guest = open(link().code(), "click-" + UUID.randomUUID(), null);
+        touches.choose(new AdChoiceInput(true, List.of(guest.touchId(), "not-a-key")));
+        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        assertThat(List.of(consentOf(old), consentOf(guest))).containsOnly("DENIED");
+
+        touches.choose(new AdChoiceInput(false, List.of(guest.touchId())));
+        as(user + 1, () -> touches.choose(new AdChoiceInput(false, List.of(guest.touchId()))));
+        assertThat(consentOf(guest)).isEqualTo("DENIED");
     }
 
     @Test
@@ -349,7 +376,7 @@ class AdAttributionIT extends AbstractMysqlIT {
 
     private AdTouchDto visitWithConsent(boolean yes) {
         AdTouchDto visit = visitOf(link().code());
-        touches.update(visit.touchId(), new AdTouchUpdate(null, null, yes, null, null));
+        as(user, () -> touches.choose(new AdChoiceInput(!yes, List.of(visit.touchId()))));
         return visit;
     }
 

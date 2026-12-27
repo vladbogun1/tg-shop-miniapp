@@ -358,6 +358,8 @@ class ClientEndpointsLazyLoadingIT {
                 "{\"sessionId\":\"it\",\"events\":[{\"event\":\"view\",\"target\":\"home\",\"path\":\"/\",\"meta\":\"{}\"}]}"));
         ok(post("/api/public/ads/touch", null, "uk", "{\"code\":\"tiktok\",\"path\":\"/\"}"));
         ok(post("/api/public/ads/touch/" + UUID.randomUUID(), token, "uk", "{}"));
+        ok(post("/api/public/ads/choice", null, "uk", "{\"refused\":true}"));
+        ok(post("/api/public/ads/choice", token, "uk", "{}"));
         assertNoLazyFailures();
     }
 
