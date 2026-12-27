@@ -20,8 +20,10 @@ import { noFadeFlash, spring } from "@shop/ui/motion";
 import { useT } from "@/i18n/context";
 import { Image } from "@/lib/image";
 import { useFmt } from "@/lib/use-fmt";
-import { ReplyButton } from "@shop/ui/chat";
-import { ChatMessageText } from "./ChatMessageText";
+import { lazyMessageText } from "@shop/ui/chat/lazy";
+import { ReplyButton } from "@shop/ui/chat/reply";
+
+const ChatMessageText = lazyMessageText(() => import("./ChatMessageText").then((m) => m.ChatMessageText));
 
 type TFn = ReturnType<typeof useT>;
 type Fmt = ReturnType<typeof useFmt>;

@@ -17,8 +17,10 @@ import { formatTime } from "@/lib/format";
 import { useT } from "@/i18n/context";
 import { Image } from "@/lib/image";
 import { spring } from "@/lib/motion";
-import { ReplyButton } from "@shop/ui/chat";
-import { ChatMessageText } from "./ChatMessageText";
+import { lazyMessageText } from "@shop/ui/chat/lazy";
+import { ReplyButton } from "@shop/ui/chat/reply";
+
+const ChatMessageText = lazyMessageText(() => import("./ChatMessageText").then((m) => m.ChatMessageText));
 
 export function MessageBubble({
   msg,

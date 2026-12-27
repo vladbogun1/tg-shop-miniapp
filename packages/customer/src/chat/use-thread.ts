@@ -7,6 +7,7 @@
  * (когда стартует сокет, что делать при обрыве, чем инвалидировать).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useStickToBottom } from "./use-stick-to-bottom";
 import { fetchOlderOrNull, freshOlder, groupByDay, hasMoreHistory, indexById, markSeen, type ChatItem } from "./model";
 
 export function useThread<M extends ChatItem>(opts: {
@@ -61,12 +62,7 @@ export function useThread<M extends ChatItem>(opts: {
   useEffect(() => {
     loadingRef.current = loadingEarlier;
   });
-  const count = messages.length;
-  useEffect(() => {
-    if (loadingRef.current) return;
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [count, scrollRef]);
+  useStickToBottom(scrollRef, messages.length, loadingRef);
 
   async function loadEarlier() {
     const oldest = messages[0];

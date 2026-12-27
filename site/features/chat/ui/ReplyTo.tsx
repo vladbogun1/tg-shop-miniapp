@@ -2,7 +2,7 @@
 
 /** Полоска «Ответ · имя» над полем ввода; пусто, если ни на что не отвечают. */
 import { type Message } from "@shop/core/types";
-import { ReplyStrip } from "@shop/ui/chat";
+import { ReplyStrip } from "@shop/ui/chat/reply";
 import { useT } from "@/i18n/context";
 
 export function ReplyTo({ msg, onCancel }: { msg: Message | null; onCancel: () => void }) {
