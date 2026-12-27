@@ -187,6 +187,10 @@ public abstract class OrderColumns {
     @Column(name = "paid_at")
     protected Instant paidAt;
 
+    /** Set when a free order got something to pay again; null = the hold counts from creation. */
+    @Column(name = "hold_from")
+    protected Instant holdFrom;
+
     /**
      * Deadline to pay online (created + 24 h); an order still unpaid past it is rejected
      * automatically and restocked. Null = placed before online payment existed.

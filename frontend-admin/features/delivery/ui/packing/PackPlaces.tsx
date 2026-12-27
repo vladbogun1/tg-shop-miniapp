@@ -60,11 +60,12 @@ export function PackPlaces({ boxes, more, onChange }: { boxes: NpBox[]; more: Pa
           onRemove={() => onChange(more.filter((_, j) => j !== i))}
         />
       ))}
-      <div>
+      {/* Подпись длинная: на телефоне переносится, иначе «Отправка» прокручивалась вбок. */}
+      <div className="min-w-0">
         <Button
           size="sm"
           variant="surface"
-          className="pointer-coarse:min-h-11"
+          className="h-auto min-h-8 max-w-full py-1.5 pointer-coarse:h-auto pointer-coarse:min-h-11 [&>span]:whitespace-normal"
           icon={<Plus className="h-3.5 w-3.5" />}
           onClick={() => onChange([...more, { choice: null, weight: "" }])}
         >

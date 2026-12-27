@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { siteCheckoutKeys } from "@shop/customer/checkout/keys";
+import { useI18n } from "@/i18n/context";
 import { customerApi, type OrderDetail } from "@/lib/api";
 import { checkoutKeys } from "./keys";
 
@@ -23,9 +25,11 @@ export function useLastOrderQuery(signedIn: boolean) {
   });
 }
 
+/** Названия приходят на языке запроса, поэтому язык в ключе: на прямом /checkout первый запрос уходит с запасным. */
 export function usePaymentOptionsQuery() {
+  const { locale } = useI18n();
   return useQuery({
-    queryKey: checkoutKeys.paymentOptions,
+    queryKey: siteCheckoutKeys.paymentOptions(locale),
     queryFn: () => customerApi.checkout.paymentOptions(),
   });
 }

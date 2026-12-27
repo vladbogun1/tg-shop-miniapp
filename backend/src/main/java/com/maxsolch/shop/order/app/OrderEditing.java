@@ -122,7 +122,7 @@ public class OrderEditing {
 
         // The guaranteed discount of the gift case stays: the customer chose it instead of a case.
         order.applyDiscount(discount);
-        order.settleIfFree(ops.now());
+        ops.settleIfFree(order);
         Order saved = orderRepository.save(order);
         events.publish(OrderEvents.Edited.of(
                 saved.getId(), OrderEvents.EditKind.DISCOUNT, notifyCustomer));

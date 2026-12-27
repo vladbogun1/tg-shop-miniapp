@@ -232,8 +232,8 @@ public class OrderLifecycle {
         Order order = ops.lock(orderId);
         int hours = settings.get(CheckoutSettings.ON_DELIVERY_HOLD_HOURS, 48);
         if (hours <= 0 || order.getStatus() != OrderStatus.NEW || !order.isPaymentOnDelivery() || order.isPaid()
-                || order.getReceivedMinor() > 0 || order.getCreatedAt() == null || pickupByAdmin(order)
-                || order.getCreatedAt().plus(java.time.Duration.ofHours(hours)).isAfter(now)) {
+                || order.getReceivedMinor() > 0 || order.holdStartedAt() == null || pickupByAdmin(order)
+                || order.holdStartedAt().plus(java.time.Duration.ofHours(hours)).isAfter(now)) {
             return null;
         }
         stock.restoreAll(order);

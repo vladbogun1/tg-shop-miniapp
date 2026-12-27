@@ -344,17 +344,31 @@ public class Order extends OrderPlacement {
     }
 
     /**
-     * Nothing to pay: a discount (a case prize, a manual one) covers the whole order. It counts as paid at
-     * once and has no payment deadline — otherwise it hung as «не оплачен» with a timer, and a NEW one was
-     * auto-cancelled for non-payment. If an item is added later, the paid order asks for a top-up as usual.
+     * Keeps «paid» in step with a free order, after every change of its lines or discount.
+     * <p>Nothing to pay (a case prize, a manual discount covers it all): paid at once, no payment deadline —
+     * otherwise it hung as «не оплачен» with a timer, and a NEW one was auto-cancelled for non-payment.
+     * <p>Something to pay again on a «при отриманні» order that never received money: the mark goes, or it
+     * escaped the auto-cancel and the one-open-order limit; the hold counts from now. An online order keeps
+     * the mark (its deadline is already gone — docs/TODO.md).
      */
     public void settleIfFree(Instant now) {
-        if (paid || totalMinor != 0 || items.isEmpty() || !isOpen()) {
+        if (items.isEmpty() || !isOpen()) {
             return;
         }
-        paid = true;
-        paidAt = now;
-        paymentDueAt = null;
+        if (totalMinor == 0 && !paid) {
+            paid = true;
+            paidAt = now;
+            paymentDueAt = null;
+        } else if (totalMinor > 0 && paid && paymentOnDelivery && receivedMinor <= 0) {
+            paid = false;
+            paidAt = null;
+            holdFrom = now;
+        }
+    }
+
+    /** Since when an unapproved «при отриманні» order holds stock with nothing paid for it. */
+    public Instant holdStartedAt() {
+        return holdFrom != null ? holdFrom : createdAt;
     }
 
     private void requireNoPendingCancelRequest() {
