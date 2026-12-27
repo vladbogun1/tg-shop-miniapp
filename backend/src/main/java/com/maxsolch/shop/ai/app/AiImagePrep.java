@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -58,6 +59,9 @@ public class AiImagePrep {
     public static final int MAX_PAGES = 10;
     public static final int MAX_BYTES = 10 * 1024 * 1024;
     static final long MAX_PIXELS = 100_000_000L;
+    /** A picture in memory: 3 bytes a pixel, twice while it is turned or scaled. */
+    private static final long MAX_DECODED = 30_000_000L;
+    static final double LONG = 2.4;
     private static final Duration LIMIT = Duration.ofSeconds(90);
     private static final float JPEG_QUALITY = 0.88f;
 
@@ -90,9 +94,14 @@ public class AiImagePrep {
             throw new DomainException.BadRequest(AiError.FILE_TOO_BIG);
         }
         Kind kind = sniff(content);
-        Future<List<Image>> done;
+        return onWorker(() -> kind == Kind.PDF ? pages(content) : List.of(photo(content, kind)));
+    }
+
+    /** One picture at a time, whoever asks: decoding is the memory of the whole feature. */
+    <T> T onWorker(Callable<T> work) {
+        Future<T> done;
         try {
-            done = worker.submit(() -> kind == Kind.PDF ? pages(content) : List.of(photo(content, kind)));
+            done = worker.submit(work);
         } catch (RejectedExecutionException e) {
             throw new DomainException.TooManyRequests(AiError.BUSY, 5);
         }
@@ -174,7 +183,23 @@ public class AiImagePrep {
         return longSide <= 0 ? 1f : Math.min(4f, MAX_SIDE / longSide);
     }
 
-    private static BufferedImage decode(byte[] content) throws IOException {
+    /** From the header alone. */
+    static AiPictures.Pixels size(byte[] content) {
+        try (MemoryCacheImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(content))) {
+            ImageReader reader = ImageIO.getImageReaders(in).next();
+            try {
+                reader.setInput(in, true, true);
+                return new AiPictures.Pixels(reader.getWidth(0), reader.getHeight(0));
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            throw new DomainException.BadRequest(AiError.FILE_BROKEN);
+        }
+    }
+
+    static BufferedImage decode(byte[] content) throws IOException {
+        // a long screenshot is judged by its width: shrinking it as a whole would leave its text unreadable
         try (MemoryCacheImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(content))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) {
@@ -189,7 +214,7 @@ public class AiImagePrep {
                     throw new DomainException.BadRequest(AiError.FILE_BROKEN);
                 }
                 ImageReadParam param = reader.getDefaultReadParam();
-                int step = Math.max(1, Math.max(w, h) / (2 * MAX_SIDE));
+                int step = Math.max(1, sampling(w, h));
                 if (step > 1) {
                     param.setSourceSubsampling(step, step, 0, 0);
                 }
@@ -209,7 +234,17 @@ public class AiImagePrep {
         }
     }
 
-    private static BufferedImage turn(BufferedImage img, int quarterTurns) {
+    private static int sampling(int w, int h) {
+        int byWidth = Math.min(w, h) / (2 * MAX_SIDE);
+        return Math.max(longPage(w, h) ? byWidth : Math.max(w, h) / (2 * MAX_SIDE), (int) Math.ceil(Math.sqrt((double) w * h / MAX_DECODED)));
+    }
+
+    /** Several screens in one picture: it is kept wide enough to read and shown to the model in strips. */
+    static boolean longPage(int w, int h) {
+        return Math.max(w, h) > LONG * Math.min(w, h);
+    }
+
+    static BufferedImage turn(BufferedImage img, int quarterTurns) {
         if (quarterTurns == 0) {
             return img;
         }
@@ -228,11 +263,17 @@ public class AiImagePrep {
         return out;
     }
 
-    /** At most {@value #MAX_SIDE} px on the long side, always opaque RGB on white (transparent pixels would read as black). */
+    /** At most {@value #MAX_SIDE} px on the long side (a long page — on the short one), always opaque RGB on white (transparent pixels would read as black). */
     private static BufferedImage fit(BufferedImage img) {
         int w = img.getWidth();
         int h = img.getHeight();
-        double k = Math.min(1.0, (double) MAX_SIDE / Math.max(w, h));
+        double k = Math.min(1.0, (double) MAX_SIDE / (longPage(w, h) ? Math.min(w, h) : Math.max(w, h)));
+        return scale(img, k);
+    }
+
+    static BufferedImage scale(BufferedImage img, double k) {
+        int w = img.getWidth();
+        int h = img.getHeight();
         if (k == 1.0 && img.getType() == BufferedImage.TYPE_INT_RGB) {
             return img;
         }
@@ -250,7 +291,7 @@ public class AiImagePrep {
     }
 
     /** A fresh encode: the writers put only the image itself into the file, none of the source's metadata. */
-    private static byte[] encode(BufferedImage img, boolean jpeg) throws IOException {
+    static byte[] encode(BufferedImage img, boolean jpeg) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ImageWriter writer = ImageIO.getImageWritersByFormatName(jpeg ? "jpeg" : "png").next();
         try (ImageOutputStream out = new MemoryCacheImageOutputStream(bytes)) {

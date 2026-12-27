@@ -19,7 +19,10 @@ public class AiJobClaims {
     /** How many queued candidates are looked at per slot: jobs of paused or busy batches are skipped, not claimed. */
     private static final int LOOK_AHEAD = 10;
 
-    private record Candidate(long id, Long batchId, int parallel, int running) {
+    /** Readings of supplies at once (subject SUPPLY_V4): a document of many pages leaves a slot for the other tasks. */
+    private static final int SUPPLY_READS = 2;
+
+    private record Candidate(long id, boolean supply, Long batchId, int parallel, int running) {
     }
 
     private final JdbcTemplate jdbc;
@@ -35,14 +38,15 @@ public class AiJobClaims {
      */
     public List<Long> lockQueued(int limit) {
         List<Candidate> rows = jdbc.query("""
-                select j.id, j.batch_id, coalesce(b.parallel_jobs, 0),
+                select j.id, j.subject_type = 'SUPPLY_V4', j.batch_id, coalesce(b.parallel_jobs, 0),
                        (select count(*) from ai_jobs r where r.batch_id = j.batch_id and r.status = 'RUNNING')
                 from ai_jobs j left join ai_batches b on b.id = j.batch_id
                 where j.status = 'QUEUED' and (j.batch_id is null or b.status = 'RUNNING')
                 order by j.id limit ? for update of j skip locked""",
-                (rs, i) -> new Candidate(rs.getLong(1), rs.getObject(2) == null ? null : rs.getLong(2), rs.getInt(3),
-                        rs.getInt(4)), limit * LOOK_AHEAD);
+                (rs, i) -> new Candidate(rs.getLong(1), rs.getBoolean(2), rs.getObject(3) == null ? null : rs.getLong(3),
+                        rs.getInt(4), rs.getInt(5)), limit * LOOK_AHEAD);
         Map<Long, Integer> taken = new HashMap<>();
+        int supplies = SUPPLY_READS - supplyReads();
         List<Long> out = new ArrayList<>();
         for (Candidate c : rows) {
             if (out.size() >= limit) {
@@ -51,12 +55,20 @@ public class AiJobClaims {
             if (c.batchId() != null && c.running() + taken.getOrDefault(c.batchId(), 0) >= c.parallel()) {
                 continue;
             }
+            if (c.supply() && supplies-- <= 0) {
+                continue;
+            }
             if (c.batchId() != null) {
                 taken.merge(c.batchId(), 1, Integer::sum);
             }
             out.add(c.id());
         }
         return out;
+    }
+
+    private int supplyReads() {
+        Integer n = jdbc.queryForObject("select count(*) from ai_jobs where status = 'RUNNING' and subject_type = 'SUPPLY_V4'", Integer.class);
+        return n == null ? 0 : n;
     }
 
     /** Jobs running right now on any instance. */

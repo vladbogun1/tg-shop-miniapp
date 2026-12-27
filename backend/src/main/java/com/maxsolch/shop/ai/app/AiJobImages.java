@@ -19,15 +19,20 @@ public class AiJobImages {
 
     private final AiFiles files;
     private final AiJobReads reads;
+    private final AiPictures pictures;
 
-    public AiJobImages(AiFiles files, AiJobReads reads) {
+    public AiJobImages(AiFiles files, AiJobReads reads, AiPictures pictures) {
         this.files = files;
         this.reads = reads;
+        this.pictures = pictures;
     }
 
     public List<ImagePart> of(AiJob job) {
         if (job.getFeature() != AiFeature.SUPPLY_EXTRACT) {
             return List.of();
+        }
+        if (job.getImageManifest() != null) {
+            return pictures.cut(pictures.parts(job.getImageManifest()));
         }
         List<ImagePart> images = files.imagesOf(job, id -> reads.source(id).map(AiJobReads.Source::job).orElse(null));
         if (images.isEmpty()) {

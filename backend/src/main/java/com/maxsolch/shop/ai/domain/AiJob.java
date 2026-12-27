@@ -100,6 +100,10 @@ public class AiJob {
     @Column(name = "batch_id")
     private Long batchId;
 
+    /** The {@link PicturePart}s this task reads (V110); null — the files attached to it, whole. */
+    @Column(name = "image_manifest", columnDefinition = "JSON", updatable = false)
+    private String imageManifest;
+
     @Column(name = "cancel_requested", nullable = false)
     private boolean cancelRequested;
 
@@ -189,7 +193,6 @@ public class AiJob {
 
     @Column(name = "step_at", insertable = false, updatable = false)
     private Instant stepAt;
-
     public static AiJob queued(Spec spec, Instant now) {
         AiJob j = new AiJob();
         j.feature = spec.feature();
@@ -207,6 +210,12 @@ public class AiJob {
         j.batchId = spec.batchId();
         j.createdAt = now;
         return j;
+    }
+
+    /** Before the task is saved: it reads these parts of pictures and not the files attached to it. */
+    public AiJob reading(String manifest) {
+        imageManifest = manifest;
+        return this;
     }
 
     /**

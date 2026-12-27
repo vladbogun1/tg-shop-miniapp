@@ -71,11 +71,17 @@ public class AiJobLifecycle {
      */
     @Transactional
     public AiJob insert(AiJob.Spec spec, String prompt) {
+        return insert(spec, prompt, null);
+    }
+
+    /** The same for a task that reads parts of pictures ({@link com.maxsolch.shop.ai.domain.PicturePart}s as JSON). */
+    @Transactional
+    public AiJob insert(AiJob.Spec spec, String prompt, String imageManifest) {
         Instant now = clock.instant();
         String snapshot = spec.retryOf() != null
                 ? bodies.findById(spec.retryOf()).map(AiJobBody::getSubjectSnapshot).orElse(null)
                 : changes.snapshot(spec.subjectType(), spec.subjectId());
-        AiJob job = jobs.saveAndFlush(AiJob.queued(spec, now));
+        AiJob job = jobs.saveAndFlush(AiJob.queued(spec, now).reading(imageManifest));
         bodies.save(AiJobBody.of(job.getId(), prompt, snapshot, now));
         return job;
     }

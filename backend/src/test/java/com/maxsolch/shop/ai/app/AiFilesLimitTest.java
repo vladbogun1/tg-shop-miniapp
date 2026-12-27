@@ -61,21 +61,21 @@ class AiFilesLimitTest {
     }
 
     @Test
-    void aPdfThatWouldTakeTheWaitingPicturesOverTenIsRefusedWithTheCounts() {
-        waiting(8);
+    void aPdfThatWouldTakeTheWaitingPicturesOverTheLimitIsRefusedWithTheCounts() {
+        waiting(38);
         fileGives(3);
 
         assertThatThrownBy(() -> files.upload("invoice.pdf", new byte[]{1})).isInstanceOfSatisfying(
                 DomainException.BadRequest.class, e -> {
                     assertThat(e.errorCode()).isEqualTo(AiError.FILES_OVER);
-                    assertThat(e.args()).containsExactly(AiFiles.MAX_IMAGES, 8, 3);
+                    assertThat(e.args()).containsExactly(AiFiles.MAX_WAITING, 38, 3);
                 });
         verify(objects, never()).put(anyString(), any(), anyString());
     }
 
     @Test
-    void theTenthPictureIsStillTaken() {
-        waiting(9);
+    void theLastPictureIsStillTaken() {
+        waiting(39);
         fileGives(1);
         when(repo.save(any())).thenAnswer(call -> {
             AiFile f = call.getArgument(0);

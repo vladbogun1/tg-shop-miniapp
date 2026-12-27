@@ -37,6 +37,8 @@ import java.util.function.LongFunction;
 public class AiFiles {
 
     public static final int MAX_IMAGES = 10;
+    /** Uploaded and not used yet: a supply may be a dozen screenshots, read in several goes. */
+    static final int MAX_WAITING = 40;
     private static final int CLEAN_BATCH = 200;
 
     /** What the screen gets about a stored picture. */
@@ -71,8 +73,8 @@ public class AiFiles {
         long adminId = actor.userId();
         List<AiImagePrep.Image> images = prep.prepare(content);
         int waiting = files.findByAdminIdAndJobIdIsNullOrderByIdAsc(adminId).size();
-        if (waiting + images.size() > MAX_IMAGES) {
-            throw new DomainException.BadRequest(AiError.FILES_OVER, MAX_IMAGES, waiting, images.size());
+        if (waiting + images.size() > MAX_WAITING) {
+            throw new DomainException.BadRequest(AiError.FILES_OVER, MAX_WAITING, waiting, images.size());
         }
         String uploadId = UUID.randomUUID().toString();
         String sha = sha256(content);
