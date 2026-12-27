@@ -7,6 +7,7 @@ import java.time.Instant;
 public record AdTouch(byte[] id, long linkId, String surface, String ttclid, String landingPath, Long telegramUserId,
                       Instant clickedAt, String consent) {
 
+    /** Null means the visitor said nothing: TikTok may be told, as the privacy page says. */
     public static final String GRANTED = "GRANTED";
     public static final String DENIED = "DENIED";
 
@@ -16,6 +17,6 @@ public record AdTouch(byte[] id, long linkId, String surface, String ttclid, Str
     public static final Duration SAME_VISIT = Duration.ofMinutes(30);
 
     public boolean sendable() {
-        return GRANTED.equals(consent) && ttclid != null;
+        return ttclid != null && !DENIED.equals(consent);
     }
 }

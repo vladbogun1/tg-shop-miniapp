@@ -6141,6 +6141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/ads/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** May TikTok be told about this visitor: saves the answer, or returns the current one */
+        post: operations["PublicAdController_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/ads/touch": {
         parameters: {
             query?: never;
@@ -6494,6 +6511,14 @@ export interface components {
             /** Format: double */
             naiveMape30: number;
         };
+        AdChoiceDto: {
+            account: boolean;
+            refused: boolean;
+        };
+        AdChoiceInput: {
+            refused?: boolean;
+            touchIds?: string[];
+        };
         AdLinkCreate: {
             locale?: string;
             name?: string;
@@ -6610,7 +6635,7 @@ export interface components {
             inputMinor?: number;
         };
         AdTouchDto: {
-            askConsent: boolean;
+            events: boolean;
             /** @enum {string} */
             target: "HOME" | "PRODUCT" | "CATEGORY" | "SEARCH";
             targetId: string;
@@ -6620,6 +6645,7 @@ export interface components {
             code?: string;
             path?: string;
             previous?: string;
+            refused?: boolean;
             source?: string;
             ttclid?: string;
         };
@@ -22042,6 +22068,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PromoPreviewDto"];
+                };
+            };
+        };
+    };
+    PublicAdController_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdChoiceInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdChoiceDto"];
                 };
             };
         };

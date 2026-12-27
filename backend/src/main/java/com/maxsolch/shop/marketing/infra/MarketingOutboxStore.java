@@ -53,7 +53,7 @@ public class MarketingOutboxStore {
         finish(id, "SENT", null, now);
     }
 
-    /** Not to be sent any more: too old, or the visitor took the consent back. */
+    /** Not to be sent any more: too old, or the visitor refused. */
     public void skipped(long id, String why, Instant now) {
         finish(id, "SKIPPED", why, now);
     }

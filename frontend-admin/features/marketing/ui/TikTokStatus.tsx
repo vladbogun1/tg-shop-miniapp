@@ -6,7 +6,7 @@ function state(r: AdReport): { dot: string; text: string } {
   if (!r.tiktokEvents) return { dot: "bg-[var(--text-faint)]", text: "Отправка покупок в TikTok выключена. Переходы и заказы здесь считаются и без неё." };
   if (r.eventsFailed > 0) return { dot: "bg-[var(--danger)]", text: `TikTok не принял событий: ${r.eventsFailed}. Покажите это разработчику.` };
   if (r.eventsWaiting > 50) return { dot: "bg-[var(--warn)]", text: `В очереди на отправку в TikTok: ${r.eventsWaiting}. Уйдут сами.` };
-  return { dot: "bg-[var(--ok)]", text: "Покупки отправляются в TikTok (только тех, кто разрешил)." };
+  return { dot: "bg-[var(--ok)]", text: "Покупки отправляются в TikTok (кроме тех, кто отказался)." };
 }
 
 export function TikTokStatus({ report }: { report: AdReport }) {

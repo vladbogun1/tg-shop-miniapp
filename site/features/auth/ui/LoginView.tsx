@@ -84,7 +84,6 @@ function PendingPanel({ start, confirming, t }: { start: WebLoginStart; confirmi
         href={start.deepLink}
         target="_blank"
         rel="noopener noreferrer"
-        data-keep-clear
         className="chamfer inline-flex min-h-[60px] w-full items-center sm:self-start justify-center gap-3 bg-[var(--accent)] px-7 font-display text-[17px] font-bold uppercase tracking-[.06em] text-[var(--accent-ink)] transition-[background-color,transform] hover:bg-[var(--accent-hi)] active:scale-[.98] active:bg-[var(--accent-lo)] sm:w-auto"
       >
         <Send className="h-5 w-5" strokeWidth={2.25} /> {t("login.open")}

@@ -1,6 +1,8 @@
 package com.maxsolch.shop.marketing.app;
 
 import com.maxsolch.shop.analytics.app.StaffVisitors;
+import com.maxsolch.shop.marketing.app.AdDtos.AdChoiceDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdChoiceInput;
 import com.maxsolch.shop.marketing.app.AdDtos.AdTouchDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdTouchOpen;
 import com.maxsolch.shop.marketing.app.AdDtos.AdTouchUpdate;
@@ -23,6 +25,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -35,6 +39,8 @@ public class AdTouches {
     private static final AdTouchDto NOT_AN_AD = new AdTouchDto(null, false, null, null);
     private static final int MAX_CLICK_ID = 512;
     private static final int MAX_PATH = 255;
+    /** As many visits as a browser remembers. */
+    private static final int MAX_CHOICE = 30;
 
     private final AdTouchStore touches;
     private final AdLinkStore links;
@@ -70,9 +76,12 @@ public class AdTouches {
             if (user != null) {
                 touches.bind(touch.id(), user, now());
             }
+            if (Boolean.TRUE.equals(in.refused())) {
+                touches.refuse(List.of(touch.id()), user, now());
+            }
         }
         return new AdTouchDto(touch == null ? null : UuidUtil.toString(touch.id()),
-                touch != null && touch.ttclid() != null && touch.consent() == null && events.active(),
+                touch != null && touch.ttclid() != null && events.active(),
                 link.target(), UuidUtil.toString(link.targetId()));
     }
 
@@ -80,8 +89,7 @@ public class AdTouches {
     @Transactional
     public void update(String touchId, AdTouchUpdate in) {
         byte[] id = uuid(touchId);
-        AdTouch touch = id == null ? null : touches.byId(id).orElse(null);
-        if (touch == null) {
+        if (id == null || touches.byId(id).isEmpty()) {
             return;
         }
         Long user = user();
@@ -91,9 +99,10 @@ public class AdTouches {
             touches.startLogin(id, uuid(in.loginId()));
         }
         if (in.consent() != null) {
-            consent(id, in.consent());
-            touch = touches.byId(id).orElse(touch);
+            answer(!in.consent(), List.of(id), user);
         }
+        // Read after the binding and the answer: both can carry a refusal.
+        AdTouch touch = touches.byId(id).orElseThrow();
         if (Boolean.TRUE.equals(in.checkout()) && touches.checkout(id, now())) {
             events.checkout(touch);
         }
@@ -102,12 +111,23 @@ public class AdTouches {
         }
     }
 
-    /** A refusal counts even while the sending is off, and for every visit of the customer: their order may hang on another. */
-    private void consent(byte[] id, boolean granted) {
-        if (!granted) {
-            touches.deny(id, now());
-        } else if (events.active()) {
-            touches.grant(id, now());
+    /** The visitor's answer about TikTok. Counts even while the sending is off. */
+    @Transactional
+    public AdChoiceDto choose(AdChoiceInput in) {
+        Long user = user();
+        if (in.refused() != null) {
+            List<byte[]> ids = in.touchIds() == null ? List.of()
+                    : in.touchIds().stream().limit(MAX_CHOICE).map(AdTouches::uuid).filter(Objects::nonNull).toList();
+            answer(in.refused(), ids, user);
+        }
+        return new AdChoiceDto(user == null ? Boolean.TRUE.equals(in.refused()) : touches.optedOut(user), user != null);
+    }
+
+    private void answer(boolean refused, List<byte[]> ids, Long user) {
+        if (refused) {
+            touches.refuse(ids, user, now());
+        } else {
+            touches.allow(ids, user, now());
         }
     }
 
