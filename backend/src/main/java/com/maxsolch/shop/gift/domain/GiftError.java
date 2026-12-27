@@ -27,6 +27,8 @@ public enum GiftError implements ErrorCode {
     GIFT_CASE_SWAP_UNAVAILABLE("GIFT_CASE_SWAP_UNAVAILABLE"),
     GIFT_CASE_NONE("GIFT_CASE_NONE"),
     CASE_HAS_NO_PRIZES,
+    /** The admin takes a case back, but the customer has already used the code it gave. */
+    CASE_PROMO_USED,
     INVALID_ORDER_ID,
     ORDER_NOT_FOUND,
     BAD_DATE_FORMAT,

@@ -7,6 +7,8 @@ export interface DetailHandlers {
   onAddItem: () => void;
   /** «🎁 Выдать кейс» (editable orders without a case): opens the confirm dialog. */
   onGiftCase?: () => void;
+  /** «Убрать» у кейса, чей приз не строка заказа (скидка или замена на код); после этого можно выдать другой. */
+  onRemoveCase: () => void;
   onDiscount: () => void;
   onEditDelivery: () => void;
   onEditTracking: () => void;

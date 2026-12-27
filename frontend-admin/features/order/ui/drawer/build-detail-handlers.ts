@@ -26,6 +26,7 @@ export function buildDetailHandlers(args: {
     onReplaceItem: (id) => editItem("replace", id),
     onAddItem: () => show("gift"),
     onGiftCase: () => show("case"),
+    onRemoveCase: () => void actions.removeCase(order?.gift?.promo?.code),
     onDiscount: () => show("discount"),
     onEditDelivery: () => show("delivery"),
     onEditTracking: () => show("tracking"),

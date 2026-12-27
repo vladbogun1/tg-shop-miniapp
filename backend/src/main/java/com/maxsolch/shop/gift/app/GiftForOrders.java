@@ -134,6 +134,11 @@ public class GiftForOrders implements OrderGifts {
     }
 
     @Override
+    public Optional<String> withdrawCase(byte[] orderId) {
+        return giftService.withdrawOrderCase(orderId);
+    }
+
+    @Override
     public void revokeCasePromo(byte[] orderId) {
         giftService.revokeCasePromo(orderId);
     }

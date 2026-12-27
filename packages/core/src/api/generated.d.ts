@@ -2787,7 +2787,8 @@ export interface paths {
         put?: never;
         /** Give the order a gift case: the server draws a prize now among the case prizes in stock (added at price 0); the customer opens it once the order is paid */
         post: operations["AdminOrderController_grantGiftCase"];
-        delete?: never;
+        /** Take back a case whose prize is a discount or a code; its unused code stops working */
+        delete: operations["AdminOrderGiftCaseController_withdraw"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16397,6 +16398,28 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminOrderGiftCaseController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

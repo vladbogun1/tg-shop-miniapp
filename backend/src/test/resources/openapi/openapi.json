@@ -26915,6 +26915,40 @@
       }
     },
     "/api/admin/orders/{id}/gift-case" : {
+      "delete" : {
+        "operationId" : "AdminOrderGiftCaseController_withdraw",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take back a case whose prize is a discount or a code; its unused code stops working",
+        "tags" : [
+          "Admin Order Gift Case"
+        ]
+      },
       "post" : {
         "operationId" : "AdminOrderController_grantGiftCase",
         "parameters" : [
@@ -36090,6 +36124,10 @@
     }
   ],
   "tags" : [
+    {
+      "description" : "Taking a gift case back from an open order",
+      "name" : "Admin Order Gift Case"
+    },
     {
       "description" : "Telegram WebApp authentication",
       "name" : "Auth"

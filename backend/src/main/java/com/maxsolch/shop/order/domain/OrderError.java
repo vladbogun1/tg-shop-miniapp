@@ -79,6 +79,10 @@ public enum OrderError implements ErrorCode {
     GIFT_CASE_UNPAID("GIFT_CASE_UNPAID"),
     GIFT_CASE_SWAP_UNAVAILABLE("GIFT_CASE_SWAP_UNAVAILABLE"),
     GIFT_CASE_ALREADY_EXISTS,
+    /** The prize of the case is a line of the order: removing the line takes the case away and returns the stock. */
+    GIFT_CASE_PRIZE_IS_A_LINE,
+    /** The order holds a case prize that came with a merged order: no other case can be given beside it. */
+    GIFT_CASE_MERGED_PRIZE,
     NO_PRIZE_AVAILABLE,
     PRIZE_SOLD_OUT,
     GIFT_CASE_SIZE_UNAVAILABLE("GIFT_CASE_SIZE_UNAVAILABLE"),

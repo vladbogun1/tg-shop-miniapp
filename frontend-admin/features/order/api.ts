@@ -204,6 +204,12 @@ export const orderApi = {
   grantGiftCase: (id: string, tier: CaseTier, notifyCustomer: boolean) =>
     apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/gift-case`, { tier, notifyCustomer }),
 
+  /**
+   * Убрать кейс со скидкой или кодом вместо приза: неиспользованный промокод перестаёт работать.
+   * 400 (русский текст): код уже использован / приз — товар в заказе (его убирают строкой) / заказ не редактируется.
+   */
+  removeGiftCase: (id: string) => apiDelete<AdminOrderDetail>(`/api/admin/orders/${id}/gift-case`),
+
   /** Добавить позицию (платную или подарок при gift=true). */
   addItem: (id: string, body: AddItemBody) => apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/items`, body),
   /** Изменить количество позиции (резервирует/освобождает склад). */

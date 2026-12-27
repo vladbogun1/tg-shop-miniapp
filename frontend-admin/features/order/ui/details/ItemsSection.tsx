@@ -37,7 +37,7 @@ export function ItemsSection({ order, h }: { order: AdminOrderDetail; h: DetailH
             {showHistory && <ItemBranches it={it} order={order} h={h} />}
           </div>
         ))}
-        <CaseGiftNotes order={order} />
+        <CaseGiftNotes order={order} h={h} />
       </div>
       {showHistory && <GoneItems order={order} />}
       <TotalsBlock order={order} was={showHistory ? initialTotal(order) : null} />
