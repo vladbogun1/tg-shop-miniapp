@@ -1,5 +1,5 @@
 import type { Schemas } from "@shop/core/api/schemas";
-import { apiGet, apiPut } from "@/lib/http";
+import { apiGet, apiPost, apiPut } from "@/lib/http";
 
 export type SettingType = "INT" | "BOOL" | "STRING" | "TEXT" | "SELECT";
 export type SettingValue = number | boolean | string;
@@ -15,6 +15,13 @@ export type SettingItem = Omit<Schemas["SettingItemDto"], "type" | "value" | "de
 };
 export type SettingsGroup = Schemas["SettingsGroupDto"];
 export type SettingsResponse = { groups: SettingsGroup[]; items: SettingItem[] };
+/** Пустые поля сервер шлёт как null (в OpenAPI они без `| null`). */
+export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "lastError" | "lastSentAt"> & {
+  from: string | null;
+  lastError: string | null;
+  lastSentAt: string | null;
+};
+export type MailSent = Omit<Schemas["MailMailerSent"], "error"> & { error: string | null };
 export type SystemInfo = Schemas["SystemInfoDto"];
 
 export const settingsApi = {
@@ -22,5 +29,9 @@ export const settingsApi = {
   /** `null` — сбросить ключ к значению по умолчанию. Всё или ничего на сервере. */
   save: (values: Record<string, SettingValue | null>) =>
     apiPut<Schemas["SettingsResponse"]>("/api/admin/settings", { values }).then((r) => r as SettingsResponse),
+  /** Почта магазина: настроена ли, очередь, последняя ошибка. */
+  mail: () => apiGet<MailStatus>("/api/admin/mail"),
+  /** Тестовое письмо на ящик магазина; ответ — что сказал почтовый сервер. */
+  mailTest: () => apiPost<MailSent>("/api/admin/mail/test", {}),
   system: () => apiGet<SystemInfo>("/api/admin/settings/system"),
 };

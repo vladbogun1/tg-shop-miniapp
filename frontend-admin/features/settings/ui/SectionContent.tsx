@@ -11,6 +11,7 @@ import type { SettingsGroup, SettingItem } from "../api";
 import { NP_GROUP, PAYMENT_GROUP, PAYMENT_TABS, type SectionPanel, type SettingsSection } from "../model/sections";
 import { DeliverySection } from "./DeliverySection";
 import { GroupCard } from "./GroupCard";
+import { MailPanel } from "./MailPanel";
 import { SystemPanel } from "./SystemPanel";
 import type { SettingsForm } from "./use-settings-form";
 
@@ -87,6 +88,8 @@ function Panel({ panel }: { panel: SectionPanel }) {
       return <SitePanel />;
     case "system":
       return <SystemPanel />;
+    case "mail":
+      return <MailPanel />;
     case "admins":
       return <AdminsScreen embedded />;
     default:

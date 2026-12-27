@@ -7,6 +7,8 @@ export const orderKeys = {
   detail: (id: string | null) => ["order", id] as const,
   /** Из какой рекламы пришёл заказ. */
   adMark: (id: string | undefined) => ["order-ad", id] as const,
+  /** E-mail и письма заказа без входа. */
+  guest: (id: string) => ["order-guest", id] as const,
   audit: (id: string | null) => ["order-audit", id] as const,
   messages: (id: string | null) => ["messages", id] as const,
   board: () => ["board"] as const,

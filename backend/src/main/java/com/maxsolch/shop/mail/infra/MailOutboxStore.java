@@ -90,6 +90,20 @@ public class MailOutboxStore {
                 .stream().findFirst();
     }
 
+    /** A letter given up, and no newer one about the same thing went out or is on its way. */
+    public record Undelivered(long id, byte[] refId, String recipient, String error, Instant at) {
+    }
+
+    public List<Undelivered> undelivered(Instant since, int limit) {
+        return jdbc.query("select m.id, m.ref_id, m.recipient, m.last_error, m.finished_at from mail_outbox m "
+                        + "where m.status = 'FAILED' and m.ref_id is not null and m.finished_at > ? "
+                        + "and not exists (select 1 from mail_outbox n where n.ref_id = m.ref_id and n.id > m.id) "
+                        + "order by m.finished_at desc limit ?",
+                (rs, i) -> new Undelivered(rs.getLong(1), rs.getBytes(2), rs.getString(3), rs.getString(4),
+                        rs.getTimestamp(5).toInstant()),
+                Timestamp.from(since), limit);
+    }
+
     public Health health(Instant weekAgo) {
         String error = jdbc.query("select last_error from mail_outbox where last_error is not null "
                 + "and status in ('PENDING', 'FAILED') order by id desc limit 1", (rs, i) -> rs.getString(1))

@@ -76,7 +76,7 @@ export function TtnField({ form, looksWrong, onEnter }: { form: StatusForm; look
         placeholder="20450000000000"
         {...form.register("ttn")}
         onKeyDown={(e) => e.key === "Enter" && onEnter()}
-        hint={looksWrong ? undefined : "Нова Пошта: 14 цифр, начинается с 20 или 59. Клиент получит номер в боте."}
+        hint={looksWrong ? undefined : "Нова Пошта: 14 цифр, начинается с 20 или 59. Клиент получит номер в боте или письмом."}
         error={looksWrong ? "Не похоже на ТТН Новой Почты (14 цифр, начало 20/59). Проверьте номер." : undefined}
       />
     </div>

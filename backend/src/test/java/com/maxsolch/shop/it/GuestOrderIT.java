@@ -68,6 +68,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     @Autowired
     GuestLinks links;
     @Autowired
+    com.maxsolch.shop.mail.app.Mailer mailer;
+    @Autowired
     JwtService jwt;
     @Autowired
     com.maxsolch.shop.platform.config.AllowedOrigins origins;
@@ -337,6 +339,25 @@ class GuestOrderIT extends AbstractMysqlIT {
         assertThat(code(admin(HttpMethod.PATCH, base + "/status", "{\"status\":\"APPROVED\"}", bearer), json))
                 .startsWith("400");
         assertThat(statusOf(UuidUtil.toBytes(a.id()))).isEqualTo("NEW");
+    }
+
+    @Test
+    void aLetterGivenUpIsShownUntilAnotherOneIsQueued() throws Exception {
+        Shop a = place(phone());
+        byte[] id = UuidUtil.toBytes(a.id());
+        assertThat(undelivered(id)).isZero();
+
+        jdbc.update("update mail_outbox set status = 'FAILED', last_error = '550 no such user', finished_at = now() "
+                + "where ref_id = ?", id);
+        assertThat(undelivered(id)).isEqualTo(1);
+
+        jdbc.update("insert into mail_outbox (dedupe_key, kind, ref_id, recipient, subject, next_attempt_at, created_at) "
+                + "values (?, 'ORDER_LINK', ?, 'b@example.test', 's', now(), now())", "it-" + a.id(), id);
+        assertThat(undelivered(id)).isZero();
+    }
+
+    private long undelivered(byte[] orderId) {
+        return mailer.undelivered(100).stream().filter(u -> java.util.Arrays.equals(u.refId(), orderId)).count();
     }
 
     private MockHttpServletResponse admin(HttpMethod method, String path, String body, String bearer) throws Exception {

@@ -2,6 +2,7 @@
 
 import { QUERY_PRESETS } from "@shop/core/query";
 import { useApiMutation } from "@shop/ui/mutation";
+import { toast } from "@shop/ui/toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { settingsApi, type SettingValue } from "./api";
 import { settingsKeys } from "./keys";
@@ -42,6 +43,23 @@ export function useSystemQuery() {
   return useQuery({ queryKey: settingsKeys.system(), queryFn: settingsApi.system });
 }
 
+
+export function useMailQuery() {
+  return useQuery({ queryKey: settingsKeys.mail(), queryFn: settingsApi.mail });
+}
+
+/** Ответ 200 с ok:false — письмо не приняли; причину показываем как есть. */
+export function useMailTest() {
+  return useApiMutation({
+    mutationFn: () => settingsApi.mailTest(),
+    invalidate: [settingsKeys.mail()],
+    errorFallback: "Не удалось отправить тестовое письмо",
+    onSuccess: (r) => {
+      if (r.ok) toast.success("Тестовое письмо отправлено на ящик магазина");
+      else toast.error(`Почта не приняла письмо: ${r.error ?? "неизвестная ошибка"}`);
+    },
+  });
+}
 
 /** Сохранение изменённых настроек одним запросом; ответ сервера заменяет кэш. */
 export function useSaveSettings() {

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -32,6 +33,8 @@ public class Mailer {
     /** What the mail server said to a letter sent at once. */
     public record Sent(boolean ok, boolean badAddress, String error) {
     }
+
+    private static final Duration UNDELIVERED_FOR = Duration.ofDays(14);
 
     private final MailOutboxStore outbox;
     private final SmtpClient smtp;
@@ -79,6 +82,16 @@ public class Mailer {
     /** The newest letter about {@code refId}. */
     public Optional<LetterState> latest(byte[] refId) {
         return outbox.latest(refId).map(s -> new LetterState(s.status(), s.at()));
+    }
+
+    /** A letter that did not reach anybody: the customer still knows nothing. */
+    public record Undelivered(long id, byte[] refId, String recipient, String error, Instant at) {
+    }
+
+    /** One per subject, of the last two weeks, newest first; a newer letter about the same thing takes it off. */
+    public List<Undelivered> undelivered(int limit) {
+        return outbox.undelivered(clock.instant().minus(UNDELIVERED_FOR), limit).stream()
+                .map(u -> new Undelivered(u.id(), u.refId(), u.recipient(), u.error(), u.at())).toList();
     }
 
     public Status status() {

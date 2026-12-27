@@ -56,7 +56,7 @@ export function TrackingModal({
         autoComplete="off"
         {...register("ttn")}
         error={wrong ? "Не похоже на ТТН Новой Почты (14 цифр, начало 20/59)." : undefined}
-        hint="Клиент получит новый номер в боте, карточка в Telegram обновится."
+        hint="Клиент получит новый номер в боте или письмом, карточка в Telegram обновится."
       />
     </Modal>
   );
