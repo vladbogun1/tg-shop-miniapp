@@ -261,10 +261,6 @@ export const en: RuDictionary = {
   "cart.unavailable": "No longer in stock",
   "cart.hasProblems": "Remove the items that are out of stock first.",
 
-  "ads.consent.no": "Opt out",
-  "ads.consent.yes": "Allow",
-  "ads.choice.on": "We tell TikTok about views and purchases of people who came from its ads.",
-  "ads.choice.off": "You opted out: TikTok will not be told about your views and purchases.",
   "login.title": "Sign in with Telegram",
   "login.lead": "No passwords: confirm the sign-in in our bot. Orders, statuses and chat are the same as on Telegram.",
   "login.step1": "Open the bot with the button or the QR code",

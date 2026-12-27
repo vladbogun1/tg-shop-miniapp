@@ -6,6 +6,10 @@ import { deliveryUk } from "./delivery-uk";
 export const sharedUk: SharedDictionary = {
   ...deliveryUk,
   // ── common ────────────────────────────────────────────────────────────────
+  "ads.choice.off": "Ви відмовилися: TikTok про ваші перегляди й покупки не дізнається.",
+  "ads.choice.on": "Повідомляємо TikTok про перегляди й покупки тих, хто прийшов з його реклами.",
+  "ads.consent.no": "Відмовитися",
+  "ads.consent.yes": "Дозволити",
   "common.back": "Назад",
   "common.cancel": "Скасувати",
   "common.close": "Закрити",

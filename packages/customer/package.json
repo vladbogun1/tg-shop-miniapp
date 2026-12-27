@@ -7,6 +7,7 @@
   ],
   "description": "Покупательские фичи, одинаковые в Mini App и на сайте: Platform, cart (store, sync, api), catalog (модель витрины). Явные подпути: @shop/customer/cart/store, @shop/customer/catalog/model/stock",
   "exports": {
+    "./ads/choice": "./src/ads/AdChoice.tsx",
     "./delivery/map/parts": "./src/delivery/map/parts.tsx",
     "./gift/use-order-gift-case": "./src/gift/use-order-gift-case.tsx",
     "./order/item-history-tree": "./src/order/ItemHistoryTree.tsx",

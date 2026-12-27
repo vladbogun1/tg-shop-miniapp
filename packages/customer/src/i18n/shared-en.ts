@@ -6,6 +6,10 @@ import { deliveryEn } from "./delivery-en";
 export const sharedEn: SharedDictionary = {
   ...deliveryEn,
   // ── common ────────────────────────────────────────────────────────────────
+  "ads.choice.off": "You opted out: TikTok will not be told about your views and purchases.",
+  "ads.choice.on": "We tell TikTok about views and purchases of people who came from its ads.",
+  "ads.consent.no": "Opt out",
+  "ads.consent.yes": "Allow",
   "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",
