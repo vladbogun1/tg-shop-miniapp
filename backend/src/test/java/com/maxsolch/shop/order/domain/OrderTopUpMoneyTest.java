@@ -82,6 +82,29 @@ class OrderTopUpMoneyTest {
         assertThat(OrderMoney.partlyPaid(o, List.of())).isTrue();
     }
 
+    /** A manual order has no payment deadline: the bot is silent, but the customer's banner still shows the rest. */
+    @Test
+    void aPartPaidManualOrder_withoutADeadline_isPartPaid() {
+        Order o = partPaid(200_00);
+        OrderFixtures.set(o, "paymentDueAt", null);
+
+        assertThat(OrderMoney.partlyPaid(o, List.of())).isTrue();
+    }
+
+    @Test
+    void aMergedOrdersLines_areNotAnAddedItem() {
+        OrderItemChange merged = OrderItemChange.builder().orderId(UuidUtil.randomBytes())
+                .kind(OrderItemChange.Kind.MERGED_IN).totalBeforeMinor(1000_00L).totalAfterMinor(1600_00L)
+                .cause(OrderItemChange.Cause.of("admin")).createdAt(PAID_AT.plusSeconds(60)).build();
+
+        assertThat(OrderMoney.partlyPaid(partPaid(1450_00), List.of(merged))).isTrue();
+    }
+
+    @Test
+    void nothingReceived_isNotPartPaid() {
+        assertThat(OrderMoney.partlyPaid(partPaid(0), List.of())).isFalse();
+    }
+
     @Test
     void nothingOwed_isNotPartPaid() {
         assertThat(OrderMoney.partlyPaid(partPaid(1600_00), List.of())).isFalse();

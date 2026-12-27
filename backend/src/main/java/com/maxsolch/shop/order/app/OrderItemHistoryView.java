@@ -94,9 +94,9 @@ class OrderItemHistoryView {
         return changed;
     }
 
-    /** {@link OrderMoney#partlyPaid} with the order's journal; the journal is read only when something is owed. */
+    /** {@link OrderMoney#partlyPaid} with the order's journal; the journal is read only for a part-paid order. */
     boolean partlyPaid(Order order) {
-        return OrderMoney.topUpDueMinor(order) > 0
+        return OrderMoney.mayBePartlyPaid(order)
                 && OrderMoney.partlyPaid(order, repository.findByOrderIdOrderByIdAsc(order.getId()));
     }
 
