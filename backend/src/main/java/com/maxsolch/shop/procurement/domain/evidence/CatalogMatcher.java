@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -78,19 +79,24 @@ public final class CatalogMatcher {
         return new Match(Outcome.ASK, fit.stream().limit(SHOWN).toList(), close, question(line, fit));
     }
 
-    /** The line names a code or a modifier the card has not («plus»), or another value of a feature: not the same thing. */
     private boolean contradicts(ParsedVariant line, ParsedVariant offer) {
-        if (!offer.model().isEmpty() && line.model().stream().anyMatch(w -> !offer.says(w) && !glued(w, offer.model()))) {
-            return true;
+        return !differences(line, offer).isEmpty();
+    }
+
+    /** The line names a code or a modifier the card has not («plus»), or another value of a feature: not the same thing. */
+    Set<String> differences(ParsedVariant line, ParsedVariant offer) {
+        Set<String> out = new TreeSet<>();
+        if (!offer.model().isEmpty()) {
+            line.model().stream().filter(w -> !offer.says(w) && !glued(w, offer.model())).forEach(out::add);
         }
         for (Feature f : Feature.values()) {
             String a = line.feature(f);
             String b = offer.feature(f);
             if (a != null && b != null && !a.equals(b) && !dictionary.alike(f, a, b)) {
-                return true;
+                out.add(LineIdentity.label(f) + " (" + a + " / " + b + ")");
             }
         }
-        return false;
+        return out;
     }
 
     /** A brand written together with the code: «wallhacksp005» and «sp005». Enough not to throw out, not to choose. */

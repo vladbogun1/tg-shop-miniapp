@@ -1,0 +1,43 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import java.util.List;
+import java.util.Objects;
+
+/** A picture after its readings were laid over one another: every block once, every value with all its readings. */
+public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
+
+    public ReconciledPage {
+        rows = List.copyOf(rows);
+        holes = List.copyOf(holes);
+    }
+
+    /**
+     * @param key      stays the same while the first two readings do: answers and saved lines refer to it
+     * @param one      only one of the two readings has the block
+     * @param disputed another way to lay the readings over one another is almost as good
+     */
+    public record Row(String key, String pageId, Reading.Kind kind, Reading.Box box, String raw, Seen title, String titleRu,
+                      Seen variant, String variantRu, Seen sku, Seen qty, Seen setSize, Seen unit, Seen total, Seen amount,
+                      String currency, String scope, Boolean included, boolean cutTop, boolean cutBottom, boolean one,
+                      boolean disputed, boolean looked) {
+
+        boolean item() {
+            return kind == Reading.Kind.ITEM;
+        }
+
+        /** What decides the money or the goods is read differently: worth one closer look. */
+        boolean unsure() {
+            return one || disputed || qty.conflict(Printed::count) || unit.conflict(Printed::money) || total.conflict(Printed::money)
+                    || amount.conflict(Printed::money) || variant.conflict(Printed::text) || title.conflict(Printed::codes)
+                    || (item() && (qty.empty() || (unit.empty() && total.empty())));
+        }
+    }
+
+    /** A place where something of the document may be and nobody read it. */
+    public record Hole(String pageId, Reading.Box box, String raw, String reason) {
+
+        String key() {
+            return Fingerprint.of(pageId, box, Objects.toString(raw, "")).substring(0, 12);
+        }
+    }
+}

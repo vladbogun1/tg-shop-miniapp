@@ -1,0 +1,129 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import com.maxsolch.shop.procurement.domain.evidence.Proof.Status;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
+import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.TypedLine;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Blocker;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.CloserLook;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Document;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Line;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * From the readings of the pictures and what people said to the lines, the money and the cards of the shop. Pure: no
+ * clock, no database, no network; run again after every new reading and every answer, it always starts from the originals.
+ */
+public final class Review {
+
+    private final VariantParser parser;
+    private final CatalogMatcher matcher;
+
+    public Review(Dictionary dictionary) {
+        this.parser = new VariantParser(dictionary);
+        this.matcher = new CatalogMatcher(dictionary);
+    }
+
+    public ReviewResult evaluate(ReviewInput in) {
+        List<ReconciledPage> pages = in.pages().stream().map(p -> Reconcile.page(p.pageId(), p.a(), p.b(), in.closer(), p.ocr(), in.can())).toList();
+        List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts()), in);
+        LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory());
+        List<Document> out = new ArrayList<>();
+        List<Question> questions = new ArrayList<>();
+        for (Stitch.Document d : docs) {
+            DocumentReview r = new DocumentReview(d, in, tools);
+            out.add(r.run());
+            questions.addAll(r.questions());
+        }
+        String freight = in.facts().get(Facts.SUPPLY, Field.FREIGHT, Facts.SUPPLY);
+        if (freight == null && !out.isEmpty()) {
+            questions.add(Questions.freight());
+        }
+        return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in), blockers(out, questions));
+    }
+
+    /** First what the document is made of, then the goods, then the money, then the delivery. */
+    private static List<Question> ordered(List<Question> questions) {
+        List<Question> q = new ArrayList<>(questions);
+        q.sort(Comparator.comparingInt(x -> switch (x.code()) {
+            case Q1, Q2, Q3 -> 0;
+            case Q11 -> 3;
+            default -> x.field() == Field.TOTAL || x.field() == Field.BELONGS ? 2 : 1;
+        }));
+        return List.copyOf(q);
+    }
+
+    /** One closer look at a doubtful row; what is still doubtful after it goes to a person. */
+    private static List<CloserLook> closer(List<ReconciledPage> pages, ReviewInput in) {
+        List<CloserLook> out = new ArrayList<>();
+        for (ReconciledPage p : pages) {
+            p.rows().stream().filter(r -> !r.looked() && r.unsure() && (r.item() || r.kind().takesOff() || r.kind().charges() || r.kind() == Kind.TOTAL))
+                    .filter(r -> r.box() != null && !in.closer().containsKey(r.key()))
+                    .forEach(r -> out.add(new CloserLook(p.pageId(), r.key(), r.box())));
+        }
+        return out;
+    }
+
+    private static List<Stitch.Document> withManual(List<Stitch.Document> docs, ReviewInput in) {
+        if (in.manual().isEmpty()) {
+            return docs;
+        }
+        List<Stitch.Document> out = new ArrayList<>();
+        for (Stitch.Document d : docs) {
+            List<Stitch.Item> items = new ArrayList<>(d.items());
+            in.manual().stream().filter(m -> d.key().equals(m.documentKey())).forEach(m -> items.add(typed(m)));
+            out.add(new Stitch.Document(d.key(), d.heads(), items, d.seams(), d.holes()));
+        }
+        List<Stitch.Item> alone = in.manual().stream()
+                .filter(m -> docs.stream().noneMatch(d -> d.key().equals(m.documentKey()))).map(Review::typed).toList();
+        if (!alone.isEmpty()) {
+            out.add(new Stitch.Document("manual", List.of(), alone, List.of(), List.of()));
+        }
+        return out;
+    }
+
+    private static Stitch.Item typed(TypedLine m) {
+        Seen none = Seen.NOTHING;
+        Row r = new Row(m.key(), null, Kind.ITEM, null, null, Seen.of(m.title(), null, null), null, Seen.of(m.variant(), null, null), null,
+                none, none, none, none, none, none, null, null, null, false, false, false, false, true);
+        return new Stitch.Item(m.key(), List.of(r));
+    }
+
+    private static Set<Blocker> blockers(List<Document> docs, List<Question> questions) {
+        Set<Blocker> out = EnumSet.noneOf(Blocker.class);
+        List<Line> lines = docs.stream().flatMap(d -> d.lines().stream()).filter(l -> !l.skipped()).toList();
+        if (lines.isEmpty()) {
+            out.add(Blocker.NO_LINES);
+        }
+        if (!questions.isEmpty()) {
+            out.add(Blocker.QUESTIONS);
+        }
+        for (Line l : lines) {
+            if (l.product() == null) {
+                out.add(Blocker.NO_PRODUCT);
+            }
+            l.proofs().values().forEach(p -> {
+                if (p.status() == Status.UNCONFIRMED) {
+                    out.add(Blocker.UNCONFIRMED);
+                } else if (p.status() == Status.BLOCKED) {
+                    out.add(Blocker.DEFERRED);
+                }
+            });
+        }
+        for (Document d : docs) {
+            Set<InvoiceMoney.Problem> p = d.money().problems();
+            if (p.contains(InvoiceMoney.Problem.NO_RATE)) {
+                out.add(Blocker.NO_RATE);
+            }
+            if (p.stream().anyMatch(x -> x != InvoiceMoney.Problem.NO_RATE) || !d.proofs().get(Field.TOTAL).status().settled()) {
+                out.add(Blocker.MONEY);
+            }
+        }
+        return out;
+    }
+}

@@ -1,0 +1,273 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney.Total;
+import com.maxsolch.shop.procurement.domain.evidence.Proof.Status;
+import com.maxsolch.shop.procurement.domain.evidence.Question.Place;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
+import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Document;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Line;
+import com.maxsolch.shop.procurement.domain.evidence.Stitch.Item;
+
+import java.math.BigDecimal;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** The review of one document: its head, its lines, its money and what is still to be asked about them. */
+final class DocumentReview {
+
+    private static final Pattern DATE = Pattern.compile("(20\\d\\d)\\D{1,3}(\\d{1,2})\\D{1,3}(\\d{1,2})");
+
+    private final Stitch.Document doc;
+    private final ReviewInput in;
+    private final LineIdentity.Tools tools;
+    private final List<Question> questions = new ArrayList<>();
+    private final Map<Field, Proof> proofs = new EnumMap<>(Field.class);
+
+    DocumentReview(Stitch.Document doc, ReviewInput in, LineIdentity.Tools tools) {
+        this.doc = doc;
+        this.in = in;
+        this.tools = tools;
+    }
+
+    List<Question> questions() {
+        return questions;
+    }
+
+    Document run() {
+        boolean whole = doc.seams().isEmpty() & holes();
+        doc.seams().forEach(s -> questions.add(Questions.repeat(s)));
+        String currency = currency();
+        BigDecimal rate = "UAH".equals(currency) ? BigDecimal.ONE : currency == null ? null : in.rates().get(currency);
+        Map<Item, LineNumbers> numbers = new LinkedHashMap<>();
+        Set<String> skipped = new HashSet<>();
+        for (Item i : doc.items()) {
+            numbers.put(i, LineNumbers.of(i.row(), in.facts()));
+            if ("SKIP".equals(in.facts().get(i.key(), Field.STATE, null))) {
+                skipped.add(i.key());
+            }
+        }
+        boolean complete = numbers.values().stream().allMatch(n -> n.grossMinor() != null);
+        List<Item> priced = doc.items().stream().filter(i -> !skipped.contains(i.key()) && numbers.get(i).grossMinor() != null).toList();
+        List<InvoiceMoney.Line> lines = new ArrayList<>();
+        for (int k = 0; k < priced.size(); k++) {
+            LineNumbers n = numbers.get(priced.get(k));
+            lines.add(new InvoiceMoney.Line(k, n.qty(), n.grossMinor()));
+        }
+        Long total = total();
+        DocumentMoney money = DocumentMoney.of(doc.heads(), lines, priced.stream().map(Item::key).toList(), total, rate, in.facts());
+        boolean printed = numbers.values().stream().allMatch(LineNumbers::printed);
+        boolean adds = complete && printed && skipped.isEmpty() && (money.invoice().total() == Total.EXACT || subtotal(lines));
+        List<Line> out = new ArrayList<>();
+        for (Item i : doc.items()) {
+            int at = priced.indexOf(i);
+            LineNumbers n = adds ? numbers.get(i).provenByTotal() : numbers.get(i);
+            out.add(line(i, n, at < 0 ? null : money.invoice().lines().get(at), skipped.contains(i.key())));
+        }
+        proveTotal(total, money, complete && whole);
+        if (complete && whole) {
+            money.open().forEach(a -> questions.add(Questions.belongs(a, out, doc.heads().stream().filter(r -> r.key().equals(a.key()))
+                    .map(DocumentMoney::basis).findFirst().orElseThrow())));
+        }
+        head(Field.SELLER, Kind.SELLER);
+        head(Field.ORDER_NO, Kind.ORDER_NO);
+        return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
+                date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, money.invoice(), Map.copyOf(proofs));
+    }
+
+    private boolean holes() {
+        boolean closed = true;
+        for (ReconciledPage.Hole h : doc.holes()) {
+            String said = in.facts().get(h.key(), Field.HOLE, h.key());
+            if (said == null) {
+                questions.add(Questions.hole(h));
+            }
+            closed &= said != null && !Facts.UNKNOWN.equals(said);
+        }
+        return closed;
+    }
+
+    private Line line(Item i, LineNumbers n, InvoiceMoney.LineMoney money, boolean skip) {
+        Row r = i.row();
+        LineIdentity id = LineIdentity.of(r, in.facts(), tools);
+        Map<Field, Proof> p = new EnumMap<>(Field.class);
+        String numbersBasis = LineNumbers.basis(Field.QTY, r);
+        String nameBasis = LineIdentity.basis(r);
+        p.put(Field.QTY, looked(r, n.qtyProof(), numbersBasis));
+        p.put(Field.UNIT, looked(r, n.unitProof(), LineNumbers.basis(Field.UNIT, r)));
+        p.put(Field.NAME, id.name());
+        p.put(Field.PRODUCT, id.productProof());
+        Map<Field, String> basis = Map.of(Field.QTY, numbersBasis, Field.UNIT, LineNumbers.basis(Field.UNIT, r), Field.NAME, nameBasis,
+                Field.MODEL, nameBasis, Field.COLOR, nameBasis, Field.MARKING, nameBasis, Field.PRODUCT, nameBasis, Field.PRODUCT_REASON, nameBasis);
+        Line l = new Line(i.key(), i.places(), r.title().shown(), blank(r.titleRu()), r.variant().shown(), blank(r.variantRu()), n.qty(), n.unitMinor(),
+                n.grossMinor(), skip, id.facts(), id.match(), id.product(), p, basis);
+        if (!skip) {
+            ask(l, id);
+            price(l, money, p);
+        }
+        return l;
+    }
+
+    private void ask(Line l, LineIdentity id) {
+        for (Field f : List.of(Field.QTY, Field.UNIT)) {
+            if (l.proofs().get(f).status() == Status.QUESTION) {
+                questions.add(Questions.number(f, l.key(), l.places(), l.proofs().get(f), l.basis().get(f)));
+            }
+        }
+        String basis = l.basis().get(Field.NAME);
+        if (id.asks() != null) {
+            String why = l.title() == null ? "Название не прочиталось." : "Чтения разошлись: " + String.join(" и ", id.name().conflicts()) + ".";
+            questions.add(Questions.name(l, id.asks(), why, basis));
+        } else if (id.productProof().status() == Status.QUESTION) {
+            questions.add(Questions.product(l, id.code(), id.why(), basis));
+        } else if (id.productProof().status() == Status.BLOCKED && !id.differs().isEmpty()) {
+            questions.add(Questions.contradiction(l, id.differs(), basis));
+        }
+    }
+
+    /** The price of one after the discounts, against earlier purchases of the same execution and our own price. */
+    private void price(Line l, InvoiceMoney.LineMoney money, Map<Field, Proof> p) {
+        if (money == null) {
+            return;
+        }
+        String basis = Fingerprint.of(Field.PRICE_REASON, l.key(), money.netMinor(), money.qty());
+        if (money.netMinor() == 0) {
+            reason(l, p, Field.FREE_REASON, basis, Questions.free(l, basis));
+        } else if (money.netUahMinor() != null && l.product() != null && !l.product().fresh()) {
+            ReviewInput.Known known = in.prices().get(LineIdentity.id(l.product()));
+            if (known != null) {
+                PriceGuard.Decision d = PriceGuard.check(money.netUahMinor() / money.qty(), known.retailMinor(), known.purchases(), in.asOf());
+                if (d.verdict() == PriceGuard.Verdict.ASK) {
+                    reason(l, p, Field.PRICE_REASON, basis, Questions.price(l, d, basis));
+                }
+            }
+        }
+    }
+
+    private void reason(Line l, Map<Field, Proof> p, Field f, String basis, Question q) {
+        String said = in.facts().get(l.key(), f, basis);
+        if (said == null) {
+            questions.add(q);
+        }
+        p.put(f, Proof.of(f, said == null ? Status.QUESTION : Facts.UNKNOWN.equals(said) ? Status.BLOCKED : Status.MANUAL, said, "reason"));
+    }
+
+    /** One look of a person at the whole line («совпадает со скрином») stands for every value the readings agree on. */
+    private Proof looked(Row r, Proof p, String basis) {
+        String said = in.facts().get(r.key(), p.field(), basis);
+        if (Facts.UNKNOWN.equals(said)) {
+            return Proof.of(p.field(), Status.BLOCKED, p.value(), "put-aside");
+        }
+        return p;
+    }
+
+    private Long total() {
+        String said = in.facts().get(doc.key(), Field.TOTAL, totalBasis());
+        if (said != null) {
+            return Printed.money(said);
+        }
+        Set<Long> all = totals();
+        return all.size() == 1 ? all.iterator().next() : null;
+    }
+
+    private Set<Long> totals() {
+        Set<Long> all = new HashSet<>();
+        doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL).forEach(r -> all.addAll(r.amount().values(Printed::money)));
+        return all;
+    }
+
+    private String totalBasis() {
+        return Fingerprint.of(Field.TOTAL, doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL).map(r -> Fingerprint.of(r.amount())).toList());
+    }
+
+    /** The goods without discounts are printed apart and equal the sum of the lines. */
+    private boolean subtotal(List<InvoiceMoney.Line> lines) {
+        long sum = lines.stream().mapToLong(InvoiceMoney.Line::grossMinor).sum();
+        return doc.heads().stream().filter(r -> r.kind() == Kind.SUBTOTAL && r.amount().twice()).map(r -> r.amount().only(Printed::money))
+                .anyMatch(v -> Objects.equals(v, sum));
+    }
+
+    /** Asked last: a wrong line explains a wrong total, and it is the line that must be corrected. */
+    private void proveTotal(Long total, DocumentMoney money, boolean ready) {
+        String said = in.facts().get(doc.key(), Field.TOTAL, totalBasis());
+        List<Place> places = doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL).map(r -> new Place(r.pageId(), r.box())).toList();
+        Total state = money.invoice().total();
+        if (state == Total.EXACT || state == Total.ROUNDED) {
+            proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, said == null ? Status.PROVEN : Status.MANUAL, total, state == Total.EXACT ? "adds-up" : "rounding"));
+            return;
+        }
+        if (state == Total.MISSING && said != null) {
+            boolean aside = Facts.UNKNOWN.equals(said);
+            proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, aside ? Status.BLOCKED : Status.MANUAL, null, "no-total"));
+            return;
+        }
+        String why = state == Total.MISSING ? totals().isEmpty() ? "Итог заказа не нашёлся." : "Итог прочитан по-разному."
+                : "Позиции не сходятся с итогом: разница " + BigDecimal.valueOf(money.invoice().differenceMinor(), 2).toPlainString() + ".";
+        proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, said == null ? Status.QUESTION : Status.BLOCKED, total, "does-not-add"));
+        boolean numbersOpen = questions.stream().anyMatch(q -> q.code() == QuestionCode.Q8);
+        if (ready && money.open().isEmpty() && said == null && !numbersOpen) {
+            questions.add(Questions.total(doc.key(), places, why, totalBasis()));
+        }
+    }
+
+    private String currency() {
+        String said = in.facts().get(doc.key(), Field.CURRENCY, null);
+        Set<String> seen = new HashSet<>();
+        doc.heads().forEach(r -> add(seen, r.currency(), r.raw()));
+        doc.items().forEach(i -> add(seen, i.row().currency(), i.row().unit().shown()));
+        String c = said != null ? said : seen.size() == 1 ? seen.iterator().next() : null;
+        proofs.put(Field.CURRENCY, Proof.of(Field.CURRENCY, said != null ? Status.MANUAL : c != null ? Status.PROVEN : Status.QUESTION, c, "sign"));
+        if (c == null && !doc.items().isEmpty()) {
+            questions.add(Questions.currency(doc.key(), doc.items().getFirst().places()));
+        }
+        return c;
+    }
+
+    private static void add(Set<String> seen, String code, String text) {
+        String c = Printed.currency(code) != null ? Printed.currency(code) : Printed.currency(text);
+        if (c != null) {
+            seen.add(c);
+        }
+    }
+
+    /** The seller and the order number do not stop the work: a missing one is shown as missing. */
+    private void head(Field f, Kind k) {
+        String said = in.facts().get(doc.key(), f, null);
+        boolean same = doc.heads().stream().filter(r -> r.kind() == k).map(Stitch::name).distinct().count() <= 1;
+        String v = said != null ? said : shown(k);
+        proofs.put(f, Proof.of(f, said != null ? Status.MANUAL : v == null || !same ? Status.UNCONFIRMED : Status.PROVEN, v, v == null ? "not-read" : "readings-agree"));
+    }
+
+    private String shown(Kind k) {
+        return doc.heads().stream().filter(r -> r.kind() == k).map(r -> r.amount().shown() != null ? r.amount().shown() : r.raw())
+                .filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private String said(Field f, String read) {
+        String s = in.facts().get(doc.key(), f, null);
+        return s == null ? read : s;
+    }
+
+    private static LocalDate date(String s) {
+        Matcher m = DATE.matcher(s == null ? "" : s);
+        try {
+            return m.find() ? LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))) : null;
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    private static String blank(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+}

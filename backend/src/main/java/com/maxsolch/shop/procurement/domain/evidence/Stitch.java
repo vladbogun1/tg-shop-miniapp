@@ -1,0 +1,243 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import com.maxsolch.shop.procurement.domain.evidence.Question.Place;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
+import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Hole;
+import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+
+/**
+ * Makes documents out of pictures: several orders in one upload are told apart, the goods seen on two neighbouring
+ * screenshots become one line only when the pictures themselves prove the overlap or a person says so. The total of the
+ * order never decides which line is extra.
+ */
+final class Stitch {
+
+    private static final int EDGE = 20;
+
+    /** A line of a document; {@code rows} — every place it is seen at, the fullest first. */
+    record Item(String key, List<Row> rows) {
+        Row row() {
+            return rows.getFirst();
+        }
+
+        List<Place> places() {
+            return rows.stream().map(r -> new Place(r.pageId(), r.box())).toList();
+        }
+    }
+
+    /** Goods at the end of one picture that look like the ones at the beginning of the next: one purchase or two. */
+    record Seam(String key, String basis, List<Row> above, List<Row> below) {
+    }
+
+    record Document(String key, List<Row> heads, List<Item> items, List<Seam> seams, List<Hole> holes) {
+    }
+
+    private Stitch() {
+    }
+
+    static List<Document> documents(List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts) {
+        List<List<Row>> parts = split(pages.stream().flatMap(p -> p.rows().stream()).toList());
+        List<Document> out = new ArrayList<>();
+        for (List<Row> part : parts) {
+            Set<String> own = new LinkedHashSet<>(part.stream().map(Row::pageId).toList());
+            List<Hole> holes = new ArrayList<>();
+            // a picture shared by two orders keeps its holes with the first of them
+            pages.stream().filter(p -> own.contains(p.pageId()) && out.stream().noneMatch(d -> seenOn(d, p.pageId())))
+                    .forEach(p -> holes.addAll(p.holes()));
+            out.add(document(part, new ArrayList<>(own), overlaps, facts, holes));
+        }
+        return out;
+    }
+
+    private static boolean seenOn(Document d, String pageId) {
+        return d.heads().stream().anyMatch(r -> r.pageId().equals(pageId))
+                || d.items().stream().anyMatch(i -> i.rows().stream().anyMatch(r -> r.pageId().equals(pageId)));
+    }
+
+    /** Marketplaces print the order number above the goods or under them; the first one in the upload tells which. */
+    private static List<List<Row>> split(List<Row> rows) {
+        Kind mark = distinct(rows, Kind.ORDER_NO) > 1 ? Kind.ORDER_NO : distinct(rows, Kind.ORDER_NO) == 0 && distinct(rows, Kind.SELLER) > 1 ? Kind.SELLER : null;
+        if (mark == null) {
+            return rows.isEmpty() ? List.of() : List.of(rows);
+        }
+        int firstMark = indexOf(rows, mark);
+        boolean under = mark == Kind.ORDER_NO && rows.subList(0, firstMark).stream().anyMatch(Row::item);
+        List<List<Row>> out = new ArrayList<>();
+        List<Row> now = new ArrayList<>();
+        String current = null;
+        boolean closed = false;
+        for (Row r : rows) {
+            String value = r.kind() == mark ? name(r) : null;
+            boolean next = under ? closed && (r.item() || r.kind() == Kind.SELLER)
+                    : value != null && current != null && !value.equals(current);
+            if (next) {
+                List<Row> carried = under ? List.of() : tail(now);
+                now.subList(now.size() - carried.size(), now.size()).clear();
+                out.add(now);
+                now = new ArrayList<>(carried);
+                closed = false;
+            }
+            now.add(r);
+            if (value != null) {
+                current = value;
+                closed = true;
+            }
+        }
+        out.add(now);
+        return out;
+    }
+
+    /** The shop name printed right above the next order number belongs to the next order. */
+    private static List<Row> tail(List<Row> now) {
+        int n = now.size();
+        return n > 1 && now.get(n - 1).kind() == Kind.SELLER ? List.of(now.get(n - 1)) : List.of();
+    }
+
+    private static int indexOf(List<Row> rows, Kind k) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).kind() == k) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static long distinct(List<Row> rows, Kind k) {
+        return rows.stream().filter(r -> r.kind() == k).map(Stitch::name).filter(s -> !s.isEmpty()).distinct().count();
+    }
+
+    static String name(Row r) {
+        String s = Printed.text(r.amount().shown() != null ? r.amount().shown() : r.raw());
+        return r.kind() == Kind.ORDER_NO ? s.replaceAll("[^0-9a-z]", "") : s;
+    }
+
+    private static Document document(List<Row> rows, List<String> pages, List<ReviewInput.Overlap> overlaps, Facts facts, List<Hole> holes) {
+        List<Item> items = new ArrayList<>();
+        List<Seam> seams = new ArrayList<>();
+        String before = null;
+        for (String page : pages) {
+            List<Row> here = rows.stream().filter(r -> r.item() && r.pageId().equals(page)).toList();
+            int repeats = 0;
+            if (before != null && !here.isEmpty()) {
+                String upper = before;
+                List<Item> last = lastOf(items, upper);
+                repeats = run(last.stream().map(i -> on(i, upper)).toList(), here);
+                if (repeats > 0) {
+                    List<Row> above = last.subList(last.size() - repeats, last.size()).stream().map(i -> on(i, upper)).toList();
+                    List<Row> below = here.subList(0, repeats);
+                    Seam seam = new Seam(before + "+" + page, Fingerprint.of(texts(above), texts(below)), above, below);
+                    String said = facts.get(seam.key(), Field.REPEAT, seam.basis());
+                    if (!proven(overlaps, above, below) && !"ONE".equals(said)) {
+                        repeats = 0;
+                        if (said == null) {
+                            seams.add(seam);
+                        }
+                    }
+                } else {
+                    torn(last, here, holes);
+                }
+            }
+            for (int i = 0; i < repeats; i++) {
+                int at = items.size() - repeats + i;
+                items.set(at, join(items.get(at), here.get(i)));
+            }
+            here.stream().skip(repeats).forEach(r -> items.add(new Item(r.key(), List.of(r))));
+            if (!here.isEmpty()) {
+                before = page;
+            }
+        }
+        return new Document(rows.getFirst().key(), rows.stream().filter(r -> !r.item()).toList(), items, seams, holes);
+    }
+
+    private static List<Item> lastOf(List<Item> items, String page) {
+        return items.stream().filter(i -> i.rows().stream().anyMatch(r -> r.pageId().equals(page))).toList();
+    }
+
+    private static Row on(Item i, String page) {
+        return i.rows().stream().filter(r -> r.pageId().equals(page)).findFirst().orElse(i.row());
+    }
+
+    private static List<String> texts(List<Row> rows) {
+        return rows.stream().map(r -> Fingerprint.of(r.title(), r.variant(), r.qty(), r.unit(), r.total())).toList();
+    }
+
+    /** How many goods at the end of the upper picture repeat, in the same order, at the beginning of the lower one. */
+    private static int run(List<Row> above, List<Row> below) {
+        for (int n = Math.min(above.size(), below.size()); n > 0; n--) {
+            boolean all = true;
+            for (int i = 0; i < n && all; i++) {
+                all = alike(above.get(above.size() - n + i), below.get(i));
+            }
+            if (all) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean alike(Row a, Row b) {
+        boolean cut = a.cutTop() || a.cutBottom() || b.cutTop() || b.cutBottom();
+        return title(a, b, cut) && fits(a.variant(), b.variant(), Printed::text, cut) && fits(a.qty(), b.qty(), Printed::count, cut)
+                && fits(a.unit(), b.unit(), Printed::money, cut) && fits(a.total(), b.total(), Printed::money, cut);
+    }
+
+    private static boolean title(Row a, Row b, boolean cut) {
+        String x = Printed.text(a.title().shown()).replace("…", "");
+        String y = Printed.text(b.title().shown()).replace("…", "");
+        if (x.isEmpty() || y.isEmpty()) {
+            return cut && !(x.isEmpty() && y.isEmpty() && a.variant().empty() && b.variant().empty());
+        }
+        return x.equals(y) || (cut && (x.startsWith(y) || y.startsWith(x) || x.endsWith(y) || y.endsWith(x)));
+    }
+
+    private static <V> boolean fits(Seen a, Seen b, Function<String, V> parse, boolean cut) {
+        Set<V> x = a.values(parse);
+        Set<V> y = b.values(parse);
+        return x.isEmpty() || y.isEmpty() ? cut || x.equals(y) : x.stream().anyMatch(y::contains);
+    }
+
+    private static boolean proven(List<ReviewInput.Overlap> overlaps, List<Row> above, List<Row> below) {
+        return overlaps.stream().anyMatch(o -> o.above().equals(above.getFirst().pageId()) && o.below().equals(below.getFirst().pageId())
+                && above.stream().allMatch(r -> r.box() != null && r.box().top() >= o.from() - EDGE)
+                && below.stream().allMatch(r -> r.box() != null && r.box().bottom() <= o.to() + EDGE));
+    }
+
+    /** A line cut by the edge of a picture that does not go on at the next one: something was between them. */
+    private static void torn(List<Item> last, List<Row> here, List<Hole> holes) {
+        if (!last.isEmpty() && last.getLast().row().cutBottom() && !here.isEmpty()) {
+            Row r = last.getLast().row();
+            holes.add(new Hole(r.pageId(), r.box(), r.raw(), "CUT"));
+        }
+    }
+
+    private static Item join(Item i, Row r) {
+        Row a = i.row();
+        boolean aCut = a.cutTop() || a.cutBottom();
+        boolean rCut = r.cutTop() || r.cutBottom();
+        Row main = aCut && !rCut ? r : a;
+        Row other = main == a ? r : a;
+        Row full = new Row(i.key(), main.pageId(), Kind.ITEM, main.box(), main.raw(), either(main.title(), other.title()),
+                either(main.titleRu(), other.titleRu()), either(main.variant(), other.variant()), either(main.variantRu(), other.variantRu()),
+                either(main.sku(), other.sku()), either(main.qty(), other.qty()), either(main.setSize(), other.setSize()),
+                either(main.unit(), other.unit()), either(main.total(), other.total()), either(main.amount(), other.amount()),
+                either(main.currency(), other.currency()), main.scope(), main.included(), aCut && rCut, false, main.one() && other.one(),
+                main.disputed(), main.looked() || other.looked());
+        List<Row> rows = new ArrayList<>(List.of(full, other));
+        i.rows().stream().skip(1).forEach(rows::add);
+        return new Item(i.key(), rows);
+    }
+
+    private static Seen either(Seen a, Seen b) {
+        return a.empty() ? b : a;
+    }
+
+    private static String either(String a, String b) {
+        return a == null || a.isBlank() ? b : a;
+    }
+}
