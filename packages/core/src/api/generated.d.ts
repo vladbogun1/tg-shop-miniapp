@@ -2227,6 +2227,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Is the mailbox set up, letters waiting and given up, the last error */
+        get: operations["AdminMailController_mailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mail/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test letter now (to = empty: to the shop's own mailbox) and return the server's answer */
+        post: operations["AdminMailController_sendTestMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/metrics/customers": {
         parameters: {
             query?: never;
@@ -2926,6 +2960,57 @@ export interface paths {
         post: operations["AdminOrderController_grantGiftCase"];
         /** Take back a case whose prize is a discount or a code; its unused code stops working */
         delete: operations["AdminOrderGiftCaseController_withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The address and how the last letter is doing */
+        get: operations["AdminGuestOrderController_contact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/guest/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Another address: the old link stops working, a new one is sent */
+        put: operations["AdminGuestOrderController_changeEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/guest/letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the link again; close=true closes the old link first */
+        post: operations["AdminGuestOrderController_sendLink"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5283,6 +5368,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guest/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place an order without signing in; the answer sets the cookie that opens it */
+        post: operations["GuestOrderController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The order; 403 GUEST_SESSION_REQUIRED when this browser has not opened it */
+        get: operations["GuestOrderController_order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unpaid order with an optional reason */
+        post: operations["GuestOrderController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/cancel-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to cancel a paid order; the reason is required */
+        post: operations["GuestOrderController_cancelRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the letters go and whether the last one was sent */
+        get: operations["GuestOrderController_contact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a mistyped address: only in the browser of the checkout, until the order is paid */
+        put: operations["GuestOrderController_correctEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the letter with the link again (once a minute) */
+        post: operations["GuestOrderController_sendAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat messages, newest page first (use before= to load older ones) */
+        get: operations["GuestOrderController_messages"];
+        put?: never;
+        /** Write to the shop */
+        post: operations["GuestOrderController_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the shop's messages as read */
+        post: operations["GuestOrderController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A monobank payment page for what is due; it always returns to the site */
+        post: operations["GuestOrderPaymentController_startPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/payment/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask monobank for the latest payment status now and return the order */
+        post: operations["GuestOrderPaymentController_refreshPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment receipts of the order with short-lived signed download links */
+        get: operations["GuestOrderPaymentController_receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the order in this browser: the link's token and the last 4 digits of the phone */
+        post: operations["GuestOrderController_enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guest/orders/{id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a chat attachment */
+        post: operations["GuestOrderController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -6362,6 +6686,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/guest-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether an order may be placed without signing in, and its limits */
+        get: operations["PublicOrderLimitsController_guestCheckout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/order-limits": {
         parameters: {
             query?: never;
@@ -6835,6 +7176,7 @@ export interface components {
             customerProblemReason: string | null;
             exchangeOfId: string | null;
             exchangeOrderIds: string[];
+            guest: boolean;
             mergedFromIds: string[];
             mergedIntoId: string | null;
             /** Format: int64 */
@@ -7136,6 +7478,23 @@ export interface components {
             subjectId: string;
             /** Format: date-time */
             undoUntil: string;
+        };
+        AiAiStateState: {
+            configured: boolean;
+            day: components["schemas"]["Money"];
+            enabled: boolean;
+            /** Format: int64 */
+            lostRows: number;
+            model: string;
+            month: components["schemas"]["Money"];
+            providers: components["schemas"]["ProviderState"][];
+            /** Format: int32 */
+            rateMilli: number;
+            /** Format: int64 */
+            reservesMicroUsd: number;
+            /** Format: int32 */
+            running: number;
+            serper: components["schemas"]["SerperState"];
         };
         AiAiSummarySummary: {
             configured: boolean;
@@ -8569,6 +8928,11 @@ export interface components {
             amountDueMinor: number;
             orderId: string;
         };
+        CreateRequest: {
+            email: string;
+            locale?: string;
+            order: components["schemas"]["CreateOrderRequest"];
+        };
         CreateThreadRequest: {
             attachmentUrl?: string;
             fileName?: string;
@@ -9010,8 +9374,15 @@ export interface components {
             at: string;
             name: string;
         };
+        EmailRequest: {
+            email: string;
+        };
         EndpointRequest: {
             endpoint?: string;
+        };
+        EnterRequest: {
+            phoneEnd: string;
+            token: string;
         };
         EntryDto: {
             admin: components["schemas"]["AdminDto"] | null;
@@ -9374,6 +9745,17 @@ export interface components {
             /** Format: int64 */
             itemId: number | null;
         };
+        GuestContactDto: {
+            canChangeEmail: boolean;
+            email: string;
+            /** Format: date-time */
+            letterAt: string | null;
+            /** @enum {string|null} */
+            letterStatus: "PENDING" | "SENT" | "FAILED" | "CANCELLED" | null;
+        };
+        GuestEmailRequest: {
+            email: string;
+        };
         Hit: {
             snippet: string;
             title: string;
@@ -9645,7 +10027,7 @@ export interface components {
             /** @enum {string} */
             result: "OK" | "FAILED" | "SKIPPED";
             /** @enum {string} */
-            source: "BOT" | "SITE" | "MINIAPP" | "PAYMENT" | "SYSTEM";
+            source: "BOT" | "SITE" | "MINIAPP" | "PAYMENT" | "SYSTEM" | "MAIL";
             summary: string | null;
             /** Format: int64 */
             tgUserId: number | null;
@@ -9829,6 +10211,22 @@ export interface components {
         LowMarginRequest: {
             brands?: string[];
             products?: string[];
+        };
+        MailMailerSent: {
+            badAddress: boolean;
+            error: string;
+            ok: boolean;
+        };
+        MailMailerStatus: {
+            configured: boolean;
+            /** Format: int64 */
+            failed: number;
+            from: string;
+            lastError: string;
+            /** Format: date-time */
+            lastSentAt: string;
+            /** Format: int64 */
+            waiting: number;
         };
         ManualBatchDto: {
             batch: components["schemas"]["AiBatchDto"];
@@ -10239,6 +10637,15 @@ export interface components {
             ref: string;
             type: string;
         };
+        Offer: {
+            enabled: boolean;
+            /** Format: int32 */
+            maxPerProduct: number;
+            /** Format: int32 */
+            maxUnits: number;
+            /** Format: int32 */
+            payWithinMinutes: number;
+        };
         Online: {
             /** Format: date-time */
             at: string;
@@ -10398,6 +10805,7 @@ export interface components {
             deliveryMethod: "NOVA_POSHTA" | "PICKUP" | null;
             exchangeOfId: string | null;
             exchangeOrderIds: string[];
+            guest: boolean;
             id: string;
             /** Format: int32 */
             itemsCount: number;
@@ -11523,7 +11931,7 @@ export interface components {
         RevalidateResult: {
             error: string;
             ok: boolean;
-            status: components["schemas"]["Status"];
+            status: components["schemas"]["SiteSiteRevalidatorStatus"];
         };
         ReviewFeed: {
             items: components["schemas"]["FeedReview"][];
@@ -11765,6 +12173,14 @@ export interface components {
             orderedWithin30: number;
             weekStart: string;
         };
+        SiteSiteRevalidatorStatus: {
+            enabled: boolean;
+            lastError: string;
+            /** Format: date-time */
+            lastErrorAt: string;
+            /** Format: date-time */
+            lastSuccessAt: string;
+        };
         SitemapCategory: {
             slug: string;
             /** Format: date-time */
@@ -11949,23 +12365,6 @@ export interface components {
             /** Format: int64 */
             userId: number;
         };
-        State: {
-            configured: boolean;
-            day: components["schemas"]["Money"];
-            enabled: boolean;
-            /** Format: int64 */
-            lostRows: number;
-            model: string;
-            month: components["schemas"]["Money"];
-            providers: components["schemas"]["ProviderState"][];
-            /** Format: int32 */
-            rateMilli: number;
-            /** Format: int64 */
-            reservesMicroUsd: number;
-            /** Format: int32 */
-            running: number;
-            serper: components["schemas"]["SerperState"];
-        };
         Stats: {
             locales: {
                 [key: string]: {
@@ -11973,14 +12372,6 @@ export interface components {
                 };
             };
             texts: components["schemas"]["TextCounts"];
-        };
-        Status: {
-            enabled: boolean;
-            lastError: string;
-            /** Format: date-time */
-            lastErrorAt: string;
-            /** Format: date-time */
-            lastSuccessAt: string;
         };
         StatusRequest: {
             status?: string;
@@ -12211,6 +12602,9 @@ export interface components {
             /** Format: int64 */
             id: number;
             key: string;
+        };
+        TestRequest: {
+            to?: string;
         };
         TextCounts: {
             /** Format: int32 */
@@ -14219,7 +14613,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["State"];
+                    "*/*": components["schemas"]["AiAiStateState"];
                 };
             };
         };
@@ -15956,6 +16350,50 @@ export interface operations {
             };
         };
     };
+    AdminMailController_mailStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerStatus"];
+                };
+            };
+        };
+    };
+    AdminMailController_sendTestMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerSent"];
+                };
+            };
+        };
+    };
     AdminMetricsController_customers: {
         parameters: {
             query?: {
@@ -17087,6 +17525,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminGuestOrderController_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
+                };
+            };
+        };
+    };
+    AdminGuestOrderController_changeEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
+                };
+            };
+        };
+    };
+    AdminGuestOrderController_sendLink: {
+        parameters: {
+            query?: {
+                close?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
                 };
             };
         };
@@ -19279,7 +19789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Status"];
+                    "*/*": components["schemas"]["SiteSiteRevalidatorStatus"];
                 };
             };
         };
@@ -20866,6 +21376,370 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CatalogSchemaDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreateOrderResponse"];
+                };
+            };
+        };
+    };
+    GuestOrderController_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_cancelRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_correctEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_sendAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestContactDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_messages: {
+        parameters: {
+            query?: {
+                before?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderMessageDto"][];
+                };
+            };
+        };
+    };
+    GuestOrderController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderMessageDto"];
+                };
+            };
+        };
+    };
+    GuestOrderController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuestOrderPaymentController_startPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStartResponse"];
+                };
+            };
+        };
+    };
+    GuestOrderPaymentController_refreshPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    GuestOrderPaymentController_receipts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReceiptDto"][];
+                };
+            };
+        };
+    };
+    GuestOrderController_enter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuestOrderController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UploadResponse"];
                 };
             };
         };
@@ -22477,6 +23351,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GiftResponse"];
+                };
+            };
+        };
+    };
+    PublicOrderLimitsController_guestCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Offer"];
                 };
             };
         };
