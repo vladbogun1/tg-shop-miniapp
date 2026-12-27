@@ -1,0 +1,108 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * The words of supplier documents and of the catalogue, from a versioned text resource
+ * ({@code procurement/evidence/dictionary-1.txt}). One line per fact, {@code #} starts a comment:
+ * <pre>
+ *   COLOR WHITE = белый | белая | white | 白色      a value of a feature and how it is written
+ *   model = plus | pro | max                       a word that changes the model: it must match on both sides
+ *   word ultimate = 大师版                          another way to write a word of the model
+ *   noise = игровая мышь | wireless                says nothing about the execution
+ *   alike COLOR GREEN LAKE_GREEN                   different words that may be the same thing: ask, do not exclude
+ * </pre>
+ */
+public final class Dictionary {
+
+    /** How something is written and what it means: a value of a feature, a word to put in its place, or noise. */
+    record Phrase(Pattern pattern, int length, Feature feature, String value) {
+    }
+
+    private static final Pattern CJK = Pattern.compile("[\\u3040-\\u30ff\\u3400-\\u9fff]");
+
+    private final List<Phrase> phrases;
+    private final Set<String> modelWords;
+    private final Map<Feature, Set<Set<String>>> alike;
+
+    private Dictionary(List<Phrase> phrases, Set<String> modelWords, Map<Feature, Set<Set<String>>> alike) {
+        this.phrases = phrases;
+        this.modelWords = modelWords;
+        this.alike = alike;
+    }
+
+    public static Dictionary parse(List<String> lines) {
+        List<Phrase> phrases = new ArrayList<>();
+        Set<String> modelWords = new HashSet<>();
+        Map<Feature, Set<Set<String>>> alike = new HashMap<>();
+        for (String raw : lines) {
+            String line = raw.strip();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            if (line.startsWith("alike ")) {
+                String[] w = line.split("\\s+");
+                alike.computeIfAbsent(Feature.valueOf(w[1]), k -> new HashSet<>()).add(Set.of(w[2], w[3]));
+                continue;
+            }
+            int eq = line.indexOf('=');
+            if (eq < 0) {
+                throw new IllegalArgumentException("dictionary line without '=': " + line);
+            }
+            String[] head = line.substring(0, eq).strip().split("\\s+");
+            for (String written : line.substring(eq + 1).split("\\|")) {
+                String text = normal(written);
+                if ("model".equals(head[0])) {
+                    modelWords.add(text);
+                } else {
+                    phrases.add(phrase(text, head));
+                }
+            }
+        }
+        phrases.sort(Comparator.comparingInt(Phrase::length).reversed());      // «extra soft» before «soft»
+        return new Dictionary(List.copyOf(phrases), Set.copyOf(modelWords), Map.copyOf(alike));
+    }
+
+    List<Phrase> phrases() {
+        return phrases;
+    }
+
+    boolean changesTheModel(String word) {
+        return modelWords.contains(word);
+    }
+
+    /** Two values that may be one: a listed pair, or a two-coloured thing named by one of its colours. */
+    boolean alike(Feature f, String a, String b) {
+        Set<String> as = Set.of(a.split("\\+"));
+        Set<String> bs = Set.of(b.split("\\+"));
+        return as.containsAll(bs) || bs.containsAll(as) || alike.getOrDefault(f, Set.of()).contains(Set.of(a, b));
+    }
+
+    /** One way of writing: full-width digits and letters folded, lower case, one space, one apostrophe. */
+    static String normal(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replace('ё', 'е')
+                .replaceAll("[’`´ʼ]", "'").replaceAll("[\\s\\u00a0]+", " ").strip();
+    }
+
+    /** A Chinese word is found inside a run of characters; any other one only as whole words. */
+    private static Phrase phrase(String text, String[] head) {
+        String body = Pattern.quote(text).replace(" ", "\\E[ \\-]+\\Q");
+        boolean inside = CJK.matcher(text).find();
+        String regex = inside ? (Character.isLetter(text.charAt(0)) && text.charAt(0) < 128 ? "(?<![\\p{L}\\p{N}&&[^\\u3400-\\u9fff]])" : "") + body
+                : "(?<![\\p{L}\\p{N}&&[^\\u3400-\\u9fff]])" + body + "(?![\\p{L}\\p{N}+&&[^\\u3400-\\u9fff]])";
+        return switch (head[0]) {
+            case "noise" -> new Phrase(Pattern.compile(regex), text.length(), null, "");
+            case "word" -> new Phrase(Pattern.compile(regex), text.length(), null, head[1]);
+            default -> new Phrase(Pattern.compile(regex), text.length(), Feature.valueOf(head[0]), head[1]);
+        };
+    }
+}

@@ -3,7 +3,7 @@ package com.maxsolch.shop.procurement.domain;
 import com.maxsolch.shop.platform.util.Money;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -211,34 +211,32 @@ public final class BatchCost {
         return Money.convert(minor, rate);
     }
 
-    /** {@code total} split by {@code weights}, largest remainder: the parts add up to {@code total} exactly. */
+    /**
+     * {@code total} split by {@code weights}, largest remainder: the parts add up to {@code total} exactly. Equal
+     * remainders go to the smaller id. Whole numbers only: a remainder is compared exactly, however big the sums are.
+     */
     public static Map<Long, Long> split(long total, Map<Long, Long> weights) {
-        long sum = weights.values().stream().mapToLong(Long::longValue).sum();
+        BigInteger sum = weights.values().stream().map(BigInteger::valueOf).reduce(BigInteger.ZERO, BigInteger::add);
         Map<Long, Long> out = new HashMap<>();
-        if (sum <= 0) {
+        if (sum.signum() <= 0) {
             return out;
         }
-        List<long[]> rest = new ArrayList<>();
-        long given = 0;
+        Map<Long, BigInteger> rest = new HashMap<>();
+        long left = total;
         for (Map.Entry<Long, Long> w : weights.entrySet()) {
-            BigDecimal exact = BigDecimal.valueOf(total).multiply(BigDecimal.valueOf(w.getValue()))
-                    .divide(BigDecimal.valueOf(sum), 6, RoundingMode.HALF_UP);
-            long floor = exact.setScale(0, RoundingMode.FLOOR).longValueExact();
+            BigInteger exact = BigInteger.valueOf(total).multiply(BigInteger.valueOf(w.getValue()));
+            BigInteger remainder = exact.mod(sum);                               // never negative: a floor division
+            long floor = exact.subtract(remainder).divide(sum).longValueExact();
             out.put(w.getKey(), floor);
-            given += floor;
-            long frac = exact.subtract(BigDecimal.valueOf(floor)).movePointRight(6).longValue();
-            rest.add(new long[] {w.getKey(), frac, w.getValue()});
-        }
-        long left = total - given;
-        rest.sort((a, b) -> a[1] != b[1] ? Long.compare(b[1], a[1]) : Long.compare(a[0], b[0]));
-        for (int i = 0; left > 0 && !rest.isEmpty(); i = (i + 1) % rest.size()) {
-            if (rest.get(i)[2] > 0) {
-                out.merge(rest.get(i)[0], 1L, Long::sum);
-                left--;
-            } else if (rest.stream().noneMatch(r -> r[2] > 0)) {
-                break;
+            left -= floor;
+            if (remainder.signum() > 0) {
+                rest.put(w.getKey(), remainder);
             }
         }
+        // left < the number of non-zero remainders: they add up to left × sum
+        rest.entrySet().stream()
+                .sorted(Map.Entry.<Long, BigInteger>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(left).forEach(r -> out.merge(r.getKey(), 1L, Long::sum));
         return out;
     }
 }

@@ -1,0 +1,109 @@
+# Слова накладных и каталога, версия 1. Формат — в комментарии класса procurement.domain.evidence.Dictionary.
+# Длинное написание всегда проверяется раньше короткого. Неизвестное слово не угадывается: строка уходит на вопрос.
+
+# --- цвет: обычные
+COLOR WHITE = белый | белая | белое | белые | бело | білий | біла | біле | білі | біло | white | 白色 | 白
+COLOR BLACK = черный | черная | черное | черные | черно | черний | чорний | чорна | чорне | чорні | чорно | black | 黑色 | 黑
+COLOR RED = красный | красная | красное | красные | красно | червоний | червона | червоне | червоні | червоно | red | 红色 | 红
+COLOR PINK = розовый | розовая | розовое | розовые | розово | рожевий | рожева | рожеве | рожеві | рожево | pink | 粉色 | 粉
+COLOR BLUE = синий | синяя | синее | синие | сине | синій | синя | синє | сині | blue | 蓝色 | 蓝
+COLOR LIGHT_BLUE = голубой | голубая | голубое | голубые | голубо | блакитний | блакитна | блакитні | light blue | sky blue | 天蓝 | 浅蓝
+COLOR GREEN = зеленый | зеленая | зеленое | зеленые | зелено | зелений | зелена | зелене | зелені | green | 绿色 | 绿
+COLOR YELLOW = желтый | желтая | желтое | желтые | желто | жовтий | жовта | жовті | yellow | 黄色 | 黄
+COLOR ORANGE = оранжевый | оранжевая | оранжевое | оранжевые | помаранчевий | помаранчева | помаранчеві | orange | 橙色 | 橙
+COLOR PURPLE = фиолетовый | фиолетовая | фиолетовое | фиолетовые | фиолетово | фіолетовий | фіолетова | фіолетові | фиол | фолетовый | purple | 紫色 | 紫
+COLOR GREY = серый | серая | серое | серые | серо | сірий | сіра | сіре | сірі | сіро | grey | gray | 灰色 | 灰
+COLOR SILVER = серебристый | серебристая | серебристые | серебро | сріблястий | срібляста | silver | 银色 | 银
+COLOR GOLD = золотой | золотая | золотые | золото | золотий | золота | gold | 金色 | 金
+COLOR MINT = мятный | мятная | мятные | м'ятний | м'ятна | mint | 薄荷
+COLOR BROWN = коричневый | коричневая | коричневий | коричнева | brown | 棕色 | 棕
+COLOR BEIGE = бежевый | бежевая | бежевий | бежева | beige | 米色 | 米白
+COLOR LIME = салатовый | салатовая | салатный | салатная | салатовий | салатова | lime
+COLOR TURQUOISE = бирюзовый | бирюзовая | бірюзовий | бірюзова | turquoise | 青色
+COLOR SAND = песочный | песочная | пісочний | пісочна
+
+# --- цвет: названия расцветок; рядом с обычным цветом — разные вещи, но похожие (alike)
+COLOR LAKE_GREEN = lake green | озеро зеленое | озеро зелене | зеленое озеро | зелене озеро | 湖绿 | 山青色 | 山青
+COLOR INK_SHADE = ink shade | чорнильна тінь | чернильная тень | 墨影
+COLOR SHADOW_WHITE = shadow white | 曜夜白
+COLOR PHANTOM_ORANGE = phantom orange | 幻影橙
+COLOR BLAZE_SILVER = blaze silver | 焰墨银
+COLOR PURPLE_SHADOW = purple shadow | 紫影
+COLOR PETAL_PINK = petal pink | 花瓣粉
+COLOR PANDA_WHITE = panda white | 熊猫白
+COLOR NEON_BLUE = neon blue | 霓虹蓝
+COLOR HAZE_BLUE = haze blue | 雾霾蓝
+COLOR TAR_BLACK = черный как смоль | чорний як смола
+COLOR LEVIATHAN = leviatan edition | leviathan edition | leviatan | leviathan | 利维坦联名 | 利维坦
+COLOR ICE_NINJA = ice ninja
+COLOR ICE_BLADE = ice blade
+COLOR CARBON = карбон | углеродное волокно | вуглецеве волокно | carbon fiber | carbon
+COLOR BLACK = 极夜黑
+COLOR WHITE = 霜云白
+alike COLOR GREEN LAKE_GREEN
+alike COLOR BLACK INK_SHADE
+alike COLOR BLACK TAR_BLACK
+alike COLOR INK_SHADE TAR_BLACK
+alike COLOR CARBON INK_SHADE
+alike COLOR CARBON BLACK
+alike COLOR WHITE SHADOW_WHITE
+alike COLOR WHITE PANDA_WHITE
+alike COLOR ORANGE PHANTOM_ORANGE
+alike COLOR SILVER BLAZE_SILVER
+alike COLOR PURPLE PURPLE_SHADOW
+alike COLOR PINK PETAL_PINK
+alike COLOR BLUE NEON_BLUE
+alike COLOR BLUE HAZE_BLUE
+alike COLOR BLUE LIGHT_BLUE
+alike COLOR LIGHT_BLUE HAZE_BLUE
+alike COLOR LIGHT_BLUE NEON_BLUE
+alike COLOR GREY SILVER
+alike COLOR GREEN LIME
+alike COLOR GREEN MINT
+alike COLOR TURQUOISE LAKE_GREEN
+alike COLOR TURQUOISE LIGHT_BLUE
+alike COLOR TURQUOISE MINT
+
+# --- поверхность, основа, упаковка ковриков
+SURFACE FINE = 细面 | fine surface
+SURFACE COARSE = 粗面 | coarse surface
+BASE XSOFT = xsoft | x-soft | extra soft | x soft
+BASE SOFT = soft
+BASE MID = mid
+BASE HARD = hard
+PACKAGING TUBE = 筒装 | тубус | тубусе | tube
+PACKAGING STANDARD = 普通包装 | standard packaging
+PACKAGING ENVELOPE = конверт | конверте
+alike PACKAGING STANDARD ENVELOPE
+
+# --- размеры одежды (рукава)
+SIZE XS = xs | xs码
+SIZE S = s | s码
+SIZE M = m | m码
+SIZE L = l | l码
+SIZE XL = xl | xl码
+SIZE 2XL = 2xl | xxl | 2xl码 | xxl码
+SIZE 3XL = 3xl | xxxl | 3xl码
+SIZE L-XL = l-xl
+
+# --- разъём и микрофон наушников
+CONNECTOR JACK = 3.5 мм | 3,5 мм | 3.5mm | 3.5 mm | 3,5mm
+CONNECTOR USB_C = type-c | type c | usb-c | usb c
+MICROPHONE YES = с микрофоном | з мікрофоном | with mic | with microphone | 带麦
+MICROPHONE NO = без микрофона | без мікрофона | without mic | 不带麦
+
+# --- рукава
+CUT THUMB = с петлей под палец | 拇指开口款
+CUT STRAIGHT = прямой | 直播款
+
+# --- слова, которые меняют модель: должны совпасть с обеих сторон
+model = plus | pro | max | ultra | mini | air | lite | se | ultimate | extreme | advanced | turbo | he | super | light | evo | re | gt | ii | iii | iv | young | wave | balance | control | speed | nova | zero | phantom | duckbill | frost | fly | qi | rs | mk | v
+word ultimate = 大师版
+word advanced = 进阶版
+
+# --- не говорит об исполнении ничего
+noise = игровая мышь | игровая мышка | беспроводная игровая мышь | мышь | мышка | миша | бездротова ігрова миша | бездротова | ігрова | ігровая | игровая | проводная | беспроводная | беспроводной | легкая | gaming mouse | wireless | gaming | mouse | mice
+noise = клавиатура | клавіатура | игровая клавиатура | механическая | механічна | магнитная | магнітна | keyboard | mechanical | magnetic | wired | hall effect
+noise = наушники | гарнитура | гарнітура | проводные | headset | earphones | iem | коврик | килимок | mousepad | mouse pad | глайды | рукав | рукава | кабель | cable
+noise = 游戏鼠标 | 电竞 | 鼠标垫 | 鼠标 | 键盘 | 磁轴 | 游戏 | 交易快照 | 阿里自营 | 顺丰包邮 | 单只
+noise = rgb | bluetooth | cs2 | fps | pubg | apex | 7.1 | paw3395 | paw3950 | paw3955 | sampling rate | мм | mm | cm | см | шт
