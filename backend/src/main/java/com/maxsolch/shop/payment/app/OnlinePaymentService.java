@@ -66,6 +66,8 @@ public class OnlinePaymentService {
     private final ActivityLog activity;
     private final Clock clock;
     private final PaymentReturnUrls urls;
+    /** A guest order is held briefly: no new payment page when there is no time left to pay on it. */
+    private static final Duration GUEST_PAGE_MIN = Duration.ofMinutes(3);
     static final String START_LOCK = "payment-start:";
     static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
     private static final java.time.Duration START_LOCK_WAIT = java.time.Duration.ofSeconds(30);
@@ -98,21 +100,8 @@ public class OnlinePaymentService {
     }
 
     /** Tax rate codes for every receipt line (setting payment.fiscalTaxCodes, e.g. "1" or "1,2"). */
-    List<Integer> taxCodes() {
-        String raw = settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES);
-        List<Integer> out = new ArrayList<>();
-        if (raw != null) {
-            for (String part : raw.split("[,;\\s]+")) {
-                if (!part.isBlank()) {
-                    try {
-                        out.add(Integer.parseInt(part.trim()));
-                    } catch (NumberFormatException e) {
-                        log.warn("payment.fiscalTaxCodes: '{}' is not a number — ignored", part);
-                    }
-                }
-            }
-        }
-        return out;
+    private List<Integer> taxCodes() {
+        return PaymentBasket.taxCodes(settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES));
     }
 
     // ------------------------------------------------------------------ start
@@ -161,11 +150,14 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
         }
 
-        Optional<StartedPayment> live = reuseLiveInvoice(orderId, amount, display, now);
+        Optional<StartedPayment> live = reuseLiveInvoice(order, amount, display, now);
         if (live.isPresent()) {
             return live.get();
         }
 
+        if (deadlineApplies && order.isGuest() && order.getPaymentDueAt().isBefore(now.plus(GUEST_PAGE_MIN))) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
+        }
         Instant expiresAt = now.plus(Duration.ofMinutes(Math.max(5, props.getPayment().getInvoiceTtlMinutes())));
         if (deadlineApplies && order.getPaymentDueAt().isBefore(expiresAt)) {
             // monobank must not take money after we have cancelled the order.
@@ -204,8 +196,8 @@ public class OnlinePaymentService {
      * A live page of the order for the same amount and display, if there is one; otherwise the outdated pages (other
      * amount / about to expire) are closed so nobody pays twice. A payment the bank is processing blocks a new one.
      */
-    private Optional<StartedPayment> reuseLiveInvoice(byte[] orderId, long amount, String display, Instant now) {
-        List<PaymentInvoice> existing = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
+    private Optional<StartedPayment> reuseLiveInvoice(Order order, long amount, String display, Instant now) {
+        List<PaymentInvoice> existing = invoices.findByOrderIdOrderByCreatedAtDesc(order.getId());
         for (PaymentInvoice inv : existing) {
             if (PaymentInvoice.PROCESSING.equals(inv.getStatus()) || PaymentInvoice.HOLD.equals(inv.getStatus())) {
                 throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
@@ -218,6 +210,11 @@ public class OnlinePaymentService {
         for (PaymentInvoice inv : existing) {
             if (PaymentInvoice.CREATED.equals(inv.getStatus())) {
                 removeQuietly(inv);
+                if (order.isGuest() && invoices.findById(inv.getId())
+                        .filter(i -> PaymentInvoice.EXPIRED.equals(i.getStatus())).isEmpty()) {
+                    // Paid this second, or the bank did not answer. There is nobody to write to about a double payment.
+                    throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
+                }
             }
         }
         return Optional.empty();

@@ -404,4 +404,42 @@ class OnlinePaymentServiceTest {
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("REFUND_AMOUNT_OUT_OF_RANGE"));
         verify(mono, never()).cancel(anyString(), anyString(), any(), any());
     }
+
+    // ------------------------------------------------------------------ an order placed without signing in
+
+    @Test
+    void guest_noNewPageWhenThereIsNoTimeLeftToPay() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        o.payBefore(Instant.now().plus(Duration.ofMinutes(2)));
+        given(o);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo("PAYMENT_EXPIRED"));
+        org.mockito.Mockito.verify(mono, org.mockito.Mockito.never()).createInvoice(any());
+    }
+
+    @Test
+    void guest_noSecondPageUntilTheBankClosedTheFirst() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = invoice(o, PaymentInvoice.CREATED, 900_00, Instant.now().plus(Duration.ofMinutes(30)));
+        OrderFixtures.set(old, "id", UuidUtil.randomBytes());
+        given(o, old);
+        when(invoices.findById(old.getId())).thenReturn(Optional.of(old));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        org.mockito.Mockito.verify(mono, org.mockito.Mockito.never()).createInvoice(any());
+    }
+
+    @Test
+    void guest_theBankSendsBackToThePageOfTheLetter() {
+        Order o = order();
+        o.placeAsGuest("ru");
+        assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", false))
+                .isEqualTo("https://chisetup.com.ua/ru/o/" + UuidUtil.toString(o.getId()) + "?payment=return");
+    }
 }

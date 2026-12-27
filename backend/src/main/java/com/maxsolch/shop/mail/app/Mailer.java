@@ -9,6 +9,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -71,9 +72,13 @@ public class Mailer {
         outbox.cancel(refId, clock.instant());
     }
 
+    /** @param status PENDING, SENT, FAILED or CANCELLED */
+    public record LetterState(String status, Instant at) {
+    }
+
     /** The newest letter about {@code refId}. */
-    public Optional<MailOutboxStore.State> latest(byte[] refId) {
-        return outbox.latest(refId);
+    public Optional<LetterState> latest(byte[] refId) {
+        return outbox.latest(refId).map(s -> new LetterState(s.status(), s.at()));
     }
 
     public Status status() {

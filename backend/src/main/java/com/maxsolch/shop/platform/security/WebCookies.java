@@ -41,7 +41,10 @@ public class WebCookies {
     public static final String ACCESS = "access";
     public static final String REFRESH = "refresh";
     public static final String SESSION_HINT = "signed_in";
+    /** Opens ONE order placed without signing in; the path keeps it away from every other request. */
+    public static final String GUEST_ORDER = "guest_order";
     public static final String AUTH_PATH = "/api/auth/web";
+    public static final String GUEST_PATH = "/api/guest/orders/";
 
     private final boolean secure;
     private final AppProperties.Site site;
@@ -75,6 +78,10 @@ public class WebCookies {
     public void setRefresh(HttpServletResponse response, String token) {
         add(response, build(REFRESH, token, AUTH_PATH, Duration.ofDays(site.getSessionDays())));
         add(response, hint("1", Duration.ofDays(site.getSessionDays())));
+    }
+
+    public void setGuestOrder(HttpServletResponse response, String orderId, String value, Duration maxAge) {
+        add(response, build(GUEST_ORDER, value, GUEST_PATH + orderId, maxAge));
     }
 
     public void clearLoginBind(HttpServletResponse response) {

@@ -30,7 +30,8 @@ final class PaymentReturnUrls {
         if (embedded) {
             return trimSlash(props.getSite().getBaseUrl()) + prefix + "/pay-return?order=" + id + embed;
         }
-        return trimSlash(props.getSite().getBaseUrl()) + prefix + "/account/orders/" + id + "?payment=return";
+        return trimSlash(props.getSite().getBaseUrl()) + prefix + (order.isGuest() ? "/o/" : "/account/orders/") + id
+                + "?payment=return";
     }
 
     String webhookUrl() {

@@ -4,6 +4,7 @@ import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
@@ -17,6 +18,7 @@ import java.util.function.Function;
  * How the shop reaches the customer of an order. The notifiers decide WHAT is said ({@link CustomerNote}); the way
  * it travels, the customer's language and the journal line are decided here, once for all of them.
  */
+@Slf4j
 @Component
 public class OrderCustomerChannel {
 
@@ -33,13 +35,16 @@ public class OrderCustomerChannel {
     }
 
     private final CustomerBot bot;
+    private final GuestMail mail;
 
-    public OrderCustomerChannel(CustomerBot bot) {
+    public OrderCustomerChannel(CustomerBot bot, GuestMail mail) {
         this.bot = bot;
+        this.mail = mail;
     }
 
+    /** Telegram; e-mail only for an order that has no Telegram account at all, never both. */
     public boolean canReach(To to) {
-        return bot.canReach(to.tgUserId());
+        return to.tgUserId() == null ? mail.canReach(to.orderId()) : bot.canReach(to.tgUserId());
     }
 
     /**
@@ -47,11 +52,23 @@ public class OrderCustomerChannel {
      *
      * @param name start of the log line of a failed send
      * @param type type of the journal line
-     * @return whether the message went out
+     * @return whether the message went out (a letter: whether it is in the mail queue)
      */
     public boolean send(String name, String type, To to, Function<Locale, CustomerNote> compose) {
+        if (to.tgUserId() == null) {
+            return queueLetter(name, type, to, compose);
+        }
         return canReach(to) && bot.sendTo(name + " failed for order " + UuidUtil.toString(to.orderId()),
                 to.tgUserId(), journal(type, to), locale -> dm(compose.apply(locale)));
+    }
+
+    private boolean queueLetter(String name, String type, To to, Function<Locale, CustomerNote> compose) {
+        try {
+            return mail.queue(to.orderId(), type, compose);
+        } catch (RuntimeException e) {
+            log.warn("{} letter failed for order {}: {}", name, UuidUtil.toString(to.orderId()), e.toString());
+            return false;
+        }
     }
 
     /** Journal line for a message that was NOT sent, and why. */

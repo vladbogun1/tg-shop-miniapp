@@ -45,6 +45,7 @@ public class OrderQuickSearch {
         List<String> any = new ArrayList<>();
         any.add("lower(o.customerName) like :like escape '!'");
         any.add("lower(o.phone) like :like escape '!'");
+        any.add("exists (select 1 from OrderGuest g where g.orderId = o.id and g.email like :like escape '!')");
         if (term.idLo() != null) {
             any.add("o.id between :idLo and :idHi");
         }

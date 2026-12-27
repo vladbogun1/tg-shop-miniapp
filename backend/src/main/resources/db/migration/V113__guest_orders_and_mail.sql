@@ -1,9 +1,11 @@
--- Заказ на сайте без входа: контакт гостя (наличие строки и есть признак гостевого заказа) и очередь писем.
+-- Заказ на сайте без входа: контакт гостя (признак гостевого заказа - orders.guest_locale) и очередь писем.
 -- Только добавление: старый бэкенд с этой схемой работает, откат — сменой образов.
+ALTER TABLE orders
+    ADD COLUMN guest_locale VARCHAR(5) NULL COMMENT 'заполнено = заказ гостя, язык писем; контакт в order_guests';
+
 CREATE TABLE order_guests (
     order_id             BINARY(16)   NOT NULL,
     email                VARCHAR(254) NOT NULL,
-    locale               VARCHAR(5)   NOT NULL,
     link_version         INT          NOT NULL DEFAULT 1 COMMENT 'увеличили — старые ссылки и cookie не действуют',
     idem_key_hash        BINARY(32)   NULL COMMENT 'NULL у заказа-замены',
     phone_key            VARCHAR(16)  NOT NULL COMMENT 'последние 9 цифр телефона',

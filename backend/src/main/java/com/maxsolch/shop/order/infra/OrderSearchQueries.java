@@ -37,6 +37,7 @@ final class OrderSearchQueries {
             + "  or lower(coalesce(o.npWarehouseName, '')) like :q escape '!' "
             + "  or lower(coalesce(o.npCityName, '')) like :q escape '!' "
             + "  or lower(coalesce(o.paymentOptionTitle, '')) like :q escape '!' "
+            + "  or exists (select 1 from OrderGuest g where g.orderId = o.id and g.email like :q escape '!') "
             + "  or exists (select 1 from OrderItem it where it.order = o "
             + "             and lower(it.titleSnapshot) like :q escape '!')) ";
 

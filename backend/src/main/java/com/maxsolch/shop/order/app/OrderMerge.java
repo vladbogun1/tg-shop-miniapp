@@ -75,7 +75,7 @@ public class OrderMerge {
         DomainException.BadRequest own = blocker(order, true);
         return open.stream()
                 .filter(o -> !Arrays.equals(o.getId(), order.getId()))
-                .filter(o -> o.getArchivedAt() == null && sameCustomer(order, o))
+                .filter(o -> o.getArchivedAt() == null && sameCustomer(order, o) && !o.isGuest() && !order.isGuest())
                 .sorted((a, b) -> b.getCreatedAt() == null || a.getCreatedAt() == null ? 0
                         : b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .map(o -> {
@@ -120,6 +120,9 @@ public class OrderMerge {
         Order source = targetFirst ? second : first;
         if (!sameCustomer(target, source)) {
             throw new DomainException.BadRequest(OrderError.MERGE_DIFFERENT_CUSTOMERS);
+        }
+        if (target.isGuest() || source.isGuest()) {
+            throw new DomainException.BadRequest(OrderError.MERGE_GUEST);
         }
         DomainException.BadRequest blocked = blocker(target, true);
         if (blocked == null) {

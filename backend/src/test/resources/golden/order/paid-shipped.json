@@ -446,6 +446,7 @@
     "toPack" : null,
     "itemHistory" : null,
     "admin" : {
+      "guest" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -491,6 +492,7 @@
     "paymentDueAt" : null,
     "amountDueMinor" : 0,
     "source" : "MINIAPP",
+    "guest" : false,
     "cancelRequestStatus" : null,
     "archived" : false,
     "returnStatus" : null,

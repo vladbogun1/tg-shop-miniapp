@@ -6,6 +6,7 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.DeliveryMethod;
+import com.maxsolch.shop.order.app.GuestMail;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.support.domain.ReplyTemplate;
 import com.maxsolch.shop.platform.i18n.AppLocale;
@@ -217,7 +218,7 @@ public class ReplyTemplateService {
     public List<RenderedTemplateDto> renderForOrder(byte[] orderId) {
         Order order = orders.find(orderId)
                 .orElseThrow(() -> new DomainException.NotFound(SupportError.ORDER_NOT_FOUND_EN));
-        Locale locale = messages.localeOf(order.getTgUserId());
+        Locale locale = order.isGuest() ? GuestMail.localeOf(order) : messages.localeOf(order.getTgUserId());
         return renderAll(variables(order, locale), locale);
     }
 

@@ -54,7 +54,8 @@ public class OrderCustomerNotifier {
     /** DM the customer about a status change (only if tg_user_id is present and > 0). */
     public void notifyCustomerStatus(Order order) {
         // Admin switch (Настройки → Уведомления), e.g. while bulk-fixing statuses.
-        if (!canReach(order)) {
+        if (!canReach(order) || (order.isGuest() && order.getStatus() == OrderStatus.NEW)) {
+            // A guest's new order is confirmed by GuestCheckout: that letter carries the link and is not optional.
             return;
         }
         if (!settings.getBool(OrderSettings.NOTIFY_CUSTOMER_STATUS)) {
@@ -204,7 +205,7 @@ public class OrderCustomerNotifier {
             boolean payChoice = order.getExchangeOfOrderId() != null
                     && OrderMoney.amountDueMinor(order) > 0;
             if (payChoice) {
-                t.append(messages.get(locale, "bot.exchange.payChoice", money(cod) + " " + cur)).append('\n');
+                t.append(messages.get(locale, order.isGuest() ? "bot.merge.payOnline" : "bot.exchange.payChoice", money(cod) + " " + cur)).append('\n');
             } else if (cod > 0) {
                 t.append(messages.get(locale, "bot.exchange.toPay", money(cod) + " " + cur)).append('\n');
             }

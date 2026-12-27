@@ -1,5 +1,6 @@
 package com.maxsolch.shop.payment.app;
 
+import lombok.extern.slf4j.Slf4j;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxsolch.shop.order.domain.Order;
@@ -19,11 +20,29 @@ import static com.maxsolch.shop.platform.util.Texts.cut;
  * The basket of a monobank invoice (the lines of the payment page and of the fiscal receipt) and its copy stored
  * on the invoice ({@code basket_json}), read back for the return receipt of a full refund.
  */
+@Slf4j
 final class PaymentBasket {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private PaymentBasket() {
+    }
+
+    /** Tax rate codes for every receipt line (setting payment.fiscalTaxCodes, e.g. "1" or "1,2"). */
+    static List<Integer> taxCodes(String raw) {
+        List<Integer> out = new ArrayList<>();
+        if (raw != null) {
+            for (String part : raw.split("[,;\\s]+")) {
+                if (!part.isBlank()) {
+                    try {
+                        out.add(Integer.parseInt(part.trim()));
+                    } catch (NumberFormatException e) {
+                        log.warn("payment.fiscalTaxCodes: '{}' is not a number — ignored", part);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /**

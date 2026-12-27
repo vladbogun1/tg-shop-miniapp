@@ -250,4 +250,45 @@ class ReceiptDeliveryJobTest {
 
         verify(invoices, never()).findReceiptCandidates(any());
     }
+
+    private void guestOrder() {
+        OrderFixtures.set(order, "tgUserId", null);
+        order.placeAsGuest("uk");
+        lenient().when(settings.getBool(PaymentSettings.PAYMENT_SEND_RECEIPTS_TO_TELEGRAM)).thenReturn(false);
+        lenient().when(notifications.isMailEnabled()).thenReturn(true);
+    }
+
+    @Test
+    void aGuestGetsTheReceiptByMailWhateverTheTelegramSwitchSays() {
+        guestOrder();
+        when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c1", "sale", "done")));
+
+        job.deliver(NOW);
+
+        org.mockito.Mockito.verify(notifications).send(org.mockito.ArgumentMatchers.eq(order), any(), any(), any());
+        org.mockito.Mockito.verify(store).finish("c1", ReceiptDeliveryStore.SENT);
+    }
+
+    @Test
+    void aGuestsBadAddressNeverMarksATelegramAccount() {
+        guestOrder();
+        when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c1", "sale", "done")));
+        when(notifications.send(any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.BLOCKED);
+
+        job.deliver(NOW);
+
+        org.mockito.Mockito.verify(store).finish("c1", ReceiptDeliveryStore.BLOCKED);
+        org.mockito.Mockito.verifyNoInteractions(users);
+    }
+
+    @Test
+    void theFiscalCheckOfAGuestIsSentAfterTheBankReceiptToo() {
+        guestOrder();
+        when(store.handled(inv.getId())).thenReturn(Map.of("bank:x", com.maxsolch.shop.payment.domain.ReceiptKind.BANK));
+        when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c1", "sale", "done")));
+
+        job.deliver(NOW);
+
+        org.mockito.Mockito.verify(store).finish("c1", ReceiptDeliveryStore.SENT);
+    }
 }

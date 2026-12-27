@@ -21,7 +21,8 @@ public class CustomerPaymentStart {
         try {
             return onlinePayments.start(order.getId(), returnTo, lang, embedded);
         } catch (RuntimeException e) {
-            activity.record(activity.fromRequest("PAYMENT_START_FAILED").order(order.getId())
+            activity.record((order.isGuest() ? ActivityLog.Entry.of(ActivityLog.SITE, "PAYMENT_START_FAILED")
+                    : activity.fromRequest("PAYMENT_START_FAILED")).order(order.getId())
                     .text("Не удалось открыть оплату: " + e.getMessage())
                     .detail("returnTo", returnTo).rejected(e));
             throw e;

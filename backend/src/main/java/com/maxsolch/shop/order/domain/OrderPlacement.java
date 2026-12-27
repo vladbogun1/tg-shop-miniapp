@@ -22,6 +22,20 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         source = orderSource == null ? OrderSource.MINIAPP : orderSource;
     }
 
+    /** Placed without signing in: no account, no Telegram; the customer is reached by e-mail in this language. */
+    public void placeAsGuest(String locale) {
+        guestLocale = locale;
+    }
+
+    public boolean isGuest() {
+        return guestLocale != null;
+    }
+
+    /** A shorter time to pay than the option gives. */
+    public void payBefore(Instant due) {
+        paymentDueAt = due;
+    }
+
     /**
      * Where the parcel goes: the method and (for Nova Poshta) the service type with the branch / parcel locker or
      * the courier address. The fields of the other kind are cleared, so a courier order keeps no stale branch.

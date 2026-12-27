@@ -222,6 +222,7 @@
     "toPack" : null,
     "itemHistory" : null,
     "admin" : {
+      "guest" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -255,6 +256,7 @@
     "paymentDueAt" : "2026-10-03T10:00:00Z",
     "amountDueMinor" : 0,
     "source" : "MINIAPP",
+    "guest" : false,
     "cancelRequestStatus" : null,
     "archived" : false,
     "returnStatus" : "IN_TRANSIT",

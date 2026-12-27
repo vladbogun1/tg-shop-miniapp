@@ -1,5 +1,6 @@
 package com.maxsolch.shop.order.api;
 
+import com.maxsolch.shop.order.app.CreateOrderCommand;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
@@ -35,6 +36,16 @@ public record CreateOrderRequest(
         @Size(max = 128) String recipientLastName,
         @Size(max = 128) String recipientFirstName,
         @Size(max = 128) String recipientMiddleName) {
+
+    /** @param userId the signed-in buyer, null for a guest; the source and the Telegram name are filled in later */
+    CreateOrderCommand command(Long userId) {
+        return new CreateOrderCommand(userId, userId, null,
+                items.stream().map(i -> new CreateOrderCommand.Line(i.productId(), i.variantId(), i.quantity())).toList(),
+                customerName, phone, comment, promoCode, deliveryMethod, npCityRef, npCityName, npWarehouseRef,
+                npWarehouseName, paymentOptionId, null, giftChoice,
+                new CreateOrderCommand.NpDetails(npServiceType, npStreetRef, npStreetName, npBuilding, npFlat,
+                        recipientLastName, recipientFirstName, recipientMiddleName));
+    }
 
     public record Item(
             @NotBlank String productId,

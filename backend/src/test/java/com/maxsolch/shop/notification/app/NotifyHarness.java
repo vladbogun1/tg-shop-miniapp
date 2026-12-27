@@ -109,10 +109,12 @@ final class NotifyHarness {
         messages = new Messages((MessageSource) source, new com.maxsolch.shop.customer.app.UserLanguages(users));
         Mockito.when(settings.getBool(any())).thenReturn(true);
         customer = new OrderCustomerNotifier(new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"), messages, settings, new CustomerRejectReason(messages),
-                new com.maxsolch.shop.order.app.OrderCustomerChannel(new CustomerBot(bot, props, messages, activity)));
+                new com.maxsolch.shop.order.app.OrderCustomerChannel(new CustomerBot(bot, props, messages, activity),
+                        org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestMail.class)));
         seller = new OrderSellerNotifier(new SellerChannel(bot, props, activity),
                 org.mockito.Mockito.mock(com.maxsolch.shop.customer.app.CustomerFlags.class));
-        receipts = new ReceiptNotifier(messages, new CustomerBot(bot, props, messages, activity));
+        receipts = new ReceiptNotifier(messages, new CustomerBot(bot, props, messages, activity),
+                org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestMail.class));
         wire();
     }
 

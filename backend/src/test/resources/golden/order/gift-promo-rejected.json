@@ -403,6 +403,7 @@
     "toPack" : null,
     "itemHistory" : null,
     "admin" : {
+      "guest" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -436,6 +437,7 @@
     "paymentDueAt" : "2026-10-03T10:00:00Z",
     "amountDueMinor" : 182000,
     "source" : "WEB",
+    "guest" : false,
     "cancelRequestStatus" : "DECLINED",
     "archived" : false,
     "returnStatus" : null,

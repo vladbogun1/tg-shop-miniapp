@@ -1,5 +1,6 @@
 package com.maxsolch.shop.order.api;
 
+import com.maxsolch.shop.order.app.GuestCheckout;
 import com.maxsolch.shop.order.app.OrderGuard;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,9 +18,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicOrderLimitsController {
 
     private final OrderGuard guard;
+    private final GuestCheckout guestCheckout;
 
-    public PublicOrderLimitsController(OrderGuard guard) {
+    public PublicOrderLimitsController(OrderGuard guard, GuestCheckout guestCheckout) {
         this.guard = guard;
+        this.guestCheckout = guestCheckout;
+    }
+
+    @GetMapping("/guest-checkout")
+    @Operation(summary = "Whether an order may be placed without signing in, and its limits")
+    public GuestCheckout.Offer guestCheckout() {
+        return guestCheckout.offer();
     }
 
     @GetMapping("/order-limits")
