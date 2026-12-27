@@ -1,20 +1,17 @@
 package com.maxsolch.shop.delivery.app;
 
-import com.maxsolch.shop.journal.app.ActivityLog;
-import com.maxsolch.shop.notification.app.CustomerBot;
+import com.maxsolch.shop.order.app.CustomerNote;
+import com.maxsolch.shop.order.app.OrderCustomerChannel;
 import com.maxsolch.shop.order.app.ShippingOrder;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -22,7 +19,7 @@ import java.util.function.Function;
 import static com.maxsolch.shop.platform.util.Texts.escHtml;
 
 /**
- * The customer's messages about the parcel (in their language, through the customer bot): it reached the branch or
+ * The customer's messages about the parcel (in their language, through the order's channel): it reached the branch or
  * locker (once per waybill, with the money to pay on pickup) and, the day before paid storage starts, one reminder.
  * Each has «Відстежити посилку» and the order chat. The caller marks the waybill so each is sent once.
  */
@@ -31,11 +28,11 @@ public class ShipmentNotifier {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
 
-    private final CustomerBot bot;
+    private final OrderCustomerChannel channel;
     private final Messages messages;
 
-    public ShipmentNotifier(CustomerBot bot, Messages messages) {
-        this.bot = bot;
+    public ShipmentNotifier(OrderCustomerChannel channel, Messages messages) {
+        this.channel = channel;
         this.messages = messages;
     }
 
@@ -56,25 +53,18 @@ public class ShipmentNotifier {
     }
 
     private void send(String type, ShippingOrder order, String ttn, Function<Locale, String> textOf) {
-        Long tgUserId = order.tgUserId();
-        if (ttn == null || !bot.canReach(tgUserId)) {
+        if (ttn == null) {
             return;
         }
-        ActivityLog.Entry entry = ActivityLog.Entry.bot(type).toCustomer(tgUserId).order(order.id());
-        bot.sendTo(type + " failed for order " + UuidUtil.toString(order.id()), tgUserId, entry,
-                locale -> new CustomerBot.Dm(textOf.apply(locale), buttons(order, ttn, locale)));
+        channel.send(type, type, OrderCustomerChannel.To.of(order),
+                locale -> new CustomerNote(textOf.apply(locale), buttons(order, ttn, locale)));
     }
 
-    private InlineKeyboardMarkup buttons(ShippingOrder order, String ttn, Locale locale) {
-        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
-        rows.add(List.of(InlineKeyboardButton.builder().text(messages.get(locale, "bot.np.track"))
-                .url(ShipmentFacts.TRACKING_URL + URLEncoder.encode(ttn, StandardCharsets.UTF_8)).build()));
-        InlineKeyboardMarkup chat = bot.miniAppButton(messages.get(locale, "bot.openChat"),
-                "order_" + UuidUtil.toString(order.id()));
-        if (chat != null) {
-            rows.addAll(chat.getKeyboard());
-        }
-        return InlineKeyboardMarkup.builder().keyboard(rows).build();
+    private List<CustomerNote.Button> buttons(ShippingOrder order, String ttn, Locale locale) {
+        return List.of(
+                CustomerNote.Button.link(messages.get(locale, "bot.np.track"),
+                        ShipmentFacts.TRACKING_URL + URLEncoder.encode(ttn, StandardCharsets.UTF_8)),
+                CustomerNote.Button.chat(messages.get(locale, "bot.openChat"), UuidUtil.toString(order.id())));
     }
 
     private static String nz(String s) {
