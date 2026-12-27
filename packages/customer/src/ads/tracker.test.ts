@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdOpened, AdsApi } from "./api";
+import { keepingAccount, type AdOpened, type AdsApi } from "./api";
 import { adParamsQuery, readAdParams, withoutAdParams } from "./params";
 import { adConsentCell, adToldCell, adUnsentCell, adVisitCell, createAdTracker } from "./tracker";
 
@@ -260,6 +260,58 @@ describe("сбой сети", () => {
   });
 });
 
+describe("отказались в соседней вкладке, а эта помнит прежнее значение", () => {
+  it.each([null, "1"])("в аккаунт уходит отказ, а не «можно» (помнит %s)", async (before) => {
+    const { ads, choose, open } = setup();
+    // Смонтированная настройка держит снимок ячейки: отказ из другой вкладки виден только по пометке «не дошёл».
+    const stale = vi.spyOn(adConsentCell, "read").mockReturnValue(before);
+    adUnsentCell.write("guest");
+    ads.claim();
+    await ads.open({ ttclid: "x" });
+    await flush();
+    stale.mockRestore();
+    expect(choose.mock.calls[0]?.[0].refused).toBe(true);
+    expect(open.mock.calls[0]?.[0].refused).toBe(true);
+  });
+
+  it("дошедший до аккаунта отказ больше не повторяется: разрешение с другого устройства победит", async () => {
+    const { ads, choose } = setup();
+    choose.mockResolvedValueOnce({ refused: true, account: true });
+    const stale = vi.spyOn(adConsentCell, "read").mockReturnValue("1");
+    adUnsentCell.write("guest");
+    ads.claim();
+    await flush();
+    stale.mockRestore();
+    expect([adConsentCell.read(), adUnsentCell.read()]).toEqual(["0", null]);
+    choose.mockResolvedValueOnce({ refused: false, account: true });
+    ads.claim();
+    await flush();
+    expect(choose.mock.calls.map((c) => c[0].refused)).toEqual([true, undefined]);
+    expect(adConsentCell.read()).toBeNull();
+  });
+});
+
+describe("вход сайта истёк: сервер отвечает как гостю", () => {
+  const api = (accounts: boolean[]) => {
+    const { open, update, choose } = setup();
+    choose.mockImplementation(async () => ({ refused: false, account: accounts.shift() ?? false }));
+    return { open, update, choose };
+  };
+
+  it.each([
+    ["вошедший: вход обновляется, ответ уходит в аккаунт", true, [false, true], 2],
+    ["гость: ничего не обновляется", false, [false], 1],
+    ["вход жив: один запрос", true, [true], 1],
+  ])("%s", async (_, signedIn, accounts, calls) => {
+    const base = api([...accounts]);
+    const refresh = vi.fn(async () => true);
+    const res = await keepingAccount(base, () => signedIn, refresh).choose({ refused: true });
+    expect(base.choose).toHaveBeenCalledTimes(calls);
+    expect(refresh).toHaveBeenCalledTimes(calls - 1);
+    expect(res.account).toBe(accounts.at(-1));
+  });
+});
+
 describe("метка в адресе", () => {
   it("узнаёт рекламу и не трогает остальное", () => {
     expect(readAdParams("?utm_source=tiktok&utm_content=k3f9&ttclid=E.C.P")).toEqual({ code: "k3f9", ttclid: "E.C.P", source: "tiktok" });
@@ -272,5 +324,81 @@ describe("метка в адресе", () => {
     expect(adParamsQuery("?q=x")).toBeNull();
     expect(withoutAdParams("?q=x&utm_source=tiktok&utm_medium=paid&utm_content=k&ttclid=1&page=2")).toBe("?q=x&page=2");
     expect(withoutAdParams("?ttclid=1")).toBe("");
+  });
+});
+
+describe("отказ, который уже хранит аккаунт, — только копия: более новый ответ аккаунта побеждает", () => {
+  /** Отказ здесь уже дошёл до аккаунта (или пришёл из него). */
+  const copy = () => adConsentCell.write("0");
+  const visitHere = () => adVisitCell.write(JSON.stringify({ id: "t1", at: Date.now(), events: true }));
+  const answers = (choose: ReturnType<typeof setup>["choose"], refused: boolean, account = true) =>
+    choose.mockImplementation(async () => ({ refused, account }));
+  const sent = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.map((c) => c[1]);
+
+  it("переход не несёт копию отказа", async () => {
+    const { ads, open } = setup({ events: true });
+    copy();
+    await ads.open({ ttclid: "x" });
+    expect(open.mock.calls[0]?.[0].refused).toBeUndefined();
+  });
+
+  it("разрешили на другом устройстве: вход привязывает переход без отказа и отправляет открытый товар", async () => {
+    const { ads, update, choose } = setup({ events: true });
+    copy();
+    answers(choose, false);
+    ads.view("p1");
+    void ads.open({ ttclid: "x" });
+    ads.claim();
+    await flush();
+    expect(sent(update).filter((e) => e.consent !== undefined)).toEqual([]);
+    expect(sent(update)).toContainEqual({ event: "VIEW", productId: "p1" });
+    expect(adConsentCell.read()).toBeNull();
+    expect(choose.mock.calls).toEqual([[{}]]);
+  });
+
+  it.each([
+    ["разрешено", false, true, [{ checkout: true }]],
+    ["отказ подтверждён", true, true, [{ checkout: true, consent: false }]],
+    ["гость", false, false, []],
+  ])("оформление, аккаунт отвечает: %s", async (_, refused, account, expected) => {
+    const { ads, update, choose } = setup();
+    visitHere();
+    copy();
+    answers(choose, refused, account);
+    ads.checkout();
+    await flush();
+    expect(sent(update)).toEqual(expected);
+  });
+
+  it("аккаунт спросить не вышло: оформление не уходит", async () => {
+    const { ads, update, choose } = setup();
+    visitHere();
+    copy();
+    choose.mockRejectedValue(new Error("offline"));
+    ads.checkout();
+    await flush();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("гостю вход через бота всё равно сообщается, но без отказа", async () => {
+    const { ads, update } = setup();
+    visitHere();
+    copy();
+    ads.login("l1");
+    await flush();
+    expect(sent(update)).toEqual([{ loginId: "l1" }]);
+  });
+
+  it("«разрешить» нажали, пока спрашивали аккаунт: старый ответ не перебивает", async () => {
+    const { ads, choose } = setup();
+    let done: () => void = () => {};
+    choose.mockReturnValueOnce(new Promise((r) => (done = () => r({ refused: true, account: true }))));
+    ads.sync();
+    await flush();
+    ads.consent(true);
+    done();
+    await flush();
+    expect(adConsentCell.read()).toBe("1");
+    expect(choose.mock.calls.map((c) => c[0].refused)).toEqual([undefined, false]);
   });
 });

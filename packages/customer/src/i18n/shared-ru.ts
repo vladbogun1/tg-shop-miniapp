@@ -14,6 +14,10 @@ import { deliveryRu } from "./delivery-ru";
 export const sharedRu = {
   ...deliveryRu,
   // ── common ────────────────────────────────────────────────────────────────
+  "ads.choice.off": "Вы отказались: TikTok о ваших просмотрах и покупках не узнает.",
+  "ads.choice.on": "Сообщаем TikTok о просмотрах и покупках тех, кто пришёл из его рекламы.",
+  "ads.consent.no": "Отказаться",
+  "ads.consent.yes": "Разрешить",
   "common.back": "Назад",
   "common.cancel": "Отмена",
   "common.close": "Закрыть",

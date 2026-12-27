@@ -79,9 +79,16 @@ export function createAdTracker(api: AdsApi): AdTracker {
   let opening: Promise<AdOpened | null> | null = null;
   let product: string | null = null;
   let answers: Promise<void> = Promise.resolve();
+  let asking: Promise<boolean | null> | null = null;
   const visit = () => parseVisit(adVisitCell.read());
   const save = (v: AdVisit) => adVisitCell.write(JSON.stringify(v));
-  const refused = () => adConsentCell.read() === "0";
+  /**
+   * Отказ, который ещё надо досказать серверу. Без этой пометки отказ — лишь копия ответа аккаунта: новее может быть
+   * другой. «Разрешить» пометку стирает, поэтому она главнее ячейки ответа: та может помнить прежнее значение, если
+   * отказались в соседней вкладке.
+   */
+  const unsent = () => adUnsentCell.read() !== null;
+  const refused = () => unsent() || adConsentCell.read() === "0";
   const allowed = () => !refused() && visit()?.events === true;
 
   /** Ключ перехода, когда он появится: сообщения, отправленные раньше ответа, не теряются. */
@@ -96,11 +103,25 @@ export function createAdTracker(api: AdsApi): AdTracker {
     try {
       const id = await touchId();
       if (!id) return false;
-      await api.update(id, refused() ? { ...body, consent: false } : body);
+      const message = await withAnswer(body);
+      if (message) await api.update(id, message);
       return true;
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Сообщение вместе с отказом; null — не сообщать ничего. Копию отказа сервер записал бы как новый отказ, поэтому
+   * сначала спрашиваем аккаунт.
+   */
+  async function withAnswer(body: AdUpdate): Promise<AdUpdate | null> {
+    if (!refused()) return body;
+    const account = unsent() ? true : await reconcile();
+    if (!refused()) return body;
+    if (account || unsent()) return { ...body, consent: false };
+    // Ответ аккаунта неизвестен: оформление — событие для TikTok, его не отправляем.
+    return body.checkout ? null : body;
   }
 
   const viewed = () => {
@@ -110,7 +131,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
   async function request(from: AdOpen): Promise<AdOpened | null> {
     const before = visit() ?? NONE;
     try {
-      const res = await api.open({ ...from, previous: before.id ?? undefined, refused: refused() || undefined });
+      const res = await api.open({ ...from, previous: before.id ?? undefined, refused: unsent() || undefined });
       if (res.touchId) {
         save(recorded(res.touchId, res.events, before));
         if (res.events) addTold(res.touchId);
@@ -141,29 +162,51 @@ export function createAdTracker(api: AdsApi): AdTracker {
 
   async function tell(): Promise<void> {
     await touchId();
-    const said = adConsentCell.read();
+    const said = refused() ? "0" : adConsentCell.read();
+    // Ответа нет — говорить нечего: молчание не согласие.
+    if (said === null) return;
     const { account } = await api.choose({ refused: said === "0", touchIds: told() });
     // Пока ждали, могли передумать: тогда следующий шаг очереди отправит новый ответ.
-    if (said === "0" && adConsentCell.read() === "0") adUnsentCell.write(account ? null : "guest");
+    // Сначала ячейка ответа: без пометки отказ держится только на ней.
+    if (said === "0" && unsent()) {
+      adConsentCell.write("0");
+      adUnsentCell.write(account ? null : "guest");
+    }
     // До ответа «можно» сервер события отбрасывал.
     if (said === "1") viewed();
   }
 
-  /** Ответ аккаунта новее того, что помнит этот браузер, — кроме отказа, который ещё не дошёл. */
-  const sync = () =>
-    inTurn(async () => {
-      const known = await api.choose({});
-      if (!known.account || adUnsentCell.read()) return;
-      if (known.refused) adConsentCell.write("0");
-      else if (refused()) adConsentCell.write(null);
-    });
+  /**
+   * Ответ аккаунта новее того, что помнит этот браузер, — кроме отказа, который ещё не дошёл. Возвращает «аккаунт
+   * отказался»; null — никто не вошёл, спросить не вышло или человек успел ответить сам.
+   */
+  function reconcile(): Promise<boolean | null> {
+    if (asking) return asking;
+    const asked = answers.then(ask).catch(() => null);
+    answers = asked.then(() => undefined);
+    asking = asked.finally(() => (asking = null));
+    return asking;
+  }
+
+  async function ask(): Promise<boolean | null> {
+    const before = adConsentCell.read();
+    const known = await api.choose({});
+    if (!known.account || adUnsentCell.read() || adConsentCell.read() !== before) return null;
+    if (known.refused) adConsentCell.write("0");
+    else if (refused()) {
+      adConsentCell.write(null);
+      // Пока действовала копия отказа, открытый товар не отправлялся.
+      viewed();
+    }
+    return known.refused;
+  }
 
   return {
     open,
     login: (loginId) => void send({ loginId }),
     claim() {
       if (adUnsentCell.read()) answer();
-      else if (refused()) sync();
+      else if (refused()) void reconcile();
       const v = visit();
       if (!opening && (!v || v.claimed)) return;
       void send({}).then((ok) => {
@@ -192,6 +235,6 @@ export function createAdTracker(api: AdsApi): AdTracker {
       if (adVisitCell.read() !== null && !visit()) adVisitCell.write(null);
       if (adUnsentCell.read() === "1") answer();
     },
-    sync,
+    sync: () => void reconcile(),
   };
 }

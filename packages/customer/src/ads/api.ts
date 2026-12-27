@@ -27,6 +27,22 @@ export interface AdsApi {
   choose(body: AdChoice): Promise<Schemas["AdChoiceDto"]>;
 }
 
+/**
+ * `/choice` открыт всем: с истёкшим входом сайта он не даёт 401, а отвечает как гостю, и ответ не попадает в аккаунт.
+ * Тогда обновляем вход и спрашиваем ещё раз.
+ */
+export function keepingAccount(api: AdsApi, signedIn: () => boolean, refresh: () => Promise<unknown>): AdsApi {
+  return {
+    ...api,
+    async choose(body) {
+      const first = await api.choose(body);
+      if (first.account || !signedIn()) return first;
+      await refresh();
+      return api.choose(body);
+    },
+  };
+}
+
 export function createAdsApi(http: Pick<HttpClient, "post">, miniApp: boolean): AdsApi {
   return {
     open: (body) => http.post<AdOpened>(`/api/public/ads/touch${miniApp ? "?miniApp=true" : ""}`, body),

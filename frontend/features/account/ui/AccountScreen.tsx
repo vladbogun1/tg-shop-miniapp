@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import { AdChoice } from "@shop/customer/ads/choice";
 import { orderKeys } from "@shop/customer/order/keys";
 import { NotificationsBell } from "@/features/notifications";
 import { SupportEntry } from "@/features/account/ui/SupportEntry";
@@ -9,6 +10,7 @@ import { LanguageSegments } from "@/shell/LanguageToggle";
 import { AccountPreordersLink } from "@/features/preorders";
 import { AccountReviewsLink } from "@/features/reviews";
 import { useT } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { customerApi } from "@/lib/api";
 import { useAccessToken } from "@/lib/auth";
 import { OrdersList } from "./OrdersList";
@@ -65,6 +67,11 @@ export function AccountScreen() {
         isRefetching={isRefetching}
         onRetry={() => void refetch()}
       />
+
+      {/* Тихо в самом низу: настройка на случай, если понадобится, а не вопрос. */}
+      <div className="mt-8">
+        <AdChoice ads={ads} signedIn={!!token} t={t} />
+      </div>
 
       {/* Brand sign-off: the same wordmark as the website, quietly closing the screen. */}
       <footer className="mt-10 flex flex-col items-center gap-2 pb-2" aria-label="ChiSetup">
