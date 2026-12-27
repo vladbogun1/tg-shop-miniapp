@@ -44,13 +44,19 @@ public class AiPictures {
         this.mapper = mapper;
     }
 
+    /** For the model: it shrinks anything bigger itself, and worse. */
     public List<ImagePart> cut(List<PicturePart> parts) {
+        return cut(parts, AiImagePrep.MAX_SIDE);
+    }
+
+    /** @param maxSide a longer side is shrunk to it; the text recognizer reads small print better at full size */
+    public List<ImagePart> cut(List<PicturePart> parts, int maxSide) {
         Map<Long, AiFile> rows = rows(parts.stream().map(PicturePart::fileId).toList());
         List<ImagePart> out = new ArrayList<>();
         for (PicturePart p : parts) {
             byte[] bytes = bytes(rows.get(p.fileId()));
-            out.add(p.turns() == 0 && PicturePart.Area.ALL.equals(p.area()) && small(bytes)
-                    ? new ImagePart(rows.get(p.fileId()).getMime(), bytes) : prep.onWorker(() -> cut(bytes, p)));
+            out.add(p.turns() == 0 && PicturePart.Area.ALL.equals(p.area()) && small(bytes, maxSide)
+                    ? new ImagePart(rows.get(p.fileId()).getMime(), bytes) : prep.onWorker(() -> cut(bytes, p, maxSide)));
         }
         return out;
     }
@@ -79,7 +85,7 @@ public class AiPictures {
         }
     }
 
-    private static ImagePart cut(byte[] bytes, PicturePart p) throws java.io.IOException {
+    private static ImagePart cut(byte[] bytes, PicturePart p, int maxSide) throws java.io.IOException {
         BufferedImage img = AiImagePrep.turn(AiImagePrep.decode(bytes), p.turns());
         PicturePart.Area a = p.area();
         int left = at(a.left(), img.getWidth());
@@ -92,7 +98,7 @@ public class AiPictures {
         g.fillRect(0, 0, w, h);
         g.drawImage(img, -left, -top, null);
         g.dispose();
-        double k = Math.min(1.0, (double) AiImagePrep.MAX_SIDE / Math.max(w, h));
+        double k = Math.min(1.0, (double) maxSide / Math.max(w, h));
         return new ImagePart("image/png", AiImagePrep.encode(k < 1 ? AiImagePrep.scale(strip, k) : strip, false));
     }
 
@@ -100,9 +106,9 @@ public class AiPictures {
         return (int) Math.round((double) share * whole / PicturePart.Area.WHOLE);
     }
 
-    private boolean small(byte[] bytes) {
+    private boolean small(byte[] bytes, int maxSide) {
         Pixels s = size(bytes);
-        return Math.max(s.width(), s.height()) <= AiImagePrep.MAX_SIDE;
+        return Math.max(s.width(), s.height()) <= maxSide;
     }
 
     private static Pixels size(byte[] bytes) {

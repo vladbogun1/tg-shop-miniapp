@@ -162,6 +162,14 @@ services:
     logging: *logging_long
     mem_limit: 2g
 
+  # Text recognizer of the supplies: optional, starts only by hand (see supply-ocr/README.md).
+  supply-ocr:
+    image: ${DOCKERHUB_USERNAME:-vladbogun1}/maxsolch2-supply-ocr:${IMAGE_TAG:-latest}
+    pull_policy: always
+    logging: *logging
+    cpus: 2
+    mem_limit: 2g
+
   # SearXNG for the AI: ~150 MB at rest.
   searxng:
     logging: *logging

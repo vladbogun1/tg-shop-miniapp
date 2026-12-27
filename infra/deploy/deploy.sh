@@ -144,6 +144,7 @@ probe_spec() {
   case "$1" in
     backend)               echo "8080 /actuator/health 300" ;;
     cutout)                echo "8090 /health 180" ;;
+    supply-ocr)            echo "8091 /health 120" ;;
     site-public)           echo "3000 / 120" ;;
     frontend-public)       echo "3000 / 120" ;;
     frontend-admin-public) echo "3001 / 120" ;;

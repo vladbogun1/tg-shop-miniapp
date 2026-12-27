@@ -124,6 +124,17 @@ services:
     networks:
       - tgshop
 
+  # Text recognizer of the supplies (supply-ocr/): off by default. Started by hand (`up -d supply-ocr`); the backend
+  # uses it only when SUPPLY_OCR_URL is set. Internal only.
+  supply-ocr:
+    build:
+      context: ./supply-ocr
+    container_name: tgshop_v2_supply_ocr
+    restart: unless-stopped
+    profiles: ["supply-ocr"]
+    networks:
+      - tgshop
+
   # Web search for the built-in AI (infra/searxng): the free first link of the chain SearXNG -> Serper.
   # Internal only (no ports). Started once by hand (`up -d searxng`), not by deploy.sh: it is not our image.
   # The backend uses it only when AI_SEARXNG_URL is set (prod: http://searxng:8080).
@@ -212,6 +223,10 @@ services:
       IMAGE_BASE_URL: ${IMAGE_BASE_URL}
       # Product cut-out service; set CUTOUT_URL= (empty) to switch it off (photos stay on their own background)
       APP_MEDIA_CUTOUTURL: ${CUTOUT_URL-http://cutout:8090}
+      # Text recognizer of the supplies: http://supply-ocr:8091 switches it on, the other two let it prove what it read
+      APP_SUPPLY_OCRURL: ${SUPPLY_OCR_URL:-}
+      APP_SUPPLY_OCRNUMBERS: ${SUPPLY_OCR_NUMBERS:-false}
+      APP_SUPPLY_OCRCHINESE: ${SUPPLY_OCR_CHINESE:-false}
       # URLs
       WEBAPP_BASE_URL: ${WEBAPP_BASE_URL}
       ADMIN_BASE_URL: ${ADMIN_BASE_URL}

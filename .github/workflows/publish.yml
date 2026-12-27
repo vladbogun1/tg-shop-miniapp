@@ -45,6 +45,7 @@ env:
   ADMIN_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-admin
   SITE_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-site
   CUTOUT_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-cutout
+  OCR_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-supply-ocr
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
@@ -206,6 +207,10 @@ jobs:
             context: ./cutout
             file: ./cutout/Dockerfile
             build-args: ""
+          - image: supply-ocr
+            context: ./supply-ocr
+            file: ./supply-ocr/Dockerfile
+            build-args: ""
     env:
       REPO: ${{ secrets.DOCKERHUB_USERNAME }}/maxsolch2-${{ matrix.image }}
     steps:
@@ -244,6 +249,6 @@ jobs:
       # Без пересборки: :latest переезжает на уже опубликованные версионные образы.
       - name: Retag
         run: |
-          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$ADMIN_IMAGE" "$SITE_IMAGE" "$CUTOUT_IMAGE"; do
+          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$ADMIN_IMAGE" "$SITE_IMAGE" "$CUTOUT_IMAGE" "$OCR_IMAGE"; do
             docker buildx imagetools create -t "$image:latest" "$image:$TAG"
           done
