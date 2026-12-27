@@ -41,6 +41,14 @@ public class PromoCodes {
                 .flatMap(repository::findByCodeForUpdate);
     }
 
+    /**
+     * The code with its row locked until the caller's transaction ends, so its {@code usesCount} cannot change after
+     * it was checked. Not after {@link #find} in one transaction: the entity read first would keep the old count.
+     */
+    public Optional<PromoCode> lock(String code) {
+        return repository.findByCodeForUpdate(code);
+    }
+
     @Transactional(readOnly = true)
     public Optional<PromoCode> find(String code) {
         return repository.findByCode(code);

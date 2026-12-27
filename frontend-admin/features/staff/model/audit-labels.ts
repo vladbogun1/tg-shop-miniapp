@@ -134,6 +134,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_ARCHIVE: "Заказ в архив",
   ORDER_UNARCHIVE: "Заказ из архива",
   ORDER_GIFT_CASE: "Кейс подарка выдан",
+  ORDER_GIFT_CASE_REMOVE: "Кейс подарка убран",
   ORDER_RETURN_RECEIVED: "Возврат получен на склад",
   ORDER_RETURN_CANCEL: "Возврат отменён",
   ORDER_RETURN_DEBT_PAID: "Долг по возврату оплачен",

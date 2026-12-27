@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.app;
 
 import org.springframework.test.util.ReflectionTestUtils;
+import com.maxsolch.shop.gift.domain.OrderGiftCase;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -16,6 +17,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,5 +96,55 @@ class OrderGiftCasesTest extends OrderScenarioTestBase {
         Order shipped = orderWithOneLine(OrderStatus.SHIPPED, 10_000, 1);
         assertThatThrownBy(() -> app.giftCases().grantGiftCase(shipped.getId(), tier.name(), false, "it"))
                 .isInstanceOf(DomainException.BadRequest.class);
+    }
+
+    @Test
+    void withdraw_takesBackADiscountCaseAndNamesItsCode() {
+        Order o = orderWithCase(OrderStatus.APPROVED);
+        when(gift.withdrawOrderCase(o.getId())).thenReturn(Optional.of("CASE1"));
+
+        OrderGiftCases.Withdrawn r = app.giftCases().withdrawGiftCase(o.getId());
+
+        assertThat(r.tier()).isEqualTo("SILVER");
+        assertThat(r.promoCode()).isEqualTo("CASE1");
+        assertThat(o.getGiftCaseStatus()).isNull();
+        assertThat(o.getGiftTier()).isNull();
+    }
+
+    @Test
+    void withdraw_needsAnOpenOrderWithACase() {
+        Order none = orderWithOneLine(OrderStatus.NEW, 10_000, 1);
+        assertThatThrownBy(() -> app.giftCases().withdrawGiftCase(none.getId())).isInstanceOf(DomainException.BadRequest.class);
+        Order shipped = orderWithCase(OrderStatus.SHIPPED);
+        assertThatThrownBy(() -> app.giftCases().withdrawGiftCase(shipped.getId())).isInstanceOf(DomainException.BadRequest.class);
+        assertThat(shipped.getGiftCaseStatus()).isEqualTo(GiftCaseRules.GIFT_CASE_OPENED);
+        verify(gift, never()).withdrawOrderCase(any());
+    }
+
+    @Test
+    void withdraw_leavesAProductPrizeToItsLine() {
+        SizedPrize s = sizedPrize(OrderStatus.NEW);
+        assertThatThrownBy(() -> app.giftCases().withdrawGiftCase(s.order().getId()))
+                .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("уберите его строку");
+        verify(gift, never()).withdrawOrderCase(any());
+    }
+
+    /** Another case could not be given beside that line, so the code must survive. */
+    @Test
+    void withdraw_keepsTheCaseWhileAMergedOrdersPrizeIsThere() {
+        SizedPrize s = sizedPrize(OrderStatus.NEW);
+        OrderGiftCase discount = mock(OrderGiftCase.class);
+        when(discount.isDiscount()).thenReturn(true);
+        when(gift.orderCase(any())).thenReturn(Optional.of(discount));
+        assertThatThrownBy(() -> app.giftCases().withdrawGiftCase(s.order().getId()))
+                .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("присоединённого заказа");
+        verify(gift, never()).withdrawOrderCase(any());
+    }
+
+    private Order orderWithCase(OrderStatus status) {
+        Order o = orderWithOneLine(status, 10_000, 1);
+        ReflectionTestUtils.setField(o, "giftCaseStatus", GiftCaseRules.GIFT_CASE_OPENED);
+        ReflectionTestUtils.setField(o, "giftTier", "SILVER");
+        return o;
     }
 }

@@ -5,6 +5,7 @@ import com.maxsolch.shop.promo.app.CaseLowMargin;
 
 import com.maxsolch.shop.gift.domain.GiftCaseItem;
 import com.maxsolch.shop.gift.domain.GiftCaseTier;
+import com.maxsolch.shop.gift.domain.GiftError;
 import com.maxsolch.shop.gift.domain.OrderGiftCase;
 import com.maxsolch.shop.gift.infra.GiftCaseItemRepository;
 import com.maxsolch.shop.gift.infra.GiftCaseTierRepository;
@@ -287,6 +288,21 @@ public class GiftService {
                 .ifPresent(p -> {
                     promoCodes.deactivate(p);
                 });
+    }
+
+    /** The admin takes the case back ({@link com.maxsolch.shop.order.app.OrderGifts#withdrawCase}); a used code keeps it. */
+    @Transactional
+    public Optional<String> withdrawOrderCase(byte[] orderId) {
+        OrderGiftCase rec = orderCaseRepository.findById(orderId).orElse(null);
+        Optional<PromoCode> promo = Optional.ofNullable(rec).map(OrderGiftCase::getPromoCode).flatMap(promoCodes::lock);
+        promo.filter(p -> p.getUsesCount() > 0).ifPresent(p -> {
+            throw new DomainException.BadRequest(GiftError.CASE_PROMO_USED, p.getCode());
+        });
+        promo.ifPresent(promoCodes::deactivate);
+        if (rec != null) {
+            orderCaseRepository.delete(rec);
+        }
+        return promo.map(PromoCode::getCode);
     }
 
     private String uniqueCode() {

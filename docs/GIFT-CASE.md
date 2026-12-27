@@ -75,6 +75,11 @@
   кейс одному заказу выдать нельзя.
 - Если админ удалит строку приза из заказа, кейс у заказа пропадёт (`removeItem` сбрасывает
   статус).
+- Кейс **без строки** (выпала скидка или приз заменён на код) админ убирает кнопкой «Убрать» у
+  самого кейса, пока заказ NEW/APPROVED: запись приза удаляется, неиспользованный промокод
+  отключается, покупателю бот не пишет. После этого можно выдать другой кейс. Код уже
+  использован → 400, кейс остаётся. То же, если в заказе лежит приз кейса присоединённого заказа:
+  другой кейс при нём не выдать.
 
 ## Выключатели и настройки
 
@@ -285,6 +290,7 @@ Mini App открывает сайт поверх себя (`WebApp.openLink`, `
 | GET | `/api/admin/gift/stats` | 30 дней: orders, giftOrders, caseOrders, casesOpened, guaranteedOrders/Minor, swaps, discountPrizes, tiers[] |
 | POST | `/api/admin/gift/tiers/{tier}/test-draw?count=N` | «Тест кейса»: N розыгрышей (1…10 000) без сохранения; необязательное тело `{items}` — тестировать черновик (новые призы получают id −1, −2…) → `{tier, count, won, drops[≤20], reel, hits[{id, key, hits, chancePercent}]}`; выключенный уровень тоже можно |
 | POST | `/api/admin/orders/{id}/gift-case` | выдать кейс (`{tier, notifyCustomer}`, по умолчанию SILVER); аудит `ORDER_GIFT_CASE` |
+| DELETE | `/api/admin/orders/{id}/gift-case` | убрать кейс, чей приз не строка заказа (скидка или замена на код); аудит `ORDER_GIFT_CASE_REMOVE` |
 
 Поля заказа: `OrderSummary/OrderDetail.giftCaseStatus` (null / SEALED / OPENED),
 `giftCaseOpenedAt`, `giftCaseOpenable`, `giftDiscountMinor`, `gift` (`OrderGift`: tier,

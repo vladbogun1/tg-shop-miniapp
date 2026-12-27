@@ -9,6 +9,7 @@ import { Image } from "@/lib/image";
 import { cn } from "@/lib/cn";
 import type { AdminOrderDetail } from "../../api";
 import { returnsOf } from "../../model/item-history";
+import { ROW_BTN, ROW_BTN_REMOVE } from "./row-buttons";
 import type { DetailHandlers } from "./types";
 
 type Item = AdminOrderDetail["items"][number];
@@ -70,9 +71,6 @@ function CaseLines({ it, order }: { it: Item; order: AdminOrderDetail }) {
 const STEP_BTN =
   "nb-press grid h-9 w-9 place-items-center text-[16px] font-semibold leading-none text-[var(--text)] transition-colors hover:bg-[var(--surface-3)] disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11";
 
-const ROW_BTN =
-  "nb-press h-9 rounded-[var(--r-md)] border px-2.5 text-[13px] font-semibold max-[350px]:px-1.5 max-[350px]:text-[12px] transition-colors disabled:opacity-40 pointer-coarse:h-11";
-
 /**
  * «Заменить», «− 2 +» одной таблеткой (36 px, на тач 44) и «Убрать» с зазором: промах по «+» не убирает товар.
  * Количество оплаченного заказа запускает доплату — поэтому цели крупные, а замена и удаление — через окно.
@@ -120,10 +118,7 @@ function QtyControls({ it, h }: { it: Item; h: DetailHandlers }) {
         type="button"
         onClick={() => h.onRemoveItem(id)}
         disabled={!!h.busyKey}
-        className={cn(
-          ROW_BTN,
-          "border-[var(--line)] text-[var(--text-muted)] hover:border-[color-mix(in_srgb,var(--danger)_45%,transparent)] hover:text-[var(--danger-ink)]",
-        )}
+        className={cn(ROW_BTN, ROW_BTN_REMOVE)}
       >
         Убрать
       </button>

@@ -37,6 +37,14 @@ public interface OrderGifts {
     /** The order's prize record goes away together with its case. */
     void deleteCase(byte[] orderId);
 
+    /**
+     * The admin takes the case back: its prize record goes away and the code it gave, if any, is switched off.
+     *
+     * @return the code that stopped working; empty when the case gave none
+     * @throws com.maxsolch.shop.platform.error.DomainException.BadRequest when the customer has already used the code
+     */
+    Optional<String> withdrawCase(byte[] orderId);
+
     /** An unused code the order's case gave is switched off (the order was rejected). */
     void revokeCasePromo(byte[] orderId);
 

@@ -185,6 +185,25 @@ export function useOrderActions({ orderId, run, modals, close }: OrderActionsArg
     [orderId, run, hide, stock],
   );
 
+  /** «Убрать» у кейса: после этого на его месте снова «🎁 Выдать кейс». */
+  const removeCase = useCallback(
+    async (promoCode?: string | null) => {
+      const id = orderId;
+      if (!id) return;
+      const ok = await confirm({
+        title: "Убрать кейс?",
+        message:
+          (promoCode ? `Промокод ${promoCode} перестанет работать, хотя покупатель его уже видел. ` : "Скидка из кейса пропадёт. ") +
+          "Покупателю бот ничего не напишет. Потом можно выдать другой кейс.",
+        confirmLabel: "Убрать",
+        danger: true,
+      });
+      if (!ok) return;
+      await run("gift-case", () => orderApi.removeGiftCase(id), "Кейс убран, можно выдать другой", "Не удалось убрать кейс");
+    },
+    [orderId, run, confirm],
+  );
+
   return {
     applyStatus,
     requestStatus,
@@ -195,5 +214,6 @@ export function useOrderActions({ orderId, run, modals, close }: OrderActionsArg
     applyArchive,
     applyUnarchive,
     grantCase,
+    removeCase,
   };
 }

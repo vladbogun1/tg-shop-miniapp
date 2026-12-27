@@ -14,6 +14,7 @@ import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.platform.tx.DomainEvents;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -210,6 +211,42 @@ public class OrderGiftCases {
         events.publish(new OrderEvents.Edited(saved.getId(), OrderEvents.EditKind.GIFT_CASE, notifyCustomer,
                 null, null, 1));
         return saved;
+    }
+
+    /**
+     * What the admin took back.
+     *
+     * @param tier      the tier of the case
+     * @param promoCode the code that stopped working; null when the case gave none
+     */
+    public record Withdrawn(Order order, String tier, @Nullable String promoCode) {
+    }
+
+    /**
+     * The admin takes back a case whose prize is not a line of the order (a discount, or a product swapped for a
+     * code); after that another case can be given. A product prize leaves with its line ({@link OrderLineSteps}).
+     * The sum does not change, the customer is not told.
+     */
+    @Transactional
+    public Withdrawn withdrawGiftCase(byte[] orderId) {
+        Order order = ops.lock(orderId);
+        order.requireEditable();
+        parcels.requireNotHandedOver(order);
+        if (order.getGiftCaseStatus() == null) {
+            throw new DomainException.BadRequest(OrderError.GIFT_CASE_NONE);
+        }
+        // A prize line of a merged order is not of this case, but grantGiftCase refuses while it is there:
+        // the code would be gone with no case to give instead.
+        GiftCaseRules.casePrizeLine(order).ifPresent(i -> {
+            throw new DomainException.BadRequest(gifts.casePrizeIs(orderId, i.getProductId())
+                    ? OrderError.GIFT_CASE_PRIZE_IS_A_LINE : OrderError.GIFT_CASE_MERGED_PRIZE);
+        });
+        String tier = order.getGiftTier();
+        String promoCode = gifts.withdrawCase(orderId).orElse(null);
+        order.dropGiftCase();
+        Order saved = orderRepository.save(order);
+        events.publish(OrderEvents.Edited.of(saved.getId(), OrderEvents.EditKind.GIFT_CASE, false));
+        return new Withdrawn(saved, tier, promoCode);
     }
 
     private RuntimeException sizeUnavailable() {
