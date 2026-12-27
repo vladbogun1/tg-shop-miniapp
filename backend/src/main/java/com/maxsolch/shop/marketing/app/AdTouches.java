@@ -118,6 +118,10 @@ public class AdTouches {
         if (in.refused() != null) {
             List<byte[]> ids = in.touchIds() == null ? List.of()
                     : in.touchIds().stream().limit(MAX_CHOICE).map(AdTouches::uuid).filter(Objects::nonNull).toList();
+            if (user != null) {
+                // A visit left unbound would keep this answer past a later one and bring it back when bound.
+                ids.forEach(id -> touches.bind(id, user, now()));
+            }
             answer(in.refused(), ids, user);
         }
         return new AdChoiceDto(user == null ? Boolean.TRUE.equals(in.refused()) : touches.optedOut(user), user != null);

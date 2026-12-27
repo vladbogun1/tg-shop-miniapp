@@ -293,6 +293,34 @@ class AdAttributionIT extends AbstractMysqlIT {
     }
 
     @Test
+    void anAllowFromAnotherDeviceOutlivesTheBrowserThatOnceRefused() {
+        AdTouchDto first = visitWithConsent(false);
+        as(user, () -> touches.choose(new AdChoiceInput(false, List.of())));
+        // The first device again: it keeps only a copy of the old refusal, so it does not send it.
+        AdTouchDto signedIn = visitOf(link().code());
+        AdTouchDto guest = open(link().code(), "click-" + UUID.randomUUID(), null);
+        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        payments.recordOnlinePayment(order(user, product(50_000, 5)).getId(), 50_000);
+
+        assertThat(consentOf(first)).isEqualTo("GRANTED");
+        assertThat(List.of(signedIn, guest)).allSatisfy(t -> assertThat(consentOf(t)).isNull());
+        assertThat(purchases()).hasSize(1);
+        as(user, () -> assertThat(touches.choose(new AdChoiceInput(null, null)).refused()).isFalse());
+    }
+
+    @Test
+    void aSignedInRefusalTakesItsVisitSoThatALaterAllowCoversIt() {
+        // The visit was recorded while the sign-in had lapsed; the refusal came with it renewed.
+        AdTouchDto visit = open(link().code(), "click-" + UUID.randomUUID(), null);
+        as(user, () -> touches.choose(new AdChoiceInput(true, List.of(visit.touchId()))));
+        as(user, () -> touches.choose(new AdChoiceInput(false, List.of())));
+        as(user, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+
+        assertThat(consentOf(visit)).isEqualTo("GRANTED");
+        as(user, () -> assertThat(touches.choose(new AdChoiceInput(null, null)).refused()).isFalse());
+    }
+
+    @Test
     void oneVisitCannotFillTheQueue() {
         AdTouchDto visit = visitWithConsent(true);
         byte[] id = UuidUtil.toBytes(visit.touchId());

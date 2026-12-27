@@ -1,12 +1,16 @@
 "use client";
 
 /** Реклама на сайте: движок — `@shop/customer/ads`, здесь — откуда берётся метка (адрес страницы или cookie от proxy). */
+import { keepingAccount } from "@shop/customer/ads/api";
 import { readAdParams, withoutAdParams } from "@shop/customer/ads/params";
 import { createAdTracker } from "@shop/customer/ads/tracker";
 import { AD_COOKIE } from "@/lib/ad-cookie";
-import { api } from "@/lib/api";
+import { api, refreshSession } from "@/lib/api";
 
-export const ads = createAdTracker(api.ads);
+/** Cookie, которую backend ставит и снимает вместе со входом. */
+const SIGNED_IN = /(?:^|;\s*)signed_in=1(?:;|$)/;
+
+export const ads = createAdTracker(keepingAccount(api.ads, () => SIGNED_IN.test(document.cookie), refreshSession));
 
 /** Метка, пережившая перенаправление страницы (proxy.ts); cookie одноразовая. */
 function takeCookie(): string {
