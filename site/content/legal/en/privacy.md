@@ -71,7 +71,7 @@ The website uses only essential cookies:
 - a mark that you came from an ad — a cookie for 2 minutes and a browser record valid for 7 days, so that the order is credited to the ad;
 - your answer about TikTok and the numbers of the visits it covers — in the browser, until you clear its data; the opt-out of a signed-in customer is also kept on our server.
 
-The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server, and only about people who came from its ads. You can opt out at any time with the button on this page. If you are signed in, it applies to all your devices and to the shop in Telegram.
+The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server, and only about people who came from its ads. You can opt out at any time with the button on this page, or, in the shop in Telegram, with the button at the bottom of the “Account” tab. If you are signed in, it applies to all your devices and to the shop in Telegram.
 
 <!-- live -->
 
