@@ -1,12 +1,12 @@
 ---
 title: Returns and Exchanges
-updated: 2026-11-12
+updated: 2026-12-28
 status: approved
 ---
 
 # Returns and Exchanges
 
-You can return or exchange an item within **14 days** of the day you received the parcel. To do so, message us in the order chat (on the website or in the Telegram bot) and include your order number.
+You can return or exchange an item within **14 days** of the day you received the parcel. To do so, message us in the order chat (on the website or in the Telegram bot; if you ordered without signing in, on the order page opened by the link in the e-mail) and include your order number.
 
 ## Returning goods of proper quality
 
@@ -45,7 +45,7 @@ If you chose to pay with a prepayment plus cash on delivery, the prepayment is c
 
 ## Canceling an order before shipment
 
-As long as an order has not been paid for or shipped, you can cancel it yourself in your account or in the Mini App. An order not paid within 24 hours is canceled automatically. If you have already paid for the order, message us in chat — we will cancel it manually and refund the money to the card you paid with.
+As long as an order has not been paid for or shipped, you can cancel it yourself in your account, in the Mini App, or on the order page opened by the link in the e-mail. An order not paid within 24 hours (one hour without signing in) is canceled automatically. If you have already paid for the order, message us in chat — we will cancel it manually and refund the money to the card you paid with.
 
 ---
 

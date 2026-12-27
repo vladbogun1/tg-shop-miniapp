@@ -64,14 +64,24 @@ const nextConfig: NextConfig = {
     ];
     return [
       {
-        // Everything except /pay-return (Next merges every matching rule, so it is excluded here,
+        // Everything except /pay-return and /o/<id> (Next merges every matching rule, so it is excluded here,
         // not overridden below). Matched against the address the visitor sees (before rewrites).
-        source: "/:path((?!(?:(?:uk|ru|en)/)?pay-return(?:/|$)).*)",
+        source: "/:path((?!(?:(?:uk|ru|en)/)?(?:pay-return(?:/|$)|o/)).*)",
         headers: [
           // A shop page has no reason to be framed by anyone.
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },
           ...common,
+        ],
+      },
+      {
+        // A guest's order: its address is not told to any other site (nginx says the same, infra/gateway-site.conf).
+        source: "/:locale(uk|ru|en)?/o/:id",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
       {

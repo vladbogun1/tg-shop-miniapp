@@ -7,6 +7,7 @@
  * (the default) goes through /api/me and /account/orders; a guest opens a single order through
  * /api/guest/orders and /o/<id> (features/guest-order). Components ask here instead of importing `api`.
  */
+import { orderPath } from "./order-paths";
 import { createContext, useContext } from "react";
 import type { OrderApi } from "@shop/customer/order/api";
 import { orderApi } from "./api";
@@ -19,7 +20,7 @@ export interface OrderAccess {
   guest: boolean;
 }
 
-const SIGNED_IN: OrderAccess = { api: orderApi, page: (id) => `/account/orders/${id}`, guest: false };
+const SIGNED_IN: OrderAccess = { api: orderApi, page: orderPath, guest: false };
 
 const OrderAccessContext = createContext<OrderAccess>(SIGNED_IN);
 

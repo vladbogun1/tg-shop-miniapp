@@ -4,6 +4,7 @@ import type { NpPaymentOption } from "@shop/customer/delivery/contract";
 import { RadioCard } from "@shop/ui/primitives";
 import { PaymentTrust } from "@/features/payment";
 import { useCheckoutT } from "@/i18n/checkout";
+import { useGuestT } from "@/i18n/guest-order";
 import { useFmt } from "@/lib/use-fmt";
 import { Section } from "./parts";
 
@@ -19,10 +20,13 @@ interface Props {
   noneForDelivery: boolean;
   /** Выбор сменился сам (прежний недоступен для доставки или суммы). */
   switched: boolean;
+  /** Ordering without signing in: the shorter time to pay (default — a day). */
+  payWithinMinutes?: number;
 }
 
-export function PaymentSection({ status, options, chosenId, onChoose, currency, showRequired, noneForDelivery, switched }: Props) {
+export function PaymentSection({ status, options, chosenId, onChoose, currency, showRequired, noneForDelivery, switched, payWithinMinutes }: Props) {
   const t = useCheckoutT();
+  const guestT = useGuestT();
   const fmt = useFmt();
   const chosen = options.find((o) => o.id === chosenId);
   return (
@@ -58,7 +62,7 @@ export function PaymentSection({ status, options, chosenId, onChoose, currency, 
         ) : (
           <div className="mt-4 flex flex-col gap-1.5">
             <PaymentTrust />
-            <p className="text-[12px] font-medium text-[var(--faint)]">{t("checkout.pay.deadline")}</p>
+            <p className="text-[12px] font-medium text-[var(--faint)]">{payWithinMinutes ? guestT("guest.payDeadline", { minutes: payWithinMinutes }) : t("checkout.pay.deadline")}</p>
           </div>
         ))}
       {showRequired && <p className="mt-3 text-[13px] font-medium text-[var(--danger)]">{t("checkout.paymentRequired")}</p>}

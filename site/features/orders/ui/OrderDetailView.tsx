@@ -5,7 +5,8 @@
  * totals, the online payment block (monobank: pay / checking / paid / cancelled for non-payment —
  * see features/payment), cancellation (unpaid: at once; paid: a request the shop
  * approves with a refund or declines; shipped: the returns page — shared `customerCancelMode`) and
- * the order chat at the bottom. `?created=1` (from the checkout) shows the "order created" step. Data and rules are the Mini App's (frontend/app/account/orders/[id]).
+ * the order chat at the bottom. A guest's order (/o/<id>, `useOrderAccess().guest`) is the same screen
+ * without the account around it: no way back, no gift case, no review. `?created=1` (from the checkout) shows the "order created" step. Data and rules are the Mini App's (frontend/app/account/orders/[id]).
  */
 import { orderKeys } from "@shop/customer/order/keys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,28 +45,32 @@ export function OrderDetailView(props: { id: string }) {
 
 function OrderDetailViewContent({ id }: { id: string }) {
   const { t, href, locale } = useI18n();
-  const { api } = useOrderAccess();
+  const { api, guest } = useOrderAccess();
   const { data, isLoading, isError, error, refetch } = useQuery({
     // Line titles are translated per language — keep one entry per locale.
     queryKey: orderKeys.detail(id, locale),
     queryFn: () => api.get(id),
   });
 
-  // A link to the order with #chat — scroll there once the page has content.
+  // A link to the order with #chat — scroll there once the page has content. In a guest's letter the
+  // fragment is taken by the token, so there it is ?chat=1.
+  const toChat = useSearchParams().get("chat") === "1";
   useEffect(() => {
-    if (data && window.location.hash === "#chat") {
+    if (data && (toChat || window.location.hash === "#chat")) {
       document.getElementById("chat")?.scrollIntoView({ block: "start" });
     }
-  }, [data]);
+  }, [data, toChat]);
 
   return (
     <div>
-      <Link
-        href={href("/account")}
-        className="mb-4 inline-flex items-center gap-1.5 font-display text-[13px] font-semibold uppercase tracking-[.08em] text-[var(--muted)] transition-colors hover:text-[var(--accent-hi)]"
-      >
-        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} /> {t("order.back")}
-      </Link>
+      {!guest && (
+        <Link
+          href={href("/account")}
+          className="mb-4 inline-flex items-center gap-1.5 font-display text-[13px] font-semibold uppercase tracking-[.08em] text-[var(--muted)] transition-colors hover:text-[var(--accent-hi)]"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} /> {t("order.back")}
+        </Link>
+      )}
       {isLoading && (
         <div className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => (
@@ -91,6 +96,17 @@ function OrderDetailViewContent({ id }: { id: string }) {
   );
 }
 
+/** Gift case (V57): the case card on top (locked until paid), the opening screen (once). */
+function OrderGift({ order }: { order: OrderDetail }) {
+  const giftCase = useOrderGiftCase(order);
+  return (
+    <>
+      {giftCase.card}
+      {giftCase.overlay}
+    </>
+  );
+}
+
 function OrderBody({
   order,
   onChange,
@@ -99,14 +115,12 @@ function OrderBody({
   onChange: () => void;
 }) {
   const { t, href } = useI18n();
-  const { page } = useOrderAccess();
+  const { page, guest } = useOrderAccess();
   const fmt = useFmt();
   const qc = useQueryClient();
   const router = useRouter();
   const uncollected = Math.max(0, order.uncollectedMinor ?? 0);
   const cancelMode = customerCancelMode(order);
-  // Gift case (V57): the case card on top (locked until paid), the opening screen (once).
-  const giftCase = useOrderGiftCase(order);
   const refresh = () => {
     onChange();
     void qc.invalidateQueries({ queryKey: orderKeys.list() });
@@ -149,8 +163,7 @@ function OrderBody({
         {t("order.createdAt", { when: fmt.dateTime(order.createdAt) })}
       </p>
 
-      {giftCase.card}
-      {giftCase.overlay}
+      {!guest && <OrderGift order={order} />}
 
       {/* payment comes first: while it is due, it is the one thing to do on this page («при отриманні» — nothing online) */}
       {!onDeliveryUnpaid(order) && (
@@ -166,7 +179,7 @@ function OrderBody({
 
       <OrderReceipts order={order} />
 
-      <OrderReviewCta orderId={order.id} status={order.status} />
+      {!guest && <OrderReviewCta orderId={order.id} status={order.status} />}
 
       <OrderTiles order={order} uncollected={uncollected} />
 

@@ -9,6 +9,7 @@ import { topUpTextKey } from "@shop/customer/payment/model";
 import { Button } from "@shop/ui/primitives";
 import { ORDER_PAY_ANCHOR } from "@/features/gift/view/OrderGiftCase";
 import { useI18n } from "@/i18n/context";
+import { useGuestTOrNull } from "@/i18n/guest-order";
 import { useFmt } from "@/lib/use-fmt";
 import { countdown, paymentMethodLabel } from "../model/helpers";
 import { tint, tintOver } from "@shop/ui/tint";
@@ -69,6 +70,7 @@ export function PaymentTrust({ className }: { className?: string }) {
 
 export function PaidCard({ order }: { order: OrderDetail }) {
   const { t } = useI18n();
+  const guestT = useGuestTOrNull();
   const fmt = useFmt();
   const p = order.payment;
   const received = order.receivedMinor > 0 ? order.receivedMinor : p.amountMinor;
@@ -89,19 +91,20 @@ export function PaidCard({ order }: { order: OrderDetail }) {
           {t("pay.cod", { amount: fmt.money(cod, order.currency) })}
         </p>
       )}
-      {order.status === "NEW" && <p className="mt-3 text-[13px] font-medium text-[var(--muted)]">{t("pay.confirmNote")}</p>}
+      {order.status === "NEW" && <p className="mt-3 text-[13px] font-medium text-[var(--muted)]">{guestT ? guestT("guest.paidNote") : t("pay.confirmNote")}</p>}
     </section>
   );
 }
 
 export function CheckingCard() {
   const { t } = useI18n();
+  const guestT = useGuestTOrNull();
   return (
     <section className="nb flex items-start gap-3 p-5" aria-live="polite" aria-busy="true">
       <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-[var(--accent)]" strokeWidth={2.25} />
       <div>
         <p className="font-display text-[15px] font-bold uppercase tracking-[.06em] text-[var(--ink)]">{t("pay.checking")}</p>
-        <p className="mt-1 text-[13px] font-medium text-[var(--muted)]">{t("pay.checkingText")}</p>
+        <p className="mt-1 text-[13px] font-medium text-[var(--muted)]">{guestT ? guestT("guest.checking") : t("pay.checkingText")}</p>
       </div>
     </section>
   );
@@ -122,6 +125,7 @@ interface AwaitingProps {
 /** "Order created / pay the amount due": amount, countdown, «Оплатити», «Скасувати». */
 export function AwaitingCard({ order, created, topUp, left, err, starting, onPay, onCancel }: AwaitingProps) {
   const { t } = useI18n();
+  const guestT = useGuestTOrNull();
   const fmt = useFmt();
   const p = order.payment;
   const afterPayment = order.totalMinor - order.receivedMinor - order.amountDueMinor;
@@ -135,7 +139,7 @@ export function AwaitingCard({ order, created, topUp, left, err, starting, onPay
             <CheckCircle2 className="h-5 w-5 shrink-0" strokeWidth={2.25} />
             {t("created.title", { id: shortOrderId(order.id) })}
           </p>
-          <p className="mt-1 text-[13px] font-medium text-[var(--muted)]">{t("created.text")}</p>
+          <p className="mt-1 text-[13px] font-medium text-[var(--muted)]">{guestT ? guestT("guest.created") : t("created.text")}</p>
         </div>
       ) : (
         <h3 className="eyebrow mb-4 flex items-center gap-2 text-[11px]">

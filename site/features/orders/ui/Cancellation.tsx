@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type customerCancelMode } from "@shop/core/orders";
 import { type OrderDetail } from "@shop/core/types";
 import { useI18n } from "@/i18n/context";
+import { useGuestTOrNull } from "@/i18n/guest-order";
 import { useFmt } from "@/lib/use-fmt";
 import { CancelOrder, RequestCancel } from "./CancelForms";
 import { tint, tintOver } from "@shop/ui/tint";
@@ -30,6 +31,7 @@ export function Cancellation({
   onDone: () => void;
 }) {
   const { t, href } = useI18n();
+  const guestT = useGuestTOrNull();
   const fmt = useFmt();
 
   switch (mode) {
@@ -63,7 +65,7 @@ export function Cancellation({
     case "PENDING":
       return (
         <StateCard tone="warn" icon={<Clock className="h-5 w-5" strokeWidth={2} />} title={t("cancel.request.pending.title")}>
-          <p>{t("cancel.request.pending.text")}</p>
+          <p>{guestT ? guestT("guest.cancelPending") : t("cancel.request.pending.text")}</p>
           {order.cancelRequestReason && (
             <p className="mt-2 text-[var(--muted)]">
               {t("cancel.request.yourReason")}: <span className="text-[var(--ink)]">{order.cancelRequestReason}</span>
@@ -81,12 +83,7 @@ export function Cancellation({
             </p>
           )}
           <p className="mt-2 text-[var(--muted)]">{t("cancel.request.declined.text")}</p>
-          <a
-            href="#chat"
-            className="mt-3 inline-flex min-h-11 items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)]"
-          >
-            <MessageCircle className="h-4 w-4" strokeWidth={2.25} /> {t("cancel.toChat")}
-          </a>
+          <ChatLink className="mt-3">{t("cancel.toChat")}</ChatLink>
         </StateCard>
       );
     case "APPROVED":
@@ -99,17 +96,31 @@ export function Cancellation({
       return (
         <div className="flex flex-col gap-2 rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)] p-4 text-[13px] font-medium text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>{t("cancel.returns.text")}</p>
-          <Link
-            href={href("/returns")}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)]"
-          >
-            <RotateCcw className="h-4 w-4" strokeWidth={2.25} /> {t("cancel.returns.link")}
-          </Link>
+          <div className="flex shrink-0 flex-col">
+            {guestT && <ChatLink>{guestT("guest.returns")}</ChatLink>}
+            <Link
+              href={href("/returns")}
+              className="inline-flex min-h-11 items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)]"
+            >
+              <RotateCcw className="h-4 w-4" strokeWidth={2.25} /> {t("cancel.returns.link")}
+            </Link>
+          </div>
         </div>
       );
     default:
       return null;
   }
+}
+
+function ChatLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <a
+      href="#chat"
+      className={`inline-flex min-h-11 items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[.06em] text-[var(--accent-hi)] ${className}`}
+    >
+      <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={2.25} /> {children}
+    </a>
+  );
 }
 
 function DangerButton({

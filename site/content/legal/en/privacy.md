@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-27
+updated: 2026-12-28
 status: approved
 ---
 
@@ -25,6 +25,11 @@ We do not receive your phone number from Telegram.
 - the city and the Nova Poshta branch or parcel locker;
 - the order contents, total amount, promo code, comment, and selected payment method.
 
+**If you order without signing in with Telegram:**
+
+- your e-mail address — to send you the status, the receipt, and the order link;
+- an encrypted fingerprint of your IP address (not the address itself) — to limit fake orders.
+
 **When you chat with us and pay:**
 
 - messages and images in the order chat;
@@ -45,7 +50,7 @@ We do not receive or store full card details (number, expiration date, CVV): the
 ## Why we need this data
 
 - To process, confirm, ship, and deliver your order.
-- To send you order status updates, tracking numbers (TTN), and manager replies in Telegram.
+- To send you order status updates, tracking numbers (TTN), and manager replies in Telegram, or by e-mail if you ordered without signing in.
 - To verify payments and process returns or warranty repairs.
 - To protect your account: sign-in confirmation via the bot, a device list, and signing out of all devices.
 - To keep sales records as required by law.
@@ -55,6 +60,7 @@ We do not receive or store full card details (number, expiration date, CVV): the
 
 - **Nova Poshta** — the recipient's full name, phone number, and branch, to create and deliver the parcel.
 - **Telegram** — bot messages are delivered through Telegram's servers.
+- **Google (Gmail)** — e-mails about an order placed without signing in are sent through Google mail: your e-mail address, name, the order number, contents and total, and delivery details.
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
 - **TikTok** — if you came from its ad and have not opted out: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.
@@ -66,6 +72,7 @@ We do not sell your data. We do not share it with other advertising networks or 
 The website uses only essential cookies:
 
 - session and sign-in refresh cookies — to keep you signed in for up to 30 days;
+- a cookie that gives access to an order placed without signing in, so that it opens in this browser;
 - a temporary sign-in confirmation cookie — valid for 5 minutes;
 - language and theme settings and cart contents — stored in your browser (localStorage);
 - a mark that you came from an ad — a cookie for 2 minutes and a browser record valid for 7 days, so that the order is credited to the ad;

@@ -129,6 +129,10 @@ export type AdminReviewPage = Schemas["AdminPage"];
 
 /** Строка заказа (OrderItemDto бэкенда). */
 export type OrderItem = Schemas["OrderItemDto"];
+/** Заказ без входа: берёт ли его магазин сейчас и лимиты. */
+export type GuestOffer = Schemas["Offer"];
+/** Куда уходят письма гостевого заказа и что с последним. */
+export type GuestContact = Schemas["GuestContactDto"];
 
 /** Latest monobank invoice state: "none" = the customer never opened the payment page. */
 export type OnlinePaymentStatus = Schemas["AdminInvoiceDto"]["status"];

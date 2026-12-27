@@ -441,5 +441,7 @@ class OnlinePaymentServiceTest {
         o.placeAsGuest("ru");
         assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", false))
                 .isEqualTo("https://chisetup.com.ua/ru/o/" + UuidUtil.toString(o.getId()) + "?payment=return");
+        assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", true))
+                .isEqualTo("https://chisetup.com.ua/ru/pay-return?order=" + UuidUtil.toString(o.getId()) + "&embedded=1&guest=1");
     }
 }

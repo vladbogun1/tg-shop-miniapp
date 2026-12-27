@@ -2,8 +2,8 @@
 
 /**
  * Order chat embedded in the order page — the Mini App's chat (frontend/app/account/orders/[id]/
- * chat/page.tsx) as a panel: paged history, realtime via STOMP over /ws, mark-read, text + image
- * (picker or paste). Same endpoints; the WebSocket authenticates with the `access` cookie.
+ * chat/page.tsx) as a panel: paged history, new messages (shell/realtime: a socket, polling for a guest),
+ * mark-read, text + image (picker or paste). Same endpoints.
  */
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
@@ -16,21 +16,21 @@ import { type Message, type OrderDetail, type SendMessageRequest } from "@shop/c
 import { noFadeFlash } from "@shop/ui/motion";
 import { Button } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
-import { refreshSession } from "@/lib/api";
+import { useGuestTOrNull } from "@/i18n/guest-order";
 import { useEscape } from "@/lib/hooks";
 import { Image } from "@/lib/image";
 import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
-import { connectOrderChat } from "@/lib/ws";
+import { useOrderRealtime } from "@/shell/realtime";
 import { ChatTopUpBanner } from "./ChatTopUpBanner";
 import { MessageBubble } from "./MessageBubble";
 
 /** `order` — для плашки «Потрібна доплата» над перепиской. */
 export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDetail }) {
   const t = useT();
+  const guestT = useGuestTOrNull();
   const fmt = useFmt();
   const { api } = useOrderAccess();
-  const [connected, setConnected] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeLightbox = useCallback(() => setLightbox(null), []);
@@ -49,23 +49,7 @@ export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDe
     dayLabel,
   });
 
-  // Realtime. Starts after the history loaded (that request also refreshed the session cookie if
-  // it had expired, so the handshake carries a valid one). A dropped socket refreshes the session
-  // before STOMP's own reconnect, because the 15-minute access cookie may be what it died of.
-  const historyReady = !!data;
-  useEffect(() => {
-    if (!historyReady) return;
-    let wasUp = false;
-    const conn = connectOrderChat(orderId, appendMessage, (up) => {
-      setConnected(up);
-      if (up) wasUp = true;
-      else if (wasUp) {
-        wasUp = false;
-        void refreshSession();
-      }
-    });
-    return () => conn.disconnect();
-  }, [orderId, historyReady, appendMessage]);
+  const connected = useOrderRealtime(orderId, !!data, appendMessage);
 
   useEffect(() => {
     if (hasUnreadFromShop(messages)) {
@@ -154,6 +138,7 @@ export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDe
         </div>
       </div>
 
+      {guestT && <p className="border-t border-[var(--line)] bg-[var(--surface)] px-4 pt-3 text-[12px] font-medium text-[var(--muted)]">{guestT("guest.chatNote")}</p>}
       <Composer onSend={handleSend} />
 
       <AnimatePresence>
