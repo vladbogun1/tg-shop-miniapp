@@ -9,13 +9,14 @@ export function guestTabs(tabs: readonly DeliveryTab[]): DeliveryTab[] {
   return tabs.filter((tab) => tab === "WAREHOUSE" || tab === "POSTOMAT");
 }
 
-/** Units of one product count together whatever the size or colour. */
-export function overGuestLimit(lines: readonly { productId: string; quantity: number }[], offer: GuestOffer): boolean {
-  const perProduct = new Map<string, number>();
+/** The first limit is per size or colour of a product, as the server counts. */
+export function overGuestLimit(lines: readonly { productId: string; variantId?: string | null; quantity: number }[], offer: GuestOffer): boolean {
+  const perLine = new Map<string, number>();
   let units = 0;
   for (const l of lines) {
     units += l.quantity;
-    perProduct.set(l.productId, (perProduct.get(l.productId) ?? 0) + l.quantity);
+    const key = `${l.productId}:${l.variantId ?? ""}`;
+    perLine.set(key, (perLine.get(key) ?? 0) + l.quantity);
   }
-  return units > offer.maxUnits || [...perProduct.values()].some((n) => n > offer.maxPerProduct);
+  return units > offer.maxUnits || [...perLine.values()].some((n) => n > offer.maxPerProduct);
 }

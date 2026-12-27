@@ -9,6 +9,7 @@ import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderGuest;
 import com.maxsolch.shop.order.domain.OrderItem;
+import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderGuestRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.i18n.AppLocale;
@@ -93,7 +94,7 @@ public class GuestMail {
         StringBuilder t = new StringBuilder(messages.get(locale, "mail.guest.placed", shortId(order))).append("\n\n");
         appendGoods(t, order, locale.getLanguage());
         t.append(messages.get(locale, "mail.guest.total", MoneyFormat.uah(order.getTotalMinor()))).append("\n\n");
-        if (!order.isPaid() && order.getPaymentDueAt() != null) {
+        if (order.getStatus() == OrderStatus.NEW && !order.isPaid() && order.getPaymentDueAt() != null) {
             t.append(messages.get(locale, "mail.guest.payUntil",
                     order.getPaymentDueAt().atZone(shopZone.zone()).format(TIME))).append('\n');
         }

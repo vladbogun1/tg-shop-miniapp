@@ -17,12 +17,17 @@ public final class OrderEvents {
     private OrderEvents() {
     }
 
+    /** An event about one order the customer may be told about ({@code CustomerNews} decides whether and what). */
+    public sealed interface ForCustomer {
+        byte[] orderId();
+    }
+
     /** A new order was placed: channel card + DM to the customer. */
-    public record Created(byte[] orderId) {
+    public record Created(byte[] orderId) implements ForCustomer {
     }
 
     /** Status moved: move the channel card, DM the customer, add/remove the dispatch card. */
-    public record StatusChanged(byte[] orderId) {
+    public record StatusChanged(byte[] orderId) implements ForCustomer {
     }
 
     /**
@@ -36,7 +41,7 @@ public final class OrderEvents {
      * An admin exchanged goods in a paid order and sent it back to NEW / APPROVED: move the channel
      * card, sync the dispatch card and (optionally) tell the customer what goes out instead.
      */
-    public record Exchanged(byte[] orderId, boolean notifyCustomer, String givenSummary) {
+    public record Exchanged(byte[] orderId, boolean notifyCustomer, String givenSummary) implements ForCustomer {
     }
 
     /**
@@ -51,15 +56,16 @@ public final class OrderEvents {
      * now (once — the case opens once). The bot sends the code itself, not only the shop page.
      */
     public record GiftCasePromoIssued(byte[] orderId, String code, int percent, long amountMinor,
-                                java.time.Instant expiresAt) {
+                                java.time.Instant expiresAt) implements ForCustomer {
     }
 
     /** Money arrived online (a monobank invoice succeeded) and was credited to the order. */
     /** A return was registered in the wizard (V68): DM the customer what was accepted and refunded. */
-    public record Returned(byte[] orderId, boolean notifyCustomer, String itemsSummary, long refundMinor) {
+    public record Returned(byte[] orderId, boolean notifyCustomer, String itemsSummary, long refundMinor)
+            implements ForCustomer {
     }
 
-    public record PaymentReceived(byte[] orderId, long amountMinor) {
+    public record PaymentReceived(byte[] orderId, long amountMinor) implements ForCustomer {
     }
 
     /** What changed in an order an admin edited, for the customer-facing message. */
@@ -99,7 +105,7 @@ public final class OrderEvents {
                          String productTitle,
                          String variantName,
                          int quantity,
-                         Taken taken) {
+                         Taken taken) implements ForCustomer {
 
         public Edited(byte[] orderId, EditKind kind, boolean notifyCustomer, String productTitle, String variantName,
                       int quantity) {
@@ -120,7 +126,7 @@ public final class OrderEvents {
     }
 
     /** An admin approved (rejected + refund) or declined the customer's cancellation request: DM the customer. */
-    public record CancelRequestResolved(byte[] orderId, boolean approved) {
+    public record CancelRequestResolved(byte[] orderId, boolean approved) implements ForCustomer {
     }
 
     /**
@@ -131,7 +137,8 @@ public final class OrderEvents {
      * @param attachmentKey private object key of the photo or file (null for text)
      */
     public record ChatMessagePosted(byte[] orderId, boolean fromAdmin, String preview,
-                              String kind, String text, String attachmentKey, String fileName) {
+                              String kind, String text, String attachmentKey, String fileName)
+            implements ForCustomer {
 
         public ChatMessagePosted(byte[] orderId, boolean fromAdmin, String preview) {
             this(orderId, fromAdmin, preview, "TEXT", preview, null, null);

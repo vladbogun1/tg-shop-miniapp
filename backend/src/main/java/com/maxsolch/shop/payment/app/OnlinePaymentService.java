@@ -208,10 +208,14 @@ public class OnlinePaymentService {
             }
         }
         for (PaymentInvoice inv : existing) {
-            if (PaymentInvoice.CREATED.equals(inv.getStatus())) {
+            // After a declined card the page still takes money until it expires.
+            boolean declined = order.isGuest() && PaymentInvoice.FAILURE.equals(inv.getStatus())
+                    && (inv.getExpiresAt() == null || inv.getExpiresAt().isAfter(now));
+            if (declined || PaymentInvoice.CREATED.equals(inv.getStatus())) {
                 removeQuietly(inv);
-                if (order.isGuest() && invoices.findById(inv.getId())
-                        .filter(i -> PaymentInvoice.EXPIRED.equals(i.getStatus())).isEmpty()) {
+                if (order.isGuest() && invoices.findById(inv.getId()).map(PaymentInvoice::getStatus)
+                        .filter(s -> PaymentInvoice.EXPIRED.equals(s) || declined && PaymentInvoice.FAILURE.equals(s))
+                        .isEmpty()) {
                     // Paid this second, or the bank did not answer. There is nobody to write to about a double payment.
                     throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
                 }

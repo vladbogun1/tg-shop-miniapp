@@ -74,6 +74,10 @@ class GuestOrderIT extends AbstractMysqlIT {
     @Autowired
     JwtService jwt;
     @Autowired
+    com.maxsolch.shop.order.app.OrderPayments payments;
+    @Autowired
+    com.maxsolch.shop.order.app.OrderLifecycle lifecycle;
+    @Autowired
     com.maxsolch.shop.platform.config.AllowedOrigins origins;
 
     private final ObjectMapper json = new ObjectMapper();
@@ -366,6 +370,28 @@ class GuestOrderIT extends AbstractMysqlIT {
         Shop a = place(phone());
         assertThat(jdbc.queryForObject("select body_text from mail_outbox where ref_id = ?", String.class,
                 UuidUtil.toBytes(a.id()))).contains("Килимок тестовий × 1");
+    }
+
+    /** The letter is written before the change is committed (they are saved or lost together), and only once. */
+    @Test
+    void aLetterIsWrittenInTheTransactionOfTheChange() throws Exception {
+        byte[] id = UuidUtil.toBytes(place(phone()).id());
+        var elsewhere = new org.springframework.transaction.support.TransactionTemplate(txManager);
+        elsewhere.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        List<String> seen = new ArrayList<>();
+        org.mockito.Mockito.doAnswer(inv -> {
+            Order told = inv.getArgument(0);
+            seen.add(told.getStatus() + ", others see " + elsewhere.execute(t -> statusOf(id)));
+            return null;
+        }).when(customerNotifier).notifyCustomerStatus(org.mockito.ArgumentMatchers.any());
+
+        tx.executeWithoutResult(t -> {
+            payments.markPaid(id, 10_000, com.maxsolch.shop.order.domain.OrderMoneyMovement.Channel.MONO, "it", "it");
+            lifecycle.approve(id);
+        });
+
+        assertThat(statusOf(id)).isEqualTo("APPROVED");
+        assertThat(seen).containsExactly("APPROVED, others see NEW");
     }
 
     private long undelivered(byte[] orderId) {

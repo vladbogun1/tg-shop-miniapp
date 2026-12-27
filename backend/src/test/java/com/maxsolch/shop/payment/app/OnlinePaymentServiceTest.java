@@ -444,4 +444,38 @@ class OnlinePaymentServiceTest {
         assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", true))
                 .isEqualTo("https://chisetup.com.ua/ru/pay-return?order=" + UuidUtil.toString(o.getId()) + "&embedded=1&guest=1");
     }
+
+    // ------------------------------------------------------------------ a guest's declined card
+
+    private PaymentInvoice declined(Order o) {
+        PaymentInvoice inv = invoice(o, PaymentInvoice.FAILURE, 1000_00, Instant.now().plus(Duration.ofMinutes(20)));
+        given(o, inv);
+        return inv;
+    }
+
+    @Test
+    void start_aGuestsDeclinedPageIsClosedBeforeAnotherOneOpens() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(old));
+        when(mono.createInvoice(any())).thenReturn(new MonobankGateway.CreatedInvoice("inv-new", "https://pay/inv-new"));
+
+        assertThat(service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk").invoiceId()).isEqualTo("inv-new");
+
+        verify(mono).remove(old.getExternalId());
+    }
+
+    @Test
+    void start_aGuestsDeclinedPagePaidMeanwhileOpensNoOther() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(
+                invoice(o, PaymentInvoice.SUCCESS, 1000_00, Instant.now().plus(Duration.ofMinutes(20)))));
+
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        verify(mono, never()).createInvoice(any());
+    }
 }

@@ -339,4 +339,15 @@ class OrderMoneyTest {
         assertThat(OrderMoney.paidForUnitsMinor(o, it, 2, 1)).isZero(); // всё уже возвращено
         assertThat(OrderMoney.paidForUnitsMinor(o, it, 1, 5)).isEqualTo(1_000); // не больше остатка строки
     }
+
+    /** The replacement parcel of an exchange has no deadline: for a guest what is due still stops it. */
+    @Test
+    void onlinePaymentMissing_aGuestOwesWithoutADeadlineToo() {
+        Order o = new Order();
+        o.placeAsGuest("uk");
+        OrderFixtures.set(o, "totalMinor", 1000_00L);
+        assertThat(OrderMoney.onlinePaymentMissing(o)).isTrue();
+        OrderFixtures.set(o, "receivedMinor", 1000_00L);
+        assertThat(OrderMoney.onlinePaymentMissing(o)).isFalse();
+    }
 }

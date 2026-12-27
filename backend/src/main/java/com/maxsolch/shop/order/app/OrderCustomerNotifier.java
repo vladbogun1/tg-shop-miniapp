@@ -287,7 +287,7 @@ public class OrderCustomerNotifier {
         String amount = money(dueMinor) + " " + cur;
         String received = money(OrderMoney.receivedMinor(order)) + " " + cur;
         String keys = partlyPaid ? "bot.topUp.part." : "bot.topUp.";
-        String way = keys + (order.isBalanceOnDelivery() ? "cod" : "online");
+        String way = keys + (order.isGuest() ? "letter" : order.isBalanceOnDelivery() ? "cod" : "online");
         send("notifyCustomerTopUp", "ORDER_TOPUP", order, locale -> new CustomerNote(
                 messages.get(locale, keys + "title") + "\n"
                         + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
