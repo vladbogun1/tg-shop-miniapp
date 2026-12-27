@@ -25,7 +25,7 @@ final class Placement {
 
     /** Modules from top to bottom: a module may depend on modules of the same or a lower row, never on a higher one. */
     static final List<List<String>> TIERS = List.of(
-            List.of("finance", "analytics", "inbox"),
+            List.of("finance", "analytics", "inbox", "marketing"),
             List.of("review", "support", "gift"),
             List.of("returns", "payment", "delivery"),
             List.of("order"),

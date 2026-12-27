@@ -67,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         // Website event journal (package C): anonymous visitors too, per-IP limited
                         .requestMatchers(HttpMethod.POST, "/api/public/analytics").permitAll()
+                        // Visits from ads: the key of a visit is a random id only its browser knows
+                        .requestMatchers(HttpMethod.POST, "/api/public/ads/touch/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/payment-options").permitAll()
                         // monobank webhook: authenticated by its X-Sign ECDSA signature, not a token
                         .requestMatchers(HttpMethod.POST, "/api/payments/mono/webhook").permitAll()

@@ -1,4 +1,10 @@
 ActivityLog.onCommitted(EntryCommitted) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onCreated(Created) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onEdited(Edited) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onLoginConfirmed(WebLoginConfirmed) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onMerged(Merged) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onPaymentReceived(PaymentReceived) phase=AFTER_COMMIT fallback=true
+AdOrderListener.onStatusChanged(StatusChanged) phase=AFTER_COMMIT fallback=true
 AdminPushNotifier.onCancelRequested(CancelRequested) phase=AFTER_COMMIT fallback=true
 AdminPushNotifier.onChatMessage(ChatMessagePosted) phase=AFTER_COMMIT fallback=true
 AdminPushNotifier.onCreated(Created) phase=AFTER_COMMIT fallback=true
