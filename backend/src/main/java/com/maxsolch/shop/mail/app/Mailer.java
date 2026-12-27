@@ -1,0 +1,83 @@
+package com.maxsolch.shop.mail.app;
+
+import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.LetterLayout;
+import com.maxsolch.shop.mail.domain.MailError;
+import com.maxsolch.shop.mail.infra.MailOutboxStore;
+import com.maxsolch.shop.mail.infra.SmtpClient;
+import com.maxsolch.shop.platform.error.DomainException;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Optional;
+
+/**
+ * The shop's mail: a letter is put into the queue (in the caller's transaction, so it exists exactly when the event
+ * does) and {@link MailJobs} sends it. What the letters say is the business of the module that writes them.
+ */
+@Service
+public class Mailer {
+
+    /**
+     * How the mailbox is doing, for the settings page.
+     *
+     * @param from the address letters come from, null while mail is not set up
+     */
+    public record Status(boolean configured, String from, long waiting, long failed, java.time.Instant lastSentAt,
+                         String lastError) {
+    }
+
+    /** What the mail server said to a letter sent at once. */
+    public record Sent(boolean ok, boolean badAddress, String error) {
+    }
+
+    private final MailOutboxStore outbox;
+    private final SmtpClient smtp;
+    private final Clock clock;
+
+    public Mailer(MailOutboxStore outbox, SmtpClient smtp, Clock clock) {
+        this.outbox = outbox;
+        this.smtp = smtp;
+        this.clock = clock;
+    }
+
+    /** The mailbox is set up; without it nothing is queued or sent. */
+    public boolean enabled() {
+        return smtp.configured();
+    }
+
+    /**
+     * @param key   one event = one key: the second letter with the same key is not stored
+     * @param kind  type of the journal line
+     * @param refId what the letter is about (an order), may be null
+     * @return whether the letter is in the queue now because of this call
+     */
+    public boolean queue(String key, String kind, byte[] refId, String to, LetterLayout.Content content) {
+        return enabled() && outbox.add(key, kind, refId, LetterLayout.letter(to, content), clock.instant());
+    }
+
+    /** Waits for the mail server's answer; for the caller that repeats by itself. Not inside a transaction. */
+    public Sent sendNow(String to, LetterLayout.Content content, Letter.Attachment attachment) {
+        if (!enabled()) {
+            throw new DomainException.Conflict(MailError.NOT_CONFIGURED);
+        }
+        SmtpClient.Result r = smtp.send(LetterLayout.letter(to, content), attachment);
+        return new Sent(r.ok(), r.permanent(), r.error());
+    }
+
+    /** Drops the letters about {@code refId} that are still waiting (the address turned out to be wrong). */
+    public void cancel(byte[] refId) {
+        outbox.cancel(refId, clock.instant());
+    }
+
+    /** The newest letter about {@code refId}. */
+    public Optional<MailOutboxStore.State> latest(byte[] refId) {
+        return outbox.latest(refId);
+    }
+
+    public Status status() {
+        MailOutboxStore.Health h = outbox.health(clock.instant().minus(Duration.ofDays(7)));
+        return new Status(enabled(), enabled() ? smtp.from() : null, h.waiting(), h.failed(), h.lastSent(), h.lastError());
+    }
+}

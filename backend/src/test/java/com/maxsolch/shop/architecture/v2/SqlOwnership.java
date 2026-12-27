@@ -51,6 +51,7 @@ final class SqlOwnership {
         own(m, "staff", "admin_emergency_resets", "admin_incidents", "admin_invites", "admin_login_log",
                 "admin_trusted_devices", "admin_users", "admin_revoked_tokens", "admin_client_events");
         own(m, "notification", "admin_push_subscriptions", "broadcasts");
+        own(m, "mail", "mail_outbox");
         own(m, "analytics", "analytics_daily", "analytics_daily_runs", "analytics_daily_visitors", "client_events");
         own(m, "procurement", "batch_expense_files", "batch_expenses", "preorder_batch_items", "preorder_batches", "supplier_aliases", "suppliers",
                 "supply_drafts");
@@ -63,7 +64,7 @@ final class SqlOwnership {
         own(m, "delivery", "nova_poshta_cities", "nova_poshta_warehouses", "order_shipments", "np_webhook_events",
                 "np_boxes", "np_packing_memory", "order_parcel_links");
         own(m, "returns", "order_exchange_lines", "order_exchanges", "order_return_lines", "order_returns");
-        own(m, "order", "order_item_lots", "order_idempotency", "order_item_changes", "order_items", "order_messages", "order_money_movements", "orders");
+        own(m, "order", "order_guests", "order_item_lots", "order_idempotency", "order_item_changes", "order_items", "order_messages", "order_money_movements", "orders");
         own(m, "payment", "payment_invoices", "payment_options", "payment_receipts_sent", "payment_requisites",
                 "payment_webhook_log");
         own(m, "preorder", "preorder_subscriptions");

@@ -50,6 +50,8 @@ public class ActivityLog {
     public static final String MINIAPP = "MINIAPP";
     public static final String PAYMENT = "PAYMENT";
     public static final String SYSTEM = "SYSTEM";
+    /** Letters to customers without Telegram. */
+    public static final String MAIL = "MAIL";
 
     // ---- results
     public static final String OK = "OK";

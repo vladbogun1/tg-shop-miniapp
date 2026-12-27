@@ -58,6 +58,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
 | `customer` | покупатели, профиль, вход через Telegram/сайт, сессии, гео |
 | `staff` | админы, 2FA, приглашения, команда, инциденты (`adminauth`, часть `web`) |
 | `notification` | каналы доставки: бот покупателю, канал продавца, web push, рассылки (`tg`, `push`, `BroadcastService`) |
+| `mail` | письма покупателям без Telegram: очередь `mail_outbox`, SMTP, вид письма (`Mailer`); что написать — решает модуль, который пишет |
 | `settings` | настройки магазина, правимые из админки (то, что не в `application.yml`) |
 | `audit` | журнал действий админов (`AdminAuditService.record` — вызывается из `app`) |
 | `whatsnew` | «Что нового»: журнал обновлений магазина для админов, публикует релизный скрипт (`PUT /api/admin/whats-new/{version}`) |
@@ -85,7 +86,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
   `gift` его реализует — так уходит цикл gift↔order).
 - Направление модулей (сверху вниз, нижние не знают о верхних):
   `finance, analytics, inbox` → `review, support, gift` → `returns, payment, delivery` → `order` → `cart, promo` →
-  `preorder` → `procurement` → `inventory` → `catalog` → `customer, staff` → `translation, media, site, notification` → `settings` → `audit, journal` → `platform`.
+  `preorder` → `procurement` → `inventory` → `catalog` → `customer, staff` → `translation, media, site, notification, mail` → `settings` → `audit, journal` → `platform`.
 
 ### 2.3. Сознательные компромиссы (чтобы не было «архитектуры ради архитектуры»)
 

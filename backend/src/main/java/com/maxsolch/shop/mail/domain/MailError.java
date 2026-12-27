@@ -1,0 +1,21 @@
+package com.maxsolch.shop.mail.domain;
+
+import com.maxsolch.shop.platform.error.ErrorCode;
+
+/** Reasons of the {@code mail} module's errors; the text of each is {@code error.mail.<NAME>} in the i18n bundles. */
+public enum MailError implements ErrorCode {
+
+    NOT_CONFIGURED("MAIL_NOT_CONFIGURED"),
+    BAD_ADDRESS("MAIL_BAD_ADDRESS");
+
+    private final String code;
+
+    MailError(String code) {
+        this.code = code;
+    }
+
+    @Override
+    public String code() {
+        return code;
+    }
+}

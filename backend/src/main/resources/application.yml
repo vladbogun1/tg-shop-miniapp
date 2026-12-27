@@ -115,6 +115,14 @@ app:
     vapid-public-key: ${VAPID_PUBLIC_KEY:}
     vapid-private-key: ${VAPID_PRIVATE_KEY:}
     vapid-subject: ${VAPID_SUBJECT:}
+  # The shop's mailbox (module mail). Empty user or password = no letters and no orders without signing in.
+  # Not spring.mail.*: that would add a mail check to the health endpoint, and Gmail being down is not our outage.
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    tls: ${MAIL_TLS:true}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_APP_PASSWORD:}
   telegram:
     bot-token: ${BOT_TOKEN:}
     bot-username: ${BOT_USERNAME:}
