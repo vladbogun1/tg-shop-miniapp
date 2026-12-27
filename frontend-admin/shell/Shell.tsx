@@ -16,7 +16,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useOnChange } from "@shop/ui/use-on-change";
 import { useCssVarHeight } from "@/lib/use-css-var-height";
 import { AppRuntime } from "@/components/pwa/AppRuntime";
-import { InstallBanner, PushOfferBanner, UpdateBanner } from "@/components/pwa/Banners";
+import { UpdateBanner } from "@/components/pwa/Banners";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/cn";
@@ -24,6 +24,7 @@ import { CommandPaletteButton } from "./CommandPalette";
 import { MobileMenu } from "./MobileMenu";
 import { SidebarInner } from "./Sidebar";
 import { TabBar } from "./TabBar";
+import { TopBanners } from "./TopBanners";
 import { AiStatusChip, BatchGate } from "@/features/ai";
 import dynamic from "next/dynamic";
 import { isFullscreenPage, pageTitle } from "./nav-config";
@@ -93,8 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
 
         <main className={cn("min-w-0 flex-1 pl-[max(16px,var(--safe-left))] pr-[max(16px,var(--safe-right))] pt-4 lg:p-7", fullscreen ? "pb-0 lg:pb-0" : "pb-[calc(var(--bottom-nav)+20px)]")}>
-          <InstallBanner />
-          <PushOfferBanner />
+          <TopBanners />
           <BatchGate>
             {/* Пусто, когда есть лишь незаконченный ручной пакет: его полоса — на «Товарах» и «Карточках». */}
             <div className="mb-3 empty:hidden">

@@ -29,6 +29,7 @@ import {
   PackageMinus,
   Siren,
   Link2,
+  Newspaper,
 } from "lucide-react";
 
 export type BadgeKey = "inbox" | "support" | "reviews" | "translations" | "cards" | "ai";
@@ -158,6 +159,9 @@ export const SECTIONS: NavSection[] = [
 /** «Настройки» — внизу меню, рядом с «Мой аккаунт»; активны на /settings и всех /settings/*. */
 export const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Настройки", icon: Settings };
 
+/** «Что нового» — внизу меню: журнал обновлений магазина. */
+export const WHATS_NEW_ITEM: NavItem = { href: "/whats-new", label: "Что нового", icon: Newspaper };
+
 /** Страницы без пункта в меню, которые находятся через Ctrl+K (группа «Настройки»). */
 export const PALETTE_EXTRA: NavItem[] = [
   SETTINGS_ITEM,
@@ -204,6 +208,7 @@ const TITLE: Record<string, string> = {
   "/admins": "Админы",
   "/incidents": "Инциденты",
   "/account": "Мой аккаунт",
+  "/whats-new": "Что нового",
 };
 
 /** Заголовок по началу адреса, если точного нет; первое совпадение. */

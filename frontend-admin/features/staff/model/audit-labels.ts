@@ -107,6 +107,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   AD_LINK_CREATE: "Рекламная ссылка создана",
   AD_LINK_UPDATE: "Рекламная ссылка изменена",
   AD_SPEND: "Расход на рекламу",
+  RELEASE_NOTE_PUBLISH: "Описание обновления",
   BROADCAST_TEST: "Тест рассылки",
   BROADCAST_STOP: "Рассылка остановлена",
   TRANSLATIONS_IMPORT: "Импорт переводов",
@@ -184,6 +185,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   PAYMENT: "Оплата",
   BROADCAST: "Рассылка",
   AD_LINK: "Рекламная ссылка",
+  RELEASE_NOTE: "Обновление",
   AUTH: "Вход",
   ADMIN: "Админ",
   TRANSLATION: "Переводы",
@@ -237,6 +239,7 @@ export function auditEntityHref(entityType: string, entityId?: string | null): s
   if (!entityId) return null;
   if (entityType === "ORDER") return `/orders/${entityId}`;
   if (entityType === "AD_LINK") return `/ads/${entityId}`;
+  if (entityType === "RELEASE_NOTE") return "/whats-new";
   if (entityType === "PRODUCT") return `/products?edit=${entityId}`;
   if (entityType === "CATEGORY") return `/categories?edit=${entityId}`;
   if (entityType === "BRAND") return "/brands";

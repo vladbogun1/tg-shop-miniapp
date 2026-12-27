@@ -268,7 +268,8 @@
       "SUPPORT_TOO_LONG" : "SUPPORT_TOO_LONG",
       "SUPPORT_TOO_MANY_THREADS" : "SUPPORT_TOO_MANY_THREADS"
     },
-    "TranslationError" : { }
+    "TranslationError" : { },
+    "WhatsNewError" : { }
   },
   "codes" : [
     "AI_ALREADY_APPLIED",
