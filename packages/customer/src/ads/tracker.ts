@@ -28,7 +28,10 @@ export const adConsentCell = storageCell(localStore, "mx-ad-consent");
 /** Переходы, по которым TikTok могли сообщить: отказ обязан дойти до каждого, даже через неделю и после сбоя сети. */
 export const adToldCell = storageCell(localStore, "mx-ad-told");
 const MAX_TOLD = 30;
-/** Ответ ещё не дошёл: «1» — до сервера, «guest» — до аккаунта (отвечал гостем, досказать после входа). */
+/**
+ * Отказ ещё не дошёл: «1» — до сервера, «guest» — до аккаунта (отказался гостем, досказать после входа). «Можно» не
+ * досылается никогда: пока оно ждало, человек мог отказаться на другом устройстве.
+ */
 export const adUnsentCell = storageCell(localStore, "mx-ad-unsent");
 
 function told(): string[] {
@@ -141,16 +144,26 @@ export function createAdTracker(api: AdsApi): AdTracker {
     const said = adConsentCell.read();
     const { account } = await api.choose({ refused: said === "0", touchIds: told() });
     // Пока ждали, могли передумать: тогда следующий шаг очереди отправит новый ответ.
-    if (adConsentCell.read() === said) adUnsentCell.write(account ? null : "guest");
+    if (said === "0" && adConsentCell.read() === "0") adUnsentCell.write(account ? null : "guest");
     // До ответа «можно» сервер события отбрасывал.
     if (said === "1") viewed();
   }
+
+  /** Ответ аккаунта новее того, что помнит этот браузер, — кроме отказа, который ещё не дошёл. */
+  const sync = () =>
+    inTurn(async () => {
+      const known = await api.choose({});
+      if (!known.account || adUnsentCell.read()) return;
+      if (known.refused) adConsentCell.write("0");
+      else if (refused()) adConsentCell.write(null);
+    });
 
   return {
     open,
     login: (loginId) => void send({ loginId }),
     claim() {
       if (adUnsentCell.read()) answer();
+      else if (refused()) sync();
       const v = visit();
       if (!opening && (!v || v.claimed)) return;
       void send({}).then((ok) => {
@@ -172,17 +185,13 @@ export function createAdTracker(api: AdsApi): AdTracker {
     },
     consent(yes) {
       adConsentCell.write(yes ? "1" : "0");
-      adUnsentCell.write("1");
+      adUnsentCell.write(yes ? null : "1");
       answer();
     },
     resume() {
       if (adVisitCell.read() !== null && !visit()) adVisitCell.write(null);
       if (adUnsentCell.read() === "1") answer();
     },
-    sync: () =>
-      inTurn(async () => {
-        const known = await api.choose({});
-        if (known.refused && !adUnsentCell.read()) adConsentCell.write("0");
-      }),
+    sync,
   };
 }

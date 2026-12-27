@@ -138,7 +138,8 @@ describe("события без вопроса", () => {
 });
 
 describe("ответ доходит до сервера", () => {
-  const said = (choose: ReturnType<typeof setup>["choose"]) => choose.mock.calls.map((c) => c[0].refused);
+  const said = (choose: ReturnType<typeof setup>["choose"]) =>
+    choose.mock.calls.map((c) => c[0].refused).filter((r) => r !== undefined);
 
   it("без перехода с рекламы: отказ вошедшего нужен другим его устройствам", async () => {
     const { ads, choose } = setup();
@@ -160,16 +161,48 @@ describe("ответ доходит до сервера", () => {
     expect(said(choose)).toEqual([true, true]);
   });
 
-  it.each([true, false])("после сбоя сети повторяется при следующем открытии (можно: %s)", async (yes) => {
+  it("отказ после сбоя сети повторяется при следующем открытии", async () => {
     const { ads, choose } = setup({ events: true });
     choose.mockRejectedValueOnce(new Error("offline"));
-    ads.consent(yes);
+    ads.consent(false);
     await flush();
     ads.resume();
     await flush();
     ads.resume();
     await flush();
-    expect(said(choose)).toEqual([!yes, !yes]);
+    expect(said(choose)).toEqual([true, true]);
+  });
+
+  it.each(["гостем", "без сети"])("«можно» %s не досылается: оно сняло бы более новый отказ аккаунта", async (how) => {
+    const { ads, choose } = setup({ events: true });
+    ads.consent(false);
+    await flush();
+    if (how === "без сети") choose.mockRejectedValueOnce(new Error("offline"));
+    ads.consent(true);
+    await flush();
+    ads.resume();
+    ads.claim();
+    await flush();
+    expect(said(choose)).toEqual([true, false]);
+  });
+
+  it("разрешил на другом устройстве: старый отказ отсюда больше не действует", async () => {
+    const { ads, choose, open } = setup();
+    adConsentCell.write("0");
+    choose.mockResolvedValueOnce({ refused: false, account: true });
+    ads.claim();
+    await flush();
+    expect(adConsentCell.read()).toBeNull();
+    await ads.open({ ttclid: "x" });
+    expect(open.mock.calls[0]?.[0].refused).toBeUndefined();
+  });
+
+  it("гостю сервер об аккаунте не скажет: отказ в браузере остаётся", async () => {
+    const { ads } = setup();
+    adConsentCell.write("0");
+    ads.sync();
+    await flush();
+    expect(adConsentCell.read()).toBe("0");
   });
 
   it("ответы подряд: последним уходит последний", async () => {
