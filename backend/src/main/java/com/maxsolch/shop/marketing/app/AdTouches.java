@@ -118,8 +118,8 @@ public class AdTouches {
         if (in.refused() != null) {
             List<byte[]> ids = in.touchIds() == null ? List.of()
                     : in.touchIds().stream().limit(MAX_CHOICE).map(AdTouches::uuid).filter(Objects::nonNull).toList();
-            if (user != null) {
-                // A visit left unbound would keep this answer past a later one and bring it back when bound.
+            if (user != null && in.refused()) {
+                // A visit left unbound would keep this refusal past a later "allow" and bring it back when bound.
                 ids.forEach(id -> touches.bind(id, user, now()));
             }
             answer(in.refused(), ids, user);

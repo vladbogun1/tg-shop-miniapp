@@ -260,6 +260,21 @@ describe("сбой сети", () => {
   });
 });
 
+describe("отказались в соседней вкладке, а эта помнит прежнее значение", () => {
+  it.each([null, "1"])("в аккаунт уходит отказ, а не «можно» (помнит %s)", async (before) => {
+    const { ads, choose, open } = setup();
+    // Смонтированная настройка держит снимок ячейки: отказ из другой вкладки виден только по пометке «не дошёл».
+    const stale = vi.spyOn(adConsentCell, "read").mockReturnValue(before);
+    adUnsentCell.write("guest");
+    ads.claim();
+    await ads.open({ ttclid: "x" });
+    await flush();
+    stale.mockRestore();
+    expect(choose.mock.calls[0]?.[0].refused).toBe(true);
+    expect(open.mock.calls[0]?.[0].refused).toBe(true);
+  });
+});
+
 describe("вход сайта истёк: сервер отвечает как гостю", () => {
   const api = (accounts: boolean[]) => {
     const { open, update, choose } = setup();

@@ -82,9 +82,13 @@ export function createAdTracker(api: AdsApi): AdTracker {
   let asking: Promise<boolean | null> | null = null;
   const visit = () => parseVisit(adVisitCell.read());
   const save = (v: AdVisit) => adVisitCell.write(JSON.stringify(v));
-  const refused = () => adConsentCell.read() === "0";
-  /** Отказ, который ещё надо досказать серверу. Без пометки это лишь копия ответа аккаунта: новее может быть другой. */
-  const unsent = () => refused() && adUnsentCell.read() !== null;
+  /**
+   * Отказ, который ещё надо досказать серверу. Без этой пометки отказ — лишь копия ответа аккаунта: новее может быть
+   * другой. «Разрешить» пометку стирает, поэтому она главнее ячейки ответа: та может помнить прежнее значение, если
+   * отказались в соседней вкладке.
+   */
+  const unsent = () => adUnsentCell.read() !== null;
+  const refused = () => unsent() || adConsentCell.read() === "0";
   const allowed = () => !refused() && visit()?.events === true;
 
   /** Ключ перехода, когда он появится: сообщения, отправленные раньше ответа, не теряются. */
@@ -158,7 +162,9 @@ export function createAdTracker(api: AdsApi): AdTracker {
 
   async function tell(): Promise<void> {
     await touchId();
-    const said = adConsentCell.read();
+    const said = refused() ? "0" : adConsentCell.read();
+    // Ответа нет — говорить нечего: молчание не согласие.
+    if (said === null) return;
     const { account } = await api.choose({ refused: said === "0", touchIds: told() });
     // Пока ждали, могли передумать: тогда следующий шаг очереди отправит новый ответ.
     if (said === "0" && adConsentCell.read() === "0") adUnsentCell.write(account ? null : "guest");
