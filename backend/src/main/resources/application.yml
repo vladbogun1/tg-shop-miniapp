@@ -101,6 +101,14 @@ app:
     web-cookie-secure: ${WEB_COOKIE_SECURE:}
     revalidate-url: ${SITE_REVALIDATE_URL:}
     revalidate-secret: ${SITE_REVALIDATE_SECRET:}
+  # Purchases for the TikTok pixel, sent from the server (marketing module). Off = nothing is asked, stored or sent.
+  marketing:
+    tiktok:
+      enabled: ${TIKTOK_EVENTS_ENABLED:false}
+      pixel-id: ${TIKTOK_PIXEL_ID:}
+      access-token: ${TIKTOK_ACCESS_TOKEN:}
+      # Only while checking in Events Manager -> Test events.
+      test-event-code: ${TIKTOK_TEST_EVENT_CODE:}
   # Web Push for the admin PWA. Empty keys = push off (no errors, the settings screen says so).
   # How to generate the keys: .env.example (VAPID_*).
   push:

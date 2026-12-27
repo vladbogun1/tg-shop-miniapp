@@ -14,6 +14,7 @@ import { RatingLink } from "@/features/reviews/view/RatingLink";
 import { CompareToggle } from "@/features/compare/view/CompareToggle";
 import { toast } from "@shop/ui/toast";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { trackAddToCart } from "@/lib/analytics";
 import { lineKey, useCart } from "@/features/cart";
 import { useOrderLimits } from "@/features/cart";
@@ -80,19 +81,21 @@ export function BuyBox({
       add(product, variant, qty);
     }
     trackAddToCart(product.id, variant?.id ?? null, qty);
+    ads.cart(product.id);
     return true;
   }
 
   return (
     <div>
-      <h1 className="font-display text-[26px] font-bold leading-tight tracking-[.01em] text-[var(--ink)] sm:text-[32px]">
+      <h1 className="font-display text-[22px] font-bold leading-tight tracking-[.01em] text-[var(--ink)] sm:text-[32px]">
         {product.title}
       </h1>
       <RatingLink avg={product.ratingAvg} count={product.ratingCount} />
 
-      <PriceBlock product={product} off={off} fmt={fmt} t={t} />
-
-      <StockLine info={{ inStock, out, selEta, anyEta, hasVariants, etaFor: lk.etaFor, stock, held }} t={t} />
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-4 sm:block">
+        <PriceBlock product={product} off={off} fmt={fmt} t={t} />
+        <StockLine info={{ inStock, out, selEta, anyEta, hasVariants, etaFor: lk.etaFor, stock, held }} t={t} />
+      </div>
 
       {hasVariants && (
         <VariantPicker
@@ -114,24 +117,26 @@ export function BuyBox({
 
       {showPanel && <BuyPreorderPanel product={product} variant={variant} eta={selEta} mine={lk.mineFor(variant)} pre={pre} />}
 
-      <QtyRow qty={qty} onQty={setQty} stock={stock} limits={limits} inCart={inCart} hidden={showPanel} t={t} />
-
-      <ActionButtons
-        canBuy={canBuy}
-        inStock={inStock}
-        needVariant={needVariant}
-        hidden={showPanel}
-        onAdd={() => {
-          if (addToCart()) {
-            toast.success(t("product.added"));
-            openDrawer();
-          }
-        }}
-        onBuyNow={() => {
-          if (addToCart()) router.push(href("/checkout"));
-        }}
-        t={t}
-      />
+      {/* Phones: the buttons come first (they must fit the first screen), the quantity goes below them. */}
+      <div className="flex flex-col-reverse sm:block">
+        <QtyRow qty={qty} onQty={setQty} stock={stock} limits={limits} inCart={inCart} hidden={showPanel} t={t} />
+        <ActionButtons
+          canBuy={canBuy}
+          inStock={inStock}
+          needVariant={needVariant}
+          hidden={showPanel}
+          onAdd={() => {
+            if (addToCart()) {
+              toast.success(t("product.added"));
+              openDrawer();
+            }
+          }}
+          onBuyNow={() => {
+            if (addToCart()) router.push(href("/checkout"));
+          }}
+          t={t}
+        />
+      </div>
 
       {compareGroup && (
         <div className="mt-3">

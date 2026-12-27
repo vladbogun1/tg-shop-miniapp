@@ -102,7 +102,7 @@ export function StockLine({ info, t }: { info: StockInfo; t: TFn }) {
   const tone = stockTone(info);
   const color = TONE_DOT[tone];
   return (
-    <p className="mt-4 flex items-center gap-2 text-[14px] font-semibold" aria-live="polite">
+    <p className="flex items-center gap-2 text-[14px] font-semibold sm:mt-4" aria-live="polite">
       <span
         aria-hidden
         className="inline-block h-2 w-2 rounded-full"
@@ -115,8 +115,8 @@ export function StockLine({ info, t }: { info: StockInfo; t: TFn }) {
 
 export function PriceBlock({ product, off, fmt, t }: { product: StorefrontProduct; off: number; fmt: Fmt; t: TFn }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3">
-      <span className="font-display text-[34px] font-bold leading-none tabular-nums text-[var(--accent)] [text-shadow:0_0_24px_rgba(255,102,0,.35)]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="font-display text-[30px] sm:text-[34px] font-bold leading-none tabular-nums text-[var(--accent)] [text-shadow:0_0_24px_rgba(255,102,0,.35)]">
         {fmt.money(product.priceMinor, product.currency)}
       </span>
       {off > 0 && (
@@ -194,7 +194,7 @@ export function VariantPicker({
   t: TFn;
 }) {
   return (
-    <fieldset className="mt-6">
+    <fieldset className="mt-4 sm:mt-6">
       <legend className="eyebrow mb-2.5 text-[11px]">
         {t("product.variant")}
         {needVariant && inStock ? ` — ${t("product.chooseVariant")}` : ""}
@@ -284,7 +284,7 @@ export function QtyRow({
   t: TFn;
 }) {
   return (
-    <div className={`mt-6 flex flex-wrap items-center gap-3 ${hidden ? "hidden" : ""}`}>
+    <div className={`mt-4 flex flex-wrap items-center gap-3 sm:mt-6 ${hidden ? "hidden" : ""}`}>
       <div className="flex items-center gap-3">
         <span className="eyebrow text-[11px]">{t("qty.label")}</span>
         <QtyStepper decreaseLabel={t("qty.decrease")} increaseLabel={t("qty.increase")} value={qty} onChange={onQty} min={1} max={maxQty(stock, limits)} />
@@ -314,11 +314,11 @@ export function ActionButtons({
   t: TFn;
 }) {
   return (
-    <div className={`mt-5 grid gap-3 sm:grid-cols-2 ${hidden ? "hidden" : ""}`}>
-      <Button variant="accent" size="lg" disabled={!canBuy} icon={<ShoppingBag className="h-5 w-5" strokeWidth={2.25} />} onClick={onAdd}>
+    <div data-keep-clear className={`mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 ${hidden ? "hidden" : ""}`}>
+      <Button variant="accent" size="lg" className={canBuy ? "max-sm:px-2.5 max-[359px]:text-[14px]" : "max-sm:px-1.5 max-sm:text-[12px] max-sm:tracking-normal"} disabled={!canBuy} icon={<ShoppingBag className="hidden h-5 w-5 sm:block" strokeWidth={2.25} />} onClick={onAdd}>
         {inStock ? (needVariant ? t("product.chooseVariant") : t("product.addToCart")) : t("product.outOfStock")}
       </Button>
-      <Button variant="ink" size="lg" disabled={!canBuy} icon={<Zap className="h-5 w-5" strokeWidth={2.25} />} onClick={onBuyNow}>
+      <Button variant="ink" size="lg" className="max-sm:px-2.5 max-[359px]:text-[14px]" disabled={!canBuy} icon={<Zap className="hidden h-5 w-5 sm:block" strokeWidth={2.25} />} onClick={onBuyNow}>
         {t("product.buyNow")}
       </Button>
     </div>

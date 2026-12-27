@@ -9,17 +9,21 @@ export interface Crumb {
   path?: string;
 }
 
-/** Visible breadcrumbs (server component). "Home" is prepended automatically. */
-export function Breadcrumbs({ locale, items }: { locale: Locale; items: Crumb[] }) {
+/**
+ * Visible breadcrumbs (server component). "Home" is prepended automatically.
+ * `compact`: phones do not repeat the current page — its title is the heading right below.
+ */
+export function Breadcrumbs({ locale, items, compact = false }: { locale: Locale; items: Crumb[]; compact?: boolean }) {
   const t = makeT(locale);
   const all: Crumb[] = [{ label: t("breadcrumbs.home"), path: "/" }, ...items];
   return (
-    <nav aria-label={t("breadcrumbs.label")} className="mb-5">
+    <nav aria-label={t("breadcrumbs.label")} className={compact ? "mb-3 sm:mb-5" : "mb-5"}>
       <ol className="flex flex-wrap items-center gap-1 text-[13px] font-medium text-[var(--muted)]">
         {all.map((c, i) => {
           const last = i === all.length - 1;
+          const beforeLast = i === all.length - 2;
           return (
-            <li key={i} className="flex min-w-0 items-center gap-1">
+            <li key={i} className={`${compact && last ? "hidden sm:flex" : "flex"} min-w-0 items-center gap-1`}>
               {c.path && !last ? (
                 <Link href={localePath(locale, c.path)} className="transition-colors hover:text-[var(--accent-hi)]">
                   {c.label}
@@ -29,7 +33,7 @@ export function Breadcrumbs({ locale, items }: { locale: Locale; items: Crumb[] 
                   {c.label}
                 </span>
               )}
-              {!last && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]" strokeWidth={2.5} aria-hidden />}
+              {!last && <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-[var(--faint)] ${compact && beforeLast ? "hidden sm:block" : ""}`} strokeWidth={2.5} aria-hidden />}
             </li>
           );
         })}

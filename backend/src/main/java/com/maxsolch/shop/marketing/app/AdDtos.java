@@ -1,0 +1,83 @@
+package com.maxsolch.shop.marketing.app;
+
+import com.maxsolch.shop.marketing.domain.AdPlacement;
+import com.maxsolch.shop.marketing.domain.AdTarget;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+/** What the «Реклама» section and the public visit endpoint exchange. */
+public final class AdDtos {
+
+    private AdDtos() {
+    }
+
+    /** {@code url} is null for the system link and when the shop's address or bot is not configured. */
+    public record AdLinkDto(String code, String name, AdPlacement placement, AdTarget target, String targetId,
+                            String targetTitle, String targetQuery, String locale, String url, boolean system,
+                            boolean archived, Instant createdAt) {
+    }
+
+    /** {@code requestId}: random per opened form, so a double tap creates one link. */
+    public record AdLinkCreate(String requestId, String name, AdPlacement placement, AdTarget target, String targetId,
+                               String targetQuery, String locale) {
+    }
+
+    /** Null = leave as is. */
+    public record AdLinkPatch(String name, Boolean archived) {
+    }
+
+    /** One link in a period, by the date of the click. */
+    public record AdRowDto(String code, int clicks, int signedIn, int checkouts, int orders, int sales) {
+    }
+
+    /** {@code tiktokEvents}: whether purchases are sent to TikTok. */
+    public record AdReportDto(LocalDate from, LocalDate to, List<AdRowDto> rows, boolean tiktokEvents, long eventsWaiting,
+                              long eventsFailed) {
+    }
+
+    /**
+     * Money of one link in a period. {@code profitMinor} covers only orders whose cost of goods is known
+     * ({@code unknownCost} counts the rest); {@code spendMinor} is null when nobody typed any spend.
+     */
+    public record AdMoneyDto(String code, long revenueMinor, long profitMinor, int unknownCost, boolean preliminary,
+                             Long spendMinor, int spendDays) {
+    }
+
+    public record AdSpendDto(String code, LocalDate date, long amountMinor, String currency, long inputMinor,
+                             BigDecimal fxRate) {
+    }
+
+    /** {@code lastRate}: hryvnias per dollar typed last time, offered as the default. */
+    public record AdMoneyReportDto(List<AdMoneyDto> rows, List<AdSpendDto> spend, BigDecimal lastRate) {
+    }
+
+    /** {@code currency}: UAH or USD; {@code fxRate} only for USD. */
+    public record AdSpendInput(LocalDate date, String currency, long inputMinor, BigDecimal fxRate) {
+    }
+
+    public record AdOrderDto(String orderId, String status, boolean sale, long totalMinor, Instant orderedAt,
+                             Instant clickedAt) {
+    }
+
+    /** The mark on an order card. */
+    public record AdOrderMarkDto(String orderId, String code, String name, AdPlacement placement, Instant clickedAt) {
+    }
+
+    /** A page opened from an ad. {@code previous}: the visit this browser already has. */
+    public record AdTouchOpen(String code, String ttclid, String source, String path, String previous) {
+    }
+
+    /** {@code touchId} is null when this is not an ad visit; {@code askConsent}: show the TikTok question. */
+    public record AdTouchDto(String touchId, boolean askConsent, AdTarget target, String targetId) {
+    }
+
+    /**
+     * What happened next in the visit; every field is optional. An empty body only ties the visit to the signed-in
+     * customer. {@code event}: VIEW or CART with {@code productId}.
+     */
+    public record AdTouchUpdate(String loginId, Boolean checkout, Boolean consent, String event, String productId) {
+    }
+}

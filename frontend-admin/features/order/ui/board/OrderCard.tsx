@@ -21,6 +21,7 @@ import { money } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { AdminOrderCard, CardLine } from "../../api";
 import { DELIVERY_LABEL, returningMinor, shortId } from "../../model/status";
+import { AdBadge } from "./AdBadge";
 import { SourceBadge } from "./SourceBadge";
 
 interface Props {
@@ -179,6 +180,7 @@ export function OrderCard({ order, onClick, dragging, headerAction, returning }:
       <div className="flex items-center gap-2">
         <span className="font-display tabular text-[12px] font-semibold tracking-[0.02em] text-[var(--text-muted)]">{shortId(order.id)}</span>
         <SourceBadge source={order.source} className="!px-1.5 !text-[10px] !leading-4" />
+        <AdBadge orderId={order.id} className="!px-1.5 !text-[10px] !leading-4" />
         <span className="ml-auto whitespace-nowrap text-[11px] text-[var(--text-faint)]">{timeAgo(order.createdAt)}</span>
         {headerAction}
       </div>

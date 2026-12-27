@@ -79,6 +79,467 @@
         ],
         "type" : "object"
       },
+      "AdLinkCreate" : {
+        "properties" : {
+          "locale" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "placement" : {
+            "enum" : [
+              "TIKTOK_PROMOTE",
+              "TIKTOK_ADS",
+              "TIKTOK_PROFILE",
+              "INSTAGRAM_ADS",
+              "INSTAGRAM_PROFILE",
+              "INSTAGRAM_STORY",
+              "TELEGRAM_POST",
+              "QR",
+              "OTHER"
+            ],
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "target" : {
+            "enum" : [
+              "HOME",
+              "PRODUCT",
+              "CATEGORY",
+              "SEARCH"
+            ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : "string"
+          },
+          "targetQuery" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdLinkDto" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "locale" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "placement" : {
+            "enum" : [
+              "TIKTOK_PROMOTE",
+              "TIKTOK_ADS",
+              "TIKTOK_PROFILE",
+              "INSTAGRAM_ADS",
+              "INSTAGRAM_PROFILE",
+              "INSTAGRAM_STORY",
+              "TELEGRAM_POST",
+              "QR",
+              "OTHER"
+            ],
+            "type" : "string"
+          },
+          "system" : {
+            "type" : "boolean"
+          },
+          "target" : {
+            "enum" : [
+              "HOME",
+              "PRODUCT",
+              "CATEGORY",
+              "SEARCH"
+            ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : "string"
+          },
+          "targetQuery" : {
+            "type" : "string"
+          },
+          "targetTitle" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "archived",
+          "code",
+          "createdAt",
+          "locale",
+          "name",
+          "placement",
+          "system",
+          "target",
+          "targetId",
+          "targetQuery",
+          "targetTitle",
+          "url"
+        ],
+        "type" : "object"
+      },
+      "AdLinkPatch" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdMoneyDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "preliminary" : {
+            "type" : "boolean"
+          },
+          "profitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "revenueMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spendDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "spendMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unknownCost" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "code",
+          "preliminary",
+          "profitMinor",
+          "revenueMinor",
+          "spendDays",
+          "spendMinor",
+          "unknownCost"
+        ],
+        "type" : "object"
+      },
+      "AdMoneyReportDto" : {
+        "properties" : {
+          "lastRate" : {
+            "type" : "number"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdMoneyDto"
+            },
+            "type" : "array"
+          },
+          "spend" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdSpendDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "lastRate",
+          "rows",
+          "spend"
+        ],
+        "type" : "object"
+      },
+      "AdOrderDto" : {
+        "properties" : {
+          "clickedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string"
+          },
+          "orderedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sale" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totalMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "clickedAt",
+          "orderId",
+          "orderedAt",
+          "sale",
+          "status",
+          "totalMinor"
+        ],
+        "type" : "object"
+      },
+      "AdOrderMarkDto" : {
+        "properties" : {
+          "clickedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string"
+          },
+          "placement" : {
+            "enum" : [
+              "TIKTOK_PROMOTE",
+              "TIKTOK_ADS",
+              "TIKTOK_PROFILE",
+              "INSTAGRAM_ADS",
+              "INSTAGRAM_PROFILE",
+              "INSTAGRAM_STORY",
+              "TELEGRAM_POST",
+              "QR",
+              "OTHER"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "clickedAt",
+          "code",
+          "name",
+          "orderId",
+          "placement"
+        ],
+        "type" : "object"
+      },
+      "AdReportDto" : {
+        "properties" : {
+          "eventsFailed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "eventsWaiting" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdRowDto"
+            },
+            "type" : "array"
+          },
+          "tiktokEvents" : {
+            "type" : "boolean"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "eventsFailed",
+          "eventsWaiting",
+          "from",
+          "rows",
+          "tiktokEvents",
+          "to"
+        ],
+        "type" : "object"
+      },
+      "AdRowDto" : {
+        "properties" : {
+          "checkouts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "clicks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sales" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "signedIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "checkouts",
+          "clicks",
+          "code",
+          "orders",
+          "sales",
+          "signedIn"
+        ],
+        "type" : "object"
+      },
+      "AdSpendDto" : {
+        "properties" : {
+          "amountMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fxRate" : {
+            "type" : "number"
+          },
+          "inputMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "amountMinor",
+          "code",
+          "currency",
+          "date",
+          "fxRate",
+          "inputMinor"
+        ],
+        "type" : "object"
+      },
+      "AdSpendInput" : {
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fxRate" : {
+            "type" : "number"
+          },
+          "inputMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdTouchDto" : {
+        "properties" : {
+          "askConsent" : {
+            "type" : "boolean"
+          },
+          "target" : {
+            "enum" : [
+              "HOME",
+              "PRODUCT",
+              "CATEGORY",
+              "SEARCH"
+            ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : "string"
+          },
+          "touchId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "askConsent",
+          "target",
+          "targetId",
+          "touchId"
+        ],
+        "type" : "object"
+      },
+      "AdTouchOpen" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "previous" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "ttclid" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdTouchUpdate" : {
+        "properties" : {
+          "checkout" : {
+            "type" : "boolean"
+          },
+          "consent" : {
+            "type" : "boolean"
+          },
+          "event" : {
+            "type" : "string"
+          },
+          "loginId" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AddItemRequest" : {
         "properties" : {
           "gift" : {
@@ -20554,6 +21015,401 @@
         ]
       }
     },
+    "/api/admin/ads/links" : {
+      "get" : {
+        "operationId" : "AdminAdController_links",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdLinkDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "All links, archived ones too",
+        "tags" : [
+          "Admin ads"
+        ]
+      },
+      "post" : {
+        "operationId" : "AdminAdController_create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdLinkCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdLinkDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Create a link; the same requestId returns the link made before",
+        "tags" : [
+          "Admin ads"
+        ]
+      }
+    },
+    "/api/admin/ads/links/{code}" : {
+      "patch" : {
+        "operationId" : "AdminAdController_update",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "code",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdLinkPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdLinkDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Rename, archive or restore a link",
+        "tags" : [
+          "Admin ads"
+        ]
+      }
+    },
+    "/api/admin/ads/links/{code}/orders" : {
+      "get" : {
+        "operationId" : "AdminAdController_orders",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "code",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "period",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "from",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "to",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdOrderDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Orders brought by the clicks of the period",
+        "tags" : [
+          "Admin ads"
+        ]
+      }
+    },
+    "/api/admin/ads/money" : {
+      "get" : {
+        "operationId" : "AdminAdMoneyController_report",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "period",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "from",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "to",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdMoneyReportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Money per link by the date of the click, and the typed spend of these days",
+        "tags" : [
+          "Admin ads money"
+        ]
+      }
+    },
+    "/api/admin/ads/money/{code}/spend" : {
+      "put" : {
+        "operationId" : "AdminAdMoneyController_put",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "code",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdSpendInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Set what the link cost on a day; again = replace",
+        "tags" : [
+          "Admin ads money"
+        ]
+      }
+    },
+    "/api/admin/ads/money/{code}/spend/{date}" : {
+      "delete" : {
+        "operationId" : "AdminAdMoneyController_remove",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "code",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "date",
+            "required" : true,
+            "schema" : {
+              "format" : "date",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Remove the spend of a day",
+        "tags" : [
+          "Admin ads money"
+        ]
+      }
+    },
+    "/api/admin/ads/orders" : {
+      "get" : {
+        "operationId" : "AdminAdController_marks",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "ids",
+            "required" : true,
+            "schema" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdOrderMarkDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Which of the given orders came from an ad",
+        "tags" : [
+          "Admin ads"
+        ]
+      }
+    },
+    "/api/admin/ads/report" : {
+      "get" : {
+        "operationId" : "AdminAdController_report",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "period",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "from",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "to",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdReportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Visits, sign-ins, checkouts, orders and sales per link, by the date of the click",
+        "tags" : [
+          "Admin ads"
+        ]
+      }
+    },
     "/api/admin/ai/apply/{applyId}/finish" : {
       "post" : {
         "operationId" : "AdminAiBatchesController_finish",
@@ -35534,6 +36390,98 @@
         ]
       }
     },
+    "/api/public/ads/touch" : {
+      "post" : {
+        "operationId" : "PublicAdController_open",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "miniApp",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "User-Agent",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "cookie",
+            "name" : "mx_staff",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdTouchOpen"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdTouchDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A page was opened from an ad: returns the key of the visit and what the link leads to",
+        "tags" : [
+          "Public ads"
+        ]
+      }
+    },
+    "/api/public/ads/touch/{id}" : {
+      "post" : {
+        "operationId" : "PublicAdController_update",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdTouchUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "What happened next in the visit; an empty object ties it to the signed-in customer",
+        "tags" : [
+          "Public ads"
+        ]
+      }
+    },
     "/api/public/analytics" : {
       "post" : {
         "operationId" : "PublicAnalyticsController_analytics",
@@ -36125,6 +37073,10 @@
   ],
   "tags" : [
     {
+      "description" : "Spend, revenue and profit per ad link (finance only)",
+      "name" : "Admin ads money"
+    },
+    {
       "description" : "Taking a gift case back from an open order",
       "name" : "Admin Order Gift Case"
     },
@@ -36341,8 +37293,16 @@
       "name" : "Admin Preorders"
     },
     {
+      "description" : "Marked ad links, visits and orders they brought",
+      "name" : "Admin ads"
+    },
+    {
       "description" : "Customer order placement",
       "name" : "Orders"
+    },
+    {
+      "description" : "Visits from ads",
+      "name" : "Public ads"
     },
     {
       "description" : "Admin order board, table, detail, status and chat",

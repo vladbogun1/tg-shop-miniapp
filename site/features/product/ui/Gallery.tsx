@@ -3,6 +3,9 @@
 /**
  * Product gallery: big photo with arrows (swipe on touch), a thumbnail strip, and a full-screen
  * lightbox on click (← → to browse, Esc to close). Adapted from the Mini App's carousel.
+ *
+ * Phones: the photo takes about a third of the screen (whole photo, not cropped, on the #1a1a1a of our product cards) and there is no thumbnail
+ * strip — the title, the price and "Buy" must fit the first screen. Swipe, arrows and the counter stay.
  */
 import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { toPercent } from "@shop/core/percent";
@@ -50,7 +53,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
   return (
     <div className="min-w-0">
       <div
-        className="nb relative aspect-square w-full overflow-hidden bg-[var(--surface-2)]"
+        className="nb relative h-[30vh] max-h-[100vw] min-h-[190px] w-full overflow-hidden sm:aspect-square sm:h-auto sm:max-h-none bg-[var(--surface-2)] max-sm:bg-[#1a1a1a] sm:min-h-0"
         onPointerEnter={warm}
         onPointerDown={warm}
         onFocus={warm}
@@ -77,11 +80,12 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
                 src={url}
                 alt={t("gallery.photo", { alt, n: i + 1 })}
                 size={1000}
-                sizes="(min-width: 1024px) 640px, 100vw"
+                sizes="(min-width: 1024px) 640px, (min-width: 640px) 100vw, 30vh"
                 fit={false}
                 priority={i === 0}
                 eager={Math.abs(i - slide) <= 1}
                 className="pointer-events-none h-full w-full"
+                imgClassName="max-sm:object-contain"
               />
             </button>
           ))}
@@ -109,7 +113,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
       </div>
 
       {multi && (
-        <ul className="no-scrollbar mt-3 flex gap-2 overflow-x-auto p-0.5 pb-2">
+        <ul className="no-scrollbar mt-3 hidden gap-2 sm:flex overflow-x-auto p-0.5 pb-2">
           {slides.map((url, i) => (
             <li key={i} className="shrink-0">
               <button

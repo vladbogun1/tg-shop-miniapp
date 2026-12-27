@@ -378,6 +378,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ads/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All links, archived ones too */
+        get: operations["AdminAdController_links"];
+        put?: never;
+        /** Create a link; the same requestId returns the link made before */
+        post: operations["AdminAdController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, archive or restore a link */
+        patch: operations["AdminAdController_update"];
+        trace?: never;
+    };
+    "/api/admin/ads/links/{code}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders brought by the clicks of the period */
+        get: operations["AdminAdController_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Money per link by the date of the click, and the typed spend of these days */
+        get: operations["AdminAdMoneyController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/money/{code}/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set what the link cost on a day; again = replace */
+        put: operations["AdminAdMoneyController_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/money/{code}/spend/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the spend of a day */
+        delete: operations["AdminAdMoneyController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which of the given orders came from an ad */
+        get: operations["AdminAdController_marks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ads/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visits, sign-ins, checkouts, orders and sales per link, by the date of the click */
+        get: operations["AdminAdController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/apply/{applyId}/finish": {
         parameters: {
             query?: never;
@@ -6004,6 +6141,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/ads/touch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A page was opened from an ad: returns the key of the visit and what the link leads to */
+        post: operations["PublicAdController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/ads/touch/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What happened next in the visit; an empty object ties it to the signed-in customer */
+        post: operations["PublicAdController_update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/analytics": {
         parameters: {
             query?: never;
@@ -6322,6 +6493,142 @@ export interface components {
             mape30: number;
             /** Format: double */
             naiveMape30: number;
+        };
+        AdLinkCreate: {
+            locale?: string;
+            name?: string;
+            /** @enum {string} */
+            placement?: "TIKTOK_PROMOTE" | "TIKTOK_ADS" | "TIKTOK_PROFILE" | "INSTAGRAM_ADS" | "INSTAGRAM_PROFILE" | "INSTAGRAM_STORY" | "TELEGRAM_POST" | "QR" | "OTHER";
+            requestId?: string;
+            /** @enum {string} */
+            target?: "HOME" | "PRODUCT" | "CATEGORY" | "SEARCH";
+            targetId?: string;
+            targetQuery?: string;
+        };
+        AdLinkDto: {
+            archived: boolean;
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            locale: string;
+            name: string;
+            /** @enum {string} */
+            placement: "TIKTOK_PROMOTE" | "TIKTOK_ADS" | "TIKTOK_PROFILE" | "INSTAGRAM_ADS" | "INSTAGRAM_PROFILE" | "INSTAGRAM_STORY" | "TELEGRAM_POST" | "QR" | "OTHER";
+            system: boolean;
+            /** @enum {string} */
+            target: "HOME" | "PRODUCT" | "CATEGORY" | "SEARCH";
+            targetId: string;
+            targetQuery: string;
+            targetTitle: string;
+            url: string;
+        };
+        AdLinkPatch: {
+            archived?: boolean;
+            name?: string;
+        };
+        AdMoneyDto: {
+            code: string;
+            preliminary: boolean;
+            /** Format: int64 */
+            profitMinor: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            /** Format: int32 */
+            spendDays: number;
+            /** Format: int64 */
+            spendMinor: number;
+            /** Format: int32 */
+            unknownCost: number;
+        };
+        AdMoneyReportDto: {
+            lastRate: number;
+            rows: components["schemas"]["AdMoneyDto"][];
+            spend: components["schemas"]["AdSpendDto"][];
+        };
+        AdOrderDto: {
+            /** Format: date-time */
+            clickedAt: string;
+            orderId: string;
+            /** Format: date-time */
+            orderedAt: string;
+            sale: boolean;
+            status: string;
+            /** Format: int64 */
+            totalMinor: number;
+        };
+        AdOrderMarkDto: {
+            /** Format: date-time */
+            clickedAt: string;
+            code: string;
+            name: string;
+            orderId: string;
+            /** @enum {string} */
+            placement: "TIKTOK_PROMOTE" | "TIKTOK_ADS" | "TIKTOK_PROFILE" | "INSTAGRAM_ADS" | "INSTAGRAM_PROFILE" | "INSTAGRAM_STORY" | "TELEGRAM_POST" | "QR" | "OTHER";
+        };
+        AdReportDto: {
+            /** Format: int64 */
+            eventsFailed: number;
+            /** Format: int64 */
+            eventsWaiting: number;
+            /** Format: date */
+            from: string;
+            rows: components["schemas"]["AdRowDto"][];
+            tiktokEvents: boolean;
+            /** Format: date */
+            to: string;
+        };
+        AdRowDto: {
+            /** Format: int32 */
+            checkouts: number;
+            /** Format: int32 */
+            clicks: number;
+            code: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            sales: number;
+            /** Format: int32 */
+            signedIn: number;
+        };
+        AdSpendDto: {
+            /** Format: int64 */
+            amountMinor: number;
+            code: string;
+            currency: string;
+            /** Format: date */
+            date: string;
+            fxRate: number;
+            /** Format: int64 */
+            inputMinor: number;
+        };
+        AdSpendInput: {
+            currency?: string;
+            /** Format: date */
+            date?: string;
+            fxRate?: number;
+            /** Format: int64 */
+            inputMinor?: number;
+        };
+        AdTouchDto: {
+            askConsent: boolean;
+            /** @enum {string} */
+            target: "HOME" | "PRODUCT" | "CATEGORY" | "SEARCH";
+            targetId: string;
+            touchId: string;
+        };
+        AdTouchOpen: {
+            code?: string;
+            path?: string;
+            previous?: string;
+            source?: string;
+            ttclid?: string;
+        };
+        AdTouchUpdate: {
+            checkout?: boolean;
+            consent?: boolean;
+            event?: string;
+            loginId?: string;
+            productId?: string;
         };
         AddItemRequest: {
             gift?: boolean;
@@ -12642,6 +12949,217 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AdminAdController_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdLinkDto"][];
+                };
+            };
+        };
+    };
+    AdminAdController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdLinkDto"];
+                };
+            };
+        };
+    };
+    AdminAdController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdLinkPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdLinkDto"];
+                };
+            };
+        };
+    };
+    AdminAdController_orders: {
+        parameters: {
+            query?: {
+                period?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdOrderDto"][];
+                };
+            };
+        };
+    };
+    AdminAdMoneyController_report: {
+        parameters: {
+            query?: {
+                period?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdMoneyReportDto"];
+                };
+            };
+        };
+    };
+    AdminAdMoneyController_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdSpendInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminAdMoneyController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminAdController_marks: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdOrderMarkDto"][];
+                };
+            };
+        };
+    };
+    AdminAdController_report: {
+        parameters: {
+            query?: {
+                period?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdReportDto"];
+                };
             };
         };
     };
@@ -21525,6 +22043,60 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PromoPreviewDto"];
                 };
+            };
+        };
+    };
+    PublicAdController_open: {
+        parameters: {
+            query?: {
+                miniApp?: boolean;
+            };
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: {
+                mx_staff?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdTouchOpen"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdTouchDto"];
+                };
+            };
+        };
+    };
+    PublicAdController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdTouchUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

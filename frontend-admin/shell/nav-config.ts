@@ -28,6 +28,7 @@ import {
   Gift,
   PackageMinus,
   Siren,
+  Link2,
 } from "lucide-react";
 
 export type BadgeKey = "inbox" | "support" | "reviews" | "translations" | "cards" | "ai";
@@ -115,6 +116,7 @@ export const SECTIONS: NavSection[] = [
     items: [
       { href: "/users", label: "Покупатели", icon: Users },
       { href: "/broadcasts", label: "Рассылки", icon: Send },
+      { href: "/ads", label: "Реклама", icon: Link2 },
       {
         href: "/promocodes",
         label: "Акции",
@@ -181,6 +183,7 @@ const TITLE: Record<string, string> = {
   "/writeoffs": "Списания",
   "/users": "Покупатели",
   "/broadcasts": "Рассылки",
+  "/ads": "Реклама",
   "/products": "Товары",
   "/preorders": "Поставки",
   "/opening-cost": "Начальная себестоимость",
@@ -207,6 +210,7 @@ const TITLE: Record<string, string> = {
 const TITLE_BY_PREFIX: [string, string][] = [
   ["/cards/ai-review/", "Проверка ИИ"],
   ["/orders/", "Заказ"],
+  ["/ads/", "Реклама"],
   ["/preorders/", "Поставка"],
   ["/settings/", "Настройки"],
 ];

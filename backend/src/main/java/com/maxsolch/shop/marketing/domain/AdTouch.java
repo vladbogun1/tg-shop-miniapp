@@ -1,0 +1,21 @@
+package com.maxsolch.shop.marketing.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+
+/** One visit from an ad ({@code ad_touches}); {@code id} is the random key the browser keeps. */
+public record AdTouch(byte[] id, long linkId, String surface, String ttclid, String landingPath, Long telegramUserId,
+                      Instant clickedAt, String consent) {
+
+    public static final String GRANTED = "GRANTED";
+    public static final String DENIED = "DENIED";
+
+    /** An order counts as brought by the last ad click of this many days before it. */
+    public static final Duration ATTRIBUTION_WINDOW = Duration.ofDays(7);
+    /** Opening the same link again within this time is the same visit. */
+    public static final Duration SAME_VISIT = Duration.ofMinutes(30);
+
+    public boolean sendable() {
+        return GRANTED.equals(consent) && ttclid != null;
+    }
+}

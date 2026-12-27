@@ -32,6 +32,7 @@ class SecurityCaches {
     static final CacheSpec RATE_RECEIPT_FILES = new CacheSpec("rateLimitReceiptFiles", 10_000, MINUTE);
     static final CacheSpec RATE_SUPPORT_POSTS = new CacheSpec("rateLimitSupportPosts", 50_000, MINUTE);
     static final CacheSpec RATE_ANALYTICS = new CacheSpec("rateLimitAnalytics", 50_000, MINUTE);
+    static final CacheSpec RATE_AD_VISITS = new CacheSpec("rateLimitAdVisits", 50_000, MINUTE);
 
     /** Admin telegram id to the current token version (or none when the admin is gone). */
     static final CacheSpec ADMIN_TOKEN_VERSIONS = new CacheSpec("adminTokenVersions", 256,
@@ -94,6 +95,11 @@ class SecurityCaches {
     @Bean
     CacheSpec rateLimitAnalyticsCache() {
         return RATE_ANALYTICS;
+    }
+
+    @Bean
+    CacheSpec rateLimitAdVisitsCache() {
+        return RATE_AD_VISITS;
     }
 
     @Bean

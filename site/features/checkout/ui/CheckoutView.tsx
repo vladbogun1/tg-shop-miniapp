@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePageRestore } from "@/features/payment";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { trackCheckoutStart } from "@/lib/analytics";
 import { useCart } from "@/features/cart";
 import { useHydrated } from "@/lib/hooks";
@@ -41,6 +42,7 @@ export function CheckoutView() {
     if (!hydrated || checkoutTracked.current || lines.length === 0) return;
     checkoutTracked.current = true;
     trackCheckoutStart();
+    ads.checkout();
   }, [hydrated, lines.length]);
 
   // Guests are sent to sign in first and come straight back here.

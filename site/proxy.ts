@@ -19,6 +19,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchWithTimeout } from "@shop/core/fetch-timeout";
 import { activeSeason, NY_SITE_ASSETS, SEASON_COOKIE, seasonOverride } from "@shop/core/season";
+import { adParamsQuery } from "@shop/customer/ads/params";
+import { AD_COOKIE, AD_COOKIE_SECONDS } from "@/lib/ad-cookie";
 import { brandSlugsOf, isBrandFilterPath, rewriteBrandParam } from "@/features/catalog/model/brand-redirect";
 
 /** A slow backend must not hold a page view: no answer in time = no redirect (the page still renders). */
@@ -91,7 +93,17 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
-  return (await brandRedirect(req)) ?? NextResponse.next();
+  return (await brandRedirect(req)) ?? keepAdMark(req, NextResponse.next());
+}
+
+/**
+ * A visit from an ad: the page itself may still redirect (a renamed or retired product) and lose the query, so the mark
+ * travels in a short cookie as well; the browser reads it once and deletes it (lib/ads.ts).
+ */
+function keepAdMark(req: NextRequest, res: NextResponse): NextResponse {
+  const mark = adParamsQuery(req.nextUrl.search);
+  if (mark) res.cookies.set(AD_COOKIE, mark, { path: "/", maxAge: AD_COOKIE_SECONDS, sameSite: "lax" });
+  return res;
 }
 
 export const config = {

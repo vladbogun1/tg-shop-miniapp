@@ -341,6 +341,7 @@ function BottomBar({ total, spring, apply, cancel }: { total: number; spring: Sp
     >
       <div
         role="group"
+        data-keep-clear
         aria-label={t("catalog.draftChanged")}
         className="pointer-events-auto flex items-center gap-1.5 rounded-[var(--r-card)] border border-[var(--line-strong)] bg-[var(--surface-2)] p-1.5 shadow-[0_18px_44px_-10px_rgba(0,0,0,.8)]"
       >
