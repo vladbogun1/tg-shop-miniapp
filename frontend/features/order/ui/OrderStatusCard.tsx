@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { Check, Copy, Truck } from "lucide-react";
 import { useState } from "react";
 import { onDeliveryUnpaid, type paymentState } from "@shop/core/orders";
+import { copyText } from "@shop/ui/copy-text";
+import { toast } from "@shop/ui/toast";
 import { PaymentBadge } from "@/features/account";
 import { StatusTimeline } from "@/features/account";
 import { useT } from "@/i18n/context";
@@ -79,19 +81,16 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const onCopy = async () => {
     haptic();
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyText(value)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard unavailable — ignore */
-    }
+    } else toast.error(t("common.copyFailed"));
   };
   return (
     <button
       type="button"
       onClick={onCopy}
-      aria-label={t("order.copy", { label })}
+      aria-label={t("common.copy", { label })}
       className="tap nb-press flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)]"
     >
       {copied ? (

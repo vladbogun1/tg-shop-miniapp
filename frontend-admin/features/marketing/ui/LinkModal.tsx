@@ -5,7 +5,7 @@ import { formatMoment, now } from "@shop/core/time";
 import { Button } from "@shop/ui/admin-button";
 import { Modal, ModalCancel } from "@shop/ui/overlay";
 import { useState } from "react";
-import { copyText } from "@/components/ui/CopyButton";
+import { copyText } from "@shop/ui/copy-text";
 import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
