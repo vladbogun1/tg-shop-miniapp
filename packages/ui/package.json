@@ -20,6 +20,7 @@
     "./primitives": "./src/primitives/index.ts",
     "./admin-button": "./src/primitives/AdminButton.tsx",
     "./review": "./src/review/index.ts",
+    "./chat": "./src/chat/index.ts",
     "./branch": "./src/branch/index.tsx",
     "./look": "./src/look.tsx",
     "./motion-provider": "./src/motion-provider.tsx",

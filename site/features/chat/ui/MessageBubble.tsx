@@ -20,6 +20,8 @@ import { noFadeFlash, spring } from "@shop/ui/motion";
 import { useT } from "@/i18n/context";
 import { Image } from "@/lib/image";
 import { useFmt } from "@/lib/use-fmt";
+import { ReplyButton } from "@shop/ui/chat";
+import { ChatMessageText } from "./ChatMessageText";
 
 type TFn = ReturnType<typeof useT>;
 type Fmt = ReturnType<typeof useFmt>;
@@ -145,11 +147,14 @@ export function MessageBubble({
   outgoing,
   repliedTo,
   onImageClick,
+  onReply,
 }: {
   msg: Message;
   outgoing: boolean;
   repliedTo?: Message | null;
   onImageClick?: (url: string) => void;
+  /** «Ответить» рядом с сообщением; без него кнопки нет. */
+  onReply?: () => void;
 }) {
   const t = useT();
   const fmt = useFmt();
@@ -165,7 +170,7 @@ export function MessageBubble({
       initial={{ opacity: 0, y: 10, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={spring}
-      className={`flex ${outgoing ? "justify-end" : "justify-start"}`}
+      className={`flex gap-1 ${outgoing ? "flex-row-reverse" : ""}`}
     >
       <div
         className={`relative max-w-[85%] sm:max-w-[70%] overflow-hidden rounded-[var(--r-card)] border ${
@@ -184,14 +189,11 @@ export function MessageBubble({
 
         <FileAttachment msg={msg} outgoing={outgoing} t={t} />
 
-        {msg.text && (
-          <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">
-            {msg.text}
-          </p>
-        )}
+        {msg.text && <ChatMessageText text={msg.text} />}
 
         <BubbleMeta msg={msg} outgoing={outgoing} photoOnly={photoOnly} fmt={fmt} />
       </div>
+      {onReply && <ReplyButton label={t("chat.reply")} onClick={onReply} />}
     </m.div>
   );
 }

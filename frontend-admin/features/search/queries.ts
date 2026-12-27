@@ -1,7 +1,7 @@
 "use client";
 
 import { STALE_TIME } from "@shop/core/query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { searchApi } from "./api";
 import { searchKeys } from "./keys";
 import { MIN_QUERY, normalizeQuery } from "./model/hits";
@@ -16,4 +16,13 @@ export function useAdminSearch(raw: string) {
     staleTime: STALE_TIME.quick,
     placeholderData: keepPreviousData,
   });
+}
+
+/** Разовый поиск по нажатию (номер заказа в чате); ответ ложится в тот же кэш, что и палитра. */
+export function useAdminSearchOnce() {
+  const qc = useQueryClient();
+  return (raw: string) => {
+    const q = normalizeQuery(raw);
+    return qc.fetchQuery({ queryKey: searchKeys.find(q), queryFn: () => searchApi.find(q), staleTime: STALE_TIME.quick });
+  };
 }

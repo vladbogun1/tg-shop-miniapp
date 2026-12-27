@@ -72,8 +72,8 @@ function useAppendToChat(orderId: string) {
 
 export function useSendMessageMutation(orderId: string) {
   const append = useAppendToChat(orderId);
-  return useApiMutation<OrderMessage, string>({
-    mutationFn: (text) => orderApi.sendMessage(orderId, { type: "TEXT", text }),
+  return useApiMutation<OrderMessage, { text: string; replyToMessageId?: number }>({
+    mutationFn: (msg) => orderApi.sendMessage(orderId, { type: "TEXT", ...msg }),
     errorFallback: "Не удалось отправить",
     onSuccess: append,
   });

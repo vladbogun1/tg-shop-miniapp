@@ -7,19 +7,43 @@ import { formatTime } from "@shop/core/time";
 import { resolveImageSrc, resolveImageFull } from "@/lib/image";
 import { cn } from "@/lib/cn";
 import type { Message } from "@shop/core/types";
+import { ReplyButton, ReplyStrip } from "@shop/ui/chat";
+import { ChatMessageText } from "./ChatMessageText";
 
 function timeOf(iso: string | null | undefined): string {
   if (!iso) return "";
   return formatTime(iso);
 }
 
+const previewOf = (m: Message): string => m.text ?? (m.type === "PHOTO" ? "Фото" : m.fileName ?? "Файл");
+
+function ReplyQuote({ m }: { m: Message }) {
+  return (
+    <div className="mb-1.5 rounded-[var(--r-sm)] border-l-2 border-[var(--accent)] bg-[rgba(0,0,0,.22)] px-2 py-1 text-[12px]">
+      <span className="block truncate font-semibold text-[var(--accent-hi)]">{m.senderName ?? "Сообщение"}</span>
+      <span className="line-clamp-1 text-[var(--text-muted)]">{previewOf(m)}</span>
+    </div>
+  );
+}
+
+/** Полоска «Ответ · имя» над полем ответа. */
+export function ReplyTo({ m, onCancel }: { m: Message | null; onCancel: () => void }) {
+  if (!m) return null;
+  return <ReplyStrip title={`Ответ · ${m.senderName ?? "покупатель"}`} text={previewOf(m)} cancelLabel="Отменить ответ" onCancel={onCancel} />;
+}
+
 /** Exported for the support chat (features/support/ui/chat/SupportChat.tsx) — same bubbles. */
 export function Bubble({
   m,
+  repliedTo,
   onOpenImage,
+  onReply,
 }: {
   m: Message;
+  /** Сообщение, на которое отвечает это. */
+  repliedTo?: Message | null;
   onOpenImage: (src: string) => void;
+  onReply?: () => void;
 }) {
   if (m.senderType === "SYSTEM") {
     return (
@@ -36,7 +60,7 @@ export function Bubble({
       initial={{ opacity: 0, y: 8, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
-      className={cn("flex", mine ? "justify-end" : "justify-start")}
+      className={cn("flex gap-1", mine && "flex-row-reverse")}
     >
       <div
         className={cn(
@@ -46,6 +70,7 @@ export function Bubble({
             : "rounded-[var(--r-lg)] rounded-tl-[var(--r-sm)] border border-[var(--line)] bg-[var(--surface-2)]"
         )}
       >
+        {repliedTo && <ReplyQuote m={repliedTo} />}
         {m.attachmentUrl && m.type === "PHOTO" && (
           <button
             type="button"
@@ -71,7 +96,7 @@ export function Bubble({
             {m.fileName ?? "файл"}
           </a>
         )}
-        {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
+        {m.text && <ChatMessageText text={m.text} />}
         <div
           className={cn(
             "tabular mt-1 flex items-center justify-end gap-1 text-[10px] text-[var(--text-faint)]"
@@ -86,6 +111,7 @@ export function Bubble({
             ))}
         </div>
       </div>
+      {onReply && <ReplyButton label="Ответить" onClick={onReply} />}
     </motion.div>
   );
 }

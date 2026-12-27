@@ -147,6 +147,7 @@ export function OrderChatScreen() {
             outgoing={msg.senderType === "CUSTOMER"}
             repliedTo={msg.replyToMessageId ? byId.get(msg.replyToMessageId) ?? null : null}
             onImageClick={setLightbox}
+            onReply={() => setReplyTo(msg)}
           />
         )}
       />

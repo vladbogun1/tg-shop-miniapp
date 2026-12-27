@@ -108,7 +108,7 @@ export function useSendSupportMessage(threadId: string, onSent: () => void) {
   const qc = useQueryClient();
   const cache = useSupportChatCache(threadId);
   return useApiMutation({
-    mutationFn: (text: string) => supportApi.send(threadId, { type: "TEXT", text }),
+    mutationFn: (msg: { text: string; replyToMessageId?: number }) => supportApi.send(threadId, { type: "TEXT", ...msg }),
     errorFallback: "Не удалось отправить",
     onSuccess: (msg) => {
       cache.append(msg);
