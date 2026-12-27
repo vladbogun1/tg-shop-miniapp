@@ -106,6 +106,14 @@ class OrderTopUpMoneyTest {
     }
 
     @Test
+    void aFullyPaidPrepayment_isNotPartPaid() {
+        Order o = partPaid(200_00);
+        OrderFixtures.set(o, "prepaymentMinor", 200_00L);
+
+        assertThat(OrderMoney.partlyPaid(o, List.of())).isFalse();
+    }
+
+    @Test
     void nothingOwed_isNotPartPaid() {
         assertThat(OrderMoney.partlyPaid(partPaid(1600_00), List.of())).isFalse();
     }
