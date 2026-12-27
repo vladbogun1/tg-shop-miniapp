@@ -2,6 +2,7 @@ package com.maxsolch.shop.delivery.api;
 
 import com.maxsolch.shop.delivery.app.NovaPoshtaSyncStatus;
 import com.maxsolch.shop.platform.config.AppProperties;
+import com.maxsolch.shop.platform.config.RunningVersion;
 import com.maxsolch.shop.platform.security.RequiredAdmin;
 import com.maxsolch.shop.settings.app.SettingsDtos.SystemInfoDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,26 +28,23 @@ public class AdminSystemController {
     private final AppProperties props;
     private final NovaPoshtaSyncStatus npSyncStatus;
     private final ObjectProvider<BuildProperties> buildProperties;
+    private final RunningVersion runningVersion;
 
     public AdminSystemController(AppProperties props, NovaPoshtaSyncStatus npSyncStatus,
-                                 ObjectProvider<BuildProperties> buildProperties) {
+                                 ObjectProvider<BuildProperties> buildProperties, RunningVersion runningVersion) {
         this.props = props;
         this.npSyncStatus = npSyncStatus;
         this.buildProperties = buildProperties;
+        this.runningVersion = runningVersion;
     }
 
     @GetMapping("/system")
     @Operation(summary = "Read-only system facts: release version, last Nova Poshta sync")
     public SystemInfoDto system() {
         BuildProperties build = buildProperties.getIfAvailable();
-        // The image tag (v2.9.0) is the real release; the pom version is not bumped per release.
-        String version = System.getenv("APP_VERSION");
-        if (version == null || version.isBlank()) {
-            version = build == null ? null : build.getVersion();
-        }
         NovaPoshtaSyncStatus.Snapshot np = npSyncStatus.snapshot();
         return new SystemInfoDto(
-                version,
+                runningVersion.label(),
                 build == null ? null : build.getTime(),
                 props.getTimezone(),
                 np.lastSyncAt(),
