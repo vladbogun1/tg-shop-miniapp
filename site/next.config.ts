@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
     "/**": ["./content/**/*"],
   },
   poweredByHeader: false,
+  // `next dev` otherwise writes site/AGENTS.md, and it lands in a commit by accident.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Next 15.2+ streams metadata (<title>, canonical, hreflang, robots, OG) into <body> for every
   // user agent outside its built-in "HTML-limited bots" list — and Googlebot is not on it. Google
   // ignores canonical and hreflang outside <head>. Matching every UA renders metadata blocking,
