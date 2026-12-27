@@ -94,6 +94,24 @@ public final class OrderMoney {
         return due <= 0 ? null : due + (order.isBalanceOnDelivery() ? ":COD" : ":ONLINE");
     }
 
+    /**
+     * Откуда остаток у оплаченного заказа. false — доплата за товар: после оплаты состав подорожал, а прежняя сумма
+     * была покрыта. true — всё остальное, в первую очередь часть суммы, отмеченная вручную (заказ #f660b9d4,
+     * 27.12.2026: 200 ₴ из 12 100 ₴); тогда покупателю и админу говорим только «получено / остаток» — это верно
+     * всегда. Суммы и блокировку отправки не меняет.
+     */
+    public static boolean partlyPaid(Order order, List<OrderItemChange> changes) {
+        return topUpDueMinor(order) > 0 && changes.stream().noneMatch(c -> grewAfterFullPayment(order, c));
+    }
+
+    private static boolean grewAfterFullPayment(Order order, OrderItemChange c) {
+        Long before = c.getTotalBeforeMinor();
+        Long after = c.getTotalAfterMinor();
+        return before != null && after != null && after > before
+                && order.getPaidAt() != null && !c.getCreatedAt().isBefore(order.getPaidAt())
+                && order.getReceivedMinor() >= dueOnlineMinor(before, order.getPrepaymentMinor());
+    }
+
     /** Фактически полученное по заказу, не больше итога и не меньше нуля. */
     public static long receivedMinor(Order order) {
         return Math.min(Math.max(0, order.getReceivedMinor()), order.getTotalMinor());

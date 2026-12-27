@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * «Доплата» — оплаченный онлайн заказ подорожал (добавили позицию, нажали «+»).
+ * «Доплата» — оплаченный онлайн заказ подорожал (добавили позицию, нажали «+») или вручную отмечена только часть
+ * суммы ({@code partlyPaid} с сервера): тогда плашка говорит «получено / остаток».
  * По умолчанию покупатель доплачивает онлайн: бот пришлёт «Потрібна доплата» с кнопкой, когда правки
  * затихнут (~2 мин), — поэтому «+» можно жать сколько угодно, ни диалогов, ни сообщений на каждое нажатие.
  * Здесь только смена способа: наложкой при получении (заказ можно отправлять) или за счёт магазина (скидка).
@@ -31,6 +32,7 @@ export function TopUpBlock({ order, onChanged }: { order: AdminOrderDetail; onCh
 
   const due = money(order.amountDueMinor, order.currency);
   const cod = order.balanceOnDelivery;
+  const title = order.partlyPaid ? `Получено ${money(order.receivedMinor, order.currency)}, остаток ${due}` : `Доплата ${due}`;
 
   async function waive() {
     const ok = await confirm({
@@ -50,7 +52,7 @@ export function TopUpBlock({ order, onChanged }: { order: AdminOrderDetail; onCh
       <div className="flex items-center gap-2 font-semibold text-[var(--text)]">
         <CircleDollarSign className="h-4 w-4 shrink-0 text-[var(--warn)]" />
         <span>
-          Доплата {due} — {cod ? "наложкой при получении" : "онлайн"}
+          {title} — {cod ? "наложкой при получении" : "онлайн"}
         </span>
       </div>
       <p className="mt-1 text-[12.5px] text-[var(--text-muted)]">

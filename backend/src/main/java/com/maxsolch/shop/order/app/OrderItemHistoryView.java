@@ -12,6 +12,7 @@ import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderItemChange;
 import com.maxsolch.shop.order.domain.OrderItemHistory;
 import com.maxsolch.shop.order.domain.OrderItemHistory.Entry;
+import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderItemChangeRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -91,6 +92,12 @@ class OrderItemHistoryView {
             }
         }
         return changed;
+    }
+
+    /** {@link OrderMoney#partlyPaid} with the order's journal; the journal is read only when something is owed. */
+    boolean partlyPaid(Order order) {
+        return OrderMoney.topUpDueMinor(order) > 0
+                && OrderMoney.partlyPaid(order, repository.findByOrderIdOrderByIdAsc(order.getId()));
     }
 
     private List<GroupDto> groups(OrderItemHistory.View view, String lang, boolean admin) {

@@ -82,6 +82,8 @@ public record OrderDetailDto(
         boolean balanceOnDelivery,
         /** V80: the bot already told the customer about the current top-up (amountDueMinor of a paid order). */
         boolean topUpNotified,
+        /** The rest to pay is a part payment's remainder, not goods added after the payment. */
+        boolean partlyPaid,
         /** Nova Poshta service (NpServiceType name): WAREHOUSE | POSTOMAT | DOORS; null for old orders. */
         @Nullable String npServiceType,
         /** Courier delivery address (npServiceType = DOORS). */

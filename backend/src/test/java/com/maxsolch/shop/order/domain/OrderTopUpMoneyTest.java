@@ -32,6 +32,61 @@ class OrderTopUpMoneyTest {
         return o;
     }
 
+    private static final Instant PAID_AT = Instant.parse("2026-11-04T08:00:00Z");
+
+    /** A journal line: the total went {@code from → to} this many seconds after (negative: before) the payment. */
+    private static OrderItemChange change(long secondsAfterPayment, long from, long to) {
+        return OrderItemChange.builder().orderId(UuidUtil.randomBytes()).kind(OrderItemChange.Kind.ADDED)
+                .totalBeforeMinor(from).totalAfterMinor(to).cause(OrderItemChange.Cause.of("admin"))
+                .createdAt(PAID_AT.plusSeconds(secondsAfterPayment)).build();
+    }
+
+    private static Order partPaid(long receivedMinor) {
+        Order o = paidThenGrown(OrderStatus.APPROVED);
+        OrderFixtures.set(o, "receivedMinor", receivedMinor);
+        OrderFixtures.set(o, "paidAt", PAID_AT);
+        return o;
+    }
+
+    @Test
+    void aPartPaidByHand_isNotCalledAnAddedItem() {
+        assertThat(OrderMoney.partlyPaid(partPaid(200_00), List.of())).isTrue();
+
+        Order cod = partPaid(200_00);
+        cod.collectBalanceOnDelivery(true);
+        assertThat(OrderMoney.partlyPaid(cod, List.of())).isTrue();
+    }
+
+    @Test
+    void anItemAddedToAFullyPaidOrder_isATopUpForGoods() {
+        assertThat(OrderMoney.partlyPaid(partPaid(1450_00), List.of(change(60, 1450_00, 1600_00)))).isFalse();
+        // Part of that top-up has arrived already: the rest is still what the added item costs.
+        assertThat(OrderMoney.partlyPaid(partPaid(1500_00), List.of(change(60, 1450_00, 1600_00)))).isFalse();
+    }
+
+    @Test
+    void anItemAddedToAPartPaidOrder_leavesItPartPaid() {
+        assertThat(OrderMoney.partlyPaid(partPaid(200_00), List.of(change(60, 1450_00, 1600_00)))).isTrue();
+    }
+
+    @Test
+    void anItemAddedBeforeThePayment_doesNotExplainTheRest() {
+        assertThat(OrderMoney.partlyPaid(partPaid(200_00), List.of(change(-60, 100_00, 1600_00)))).isTrue();
+    }
+
+    @Test
+    void aPartOfThePrepayment_isPartPaid() {
+        Order o = partPaid(50_00);
+        OrderFixtures.set(o, "prepaymentMinor", 100_00L);
+
+        assertThat(OrderMoney.partlyPaid(o, List.of())).isTrue();
+    }
+
+    @Test
+    void nothingOwed_isNotPartPaid() {
+        assertThat(OrderMoney.partlyPaid(partPaid(1600_00), List.of())).isFalse();
+    }
+
     @Test
     void paidOrderThatGrew_owesTheDifference_andShippingWaitsForIt() {
         Order o = paidThenGrown(OrderStatus.APPROVED);

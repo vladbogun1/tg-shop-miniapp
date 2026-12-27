@@ -10417,6 +10417,7 @@ export interface components {
             paid: boolean;
             /** Format: date-time */
             paidAt: string | null;
+            partlyPaid: boolean;
             payment: components["schemas"]["OnlinePaymentDto"];
             /** Format: date-time */
             paymentDueAt: string | null;

@@ -13174,6 +13174,9 @@
             "nullable" : true,
             "type" : "string"
           },
+          "partlyPaid" : {
+            "type" : "boolean"
+          },
           "payment" : {
             "$ref" : "#/components/schemas/OnlinePaymentDto"
           },
@@ -13356,6 +13359,7 @@
           "npWarehouseRef",
           "paid",
           "paidAt",
+          "partlyPaid",
           "payment",
           "paymentDueAt",
           "paymentOnDelivery",
