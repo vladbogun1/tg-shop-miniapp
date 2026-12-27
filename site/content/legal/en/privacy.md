@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-10-05
+updated: 2026-12-27
 status: approved
 ---
 
@@ -36,6 +36,10 @@ We do not receive your phone number from Telegram.
 - your last IP address and approximate location based on it (country, city) — for security and visit statistics; kept for up to 90 days;
 - anonymized statistics of clicks in the interface (which button was clicked, without the contents of any fields) — kept for 30 days to help us improve the store.
 
+**If you came from an ad:**
+
+- the code of the ad link, the TikTok click identifier (ttclid), the page opened and the time of the visit — to know which ad brought the order. If you sign in, the visit is linked to your account. The click identifier is kept for up to 90 days.
+
 We do not receive or store full card details (number, expiration date, CVV): they are entered on the secure monobank payment page.
 
 ## Why we need this data
@@ -54,7 +58,9 @@ We do not receive or store full card details (number, expiration date, CVV): the
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
 
-We do not sell your data or share it with advertising networks or any other third parties, except as required by law.
+- **TikTok** — only if you came from its ad and pressed “Allow”: the click identifier, which products you viewed, added to the cart and bought, their prices and the time. We never send it your name, phone, address or Telegram.
+
+We do not sell your data. We do not share it with other advertising networks or third parties, except as required by law.
 
 ## Cookies and browser local storage
 
@@ -62,9 +68,12 @@ The website uses only essential cookies:
 
 - session and sign-in refresh cookies — to keep you signed in for up to 30 days;
 - a temporary sign-in confirmation cookie — valid for 5 minutes;
-- language and theme settings and cart contents — stored in your browser (localStorage).
+- language and theme settings and cart contents — stored in your browser (localStorage);
+- a mark that you came from an ad — a cookie for 2 minutes and a browser record for 7 days, so that the order is credited to the ad.
 
-The website has no advertising or third-party analytics cookies. If we ever add them, we will ask for your consent separately.
+The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server and only with your permission. You can change your mind on this page at any time: if you have already answered, the button is below.
+
+<!-- live -->
 
 ## How long we keep data
 

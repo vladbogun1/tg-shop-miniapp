@@ -314,7 +314,7 @@ export function ActionButtons({
   t: TFn;
 }) {
   return (
-    <div className={`mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 ${hidden ? "hidden" : ""}`}>
+    <div data-keep-clear className={`mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 ${hidden ? "hidden" : ""}`}>
       <Button variant="accent" size="lg" className={canBuy ? "max-sm:px-2.5 max-[359px]:text-[14px]" : "max-sm:px-1.5 max-sm:text-[12px] max-sm:tracking-normal"} disabled={!canBuy} icon={<ShoppingBag className="hidden h-5 w-5 sm:block" strokeWidth={2.25} />} onClick={onAdd}>
         {inStock ? (needVariant ? t("product.chooseVariant") : t("product.addToCart")) : t("product.outOfStock")}
       </Button>

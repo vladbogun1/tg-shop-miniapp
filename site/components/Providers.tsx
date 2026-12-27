@@ -8,6 +8,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { STALE_TIME } from "@shop/core/query";
 import { useEffect, useState } from "react";
+import { AdConsent } from "@/components/AdConsent";
 import { Analytics } from "@/components/Analytics";
 import { CartDrawer } from "@/features/cart/view/CartDrawer";
 import { CompareModal } from "@/features/compare/view/CompareModal";
@@ -17,6 +18,7 @@ import { MotionProvider } from "@shop/ui/motion-provider";
 import { Toaster } from "@shop/ui/toast";
 import { I18nProvider, useT } from "@/i18n/context";
 import type { Locale } from "@shop/core/i18n";
+import { ads } from "@/lib/ads";
 import { api } from "@/lib/api";
 import { CartSync } from "@/features/cart";
 import { CompareTabSync } from "@/features/compare";
@@ -29,6 +31,15 @@ function makeClient() {
       queries: { retry: 1, staleTime: STALE_TIME.list, refetchOnWindowFocus: false },
     },
   });
+}
+
+/** A visit from an ad belongs to the customer who is signed in here. */
+function AdClaim() {
+  const { status } = useSession();
+  useEffect(() => {
+    if (status === "authed") ads.claim();
+  }, [status]);
+  return null;
 }
 
 function LocaleSync({ locale }: { locale: Locale }) {
@@ -82,7 +93,9 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
         <CartSync />
         <PreorderHoldsSync />
         <Analytics />
+        <AdClaim />
         {children}
+        <AdConsent />
         <CartDrawer />
         <CompareTabSync />
         <CompareModal />

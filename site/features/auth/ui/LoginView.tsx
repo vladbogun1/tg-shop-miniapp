@@ -23,6 +23,7 @@ import { LogoFull } from "@/features/layout/view/Logo";
 import { Button } from "@shop/ui/primitives";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { api, ApiError } from "@/lib/api";
 import { markSignedIn, rememberUser, SESSION_KEY, useSession } from "@/features/auth";
 import { nowMs } from "@shop/core/time";
@@ -83,6 +84,7 @@ function PendingPanel({ start, confirming, t }: { start: WebLoginStart; confirmi
         href={start.deepLink}
         target="_blank"
         rel="noopener noreferrer"
+        data-keep-clear
         className="chamfer inline-flex min-h-[60px] w-full items-center sm:self-start justify-center gap-3 bg-[var(--accent)] px-7 font-display text-[17px] font-bold uppercase tracking-[.06em] text-[var(--accent-ink)] transition-[background-color,transform] hover:bg-[var(--accent-hi)] active:scale-[.98] active:bg-[var(--accent-lo)] sm:w-auto"
       >
         <Send className="h-5 w-5" strokeWidth={2.25} /> {t("login.open")}
@@ -143,6 +145,7 @@ export function LoginView() {
     setPhase({ kind: "starting" });
     try {
       const s = await api.loginStart();
+      ads.login(s.loginId);
       setPhase({ kind: "pending", start: s });
     } catch (e) {
       setPhase({

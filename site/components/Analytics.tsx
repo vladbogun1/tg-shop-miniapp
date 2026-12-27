@@ -6,11 +6,13 @@
  */
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { ads, captureAd } from "@/lib/ads";
 import { startAnalytics, trackPageView, trackProductView } from "@/lib/analytics";
 
 export function Analytics() {
   const pathname = usePathname();
   useEffect(() => startAnalytics(), []);
+  useEffect(() => captureAd(), []);
   useEffect(() => {
     trackPageView();
   }, [pathname]);
@@ -20,6 +22,8 @@ export function Analytics() {
 export function TrackProductView({ productId }: { productId: string }) {
   useEffect(() => {
     trackProductView(productId);
+    ads.view(productId);
+    return () => ads.view(null);
   }, [productId]);
   return null;
 }

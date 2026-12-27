@@ -14,6 +14,7 @@ import { RatingLink } from "@/features/reviews/view/RatingLink";
 import { CompareToggle } from "@/features/compare/view/CompareToggle";
 import { toast } from "@shop/ui/toast";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { trackAddToCart } from "@/lib/analytics";
 import { lineKey, useCart } from "@/features/cart";
 import { useOrderLimits } from "@/features/cart";
@@ -80,6 +81,7 @@ export function BuyBox({
       add(product, variant, qty);
     }
     trackAddToCart(product.id, variant?.id ?? null, qty);
+    ads.cart(product.id);
     return true;
   }
 

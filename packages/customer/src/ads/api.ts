@@ -1,0 +1,31 @@
+/**
+ * Переходы с рекламы — единственное место с путями `/api/public/ads/touch`. Доступно и гостю: ключ перехода случайный,
+ * его знает только этот браузер.
+ */
+import type { Schemas } from "@shop/core/api/schemas";
+import type { HttpClient } from "@shop/core/http";
+
+export interface AdOpened {
+  /** null — не реклама или свой человек (админ): дальше сообщать нечего. */
+  touchId: string | null;
+  /** Спросить, можно ли сообщать TikTok о просмотрах и покупках. */
+  askConsent: boolean;
+  /** Что открывает ссылка: нужно Mini App, у которого в адресе только код. */
+  target: Schemas["AdLinkDto"]["target"] | null;
+  targetId: string | null;
+}
+
+export type AdOpen = Partial<Schemas["AdTouchOpen"]>;
+export type AdUpdate = Partial<Schemas["AdTouchUpdate"]>;
+
+export interface AdsApi {
+  open(body: AdOpen): Promise<AdOpened>;
+  update(touchId: string, body: AdUpdate): Promise<void>;
+}
+
+export function createAdsApi(http: Pick<HttpClient, "post">, miniApp: boolean): AdsApi {
+  return {
+    open: (body) => http.post<AdOpened>(`/api/public/ads/touch${miniApp ? "?miniApp=true" : ""}`, body),
+    update: (touchId, body) => http.post<void>(`/api/public/ads/touch/${touchId}`, body),
+  };
+}
