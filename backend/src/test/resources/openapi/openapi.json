@@ -1561,6 +1561,28 @@
         },
         "type" : "object"
       },
+      "AiAiManualMarksMark" : {
+        "properties" : {
+          "feature" : {
+            "enum" : [
+              "CARD",
+              "COMPLETION",
+              "TRANSLATION",
+              "SUPPLY_EXTRACT",
+              "SUPPLY_MATCH",
+              "SEARCH_TEST"
+            ],
+            "type" : "string"
+          },
+          "subjectIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "AiAiSafeAcceptApplied" : {
         "properties" : {
           "changed" : {
@@ -4726,6 +4748,32 @@
         },
         "type" : "object"
       },
+      "CardsCommand" : {
+        "properties" : {
+          "cards" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "parts" : {
+            "items" : {
+              "enum" : [
+                "TITLE",
+                "BRAND",
+                "CATEGORY",
+                "TEXT",
+                "SPECS",
+                "PHOTOS"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "type" : "object"
+      },
       "CardsImportRequest" : {
         "properties" : {
           "items" : {
@@ -7783,7 +7831,16 @@
               "QTY",
               "UNIT",
               "PRODUCT",
-              "PRODUCT_REASON"
+              "PRODUCT_REASON",
+              "CARD",
+              "VARIANT",
+              "CARD_TITLE",
+              "CARD_CATEGORY",
+              "CARD_BRAND",
+              "CARD_PRICE",
+              "CARD_TEXT",
+              "CARD_SPECS",
+              "CARD_PHOTOS"
             ],
             "type" : "string"
           },
@@ -10315,6 +10372,34 @@
         ],
         "type" : "object"
       },
+      "LinkedSupply" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "phase" : {
+            "enum" : [
+              "READING",
+              "REVIEW",
+              "FIXED",
+              "PARTIAL",
+              "RECEIVED",
+              "CANCELLED",
+              "MERGED"
+            ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "phase",
+          "title"
+        ],
+        "type" : "object"
+      },
       "LoginLogEntry" : {
         "properties" : {
           "at" : {
@@ -10944,28 +11029,6 @@
         ],
         "type" : "object"
       },
-      "Mark" : {
-        "properties" : {
-          "feature" : {
-            "enum" : [
-              "CARD",
-              "COMPLETION",
-              "TRANSLATION",
-              "SUPPLY_EXTRACT",
-              "SUPPLY_MATCH",
-              "SEARCH_TEST"
-            ],
-            "type" : "string"
-          },
-          "subjectIds" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
       "MeProfileDto" : {
         "properties" : {
           "admin" : {
@@ -10995,6 +11058,24 @@
           "onlinePaymentOnly",
           "userId",
           "username"
+        ],
+        "type" : "object"
+      },
+      "MemoryRevocation" : {
+        "properties" : {
+          "supplies" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkedSupply"
+            },
+            "type" : "array"
+          },
+          "supply" : {
+            "$ref" : "#/components/schemas/SupplyMutation"
+          }
+        },
+        "required" : [
+          "supplies",
+          "supply"
         ],
         "type" : "object"
       },
@@ -18206,6 +18287,33 @@
         ],
         "type" : "object"
       },
+      "SupplierCard" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "stamp" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "archived",
+          "id",
+          "name",
+          "note",
+          "stamp"
+        ],
+        "type" : "object"
+      },
       "SupplierDto" : {
         "properties" : {
           "id" : {
@@ -18225,6 +18333,23 @@
           "name",
           "note"
         ],
+        "type" : "object"
+      },
+      "SupplierEdit" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "expectedStamp" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplierRequest" : {
@@ -18346,7 +18471,16 @@
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
-              "FREE_REASON"
+              "FREE_REASON",
+              "CARD",
+              "VARIANT",
+              "CARD_TITLE",
+              "CARD_CATEGORY",
+              "CARD_BRAND",
+              "CARD_PRICE",
+              "CARD_TEXT",
+              "CARD_SPECS",
+              "CARD_PHOTOS"
             ],
             "type" : "string"
           },
@@ -18401,6 +18535,33 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SupplyCandidate" : {
+        "properties" : {
+          "card" : {
+            "$ref" : "#/components/schemas/SupplyShopCard"
+          },
+          "differences" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "doubts" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "required" : [
+          "card",
+          "differences",
+          "doubts"
+        ],
         "type" : "object"
       },
       "SupplyCard" : {
@@ -18483,6 +18644,25 @@
         ],
         "type" : "object"
       },
+      "SupplyCardLine" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "key",
+          "lineId",
+          "variant"
+        ],
+        "type" : "object"
+      },
       "SupplyComparison" : {
         "properties" : {
           "differences" : {
@@ -18546,7 +18726,16 @@
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
-              "FREE_REASON"
+              "FREE_REASON",
+              "CARD",
+              "VARIANT",
+              "CARD_TITLE",
+              "CARD_CATEGORY",
+              "CARD_BRAND",
+              "CARD_PRICE",
+              "CARD_TEXT",
+              "CARD_SPECS",
+              "CARD_PHOTOS"
             ],
             "type" : "string"
           },
@@ -18649,6 +18838,18 @@
         ],
         "type" : "object"
       },
+      "SupplyMemoryRequest" : {
+        "properties" : {
+          "lineId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyMutation" : {
         "properties" : {
           "changed" : {
@@ -18690,6 +18891,167 @@
           "nextAction",
           "version",
           "warnings"
+        ],
+        "type" : "object"
+      },
+      "SupplyNewCard" : {
+        "properties" : {
+          "error" : {
+            "type" : "string"
+          },
+          "job" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCardLine"
+            },
+            "type" : "array"
+          },
+          "missing" : {
+            "items" : {
+              "enum" : [
+                "TITLE",
+                "ON_HAND",
+                "FREIGHT",
+                "FREIGHT_DUE",
+                "RATE",
+                "UPLOAD",
+                "SUPPLIER",
+                "SELLER",
+                "ORDER_NO",
+                "ORDERED_ON",
+                "CURRENCY",
+                "TOTAL",
+                "STATE",
+                "NAME",
+                "MODEL",
+                "COLOR",
+                "MARKING",
+                "QTY",
+                "UNIT",
+                "PRODUCT",
+                "PRODUCT_REASON",
+                "CARD",
+                "VARIANT",
+                "CARD_TITLE",
+                "CARD_CATEGORY",
+                "CARD_BRAND",
+                "CARD_PRICE",
+                "CARD_TEXT",
+                "CARD_SPECS",
+                "CARD_PHOTOS"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "offered" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "previous" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "sameTitle" : {
+            "type" : "boolean"
+          },
+          "sources" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "enum" : [
+              "WAITING",
+              "WORKING",
+              "DONE",
+              "FAILED"
+            ],
+            "type" : "string"
+          },
+          "suggestedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "typed" : {
+            "items" : {
+              "enum" : [
+                "TITLE",
+                "ON_HAND",
+                "FREIGHT",
+                "FREIGHT_DUE",
+                "RATE",
+                "UPLOAD",
+                "SUPPLIER",
+                "SELLER",
+                "ORDER_NO",
+                "ORDERED_ON",
+                "CURRENCY",
+                "TOTAL",
+                "STATE",
+                "NAME",
+                "MODEL",
+                "COLOR",
+                "MARKING",
+                "QTY",
+                "UNIT",
+                "PRODUCT",
+                "PRODUCT_REASON",
+                "CARD",
+                "VARIANT",
+                "CARD_TITLE",
+                "CARD_CATEGORY",
+                "CARD_BRAND",
+                "CARD_PRICE",
+                "CARD_TEXT",
+                "CARD_SPECS",
+                "CARD_PHOTOS"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "values" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "error",
+          "job",
+          "key",
+          "lines",
+          "missing",
+          "notes",
+          "offered",
+          "previous",
+          "productId",
+          "sameTitle",
+          "sources",
+          "state",
+          "suggestedMinor",
+          "typed",
+          "values"
         ],
         "type" : "object"
       },
@@ -18909,6 +19271,9 @@
             },
             "type" : "array"
           },
+          "fresh" : {
+            "type" : "string"
+          },
           "id" : {
             "type" : "string"
           },
@@ -18985,6 +19350,7 @@
           "closed",
           "fields",
           "fit",
+          "fresh",
           "id",
           "key",
           "link",
@@ -19207,6 +19573,17 @@
         ],
         "type" : "object"
       },
+      "SupplySupplierRequest" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyUndoRequest" : {
         "properties" : {
           "eventId" : {
@@ -19236,6 +19613,12 @@
             },
             "type" : "array",
             "uniqueItems" : true
+          },
+          "cards" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyNewCard"
+            },
+            "type" : "array"
           },
           "createdAt" : {
             "format" : "date-time",
@@ -19338,6 +19721,7 @@
         "required" : [
           "batchId",
           "blockers",
+          "cards",
           "createdAt",
           "deleted",
           "fields",
@@ -19393,7 +19777,16 @@
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
-              "FREE_REASON"
+              "FREE_REASON",
+              "CARD",
+              "VARIANT",
+              "CARD_TITLE",
+              "CARD_CATEGORY",
+              "CARD_BRAND",
+              "CARD_PRICE",
+              "CARD_TEXT",
+              "CARD_SPECS",
+              "CARD_PHOTOS"
             ],
             "type" : "string"
           },
@@ -23187,7 +23580,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Mark"
+                "$ref" : "#/components/schemas/AiAiManualMarksMark"
               }
             }
           },
@@ -32684,6 +33077,155 @@
         ]
       }
     },
+    "/api/admin/supplies/suppliers" : {
+      "get" : {
+        "operationId" : "AdminSupplyCatalogController_suppliers",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "q",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "archived",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplierCard"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Suppliers",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      },
+      "post" : {
+        "operationId" : "AdminSupplyCatalogController_create",
+        "parameters" : [
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplySupplierRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierCard"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "A new supplier",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/suppliers/{id}" : {
+      "patch" : {
+        "operationId" : "AdminSupplyCatalogController_change",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierEdit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierCard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Rename, note or archive a supplier",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}" : {
       "get" : {
         "operationId" : "AdminSuppliesController_one",
@@ -32909,6 +33451,193 @@
           }
         ],
         "summary" : "Delete a draft, or bring it back within 30 days",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/candidates" : {
+      "get" : {
+        "operationId" : "AdminSupplyCatalogController_candidates",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "lineId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "q",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplyCandidate"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Cards of the shop for a line and what each differs in; hidden and archived ones too",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cards/generate" : {
+      "post" : {
+        "operationId" : "AdminSupplyCatalogController_generate",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CardsCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Let the AI prepare the new cards, whole or in part; typed values stay",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cards/stop" : {
+      "post" : {
+        "operationId" : "AdminSupplyCatalogController_stop",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CardsCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Stop preparing the cards; what was ready before stays",
         "tags" : [
           "Admin Supplies"
         ]
@@ -33196,6 +33925,71 @@
           }
         ],
         "summary" : "Add a line by hand",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/memory/revoke" : {
+      "post" : {
+        "operationId" : "AdminSupplyCatalogController_revoke",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyMemoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemoryRevocation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The words of this line no longer choose the card by themselves; answers with the supplies they were used in",
         "tags" : [
           "Admin Supplies"
         ]

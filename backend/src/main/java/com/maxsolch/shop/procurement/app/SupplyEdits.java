@@ -22,6 +22,7 @@ import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.Proof;
 import com.maxsolch.shop.procurement.domain.evidence.Question;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.TypedLine;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.CardGroup;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
 import com.maxsolch.shop.procurement.infra.SupplierRepository;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
@@ -73,10 +74,11 @@ public class SupplyEdits {
     private final SupplyEventStore events;
     private final SupplierRepository suppliers;
     private final ProcurementCatalog catalog;
+    private final SupplyCardValues cards;
 
     public SupplyEdits(SupplyCommands commands, SupplyReview review, SupplyProjection projection, SupplyAccess access, SupplyFields fields,
                        SupplyJson json, SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyEventStore events,
-                       SupplierRepository suppliers, ProcurementCatalog catalog) {
+                       SupplierRepository suppliers, ProcurementCatalog catalog, SupplyCardValues cards) {
         this.commands = commands;
         this.review = review;
         this.projection = projection;
@@ -88,6 +90,7 @@ public class SupplyEdits {
         this.events = events;
         this.suppliers = suppliers;
         this.catalog = catalog;
+        this.cards = cards;
     }
 
     public SupplyMutation edit(long id, UUID key, Long version, EditCommand c) {
@@ -99,6 +102,7 @@ public class SupplyEdits {
             String value = clean(c.field(), c.value());
             SupplyDetails d = details(s);
             Place p = place(s, d, c);
+            joins(c.field(), value, p, d);
             if (!Objects.requireNonNullElse(c.expected(), "").equals(p.now)) {
                 throw new DomainException.Conflict(SupplyError.VALUE_CHANGED).withDetails(Map.of("current", p.now));
             }
@@ -249,6 +253,11 @@ public class SupplyEdits {
                 OrderEvidence v = order(s, c.targetId());
                 yield new Place(v.key(), e == SupplyEdit.TOTAL ? v.totalBasis() : null, fields.document(e, document(s, c.targetId())), null);
             }
+            case CARD -> {
+                CardGroup g = d.cards().group(c.targetId()).filter(x -> x.productId() == null)
+                        .orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+                yield new Place(Facts.card(g.key()), null, cards.value(e, g, d), null);
+            }
             case LINE -> {
                 SupplyLine l = lines.findById(number(c.targetId())).filter(x -> x.getSupplyId() == s.getId())
                         .orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
@@ -256,6 +265,15 @@ public class SupplyEdits {
                 yield new Place(l.getSourceKey(), b.basis().get(e.field()), SupplyFields.line(e, l, d, b), l);
             }
         };
+    }
+
+    /** A line is put only to another line of a new card. */
+    private static void joins(SupplyEdit field, String value, Place p, SupplyDetails d) {
+        boolean other = field == SupplyEdit.CARD && value != null && !Facts.OWN.equals(value);
+        if (other && (value.equals(p.scope) || d.cards().groups().stream().filter(g -> g.productId() == null).flatMap(g -> g.lines().stream())
+                .noneMatch(m -> m.line().equals(value)))) {
+            throw new DomainException.Conflict(SupplyError.VALIDATION);
+        }
     }
 
     private static Place rate(SupplyDetails d, String currency) {
@@ -298,6 +316,9 @@ public class SupplyEdits {
         if (field == SupplyEdit.PRODUCT) {
             inCatalog(v);
         }
+        if (field == SupplyEdit.CARD_CATEGORY && !cards.leaf(v) || field == SupplyEdit.CARD_SPECS && cards.specs(v) == null) {
+            throw new DomainException.BadRequest(SupplyError.VALIDATION);
+        }
         if (field == SupplyEdit.SUPPLIER && !suppliers.existsById(Long.valueOf(v))) {
             throw new DomainException.BadRequest(SupplyError.VALIDATION);
         }
@@ -307,7 +328,9 @@ public class SupplyEdits {
     /** A product sold in variants is chosen together with the variant: otherwise the units would have nowhere to go. */
     private void inCatalog(String value) {
         Choice c = Choice.parse(value);
-        if (!c.fresh() && !catalog.sold(c.productId(), c.variantId())) {
+        if (c.fresh() && c.productId() != null) {
+            catalog.requireNewVariant(c.productId());
+        } else if (!c.fresh() && !catalog.sold(c.productId(), c.variantId())) {
             throw new DomainException.Conflict(SupplyError.PRODUCT_GONE);
         }
     }

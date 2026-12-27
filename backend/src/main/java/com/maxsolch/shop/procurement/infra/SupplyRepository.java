@@ -16,6 +16,11 @@ public interface SupplyRepository extends JpaRepository<Supply, Long> {
     @Query("select s from Supply s where s.id = :id")
     Optional<Supply> lockById(@Param("id") long id);
 
+    /** The AI prepares cards for them. */
+    @Query(value = "select id from supplies where deleted_at is null and phase not in ('CANCELLED', 'MERGED') "
+            + "and json_extract(details, '$.cards.busy') = true order by id", nativeQuery = true)
+    java.util.List<Long> withBusyCards();
+
     /** The supply these very files were already uploaded to; a deleted, cancelled or merged one does not count. */
     @Query("select s from Supply s where s.inputHash = :hash and s.deletedAt is null and s.phase not in "
             + "(com.maxsolch.shop.procurement.domain.Supply.Phase.CANCELLED, com.maxsolch.shop.procurement.domain.Supply.Phase.MERGED)")

@@ -16,9 +16,14 @@ import java.util.Optional;
 @Repository
 public class SupplyEventStore {
 
+    /** What else an event is found by: a position, a box, the words of a supplier, a serial number. */
+    public record Marks(Long lineId, Long boxId, byte[] memoryKey, byte[] serialKey) {
+        public static final Marks NONE = new Marks(null, null, null, null);
+    }
+
     /** @param supplyId null — a command that belongs to no supply */
     public record Entry(Long supplyId, long version, Long actorId, String actorKey, byte[] commandKey, byte[] requestHash, String type,
-                        String reason, String after, String response, Instant at) {
+                        String reason, String after, String response, Instant at, Marks marks) {
     }
 
     public record Done(Long supplyId, byte[] requestHash, String response) {
@@ -46,9 +51,9 @@ public class SupplyEventStore {
     /** Throws {@link org.springframework.dao.DuplicateKeyException} when the command was done meanwhile. */
     public void add(Entry e) {
         jdbc.update("INSERT INTO supply_events (supply_id, version, actor_id, actor_key, command_key, request_hash, event_type, reason, "
-                        + "after_data, response_data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + "after_data, response_data, created_at, line_id, box_id, memory_key, serial_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 e.supplyId(), e.version(), e.actorId(), e.actorKey(), e.commandKey(), e.requestHash(), e.type(), e.reason(), e.after(),
-                e.response(), Timestamp.from(e.at()));
+                e.response(), Timestamp.from(e.at()), e.marks().lineId(), e.marks().boxId(), e.marks().memoryKey(), e.marks().serialKey());
     }
 
     public Optional<Row> one(long supplyId, long eventId) {

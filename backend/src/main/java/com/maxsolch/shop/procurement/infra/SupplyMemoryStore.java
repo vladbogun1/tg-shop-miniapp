@@ -1,0 +1,68 @@
+package com.maxsolch.shop.procurement.infra;
+
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.domain.evidence.MemoryRule.Chosen;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+/** What is known about the words of the suppliers: the events that carry a memory key and the lines that have the same one. */
+@Repository
+public class SupplyMemoryStore {
+
+    public static final String OBSERVED = "MEMORY_OBSERVED";
+    public static final String REVOKED = "MEMORY_REVOKED";
+
+    /** @param data of an observation */
+    public record Mark(byte[] key, String data) {
+    }
+
+    /** @param key of the words the card was chosen for */
+    public record ChosenFor(byte[] key, Chosen card) {
+    }
+
+    /** @param id of the supply */
+    public record Linked(long id, String title, String phase) {
+    }
+
+    private static final String LAST = "(SELECT MAX(r.id) FROM supply_events r WHERE r.memory_key = e.memory_key AND r.event_type = '" + REVOKED + "')";
+
+    private final JdbcTemplate jdbc;
+
+    public SupplyMemoryStore(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Observations nobody has revoked since. */
+    public List<Mark> observed() {
+        return jdbc.query("SELECT e.memory_key, e.after_data FROM supply_events e WHERE e.memory_key IS NOT NULL AND e.event_type = '" + OBSERVED
+                + "' AND e.id > COALESCE(" + LAST + ", 0) ORDER BY e.id", (rs, i) -> new Mark(rs.getBytes(1), rs.getString(2)));
+    }
+
+    /** What people chose for words that were observed, after the last revocation of them. */
+    public List<ChosenFor> chosen() {
+        return jdbc.query("""
+                        SELECT DISTINCT l.memory_key, l.product_id, l.variant_id
+                        FROM supply_lines l JOIN supplies s ON s.id = l.supply_id
+                        WHERE l.memory_key IN (SELECT memory_key FROM supply_events WHERE event_type = 'MEMORY_OBSERVED')
+                          AND l.match_state = 'CHOSEN' AND l.line_state = 'ACTIVE' AND s.deleted_at IS NULL AND s.phase NOT IN ('CANCELLED', 'MERGED')
+                          AND l.created_at > COALESCE((SELECT MAX(r.created_at) FROM supply_events r
+                                                       WHERE r.memory_key = l.memory_key AND r.event_type = 'MEMORY_REVOKED'), '1970-01-02')""",
+                (rs, i) -> new ChosenFor(rs.getBytes(1), new Chosen(UuidUtil.toUuid(rs.getBytes(2)), UuidUtil.toUuid(rs.getBytes(3)))));
+    }
+
+    /** There is something to revoke. */
+    public boolean known(byte[] key) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM supply_events e WHERE e.memory_key = ? AND e.event_type = '" + OBSERVED
+                + "' AND e.id > COALESCE(" + LAST + ", 0))", Boolean.class, (Object) key));
+    }
+
+    /** The live supplies that have a line with these words. */
+    public List<Linked> linked(byte[] key) {
+        return jdbc.query("""
+                SELECT DISTINCT s.id, s.title, s.phase FROM supply_lines l JOIN supplies s ON s.id = l.supply_id
+                WHERE l.memory_key = ? AND l.line_state <> 'SKIPPED' AND s.deleted_at IS NULL AND s.phase NOT IN ('CANCELLED', 'MERGED')
+                ORDER BY s.id DESC LIMIT 100""", (rs, i) -> new Linked(rs.getLong(1), rs.getString(2), rs.getString(3)), (Object) key);
+    }
+}

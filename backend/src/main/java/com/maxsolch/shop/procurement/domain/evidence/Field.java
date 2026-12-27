@@ -19,7 +19,11 @@ public enum Field {
     /** the product of the shop: an execution or NEW; why it is right although the texts disagree */
     PRODUCT, PRODUCT_REASON,
     /** why the price is unusual or zero */
-    PRICE_REASON, FREE_REASON;
+    PRICE_REASON, FREE_REASON,
+    /** a line of a new product: which card it goes to (the key of another line or {@link Facts#OWN}) and as which variant */
+    CARD, VARIANT,
+    /** a card that is not in the shop yet; the scope is {@link Facts#card} */
+    CARD_TITLE, CARD_CATEGORY, CARD_BRAND, CARD_PRICE, CARD_TEXT, CARD_SPECS, CARD_PHOTOS;
 
     /** Tells what we pay: shown and changed only with the finance right. */
     public boolean money() {

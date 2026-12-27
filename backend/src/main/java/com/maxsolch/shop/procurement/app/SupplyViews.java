@@ -1,6 +1,7 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyCards;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
@@ -45,7 +46,7 @@ public final class SupplyViews {
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
-                             List<SupplyOrder> orders, List<SupplyAsk> questions, String batchId, String owner, boolean deleted,
+                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
     }
 
@@ -75,10 +76,38 @@ public final class SupplyViews {
     public record SupplyReadState(boolean active, int done, int all, ReadingRound.End end, Set<String> why, boolean compare) {
     }
 
-    /** @param link chosen, to be created or not chosen */
+    /**
+     * A card the supply will add, or an existing one that gets variants.
+     *
+     * @param values      what would be written now; {@code offered} — what the AI has, {@code previous} — before its last answer
+     * @param typed       fields a person has the last word about
+     * @param missing     what it cannot be shown without
+     * @param sameTitle   the shop already has a card of this name, or another new card has it
+     * @param suggestedMinor by the rule of the shop from the dearest variant; null — hidden or not known
+     */
+    public record SupplyNewCard(String key, String productId, List<SupplyCardLine> lines, Map<SupplyEdit, String> values, Set<SupplyEdit> typed,
+                                Map<SupplyEdit, String> offered, Map<SupplyEdit, String> previous, SupplyCards.State state, String job, String error,
+                                List<String> sources, String notes, Set<SupplyEdit> missing, boolean sameTitle, Long suggestedMinor) {
+    }
+
+    /** @param variant null — the card has no variants */
+    public record SupplyCardLine(String lineId, String key, String variant) {
+    }
+
+    /**
+     * @param differences what the order says and the card contradicts; empty — nothing
+     * @param doubts      words only one of them has
+     */
+    public record SupplyCandidate(SupplyShopCard card, Set<String> differences, Set<String> doubts) {
+    }
+
+    /**
+     * @param link  chosen, to be created or not chosen
+     * @param fresh what choosing «a new one» sends; null — not clear whether it is a card or a variant
+     */
     public record SupplyPosition(String id, String key, SupplyLine.State state, String title, String titleRu, String variant, String variantRu,
                                  Integer qty, int received, int replaced, int closed, SupplyPrice price, SupplyLine.Link link, SupplyShopCard card,
-                                 List<SupplyShopCard> fit, List<SupplyShopCard> near, Map<Field, SupplyProof> proofs, List<SupplyPlace> places,
+                                 List<SupplyShopCard> fit, List<SupplyShopCard> near, String fresh, Map<Field, SupplyProof> proofs, List<SupplyPlace> places,
                                  Map<SupplyEdit, String> fields) {
     }
 

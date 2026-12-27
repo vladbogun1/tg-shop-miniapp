@@ -3,7 +3,6 @@ package com.maxsolch.shop.procurement.app;
 import com.maxsolch.shop.procurement.domain.LineBasis;
 import com.maxsolch.shop.procurement.domain.LineProof;
 import com.maxsolch.shop.procurement.domain.OrderEvidence;
-import com.maxsolch.shop.procurement.domain.Supplier;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyDetails.Tally;
@@ -14,6 +13,7 @@ import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney.LineMoney;
+import com.maxsolch.shop.procurement.domain.evidence.MemoryRule;
 import com.maxsolch.shop.procurement.domain.evidence.Question;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Blocker;
@@ -21,7 +21,6 @@ import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Document;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Line;
 import com.maxsolch.shop.procurement.domain.evidence.SupplyOrderKey;
 import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
-import com.maxsolch.shop.procurement.infra.SupplierRepository;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLookups;
@@ -57,16 +56,14 @@ class SupplyProjection {
 
     private final SupplyDocumentRepository documents;
     private final SupplyLineRepository lines;
-    private final SupplierRepository suppliers;
     private final SupplyLookups lookups;
     private final SupplyJson json;
     private final Clock clock;
 
-    SupplyProjection(SupplyDocumentRepository documents, SupplyLineRepository lines, SupplierRepository suppliers, SupplyLookups lookups,
+    SupplyProjection(SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyLookups lookups,
                      SupplyJson json, Clock clock) {
         this.documents = documents;
         this.lines = lines;
-        this.suppliers = suppliers;
         this.lookups = lookups;
         this.json = json;
         this.clock = clock;
@@ -87,7 +84,7 @@ class SupplyProjection {
             blockers.add(Blocker.QUESTIONS);
         }
         placed.forEach((d, row) -> lines(d, row, before, now));
-        describe(s, placed, details.reviewed(questions, blockers, tally(r.documents())));
+        describe(s, placed, details.reviewed(questions, blockers, tally(r.documents())).cards(details.cards().of(r.cards())));
         s.draftIs(reading ? Supply.Phase.READING : Supply.Phase.REVIEW);
     }
 
@@ -149,7 +146,7 @@ class SupplyProjection {
 
     private void head(Supply s, Document d, SupplyDocument row, SupplyDetails details, List<Question> questions, Set<String> taken, Instant now) {
         String orderNo = d.orderNo() == null ? null : d.orderNo().strip().substring(0, Math.min(ORDER_NO_MOST, d.orderNo().strip().length()));
-        Long supplier = supplier(d, details.said());
+        Long supplier = d.supplierId();
         byte[] key = SupplyOrderKey.of(supplier, orderNo);
         Long twin = twin(s, orderNo, key);
         boolean live = twin == null && (key == null || taken.add(HexFormat.of().formatHex(key)));
@@ -167,19 +164,6 @@ class SupplyProjection {
         row.reviewed(new OrderHead(supplier, orderNo, key, live, d.orderedOn(), d.currency(), rate,
                 rate == null || typed ? null : official.on(), rate == null ? null : typed ? "MANUAL" : "NBU", d.money().goodsMinor(),
                 d.money().payableMinor(), d.money().chargesMinor()), json.write(e), SupplyDocument.State.REVIEW, now);
-    }
-
-    /** The supplier a person chose, or the one with exactly this name. */
-    private Long supplier(Document d, Facts said) {
-        Fact chosen = said.said(d.key(), Field.SUPPLIER);
-        if (chosen != null) {
-            return Long.valueOf(chosen.value());
-        }
-        return d.seller() == null ? null : suppliers.findAll().stream().filter(x -> same(x.getName(), d.seller())).map(Supplier::getId).findFirst().orElse(null);
-    }
-
-    private static boolean same(String a, String b) {
-        return a != null && a.strip().toLowerCase(Locale.ROOT).equals(b.strip().toLowerCase(Locale.ROOT));
     }
 
     private Long twin(Supply s, String orderNo, byte[] key) {
@@ -208,10 +192,11 @@ class SupplyProjection {
                             m == null ? null : m.netUahMinor()),
                     json.write(new LineBasis(1, l.places(), l.basis())),
                     json.write(new LineProof(1, l.proofs(), l.match().candidates().stream().map(LineProof.Card::of).toList(),
-                            l.match().near().stream().map(LineProof.Card::of).toList())), now);
+                            l.match().near().stream().map(LineProof.Card::of).toList(), l.fresh())), now);
             ReviewResult.Choice c = l.product();
             x.means(c == null ? SupplyLine.Link.OPEN : c.fresh() ? SupplyLine.Link.NEW : SupplyLine.Link.CHOSEN, c == null ? null : c.productId(),
                     c == null ? null : c.variantId());
+            x.remembered(MemoryRule.key(row.getSupplierId(), l.title(), l.variant()));
             out.add(x);
         }
         lines.saveAll(out);

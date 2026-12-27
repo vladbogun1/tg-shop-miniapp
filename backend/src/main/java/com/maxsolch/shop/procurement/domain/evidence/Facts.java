@@ -12,6 +12,9 @@ public record Facts(Map<String, Fact> all) {
     public static final String SUPPLY = "supply";
     /** «I cannot tell»: the position is put aside, nothing is guessed. */
     public static final String UNKNOWN = "UNKNOWN";
+    /** a new card for this line alone */
+    public static final String OWN = "OWN";
+    private static final String CARD = "card:";
     public static final Facts NONE = new Facts(Map.of());
 
     /** @param basis the fingerprint of the question or of the readings; null — true whatever was read */
@@ -40,6 +43,17 @@ public record Facts(Map<String, Fact> all) {
     /** The scope of the pictures uploaded together. */
     public static String upload(long documentId) {
         return "upload:" + documentId;
+    }
+
+    /** The scope of a card that is not in the shop yet, by {@link ReviewResult.CardGroup#key}. */
+    public static String card(String key) {
+        return CARD + key;
+    }
+
+    /** Keys of the new cards something was said about. */
+    java.util.Set<String> cards() {
+        return all.keySet().stream().filter(k -> k.startsWith(CARD)).map(k -> k.substring(CARD.length(), k.lastIndexOf('|')))
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     /** What was said, whatever was read meanwhile; null — nothing. */

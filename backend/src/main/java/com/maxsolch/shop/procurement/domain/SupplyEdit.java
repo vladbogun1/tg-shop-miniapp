@@ -42,15 +42,33 @@ public enum SupplyEdit {
     QTY(Target.LINE, Form.COUNT, false),
     UNIT(Target.LINE, Form.MONEY, false),
     PRODUCT(Target.LINE, Form.PRODUCT, false),
-    PRODUCT_REASON(Target.LINE, Form.TEXT, false);
+    PRODUCT_REASON(Target.LINE, Form.TEXT, false),
+    /** the key of another line of new goods, or OWN */
+    CARD(Target.LINE, Form.TEXT, false),
+    VARIANT(Target.LINE, Form.TEXT, false),
 
-    public enum Target { SUPPLY, UPLOAD, DOCUMENT, LINE }
+    /** a card that is not in the shop yet; its target is the key of the card */
+    CARD_TITLE(Target.CARD, Form.TEXT, false),
+    CARD_CATEGORY(Target.CARD, Form.TEXT, false),
+    CARD_BRAND(Target.CARD, Form.TEXT, false),
+    CARD_PRICE(Target.CARD, Form.MONEY, false),
+    CARD_TEXT(Target.CARD, Form.LONG, false),
+    /** a JSON object: the key of the characteristic and its value */
+    CARD_SPECS(Target.CARD, Form.SPECS, false),
+    /** an address on every line, the first is the cover */
+    CARD_PHOTOS(Target.CARD, Form.PHOTOS, false);
 
-    private enum Form { TEXT, CHOICE, COUNT, MONEY, DATE, RATE, ID, PRODUCT }
+    public enum Target { SUPPLY, UPLOAD, DOCUMENT, LINE, CARD }
+
+    private enum Form { TEXT, CHOICE, COUNT, MONEY, DATE, RATE, ID, PRODUCT, LONG, SPECS, PHOTOS }
 
     private static final Pattern MONEY = Pattern.compile("\\d{1,9}(\\.\\d{1,2})?");
     private static final Pattern COUNT = Pattern.compile("[1-9]\\d{0,3}");
+    private static final Pattern PHOTO = Pattern.compile("(https?://|/)\\S{1,1000}");
     private static final int TEXT_MAX = 255;
+    private static final int LONG_MAX = 5_000;
+    private static final int SPECS_MAX = 20_000;
+    private static final int PHOTOS_MAX = 10;
 
     private final Target target;
     private final Form form;
@@ -92,7 +110,15 @@ public enum SupplyEdit {
             case RATE -> rate(v.replace(',', '.'));
             case ID -> v.matches("\\d{1,18}") ? v : null;
             case PRODUCT -> product(v);
+            case LONG -> v.length() <= LONG_MAX ? v : null;
+            case SPECS -> v.length() <= SPECS_MAX && v.startsWith("{") ? v : null;
+            case PHOTOS -> photos(v);
         };
+    }
+
+    private static String photos(String v) {
+        java.util.List<String> all = v.lines().map(String::strip).filter(x -> !x.isEmpty()).distinct().toList();
+        return all.size() <= PHOTOS_MAX && all.stream().allMatch(x -> PHOTO.matcher(x).matches()) ? String.join("\n", all) : null;
     }
 
     private static String date(String v) {

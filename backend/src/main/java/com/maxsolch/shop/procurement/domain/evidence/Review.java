@@ -33,7 +33,7 @@ public final class Review {
     public ReviewResult evaluate(ReviewInput in) {
         List<ReconciledPage> pages = laid(in.pages(), in.closer(), in.can());
         List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts()), in);
-        LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory());
+        LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory(), null);
         List<Document> out = new ArrayList<>();
         List<Question> questions = new ArrayList<>();
         for (Stitch.Document d : docs) {
@@ -48,7 +48,10 @@ public final class Review {
         if (freight == null && !out.isEmpty()) {
             questions.add(Questions.freight());
         }
-        return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in.closer()), blockers(out, questions));
+        java.util.Set<String> known = new java.util.HashSet<>(in.cards());
+        known.addAll(in.facts().cards());
+        return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in.closer()), blockers(out, questions),
+                NewCards.of(out.stream().flatMap(d -> d.lines().stream()).toList(), in.facts(), known));
     }
 
     /** First what the document is made of, then the goods, then the money, then the delivery. */

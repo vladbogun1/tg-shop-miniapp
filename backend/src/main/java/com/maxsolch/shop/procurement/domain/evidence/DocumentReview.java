@@ -31,13 +31,16 @@ final class DocumentReview {
     private final Stitch.Document doc;
     private final ReviewInput in;
     private final LineIdentity.Tools tools;
+    /** null — not in the list of the shop. */
+    private final Long supplier;
     private final List<Question> questions = new ArrayList<>();
     private final Map<Field, Proof> proofs = new EnumMap<>(Field.class);
 
     DocumentReview(Stitch.Document doc, ReviewInput in, LineIdentity.Tools tools) {
         this.doc = doc;
         this.in = in;
-        this.tools = tools;
+        this.supplier = supplier();
+        this.tools = tools.of(supplier);
     }
 
     List<Question> questions() {
@@ -81,8 +84,15 @@ final class DocumentReview {
         }
         head(Field.SELLER, Kind.SELLER);
         head(Field.ORDER_NO, Kind.ORDER_NO);
-        return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
+        return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), supplier, said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
                 date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, money.invoice(), Map.copyOf(proofs), totalBasis());
+    }
+
+    /** The one a person chose, or the one with exactly this name. */
+    private Long supplier() {
+        String chosen = in.facts().get(doc.key(), Field.SUPPLIER, null);
+        String name = said(Field.SELLER, shown(Kind.SELLER));
+        return chosen != null ? Long.valueOf(chosen) : name == null ? null : in.sellers().get(ReviewInput.seller(name));
     }
 
     private boolean holes() {
@@ -110,7 +120,8 @@ final class DocumentReview {
         Map<Field, String> basis = Map.of(Field.QTY, numbersBasis, Field.UNIT, LineNumbers.basis(Field.UNIT, r), Field.NAME, nameBasis,
                 Field.MODEL, nameBasis, Field.COLOR, nameBasis, Field.MARKING, nameBasis, Field.PRODUCT, nameBasis, Field.PRODUCT_REASON, nameBasis);
         Line l = new Line(i.key(), i.places(), r.title().shown(), blank(r.titleRu()), r.variant().shown(), blank(r.variantRu()), n.qty(), n.unitMinor(),
-                n.grossMinor(), skip, id.facts(), id.match(), id.product(), p, basis);
+                n.grossMinor(), skip, id.facts(), id.match(), id.product(), p, basis,
+                NewCards.suggestion(id.facts(), id.match().near(), tools.matcher()));
         if (!skip) {
             ask(l, id);
             price(l, money, p);

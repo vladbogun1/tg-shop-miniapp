@@ -23,7 +23,15 @@ import java.util.TreeSet;
 record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name, Field asks, Proof productProof, Set<String> differs) {
 
     /** The tools that do not change from line to line. */
-    record Tools(VariantParser parser, CatalogMatcher matcher, List<Offer> offers, Map<String, Remembered> memory) {
+    record Tools(VariantParser parser, CatalogMatcher matcher, List<Offer> offers, Map<String, Remembered> memory, Long supplier) {
+
+        Tools of(Long supplierId) {
+            return new Tools(parser, matcher, offers, memory, supplierId);
+        }
+
+        Remembered known(String title, String variant) {
+            return supplier == null ? null : memory.get(MemoryRule.hex(supplier, title, variant));
+        }
     }
 
     static LineIdentity of(Row r, Facts said, Tools t) {
@@ -31,7 +39,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         String title = or(said.get(r.key(), Field.MODEL, basis), r.title().shown());
         String option = extra(or(said.get(r.key(), Field.MARKING, basis), r.variant().shown()), said.get(r.key(), Field.COLOR, basis), r);
         ParsedVariant facts = t.parser().line(title, option);
-        Remembered known = t.memory().get(ReviewInput.words(r.title().shown(), r.variant().shown()));
+        Remembered known = t.known(r.title().shown(), r.variant().shown());
         Field asks = asks(r, said, basis, t.parser());
         Proof name = name(r, said, basis, asks, known);
         Match match = t.matcher().match(facts, t.offers());
@@ -58,14 +66,23 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
     }
 
     static String id(Choice c) {
-        return c.fresh() ? Choice.NEW : ReviewInput.Known.key(c.productId(), c.variantId());
+        return c.fresh() ? c.productId() == null ? Choice.NEW : c.productId() + "/" + Choice.NEW : ReviewInput.Known.key(c.productId(), c.variantId());
     }
 
     private static LineIdentity chosen(ParsedVariant facts, Match match, Choice c, Proof name, Field asks, String reason, Tools t) {
-        Set<String> differs = c.fresh() ? match.outcome() == Outcome.EXACT ? Set.of("такая карточка в магазине уже есть") : Set.of()
+        Set<String> differs = c.fresh() && c.productId() != null ? variantDiffers(facts, match, c.productId(), t) : c.fresh() ? match.outcome() == Outcome.EXACT ? Set.of("такая карточка в магазине уже есть") : Set.of()
                 : differs(facts, c.productId(), c.variantId(), t);
         Status s = differs.isEmpty() || reason != null ? Status.MANUAL : Status.BLOCKED;
         return new LineIdentity(facts, match, c, name, asks, new Proof(Field.PRODUCT, s, id(c), reason == null ? "chosen" : "chosen-with-reason", List.copyOf(differs)), differs);
+    }
+
+    /** A variant to be added: there is none like it yet, and the card itself is the same thing. */
+    private static Set<String> variantDiffers(ParsedVariant facts, Match match, java.util.UUID product, Tools t) {
+        if (match.outcome() == Outcome.EXACT && match.exact().productId().equals(product)) {
+            return Set.of("такой вариант уже есть");
+        }
+        return t.offers().stream().filter(o -> o.productId().equals(product)).map(o -> t.matcher().familyDifferences(facts, o.facts()))
+                .min(java.util.Comparator.comparingInt(Set::size)).orElse(Set.of("карточки нет в каталоге"));
     }
 
     /** The card is gone from the catalogue — that is a contradiction too. */

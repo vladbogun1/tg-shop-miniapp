@@ -1,6 +1,8 @@
 package com.maxsolch.shop.catalog.app;
 
+import com.maxsolch.shop.catalog.domain.CatalogError;
 import com.maxsolch.shop.catalog.infra.ProcurementCatalogQueries;
+import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +50,16 @@ public class ProcurementCatalog {
     public boolean sold(UUID productId, UUID variantId) {
         return all().stream().filter(c -> c.id().equals(productId)).anyMatch(c -> c.variants().isEmpty() ? variantId == null
                 : c.variants().stream().anyMatch(v -> v.id().equals(variantId)));
+    }
+
+    /** A variant may be added to it: a card with units and without variants has nobody to say which variant they are. */
+    @Transactional(readOnly = true)
+    public void requireNewVariant(UUID productId) {
+        ShopCard c = all().stream().filter(x -> x.id().equals(productId)).findFirst()
+                .orElseThrow(() -> new DomainException.NotFound(CatalogError.PRODUCT_NOT_FOUND));
+        if (c.variants().isEmpty() && c.stock() != 0) {
+            throw new DomainException.Conflict(CatalogError.FIRST_VARIANT_HAS_STOCK, c.title());
+        }
     }
 
     /** The first picture of each; a card without one is not here. */

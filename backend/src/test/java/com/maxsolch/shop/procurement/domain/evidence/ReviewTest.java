@@ -239,9 +239,11 @@ class ReviewTest {
     @Test
     void onlyAVerifiedMemoryChoosesACardByItself() {
         ReadPage p = page(item("游戏鼠标", "款式一", "x1", "¥199.00", 100), total("¥199.00"));
-        memory.put(ReviewInput.words("游戏鼠标", "款式 一"), new Remembered(WHITE, null, false));
+        memory.put(MemoryRule.hex(7L, "游戏鼠标", "款式 一"), new Remembered(WHITE, null, false));
         assertThat(line(one(p)).product()).isNull();
-        memory.put(ReviewInput.words("游戏鼠标", "款式 一"), new Remembered(WHITE, null, true));
+        memory.put(MemoryRule.hex(7L, "游戏鼠标", "款式 一"), new Remembered(WHITE, null, true));
+        assertThat(line(one(p)).product()).as("the seller is not known").isNull();
+        facts = facts.with(one(p).documents().getFirst().key(), Field.SELLER, "Seller ", null);
         assertThat(line(one(p)).product().productId()).isEqualTo(WHITE);
         assertThat(one(p).ready()).isTrue();
     }
@@ -298,7 +300,7 @@ class ReviewTest {
     }
 
     private ReviewResult evaluate(List<PageReadings> pages) {
-        return REVIEW.evaluate(new ReviewInput(pages, closer, overlaps, List.of(), facts, Map.of("CNY", new BigDecimal("6.2")), SHOP, prices, memory, can,
+        return REVIEW.evaluate(new ReviewInput(pages, closer, overlaps, List.of(), facts, Map.of("CNY", new BigDecimal("6.2")), SHOP, prices, Map.of("seller", 7L), memory, Set.of(), can,
                 LocalDate.of(2026, 12, 27)));
     }
 

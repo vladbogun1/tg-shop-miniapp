@@ -37,7 +37,7 @@ class SupplyReadingEnd {
         commands.system(seen.getSupplyId(), "read:" + documentId + ":" + seen.getReadingRev(), "READ", s -> {
             SupplyDocument d = documents.lockOf(s.getId()).stream().filter(x -> x.getId() == documentId).findFirst().orElseThrow();
             if (d.getReadingRev() != seen.getReadingRev()) {
-                return new Outcome(null, null, java.util.List.of());      // read again meanwhile: that reading is not over
+                return Outcome.same();      // read again meanwhile: that reading is not over
             }
             reading.taken(d);
             Readings all = reading.readings(d);

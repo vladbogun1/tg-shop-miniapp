@@ -44,6 +44,10 @@ public class Product {
     @Column(name = "compare_at_minor")
     private Long compareAtMinor;
 
+    /** Grows with every change of the price or of the old price: a price confirmed at the receiving of goods is compared with it. */
+    @Column(name = "price_version", nullable = false)
+    private long priceVersion;
+
     @Column(name = "seo_title", length = 255)
     private String seoTitle;
 
@@ -228,7 +232,10 @@ public class Product {
     }
 
     public void reprice(long newPriceMinor) {
-        this.priceMinor = newPriceMinor;
+        if (priceMinor != newPriceMinor) {
+            this.priceMinor = newPriceMinor;
+            this.priceVersion++;
+        }
     }
 
     public void changeCurrency(String newCurrency) {
@@ -237,7 +244,10 @@ public class Product {
 
     /** The «old» (struck-through) price; null or 0 means none. */
     public void markDownFrom(Long newCompareAtMinor) {
-        this.compareAtMinor = newCompareAtMinor;
+        if (!java.util.Objects.equals(compareAtMinor, newCompareAtMinor)) {
+            this.compareAtMinor = newCompareAtMinor;
+            this.priceVersion++;
+        }
     }
 
     public void retitleSeo(String newSeoTitle) {

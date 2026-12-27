@@ -34,7 +34,14 @@ public enum SupplyError implements ErrorCode {
     PRODUCT_GONE,
     BAD_FILTER,
     RESTORE_EXPIRED,
-    DUPLICATE_INPUT;
+    DUPLICATE_INPUT,
+    REASON_REQUIRED,
+    /** nothing is remembered by these words any more */
+    ALREADY_REVOKED,
+    DUPLICATE_SUPPLIER,
+    SUPPLIER_CHANGED,
+    /** the new card is no longer among the cards of the supply */
+    CARD_GONE;
 
     @Override
     public String code() {

@@ -62,7 +62,7 @@ public final class CatalogMatcher {
         for (Offer o : offers) {
             int score = score(line, o.facts());
             if (score > 0) {
-                (contradicts(line, o.facts()) ? near : fit).add(new Candidate(o, missing(line, o.facts()), doubts(line, o.facts()), score));
+                (contradicts(line, o.facts()) ? near : fit).add(compare(line, o));
             }
         }
         Comparator<Candidate> best = Comparator.comparing((Candidate c) -> !c.exact()).thenComparing(c -> c.offer().archived()).thenComparing(c -> -c.score())
@@ -79,17 +79,31 @@ public final class CatalogMatcher {
         return new Match(Outcome.ASK, fit.stream().limit(SHOWN).toList(), close, question(line, fit));
     }
 
+    /** How close the two are, whether they contradict each other or not. */
+    public Candidate compare(ParsedVariant line, Offer o) {
+        return new Candidate(o, missing(line, o.facts()), doubts(line, o.facts()), score(line, o.facts()));
+    }
+
     private boolean contradicts(ParsedVariant line, ParsedVariant offer) {
         return !differences(line, offer).isEmpty();
     }
 
     /** The line names a code or a modifier the card has not («plus»), or another value of a feature: not the same thing. */
-    Set<String> differences(ParsedVariant line, ParsedVariant offer) {
+    public Set<String> differences(ParsedVariant line, ParsedVariant offer) {
+        return differences(line, offer, EnumSet.allOf(Feature.class));
+    }
+
+    /** Without what the variants of one card may differ in. */
+    Set<String> familyDifferences(ParsedVariant line, ParsedVariant offer) {
+        return differences(line, offer, NewCards.OWN_CARD);
+    }
+
+    private Set<String> differences(ParsedVariant line, ParsedVariant offer, Set<Feature> features) {
         Set<String> out = new TreeSet<>();
         if (!offer.model().isEmpty()) {
             line.model().stream().filter(w -> !offer.says(w) && !glued(w, offer.model())).forEach(out::add);
         }
-        for (Feature f : Feature.values()) {
+        for (Feature f : features) {
             String a = line.feature(f);
             String b = offer.feature(f);
             if (a != null && b != null && !a.equals(b) && !dictionary.alike(f, a, b)) {

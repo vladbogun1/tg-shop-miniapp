@@ -3,6 +3,7 @@ package com.maxsolch.shop.catalog.app;
 import com.maxsolch.shop.ai.app.AiApplySteps;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.site.app.SiteRevalidator;
+import com.maxsolch.shop.platform.jobs.DbLocks;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashSet;
@@ -22,18 +23,23 @@ public class AdminProducts {
     private final AdminAuditService audit;
     private final SiteRevalidator siteRevalidator;
     private final AiApplySteps applySteps;
+    private final NewCardLock newCards;
 
     public AdminProducts(AdminProductService products, ProductQuickEdit quickEdit, AdminAuditService audit,
-                         SiteRevalidator siteRevalidator, AiApplySteps applySteps) {
+                         SiteRevalidator siteRevalidator, AiApplySteps applySteps, NewCardLock newCards) {
         this.products = products;
         this.quickEdit = quickEdit;
         this.audit = audit;
         this.siteRevalidator = siteRevalidator;
         this.applySteps = applySteps;
+        this.newCards = newCards;
     }
 
     public AdminProductDto create(ProductUpsertRequest req) {
-        AdminProductDto created = products.create(req);
+        AdminProductDto created;
+        try (DbLocks.Held held = newCards.take()) {
+            created = products.create(req);
+        }
         audit.record("PRODUCT_CREATE", "PRODUCT", created.id(), created.title());
         return revalidated(created, null);
     }

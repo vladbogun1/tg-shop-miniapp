@@ -15,8 +15,9 @@ import java.util.UUID;
  *
  * @param fit  cards nothing contradicts
  * @param near the closest of those that do contradict: shown before a second card is made by mistake
+ * @param fresh how to add what the shop has not, as a choice of the product; null — not clear
  */
-public record LineProof(int schemaVersion, Map<Field, Proof> proofs, List<Card> fit, List<Card> near) {
+public record LineProof(int schemaVersion, Map<Field, Proof> proofs, List<Card> fit, List<Card> near, String fresh) {
 
     /** @param missing what the card says and the line does not */
     public record Card(UUID productId, UUID variantId, Set<Feature> missing, Set<String> doubts) {

@@ -29,6 +29,10 @@ public class Supplier {
     @Column(name = "note", length = 1000)
     private String note;
 
+    /** Not offered for new supplies any more. */
+    @Column(name = "archived", nullable = false)
+    private boolean archived;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private Instant createdAt;
 }

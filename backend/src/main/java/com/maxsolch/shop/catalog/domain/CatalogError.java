@@ -92,7 +92,9 @@ public enum CatalogError implements ErrorCode {
     PARCEL_WEIGHT_RANGE("BAD_PARCEL_SIZE"),
     PARCEL_BOX_PARTIAL("BAD_PARCEL_SIZE"),
     PARCEL_BOX_RANGE("BAD_PARCEL_SIZE"),
-    VARIANT_NOT_FOUND_IN_PRODUCT;
+    VARIANT_NOT_FOUND_IN_PRODUCT,
+    NEW_CARD_BUSY,
+    FIRST_VARIANT_HAS_STOCK;
 
     private final String code;
 

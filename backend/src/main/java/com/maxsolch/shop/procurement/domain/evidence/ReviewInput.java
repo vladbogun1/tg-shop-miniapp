@@ -16,11 +16,13 @@ import java.util.UUID;
  * @param manual lines typed by hand, without a picture
  * @param rates  UAH per unit by currency; a currency that is not here has no rate yet
  * @param prices what is known about the price of an execution, by {@link Known#key}
- * @param memory which execution the same words of this supplier meant before, by {@link #words}
+ * @param sellers the suppliers of the shop by {@link #seller name}
+ * @param memory which execution the same words of the same supplier meant before, by {@link MemoryRule#hex}
+ * @param cards  keys of the new cards the AI has worked on
  */
 public record ReviewInput(List<PageReadings> pages, Map<String, Reading.Block> closer, List<Overlap> overlaps, List<TypedLine> manual,
                           Facts facts, Map<String, BigDecimal> rates, List<Offer> offers, Map<String, Known> prices,
-                          Map<String, Remembered> memory, OcrPage.Abilities can, LocalDate asOf) {
+                          Map<String, Long> sellers, Map<String, Remembered> memory, java.util.Set<String> cards, OcrPage.Abilities can, LocalDate asOf) {
 
     public record PageReadings(String pageId, Reading.ReadPage a, Reading.ReadPage b, OcrPage ocr) {
     }
@@ -43,7 +45,12 @@ public record ReviewInput(List<PageReadings> pages, Map<String, Reading.Block> c
     public record Remembered(UUID productId, UUID variantId, boolean verified) {
     }
 
-    /** The key of the memory: the words of the supplier, whatever the spaces and the case. */
+    /** How the names of the sellers are compared. */
+    public static String seller(String name) {
+        return name.strip().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** For the key of the memory: the words of the supplier, whatever the spaces and the case. */
     public static String words(String title, String variant) {
         return Printed.text(title) + "|" + Printed.text(variant);
     }

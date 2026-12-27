@@ -4290,6 +4290,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers */
+        get: operations["AdminSupplyCatalogController_suppliers"];
+        put?: never;
+        /** A new supplier */
+        post: operations["AdminSupplyCatalogController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, note or archive a supplier */
+        patch: operations["AdminSupplyCatalogController_change"];
+        trace?: never;
+    };
     "/api/admin/supplies/{id}": {
         parameters: {
             query?: never;
@@ -4336,6 +4371,57 @@ export interface paths {
         put?: never;
         /** Delete a draft, or bring it back within 30 days */
         post: operations["AdminSuppliesController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cards of the shop for a line and what each differs in; hidden and archived ones too */
+        get: operations["AdminSupplyCatalogController_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cards/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let the AI prepare the new cards, whole or in part; typed values stay */
+        post: operations["AdminSupplyCatalogController_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cards/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop preparing the cards; what was ready before stays */
+        post: operations["AdminSupplyCatalogController_stop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4421,6 +4507,23 @@ export interface paths {
         put?: never;
         /** Add a line by hand */
         post: operations["AdminSuppliesController_addLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/memory/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The words of this line no longer choose the card by themselves; answers with the supplies they were used in */
+        post: operations["AdminSupplyCatalogController_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6931,6 +7034,11 @@ export interface components {
             /** @enum {string} */
             mode?: "NORMAL" | "THOROUGH";
         };
+        AiAiManualMarksMark: {
+            /** @enum {string} */
+            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
+            subjectIds?: string[];
+        };
         AiAiSafeAcceptApplied: {
             changed: string[];
             /** Format: int64 */
@@ -7917,6 +8025,10 @@ export interface components {
             description?: string;
             title?: string;
         };
+        CardsCommand: {
+            cards?: string[];
+            parts?: ("TITLE" | "BRAND" | "CATEGORY" | "TEXT" | "SPECS" | "PHOTOS")[];
+        };
         CardsImportRequest: {
             items?: components["schemas"]["CardImportItem"][];
             replaceSpecs?: boolean;
@@ -8818,7 +8930,7 @@ export interface components {
         EditCommand: {
             expected?: string;
             /** @enum {string} */
-            field?: "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "UPLOAD" | "SUPPLIER" | "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON";
+            field?: "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "UPLOAD" | "SUPPLIER" | "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             targetId?: string;
             value?: string;
         };
@@ -9563,6 +9675,12 @@ export interface components {
             trackingUrl: string;
             ttn: string;
         };
+        LinkedSupply: {
+            id: string;
+            /** @enum {string} */
+            phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
+            title: string;
+        };
         LoginLogEntry: {
             /** Format: date-time */
             at: string;
@@ -9762,11 +9880,6 @@ export interface components {
             /** Format: int64 */
             unknownRevenueMinor: number;
         };
-        Mark: {
-            /** @enum {string} */
-            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
-            subjectIds?: string[];
-        };
         MeProfileDto: {
             admin: boolean;
             firstName: string;
@@ -9775,6 +9888,10 @@ export interface components {
             /** Format: int64 */
             userId: number;
             username: string;
+        };
+        MemoryRevocation: {
+            supplies: components["schemas"]["LinkedSupply"][];
+            supply: components["schemas"]["SupplyMutation"];
         };
         MergeCandidateDto: {
             blocker: string | null;
@@ -11889,11 +12006,24 @@ export interface components {
             variantId: string | null;
             variantName: string | null;
         };
+        SupplierCard: {
+            archived: boolean;
+            id: string;
+            name: string;
+            note: string;
+            stamp: string;
+        };
         SupplierDto: {
             /** Format: int64 */
             id: number;
             name: string;
             note: string | null;
+        };
+        SupplierEdit: {
+            archived?: boolean;
+            expectedStamp?: string;
+            name?: string;
+            note?: string;
         };
         SupplierRequest: {
             name?: string;
@@ -11917,7 +12047,7 @@ export interface components {
             code: "Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6" | "Q7" | "Q8" | "Q9" | "Q10" | "Q11" | "Q12" | "Q13" | "Q14" | "Q15" | "Q16" | "Q17" | "Q18";
             consequence: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             fingerprint: string;
             hidden: boolean;
             id: string;
@@ -11929,6 +12059,11 @@ export interface components {
         SupplyBinRequest: {
             /** @enum {string} */
             action?: "DELETE" | "RESTORE";
+        };
+        SupplyCandidate: {
+            card: components["schemas"]["SupplyShopCard"];
+            differences: string[];
+            doubts: string[];
         };
         SupplyCard: {
             /** Format: date-time */
@@ -11948,6 +12083,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SupplyCardLine: {
+            key: string;
+            lineId: string;
+            variant: string;
+        };
         SupplyComparison: {
             differences: components["schemas"]["SupplyDifference"][];
         };
@@ -11958,7 +12098,7 @@ export interface components {
         SupplyDifference: {
             becomes: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             title: string;
             variant: string;
             was: string;
@@ -11982,6 +12122,11 @@ export interface components {
             items: components["schemas"]["SupplyEntry"][];
             next: string;
         };
+        SupplyMemoryRequest: {
+            /** Format: int64 */
+            lineId?: number;
+            reason?: string;
+        };
         SupplyMutation: {
             changed: boolean;
             id: string;
@@ -11990,6 +12135,31 @@ export interface components {
             /** Format: int64 */
             version: number;
             warnings: string[];
+        };
+        SupplyNewCard: {
+            error: string;
+            job: string;
+            key: string;
+            lines: components["schemas"]["SupplyCardLine"][];
+            missing: ("TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "UPLOAD" | "SUPPLIER" | "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS")[];
+            notes: string;
+            offered: {
+                [key: string]: string;
+            };
+            previous: {
+                [key: string]: string;
+            };
+            productId: string;
+            sameTitle: boolean;
+            sources: string[];
+            /** @enum {string} */
+            state: "WAITING" | "WORKING" | "DONE" | "FAILED";
+            /** Format: int64 */
+            suggestedMinor: number;
+            typed: ("TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "UPLOAD" | "SUPPLIER" | "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS")[];
+            values: {
+                [key: string]: string;
+            };
         };
         SupplyOrder: {
             fields: {
@@ -12052,6 +12222,7 @@ export interface components {
                 [key: string]: string;
             };
             fit: components["schemas"]["SupplyShopCard"][];
+            fresh: string;
             id: string;
             key: string;
             /** @enum {string} */
@@ -12131,6 +12302,10 @@ export interface components {
             /** Format: int32 */
             units: number;
         };
+        SupplySupplierRequest: {
+            name?: string;
+            note?: string;
+        };
         SupplyUndoRequest: {
             /** Format: int64 */
             eventId?: number;
@@ -12138,6 +12313,7 @@ export interface components {
         SupplyView: {
             batchId: string;
             blockers: ("NO_LINES" | "QUESTIONS" | "UNCONFIRMED" | "MONEY" | "NO_RATE" | "NO_PRODUCT" | "DEFERRED")[];
+            cards: components["schemas"]["SupplyNewCard"][];
             /** Format: date-time */
             createdAt: string;
             deleted: boolean;
@@ -12171,7 +12347,7 @@ export interface components {
         SupplyWord: {
             becomes: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             hidden: boolean;
             scope: string;
             was: string;
@@ -13967,7 +14143,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Mark"];
+                "application/json": components["schemas"]["AiAiManualMarksMark"];
             };
         };
         responses: {
@@ -19451,6 +19627,83 @@ export interface operations {
             };
         };
     };
+    AdminSupplyCatalogController_suppliers: {
+        parameters: {
+            query?: {
+                q?: string;
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierCard"][];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplySupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierCard"];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_change: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierCard"];
+                };
+            };
+        };
+    };
     AdminSuppliesController_one: {
         parameters: {
             query?: never;
@@ -19546,6 +19799,89 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupplyBinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_candidates: {
+        parameters: {
+            query: {
+                lineId: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCandidate"][];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_stop: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardsCommand"];
             };
         };
         responses: {
@@ -19687,6 +20023,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCatalogController_revoke: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyMemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryRevocation"];
                 };
             };
         };

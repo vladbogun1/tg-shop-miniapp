@@ -84,8 +84,8 @@ public class SupplyDocuments {
             files.keep(pages);
             reading.begin(s, documents.save(SupplyDocument.of(id, actor.userId(), SupplyDocument.State.READING, json.write(pages), clock.instant())));
             s.draftIs(Supply.Phase.READING);
-            return new Outcome(SupplyChange.note(String.valueOf(pages.pages().size())), null,
-                    given.byPrint().size() < fileIds.size() ? List.of("SOME_ALREADY_HERE") : List.of());
+            Outcome added = Outcome.of(SupplyChange.note(String.valueOf(pages.pages().size())));
+            return given.byPrint().size() < fileIds.size() ? added.warning("SOME_ALREADY_HERE") : added;
         });
     }
 

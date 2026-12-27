@@ -29,7 +29,7 @@ class AdminProductsTest {
     AdminAuditService audit = mock(AdminAuditService.class);
     SiteRevalidator revalidator = mock(SiteRevalidator.class);
     AiApplySteps steps = stepsRunningInPlace();
-    AdminProducts admin = new AdminProducts(service, quick, audit, revalidator, steps);
+    AdminProducts admin = new AdminProducts(service, quick, audit, revalidator, steps, mock(NewCardLock.class));
 
     /** Without an application id the step simply runs. */
     private static AiApplySteps stepsRunningInPlace() {

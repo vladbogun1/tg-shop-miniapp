@@ -9,8 +9,6 @@ import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyEvents;
 import com.maxsolch.shop.procurement.domain.SupplyOcr;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
-import com.maxsolch.shop.procurement.domain.evidence.Dictionary;
 import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
@@ -23,20 +21,17 @@ import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Overlap;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.PageReadings;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Document;
-import com.maxsolch.shop.procurement.domain.evidence.VariantParser;
 import com.maxsolch.shop.procurement.domain.reading.PageStrips;
 import com.maxsolch.shop.procurement.domain.reading.ReadingRound;
 import com.maxsolch.shop.procurement.domain.reading.Readings;
 import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
+import com.maxsolch.shop.procurement.infra.SupplierRepository;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLookups;
-import org.springframework.core.io.ClassPathResource;
+import com.maxsolch.shop.procurement.infra.SupplyMemoryStore;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -56,6 +51,9 @@ class SupplyReview {
     private final SupplyDocumentRepository documents;
     private final SupplyProjection projection;
     private final ProcurementCatalog catalog;
+    private final SupplyOffers offers;
+    private final SupplierRepository suppliers;
+    private final SupplyMemoryStore memory;
     private final SupplyLookups lookups;
     private final SupplyOcr ocr;
     private final SupplyJson json;
@@ -63,22 +61,22 @@ class SupplyReview {
     private final Clock clock;
     private final ShopZone zone;
     private final Review review;
-    private final VariantParser parser;
 
-    SupplyReview(SupplyDocumentRepository documents, SupplyProjection projection, ProcurementCatalog catalog, SupplyLookups lookups, SupplyOcr ocr,
-                 SupplyJson json, DomainEvents events, Clock clock, ShopZone zone) {
+    SupplyReview(SupplyDocumentRepository documents, SupplyProjection projection, ProcurementCatalog catalog, SupplyOffers offers,
+                 SupplierRepository suppliers, SupplyMemoryStore memory, SupplyLookups lookups, SupplyOcr ocr, SupplyJson json, DomainEvents events, Clock clock, ShopZone zone) {
         this.documents = documents;
         this.projection = projection;
         this.catalog = catalog;
+        this.offers = offers;
+        this.suppliers = suppliers;
+        this.memory = memory;
         this.lookups = lookups;
         this.ocr = ocr;
         this.json = json;
         this.events = events;
         this.clock = clock;
         this.zone = zone;
-        Dictionary dictionary = dictionary();
-        this.review = new Review(dictionary);
-        this.parser = new VariantParser(dictionary);
+        this.review = new Review(offers.dictionary());
     }
 
     /** @param details with what people said by now */
@@ -130,8 +128,14 @@ class SupplyReview {
                 rates.put(k.substring(Facts.rate("").length(), k.indexOf('|')), new BigDecimal(f.value()));
             }
         });
-        return new ReviewInput(pages, closer, overlaps, details.typed(), details.said(), rates, offers(cards), prices(cards, s.getId()), Map.of(),
-                ocr.abilities(), zone.today(clock));
+        return new ReviewInput(pages, closer, overlaps, details.typed(), details.said(), rates, offers.of(cards), prices(cards, s.getId()), sellers(),
+                SupplyMemory.known(memory, json), details.cards().works().keySet(), ocr.abilities(), zone.today(clock));
+    }
+
+    private Map<String, Long> sellers() {
+        Map<String, Long> out = new HashMap<>();
+        suppliers.findAllByOrderByNameAsc().forEach(x -> out.merge(ReviewInput.seller(x.getName()), x.getId(), Math::min));
+        return out;
     }
 
     /** null — nothing is known yet. A rate a person typed stands above the official one. */
@@ -143,17 +147,6 @@ class SupplyReview {
 
     private ReadingRound current(SupplyDocument d) {
         return json.read(d.getReadings(), Readings.class).current();
-    }
-
-    private List<Offer> offers(List<ShopCard> cards) {
-        List<Offer> out = new ArrayList<>();
-        for (ShopCard c : cards) {
-            if (c.variants().isEmpty()) {
-                out.add(new Offer(c.id(), null, parser.offer(c.title(), null), c.archived()));
-            }
-            c.variants().forEach(v -> out.add(new Offer(c.id(), v.id(), parser.offer(c.title(), v.name()), c.archived())));
-        }
-        return out;
     }
 
     /** A purchase recorded without the variant speaks for no execution in particular and is not taken for one. */
@@ -174,13 +167,5 @@ class SupplyReview {
     private LocalDate rateDay(LocalDate orderedOn) {
         LocalDate today = zone.today(clock);
         return Objects.requireNonNullElse(orderedOn, today).isAfter(today) ? today : Objects.requireNonNullElse(orderedOn, today);
-    }
-
-    private static Dictionary dictionary() {
-        try (var in = new ClassPathResource("procurement/evidence/dictionary-1.txt").getInputStream()) {
-            return Dictionary.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

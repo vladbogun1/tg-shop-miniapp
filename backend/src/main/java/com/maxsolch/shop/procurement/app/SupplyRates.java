@@ -12,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 /**
@@ -54,7 +53,7 @@ class SupplyRates {
             SupplyDetails d = json.read(s.getDetails(), SupplyDetails.class);
             DayRate now = new DayRate(rate, e.on());
             if (!s.getPhase().draft() || now.equals(d.rates().get(e.currency()))) {
-                return new Outcome(null, null, List.of());
+                return Outcome.same();
             }
             review.run(s, d.rate(e.currency(), now));
             return Outcome.of(SupplyChange.note(e.currency() + " " + rate.toPlainString() + " " + e.on()));

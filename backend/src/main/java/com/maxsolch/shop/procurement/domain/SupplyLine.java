@@ -178,6 +178,11 @@ public class SupplyLine {
         this.variantId = UuidUtil.toBytes(variant);
     }
 
+    /** The words of the supplier this line will be remembered by; null — the supplier is not known. */
+    public void remembered(byte[] key) {
+        this.memoryKey = key;
+    }
+
     public UUID product() {
         return UuidUtil.toUuid(productId);
     }

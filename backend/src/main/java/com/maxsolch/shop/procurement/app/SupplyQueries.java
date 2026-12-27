@@ -69,10 +69,11 @@ public class SupplyQueries {
     private final SupplyFields fields;
     private final SupplyAccess access;
     private final AdminDirectory admins;
+    private final SupplyCardValues newCards;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
-                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyJson json) {
+                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -80,6 +81,7 @@ public class SupplyQueries {
         this.fields = fields;
         this.access = access;
         this.admins = admins;
+        this.newCards = newCards;
         this.json = json;
     }
 
@@ -107,7 +109,7 @@ public class SupplyQueries {
                 SupplyStep.of(s.getPhase(), d.blockers()), Set.copyOf(d.blockers()), sums(all, finance),
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
-                d.questions().stream().map(q -> ask(q, p)).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
+                newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),
                 finance, s.getCreatedAt(), s.getUpdatedAt());
     }
@@ -158,7 +160,7 @@ public class SupplyQueries {
                 : new SupplyPrice(l.getUnitFxMinor(), l.getGrossFxMinor(), l.getDiscountFxMinor(), l.getNetFxMinor(), l.getNetUahMinor());
         return new SupplyPosition(String.valueOf(l.getId()), l.getSourceKey(), l.getState(), l.getTitleOriginal(), l.getTitleRu(), l.getVariantOriginal(),
                 l.getVariantRu(), l.getQtyOrdered(), l.getQtyReceived(), l.getQtyReplaced(), l.getQtyClosed(), price, l.getLink(),
-                l.product() == null ? null : card(l.product(), l.variant(), Set.of(), p), cards(proof.fit(), p), cards(proof.near(), p),
+                l.product() == null ? null : card(l.product(), l.variant(), Set.of(), p), cards(proof.fit(), p), cards(proof.near(), p), proof.fresh(),
                 proofs(proof.proofs(), p), basis.places().stream().map(x -> place(x, p)).filter(Objects::nonNull).toList(),
                 fields.of(Target.LINE, p.finance, e -> SupplyFields.line(e, l, p.details, basis)));
     }
@@ -173,9 +175,13 @@ public class SupplyQueries {
         if (c == null) {
             return null;
         }
+        return shopCard(c, variant, p.pictures.get(product), missing);
+    }
+
+    static SupplyShopCard shopCard(ShopCard c, UUID variant, String picture, Set<Feature> missing) {
         ShopVariant v = c.variants().stream().filter(x -> x.id().equals(variant)).findFirst().orElse(null);
-        return new SupplyShopCard(Known.key(product, variant), product.toString(), variant == null ? null : variant.toString(), c.title(),
-                v == null ? null : v.name(), p.pictures.get(product), c.priceMinor(), c.compareAtMinor(), c.active(), c.archived(),
+        return new SupplyShopCard(Known.key(c.id(), variant), c.id().toString(), variant == null ? null : variant.toString(), c.title(),
+                v == null ? null : v.name(), picture, c.priceMinor(), c.compareAtMinor(), c.active(), c.archived(),
                 v == null ? c.stock() : v.stock(), missing);
     }
 

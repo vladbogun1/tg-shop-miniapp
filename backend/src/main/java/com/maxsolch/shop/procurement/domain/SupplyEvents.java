@@ -13,6 +13,10 @@ public final class SupplyEvents {
      *
      * @param version of the supply before the command that noticed it: one question to the bank per command
      */
+    /** @param words the memory key, hex */
+    public record MemoryRevoked(String words, long supplyId, long version) {
+    }
+
     public record RateNeeded(long supplyId, long version, String currency, LocalDate on) {
     }
 }

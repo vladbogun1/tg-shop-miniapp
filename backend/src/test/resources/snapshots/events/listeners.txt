@@ -57,6 +57,7 @@ ShipmentOrderListener.onStatus(StatusChanged) phase=AFTER_COMMIT fallback=true
 SiteRevalidator.onRequested(SiteRevalidationRequested) phase=AFTER_COMMIT fallback=true
 SupplyDraftAfterCommit.onAccepted(Accepted) phase=AFTER_COMMIT fallback=true
 SupplyDraftAfterCommit.onReady(Ready) phase=AFTER_COMMIT fallback=true
+SupplyMemory.onRevoked(MemoryRevoked) phase=AFTER_COMMIT fallback=true
 SupplyRates.onNeeded(RateNeeded) phase=AFTER_COMMIT fallback=true
 SupportNotifier.onMessage(MessagePosted) phase=AFTER_COMMIT fallback=true
 TelegramBotConfig.registerBot(ApplicationReadyEvent) immediately

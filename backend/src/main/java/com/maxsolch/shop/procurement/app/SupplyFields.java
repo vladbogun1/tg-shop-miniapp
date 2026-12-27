@@ -12,6 +12,7 @@ import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
 import org.springframework.stereotype.Component;
 
@@ -83,9 +84,11 @@ class SupplyFields {
             case MARKING -> text(l.getVariantOriginal());
             case QTY -> text(l.getQtyOrdered());
             case UNIT -> money(l.getUnitFxMinor());
-            case PRODUCT -> l.getLink() == SupplyLine.Link.NEW ? Choice.NEW : l.product() == null ? "" : Known.key(l.product(), l.variant());
+            case PRODUCT -> l.getLink() == SupplyLine.Link.NEW ? l.product() == null ? Choice.NEW : l.product() + "/" + Choice.NEW : l.product() == null ? "" : Known.key(l.product(), l.variant());
+            case VARIANT -> text(d.cards().groups().stream().flatMap(g -> g.lines().stream()).filter(m -> m.line().equals(l.getSourceKey()))
+                    .map(ReviewResult.Member::variant).filter(Objects::nonNull).findFirst().orElse(null));
             // counts only while the readings are those it was said about
-            case NAME, COLOR, PRODUCT_REASON -> {
+            case NAME, COLOR, PRODUCT_REASON, CARD -> {
                 Fact f = d.said().said(l.getSourceKey(), e.field());
                 yield f == null || f.basis() != null && !Objects.equals(f.basis(), b.basis().get(e.field())) ? "" : f.value();
             }

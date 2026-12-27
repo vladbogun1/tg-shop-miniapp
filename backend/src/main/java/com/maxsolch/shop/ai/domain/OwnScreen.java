@@ -10,7 +10,7 @@ import java.util.List;
  */
 public final class OwnScreen {
 
-    public static final List<String> SUBJECTS = List.of("SUPPLY_DRAFT", "SUPPLY_FILES", "SUPPLY_V4");
+    public static final List<String> SUBJECTS = List.of("SUPPLY_DRAFT", "SUPPLY_FILES", "SUPPLY_V4", "SUPPLY_CARD");
 
     private OwnScreen() {
     }
