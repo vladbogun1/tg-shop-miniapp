@@ -96,6 +96,7 @@ describe("согласие", () => {
     const { ads, open, update } = setup({ askConsent: true });
     await ads.open({ ttclid: "x" });
     ads.consent(false);
+    await flush();
     open.mockResolvedValueOnce(opened({ touchId: "t2", askConsent: true }));
     await ads.open({ ttclid: "y" });
     ads.view("p1");
@@ -146,6 +147,38 @@ describe("отказ доходит до сервера", () => {
     ads.resume();
     await flush();
     expect(update.mock.calls.at(-1)?.[1]).toEqual({ consent: true });
+  });
+});
+
+describe("ответы подряд на медленной сети", () => {
+  const answers = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.map((c) => c[1].consent).filter((c) => c !== undefined);
+
+  it("«да», потом «нет», пока переход записывается: последним уходит отказ", async () => {
+    const { ads, open, update } = setup();
+    let done: (v: AdOpened) => void = () => {};
+    open.mockReturnValueOnce(new Promise<AdOpened>((r) => (done = r)));
+    void ads.open({ ttclid: "x" });
+    ads.consent(true);
+    ads.consent(false);
+    done(opened({ askConsent: true }));
+    await flush();
+    expect(answers(update).at(-1)).toBe(false);
+  });
+
+  it("«нет» ещё в пути, потом «да», потом снова «нет»: отказ доходит последним", async () => {
+    const { ads, update } = setup({ askConsent: true });
+    await ads.open({ ttclid: "x" });
+    let done: () => void = () => {};
+    update.mockReturnValueOnce(new Promise<void>((r) => (done = r)));
+    ads.consent(false);
+    await flush();
+    ads.consent(true);
+    done();
+    await flush();
+    expect(answers(update)).toEqual([false, true]);
+    ads.consent(false);
+    await flush();
+    expect(answers(update).at(-1)).toBe(false);
   });
 });
 

@@ -76,6 +76,7 @@ export interface AdTracker {
 export function createAdTracker(api: AdsApi): AdTracker {
   let opening: Promise<AdOpened | null> | null = null;
   let product: string | null = null;
+  let answers: Promise<void> = Promise.resolve();
   const visit = () => parseVisit(adVisitCell.read());
   const save = (v: AdVisit) => adVisitCell.write(JSON.stringify(v));
   const granted = () => adConsentCell.read() === "1" && visit()?.events === true;
@@ -117,18 +118,24 @@ export function createAdTracker(api: AdsApi): AdTracker {
       if (opening === mine) opening = null;
       // Ответ о согласии дан при прошлом переходе: второй раз не спрашиваем.
       const known = adConsentCell.read();
-      if (res?.askConsent && known !== null) void tell(known === "1");
+      if (res?.askConsent && known !== null) answer();
       return res;
     });
     opening = mine;
     return mine;
   }
 
-  async function tell(yes: boolean): Promise<void> {
+  /** Ответы уходят по одному, и каждый шаг берёт последний: «да» и «нет» подряд не обгоняют друг друга. */
+  function inTurn(step: () => Promise<void>): void {
+    answers = answers.then(step).catch(() => undefined);
+  }
+  const answer = () => inTurn(tell);
+
+  async function tell(): Promise<void> {
     const id = await touchId().catch(() => null);
     // До отправки: ответ сервера может потеряться, а согласие — уже записаться.
     if (id) saveTold([...told(), id]);
-    if (!yes) return refuse();
+    if (adConsentCell.read() !== "1") return refuse();
     // Сначала согласие, потом просмотр: до согласия сервер события отбрасывает.
     if (!(await send({ consent: true })) || !granted()) return;
     if (product) await send({ event: "VIEW", productId: product });
@@ -140,7 +147,8 @@ export function createAdTracker(api: AdsApi): AdTracker {
       if (adConsentCell.read() !== "0") return;
       try {
         await api.update(id, { consent: false });
-        saveTold(told().filter((x) => x !== id));
+        // Пока ждали, в другой вкладке могли разрешить: тогда переход остаётся в списке.
+        if (adConsentCell.read() === "0") saveTold(told().filter((x) => x !== id));
       } catch {
         // Нет связи: повторит resume().
       }
@@ -168,11 +176,14 @@ export function createAdTracker(api: AdsApi): AdTracker {
     },
     consent(yes) {
       adConsentCell.write(yes ? "1" : "0");
-      void tell(yes);
+      // Ответ относится к переходу, который открыт сейчас, даже если следом начнётся новый.
+      const id = visit()?.id;
+      if (id) saveTold([...told(), id]);
+      answer();
     },
     resume() {
       if (adVisitCell.read() !== null && !visit()) adVisitCell.write(null);
-      if (adConsentCell.read() === "0") void refuse();
+      if (adConsentCell.read() === "0") inTurn(refuse);
     },
   };
 }

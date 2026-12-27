@@ -73,8 +73,9 @@ public class MarketingOutboxStore {
                 (rs, i) -> new Health(rs.getLong(1), rs.getLong(2)));
     }
 
+    /** Also those left waiting when the sending was switched off. */
     public int forget(Instant before) {
-        return jdbc.update("delete from marketing_outbox where status <> 'PENDING' and finished_at < ?",
+        return jdbc.update("delete from marketing_outbox where occurred_at < ?",
                 Timestamp.from(before));
     }
 
