@@ -9,8 +9,9 @@ describe("topBanner", () => {
     expect(topBanner({ ...base, unseen: 0 })).toBe("offers");
   });
 
-  it("does not tell about a version this page has not loaded yet", () => {
-    expect(topBanner({ ...base, updateReady: true })).toBe("offers");
+  it("leaves the screen to «Обновить приложение»", () => {
+    expect(topBanner({ ...base, updateReady: true })).toBe("none");
+    expect(topBanner({ ...base, updateReady: true, unseen: 0 })).toBe("none");
   });
 
   it("stays out of the full-screen review and of its own page", () => {

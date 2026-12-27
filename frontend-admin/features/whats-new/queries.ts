@@ -11,6 +11,8 @@ export function useReleaseNotes(limit: number) {
     queryKey: whatsNewKeys.list(limit),
     queryFn: () => whatsNewApi.list(limit),
     placeholderData: keepPreviousData,
+    // Ушли со страницы — список забыт: из кэша он вернулся бы со старыми пометками «новое».
+    gcTime: 0,
   });
 }
 

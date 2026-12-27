@@ -55,6 +55,7 @@ class WhatsNewIT extends AbstractMysqlIT {
     void clean() {
         jdbc.update("DELETE FROM release_notes");
         jdbc.update("DELETE FROM release_note_seen");
+        jdbc.update("DELETE FROM admin_audit_log WHERE admin_id = ?", ANNA);
         jdbc.update("DELETE FROM admin_users WHERE telegram_user_id IN (?, ?)", ANNA, BORYS);
     }
 
@@ -69,6 +70,25 @@ class WhatsNewIT extends AbstractMysqlIT {
 
         when(running.imageTag()).thenReturn(Optional.empty());
         assertThat(titles(get(ANNA, ""))).as("a local run shows everything").hasSize(3);
+    }
+
+    @Test
+    void withoutNotesThereIsNothingToTell() throws Exception {
+        assertThat(count(ANNA)).isZero();
+        assertThat(get(ANNA, "").get("notes")).isEmpty();
+    }
+
+    @Test
+    void onlyAnAdminPublishesAndItIsAudited() throws Exception {
+        MockHttpServletRequestBuilder asCustomer = MockMvcRequestBuilders.put(ROOT + "/v3.8.0")
+                .header("Authorization", "Bearer " + jwt.issueToken(ANNA, Role.CUSTOMER, 0))
+                .contentType(MediaType.APPLICATION_JSON).content(note("чужая"));
+        assertThat(mvc.perform(asCustomer).andReturn().getResponse().getStatus()).isEqualTo(403);
+        assertThat(audited()).isZero();
+
+        publish("v3.8.0", "своя");
+        assertThat(titles(get(ANNA, ""))).containsExactly("своя");
+        assertThat(audited()).isEqualTo(1);
     }
 
     @Test
@@ -133,6 +153,11 @@ class WhatsNewIT extends AbstractMysqlIT {
     private void see(long admin, long lastId) throws Exception {
         assertThat(send(admin, MockMvcRequestBuilders.post(ROOT + "/seen"), "{\"lastId\":" + lastId + "}").getStatus())
                 .isEqualTo(204);
+    }
+
+    private int audited() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM admin_audit_log WHERE action = 'RELEASE_NOTE_PUBLISH' "
+                + "AND admin_id = ?", Integer.class, ANNA);
     }
 
     private int count(long admin) throws Exception {

@@ -22,12 +22,14 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-async function publish(version: string, title: string) {
+/** `minor.<номер попытки>`: повтор той же версии — исправление, плашку он не показывает. */
+async function publish(minor: string, title: string) {
+  const version = `${minor}.${test.info().retry}`;
   expect((await api.raw("put", `${ROOT}/${version}`, { ...NOTE, title })).status).toBe(204);
 }
 
 test("плашка ведёт на страницу, после чтения её нет, пометка «Новое» держится до ухода", async ({ page }) => {
-  await publish("v3.83.0", NOTE.title);
+  await publish("v3.83", NOTE.title);
   await page.goto("/");
   const banner = page.getByTestId("release-banner");
   await expect(banner).toContainText(NOTE.title);
@@ -36,19 +38,23 @@ test("плашка ведёт на страницу, после чтения е�
   await expect(page).toHaveURL(/\/whats-new$/);
   await expect(banner).toBeHidden();
   const note = page.getByTestId("release-note").first();
-  await expect(note).toContainText("v3.83.0");
+  await expect(note).toContainText("v3.83.");
   await expect(note.getByText("Новое", { exact: true }).first()).toBeVisible();
   await expect(note.getByRole("region", { name: "Обратите внимание" })).toBeVisible();
   await expect(note.getByText("Mini App").first()).toBeVisible();
 
   await expect.poll(async () => (await api.raw("get", `${ROOT}/unseen`)).body.count).toBe(0);
-  await page.goto("/");
-  await expect(page.getByRole("main")).toBeVisible();
+  // Без перезагрузки: вернулись на страницу — пометки «Новое» уже нет.
+  await page.getByRole("link", { name: "Внимание" }).first().click();
+  await expect(page).toHaveURL(/\/inbox$/);
   await expect(banner).toBeHidden();
+  await page.getByRole("link", { name: "Что нового" }).click();
+  await expect(note).toContainText("v3.83.");
+  await expect(note.locator("button").first().getByText("Новое", { exact: true })).toBeHidden();
 });
 
 test("«×» убирает плашку насовсем, следующее обновление показывает её снова", async ({ page }) => {
-  await publish("v3.84.0", "Кейс можно убрать из заказа");
+  await publish("v3.84", "Кейс можно убрать из заказа");
   await page.goto("/");
   const banner = page.getByTestId("release-banner");
   const saved = page.waitForResponse((r) => r.url().endsWith(`${ROOT}/seen`));
@@ -59,7 +65,7 @@ test("«×» убирает плашку насовсем, следующее о
   await expect(page.getByRole("link", { name: "Что нового" })).toBeVisible();
   await expect(banner).toBeHidden();
 
-  await publish("v3.85.0", "Быстрее открывается доска");
+  await publish("v3.85", "Быстрее открывается доска");
   await page.reload();
   await expect(banner).toContainText("Быстрее открывается доска");
 });
