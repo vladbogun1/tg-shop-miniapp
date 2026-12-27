@@ -35,9 +35,15 @@ public class MarketingOutboxStore {
                 key, type.name(), touchId, write(payload), Timestamp.from(now), Timestamp.from(occurredAt));
     }
 
+    /** How many events this visit has made: the public endpoint must not fill the queue. */
+    public int countOf(byte[] touchId) {
+        return jdbc.queryForObject("select count(*) from marketing_outbox where touch_id = ?", Integer.class, touchId);
+    }
+
+    /** Purchases go first: they matter most and must not wait behind a wave of views. */
     public List<AdEvent> due(Instant now, int limit) {
         return jdbc.query("select id, dedupe_key, event, touch_id, payload, attempts, occurred_at from marketing_outbox "
-                        + "where status = 'PENDING' and next_attempt_at <= ? order by next_attempt_at limit ?",
+                        + "where status = 'PENDING' and next_attempt_at <= ? order by event = 'PURCHASE' desc, next_attempt_at limit ?",
                 (rs, i) -> new AdEvent(rs.getLong(1), rs.getString(2), AdEvent.Type.valueOf(rs.getString(3)),
                         rs.getBytes(4), read(rs.getString(5)), rs.getInt(6), rs.getTimestamp(7).toInstant()),
                 Timestamp.from(now), limit);

@@ -216,6 +216,34 @@ class AdAttributionIT extends AbstractMysqlIT {
     }
 
     @Test
+    void aRefusalReachesEveryVisitOfTheCustomerEvenWhileTheSendingIsOff() {
+        AdTouchDto first = visitWithConsent(true);
+        Order order = order(user, product(50_000, 5));
+        AdTouchDto second = visitWithConsent(true);
+
+        props.getMarketing().getTiktok().setEnabled(false);
+        touches.update(second.touchId(), new AdTouchUpdate(null, null, false, null, null));
+        props.getMarketing().getTiktok().setEnabled(true);
+        payments.recordOnlinePayment(order.getId(), 50_000);
+
+        assertThat(jdbc.queryForList("SELECT consent FROM ad_touches WHERE id IN (?, ?)", String.class,
+                UuidUtil.toBytes(first.touchId()), UuidUtil.toBytes(second.touchId()))).containsExactly("DENIED", "DENIED");
+        assertThat(purchases()).isEmpty();
+    }
+
+    @Test
+    void oneVisitCannotFillTheQueue() {
+        AdTouchDto visit = visitWithConsent(true);
+        byte[] id = UuidUtil.toBytes(visit.touchId());
+        for (int i = 0; i < 60; i++) {
+            jdbc.update("INSERT INTO marketing_outbox (dedupe_key, event, touch_id, payload, next_attempt_at, occurred_at) "
+                    + "VALUES (?, 'VIEW', ?, '{}', NOW() + INTERVAL 1 DAY, NOW())", "it:" + i + ":" + visit.touchId(), id);
+        }
+        touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, "VIEW", id(product(10_000, 1))));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketing_outbox WHERE touch_id = ?", Integer.class, id)).isEqualTo(60);
+    }
+
+    @Test
     void aMergedOrderPassesItsMarkOnAndIsNotASecondPurchase() {
         Product p = product(10_000, 9);
         Order target = order(user, p);

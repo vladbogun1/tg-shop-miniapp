@@ -89,5 +89,6 @@ CREATE TABLE marketing_outbox (
     finished_at     TIMESTAMP    NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_marketing_outbox_key (dedupe_key),
-    KEY ix_marketing_outbox_due (status, next_attempt_at)
+    KEY ix_marketing_outbox_due (status, next_attempt_at),
+    KEY ix_marketing_outbox_touch (touch_id)
 );

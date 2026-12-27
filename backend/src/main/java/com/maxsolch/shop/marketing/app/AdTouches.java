@@ -90,8 +90,8 @@ public class AdTouches {
         } else if (in.loginId() != null && uuid(in.loginId()) != null) {
             touches.startLogin(id, uuid(in.loginId()));
         }
-        if (in.consent() != null && events.active()) {
-            touches.consent(id, in.consent() ? AdTouch.GRANTED : AdTouch.DENIED, now());
+        if (in.consent() != null) {
+            consent(id, in.consent());
             touch = touches.byId(id).orElse(touch);
         }
         if (Boolean.TRUE.equals(in.checkout()) && touches.checkout(id, now())) {
@@ -99,6 +99,15 @@ public class AdTouches {
         }
         if (in.event() != null && uuid(in.productId()) != null) {
             events.product(touch, in.event(), uuid(in.productId()));
+        }
+    }
+
+    /** A refusal counts even while the sending is off, and for every visit of the customer: their order may hang on another. */
+    private void consent(byte[] id, boolean granted) {
+        if (!granted) {
+            touches.deny(id, now());
+        } else if (events.active()) {
+            touches.grant(id, now());
         }
     }
 
@@ -120,7 +129,7 @@ public class AdTouches {
         }
         AdTouch fresh = new AdTouch(UuidUtil.randomBytes(), link.id(), miniApp ? "MINIAPP" : "WEB",
                 props.getMarketing().getTiktok().active() ? clickId : null, path(in.path()), null, now, null);
-        return touches.insert(fresh, hash) ? fresh : touches.byClick(hash).orElse(fresh);
+        return touches.insert(fresh, hash) ? fresh : touches.byClickJustStored(hash).orElse(fresh);
     }
 
     private Optional<AdTouch> sameVisit(AdTouchOpen in, AdLink link, Instant now) {

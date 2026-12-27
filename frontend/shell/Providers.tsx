@@ -59,6 +59,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   // Clicks, screen views and client errors, buffered locally and shipped in batches.
   useEffect(() => startAnalytics(), []);
+  useEffect(() => ads.resume(), []);
   // Server cart shared with the website; waits for the token before touching /api/me/cart.
   useEffect(() => startCartSync(), []);
   useEffect(() => {

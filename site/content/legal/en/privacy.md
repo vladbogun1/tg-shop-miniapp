@@ -57,8 +57,7 @@ We do not receive or store full card details (number, expiration date, CVV): the
 - **Telegram** — bot messages are delivered through Telegram's servers.
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
-
-- **TikTok** — only if you came from its ad and pressed “Allow”: the click identifier, which products you viewed, added to the cart and bought, their prices and the time. We never send it your name, phone, address or Telegram.
+- **TikTok** — only if you came from its ad and pressed “Allow”: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.
 
 We do not sell your data. We do not share it with other advertising networks or third parties, except as required by law.
 
@@ -69,7 +68,8 @@ The website uses only essential cookies:
 - session and sign-in refresh cookies — to keep you signed in for up to 30 days;
 - a temporary sign-in confirmation cookie — valid for 5 minutes;
 - language and theme settings and cart contents — stored in your browser (localStorage);
-- a mark that you came from an ad — a cookie for 2 minutes and a browser record for 7 days, so that the order is credited to the ad.
+- a mark that you came from an ad — a cookie for 2 minutes and a browser record valid for 7 days, so that the order is credited to the ad;
+- your answer about TikTok and the numbers of the visits it covers — in the browser, until you clear its data.
 
 The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server and only with your permission. You can change your mind on this page at any time: if you have already answered, the button is below.
 
@@ -82,6 +82,7 @@ The website has no scripts or cookies of advertising networks. Data for TikTok i
 - Sign-in sessions — 30 days from last use; you can end them earlier in your account.
 - Click statistics — 30 days.
 - Last IP address and approximate location — up to 90 days from your last visit.
+- The TikTok click identifier and the events sent to it — up to 90 days. The record of the visit itself stays, to count the ads.
 
 ## Your rights
 

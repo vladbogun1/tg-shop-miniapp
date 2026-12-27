@@ -22,6 +22,7 @@ function takeCookie(): string {
 
 /** Один раз при открытии сайта: человек пришёл с рекламы? */
 export function captureAd(): void {
+  ads.resume();
   const { search, pathname, hash } = window.location;
   const fallback = takeCookie();
   const params = readAdParams(search) ?? readAdParams(fallback);

@@ -45,6 +45,11 @@ public class AdTouchStore {
         return jdbc.query(SELECT + "where ttclid_hash = ?", ROW, ttclidHash).stream().findFirst();
     }
 
+    /** The same, stored by another request a moment ago: a plain read of this transaction would not see it. */
+    public Optional<AdTouch> byClickJustStored(String ttclidHash) {
+        return jdbc.query(SELECT + "where ttclid_hash = ? for share", ROW, ttclidHash).stream().findFirst();
+    }
+
     /** False when this TikTok click is already stored (two tabs, a double request). */
     public boolean insert(AdTouch t, String ttclidHash) {
         return jdbc.update("insert ignore into ad_touches (id, link_id, surface, ttclid_hash, ttclid, landing_path, "
@@ -75,8 +80,14 @@ public class AdTouchStore {
                 Timestamp.from(now), id) > 0;
     }
 
-    public void consent(byte[] id, String consent, Instant now) {
-        jdbc.update("update ad_touches set consent = ?, consent_at = ? where id = ?", consent, Timestamp.from(now), id);
+    public void grant(byte[] id, Instant now) {
+        jdbc.update("update ad_touches set consent = ?, consent_at = ? where id = ?", AdTouch.GRANTED, Timestamp.from(now), id);
+    }
+
+    /** This visit and all the others of the same customer. */
+    public void deny(byte[] id, Instant now) {
+        jdbc.update("update ad_touches t join ad_touches me on me.id = ? set t.consent = ?, t.consent_at = ? "
+                + "where t.id = me.id or t.telegram_user_id = me.telegram_user_id", id, AdTouch.DENIED, Timestamp.from(now));
     }
 
     /** The last ad visit of this customer in {@code [from, to]}. */
@@ -100,9 +111,10 @@ public class AdTouchStore {
                 .stream().collect(Collectors.toMap(ClickTotals::linkId, Function.identity()));
     }
 
-    /** The click ids of TikTok are not needed after the sending window: counts stay, the id goes. */
+    /** The click ids of TikTok are not needed after the sending window: counts stay, the id and its hash go. */
     public int forgetClickIds(Instant before) {
-        return jdbc.update("update ad_touches set ttclid = null where ttclid is not null and clicked_at < ?",
+        return jdbc.update("update ad_touches set ttclid = null, ttclid_hash = null where clicked_at < ? "
+                        + "and (ttclid is not null or ttclid_hash is not null)",
                 Timestamp.from(before));
     }
 }

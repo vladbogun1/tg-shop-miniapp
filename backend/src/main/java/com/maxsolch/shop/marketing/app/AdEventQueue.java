@@ -22,6 +22,9 @@ import java.util.List;
 @Component
 class AdEventQueue {
 
+    /** More products than a person looks at in one visit: beyond it is a script. */
+    private static final int MAX_PER_VISIT = 60;
+
     private final MarketingOutboxStore outbox;
     private final MarketingProperties props;
     private final Products products;
@@ -53,7 +56,7 @@ class AdEventQueue {
     /** {@code what}: VIEW or CART, once per product and visit; the price is the shop's, not the browser's. */
     void product(AdTouch touch, String what, byte[] productId) {
         Type type = "VIEW".equals(what) ? Type.VIEW : "CART".equals(what) ? Type.CART : null;
-        if (type == null || !allowed(touch)) {
+        if (type == null || !allowed(touch) || outbox.countOf(touch.id()) >= MAX_PER_VISIT) {
             return;
         }
         products.findById(productId).ifPresent(p -> {

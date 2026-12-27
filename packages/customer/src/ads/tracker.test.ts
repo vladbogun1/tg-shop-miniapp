@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdOpened, AdsApi } from "./api";
 import { adParamsQuery, readAdParams, withoutAdParams } from "./params";
-import { adConsentCell, adVisitCell, asksConsent, createAdTracker } from "./tracker";
+import { adConsentCell, adToldCell, adVisitCell, asksConsent, createAdTracker } from "./tracker";
 
 const opened = (p: Partial<AdOpened> = {}): AdOpened => ({ touchId: "t1", askConsent: false, target: "HOME", targetId: null, ...p });
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -16,6 +16,7 @@ const asks = () => asksConsent(adVisitCell.read(), adConsentCell.read());
 beforeEach(() => {
   adVisitCell.write(null);
   adConsentCell.write(null);
+  adToldCell.write(null);
 });
 
 describe("переход с рекламы", () => {
@@ -101,6 +102,68 @@ describe("согласие", () => {
     await flush();
     expect(asks()).toBe(false);
     expect(update.mock.calls).toEqual([["t1", { consent: false }], ["t2", { consent: false }]]);
+  });
+});
+
+describe("отказ доходит до сервера", () => {
+  const refusals = (update: ReturnType<typeof setup>["update"]) => update.mock.calls.filter((c) => c[1].consent === false).map((c) => c[0]);
+
+  it("по всем переходам, где было «да», и через неделю", async () => {
+    const { ads, open, update } = setup({ askConsent: true });
+    await ads.open({ ttclid: "x" });
+    ads.consent(true);
+    await flush();
+    open.mockResolvedValueOnce(opened({ touchId: "t2", askConsent: true }));
+    await ads.open({ ttclid: "y" });
+    await flush();
+    adVisitCell.write(null);
+    ads.consent(false);
+    await flush();
+    expect(refusals(update)).toEqual(["t1", "t2"]);
+  });
+
+  it("после сбоя сети повторяется при следующем открытии, а дошедший — нет", async () => {
+    const { ads, update } = setup({ askConsent: true });
+    await ads.open({ ttclid: "x" });
+    ads.consent(true);
+    await flush();
+    update.mockRejectedValueOnce(new Error("offline"));
+    ads.consent(false);
+    await flush();
+    ads.resume();
+    await flush();
+    ads.resume();
+    await flush();
+    expect(refusals(update)).toEqual(["t1", "t1"]);
+  });
+
+  it("передумал обратно, пока отказ не дошёл: resume согласие не отменяет", async () => {
+    const { ads, update } = setup({ askConsent: true });
+    await ads.open({ ttclid: "x" });
+    ads.consent(false);
+    ads.consent(true);
+    await flush();
+    ads.resume();
+    await flush();
+    expect(update.mock.calls.at(-1)?.[1]).toEqual({ consent: true });
+  });
+});
+
+describe("сбой сети", () => {
+  it("двое ждут один повтор: переход записывается один раз", async () => {
+    const { ads, open } = setup();
+    open.mockRejectedValueOnce(new Error("offline"));
+    void ads.open({ code: "a" });
+    ads.login("l1");
+    ads.claim();
+    await flush();
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+  it("просроченный переход стирается из браузера", () => {
+    const { ads } = setup();
+    adVisitCell.write(JSON.stringify({ id: "t1", at: Date.now() - 8 * 86_400_000, events: true }));
+    ads.resume();
+    expect(adVisitCell.read()).toBeNull();
   });
 });
 
