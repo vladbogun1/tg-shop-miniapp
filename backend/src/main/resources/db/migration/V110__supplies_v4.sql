@@ -78,6 +78,7 @@ CREATE TABLE supply_documents (
     payable_minor   BIGINT         NULL,
     freight_minor   BIGINT         NULL,
     reading_rev     BIGINT         NOT NULL DEFAULT 0,
+    reading_active  BOOLEAN        NOT NULL DEFAULT FALSE,   -- чтение идёт: по этой отметке его двигает таймер
     file_manifest   JSON           NOT NULL,
     readings        JSON           NOT NULL,
     evidence        JSON           NOT NULL,
@@ -91,6 +92,7 @@ CREATE TABLE supply_documents (
     UNIQUE KEY uq_doc_order (live_order_key),
     KEY ix_doc_order (order_key),
     KEY ix_doc_supply (supply_id, id),
+    KEY ix_doc_reading (reading_active),
     KEY ix_doc_supplier (supplier_id, ordered_on),
     CONSTRAINT fk_doc_supply FOREIGN KEY (supply_id) REFERENCES supplies (id),
     CONSTRAINT ck_doc_fx CHECK (fx_rate IS NULL OR fx_rate > 0),

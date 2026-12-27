@@ -1,0 +1,155 @@
+package com.maxsolch.shop.procurement.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+/**
+ * A supply from the first screenshot to the last box (V110). The number is given at once and stays the same everywhere;
+ * the batch of the accounting appears under it when the order is fixed. Every command raises {@code version} by one
+ * under a row lock and leaves one event, so {@code version} is counted here and not by JPA.
+ */
+@Getter
+@Entity
+@Table(name = "supplies")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Supply {
+
+    public enum Phase {
+        READING, REVIEW, FIXED, PARTIAL, RECEIVED, CANCELLED, MERGED;
+
+        /** The purchase is not fixed yet: everything may be changed and the supply may be deleted. */
+        public boolean draft() {
+            return this == READING || this == REVIEW;
+        }
+
+        /** Something is still expected. */
+        public boolean expected() {
+            return this == FIXED || this == PARTIAL;
+        }
+    }
+
+    /** The way of what has not arrived yet. */
+    public enum Transport { ORDERED, IN_TRANSIT, CUSTOMS }
+
+    /** What is known about the cost of the delivery. */
+    public enum Freight { UNKNOWN, INCLUDED, FREE, WAITING, INVOICED }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "batch_id")
+    private Long batchId;
+
+    @Column(name = "legacy_draft_id", updatable = false)
+    private Long legacyDraftId;
+
+    @Column(name = "owner_id")
+    private Long ownerId;
+
+    @Column(name = "supplier_id")
+    private Long supplierId;
+
+    @Column(name = "title", nullable = false)
+    private String title;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "phase", nullable = false, length = 20)
+    private Phase phase;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "transport", nullable = false, length = 16)
+    private Transport transport;
+
+    @Column(name = "version", nullable = false)
+    private long version;
+
+    @Column(name = "read_rev", nullable = false)
+    private long readRev;
+
+    @Column(name = "review_rev", nullable = false)
+    private int reviewRev;
+
+    @Column(name = "cost_rev", nullable = false)
+    private long costRev;
+
+    @Column(name = "on_hand", nullable = false)
+    private boolean onHand;
+
+    @Column(name = "preorder_enabled", nullable = false)
+    private boolean preorderEnabled;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "freight_state", nullable = false, length = 16)
+    private Freight freightState;
+
+    @Column(name = "freight_due")
+    private LocalDate freightDue;
+
+    @Column(name = "freight_closed", nullable = false)
+    private boolean freightClosed;
+
+    @JdbcTypeCode(SqlTypes.BINARY)
+    @Column(name = "input_hash", length = 32, updatable = false)
+    private byte[] inputHash;
+
+    @Column(name = "details", nullable = false, columnDefinition = "JSON")
+    private String details;
+
+    @Column(name = "merged_into")
+    private Long mergedInto;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** @param inputHash of the uploaded files; null — typed by hand */
+    public static Supply open(long ownerId, String title, byte[] inputHash, Phase phase, String details, Instant now) {
+        Supply s = new Supply();
+        s.ownerId = ownerId;
+        s.title = title;
+        s.inputHash = inputHash;
+        s.phase = phase;
+        s.transport = Transport.ORDERED;
+        s.freightState = Freight.UNKNOWN;
+        s.reviewRev = 1;
+        s.details = details;
+        s.createdAt = now;
+        s.updatedAt = now;
+        return s;
+    }
+
+    /** A command is done: the next version, which its event carries. */
+    public long changed(Instant now) {
+        updatedAt = now;
+        return ++version;
+    }
+
+    /** The screen that watches the reading has something new to show; the version of the supply is not touched. */
+    public void readingMoved() {
+        readRev++;
+    }
+}

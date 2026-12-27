@@ -22,8 +22,8 @@ public record ReviewResult(List<Document> documents, List<Question> questions, L
 
     public enum Blocker { NO_LINES, QUESTIONS, UNCONFIRMED, MONEY, NO_RATE, NO_PRODUCT, DEFERRED }
 
-    /** @param rowKey null — a place without a row (a hole) */
-    public record CloserLook(String pageId, String rowKey, Box box) {
+    /** @param item goods, not a row of money */
+    public record CloserLook(String pageId, String rowKey, boolean item, Box box) {
     }
 
     /** @param proofs of the document itself; the lines have their own */

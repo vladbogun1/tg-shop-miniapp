@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -30,7 +31,7 @@ public final class Review {
     }
 
     public ReviewResult evaluate(ReviewInput in) {
-        List<ReconciledPage> pages = in.pages().stream().map(p -> Reconcile.page(p.pageId(), p.a(), p.b(), in.closer(), p.ocr(), in.can())).toList();
+        List<ReconciledPage> pages = laid(in.pages(), in.closer(), in.can());
         List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts()), in);
         LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory());
         List<Document> out = new ArrayList<>();
@@ -44,7 +45,7 @@ public final class Review {
         if (freight == null && !out.isEmpty()) {
             questions.add(Questions.freight());
         }
-        return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in), blockers(out, questions));
+        return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in.closer()), blockers(out, questions));
     }
 
     /** First what the document is made of, then the goods, then the money, then the delivery. */
@@ -58,13 +59,22 @@ public final class Review {
         return List.copyOf(q);
     }
 
+    /** The rows two readings disagree about, before anything is known of the goods and the shop. */
+    public static List<CloserLook> doubts(List<ReviewInput.PageReadings> pages, OcrPage.Abilities can) {
+        return closer(laid(pages, Map.of(), can), Map.of());
+    }
+
+    private static List<ReconciledPage> laid(List<ReviewInput.PageReadings> pages, Map<String, Reading.Block> looks, OcrPage.Abilities can) {
+        return pages.stream().map(p -> Reconcile.page(p.pageId(), p.a(), p.b(), looks, p.ocr(), can)).toList();
+    }
+
     /** One closer look at a doubtful row; what is still doubtful after it goes to a person. */
-    private static List<CloserLook> closer(List<ReconciledPage> pages, ReviewInput in) {
+    private static List<CloserLook> closer(List<ReconciledPage> pages, Map<String, Reading.Block> looks) {
         List<CloserLook> out = new ArrayList<>();
         for (ReconciledPage p : pages) {
             p.rows().stream().filter(r -> !r.looked() && r.unsure() && (r.item() || r.kind().takesOff() || r.kind().charges() || r.kind() == Kind.TOTAL))
-                    .filter(r -> r.box() != null && !in.closer().containsKey(r.key()))
-                    .forEach(r -> out.add(new CloserLook(p.pageId(), r.key(), r.box())));
+                    .filter(r -> r.box() != null && !looks.containsKey(r.key()))
+                    .forEach(r -> out.add(new CloserLook(p.pageId(), r.key(), r.item(), r.box())));
         }
         return out;
     }
