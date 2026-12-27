@@ -33,10 +33,10 @@ describe("вывод по рекламе", () => {
     expect(label({}, { unknownCost: 1 })).toBe("Нет себестоимости");
     expect(label({}, null)).toBe("Идёт");
   });
-  it("мало данных — рано судить, но 500 ₴ без оплат видно сразу", () => {
+  it("мало данных — рано судить, но 500 ₴ без продаж видно сразу", () => {
     expect(label({ clicks: 99, sales: 2 }, { spendMinor: 60_000 })).toBe("Рано судить");
     expect(label({ clicks: 99, sales: 0 }, { spendMinor: 49_999, profitMinor: 0 })).toBe("Рано судить");
-    expect(label({ clicks: 99, sales: 0 }, { spendMinor: 50_000, profitMinor: 0 })).toBe("Нет оплат");
+    expect(label({ clicks: 99, sales: 0 }, { spendMinor: 50_000, profitMinor: 0 })).toBe("Нет продаж");
     expect(label({ clicks: 99, sales: 3 }, {})).toBe("Окупается");
   });
 });

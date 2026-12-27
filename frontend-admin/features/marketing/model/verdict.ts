@@ -16,7 +16,7 @@ export interface Verdict {
 /** Меньше этого — случайность, а не результат: одна продажа меняет вывод на противоположный. */
 export const ENOUGH_CLICKS = 100;
 export const ENOUGH_SALES = 3;
-/** 500 ₴ без единой оплаты — повод остановить и разобраться, не дожидаясь статистики. */
+/** 500 ₴ без единой продажи — повод остановить и разобраться, не дожидаясь статистики. */
 export const NO_SALES_SPEND_MINOR = 50_000;
 /** ±10 % от расхода — «около нуля». */
 const NEAR_ZERO = 0.1;
@@ -48,10 +48,10 @@ export function verdictOf({ row, money: m, paid }: VerdictInput): Verdict {
       : { label: "Бесплатно", tone: "neutral", text: "За это размещение не платят: всё, что пришло, в плюс." };
   }
   if (row.sales === 0 && spend >= NO_SALES_SPEND_MINOR) {
-    return { label: "Нет оплат", tone: "danger", text: `Уже потрачено ${money(spend)} без единой оплаты. Лучше остановить и поменять ролик или товар.` };
+    return { label: "Нет продаж", tone: "danger", text: `Уже потрачено ${money(spend)} без единой продажи. Лучше остановить и поменять ролик или товар.` };
   }
   if (row.clicks < ENOUGH_CLICKS && row.sales < ENOUGH_SALES) {
-    return { label: "Рано судить", tone: "neutral", text: `Нужно хотя бы ${ENOUGH_CLICKS} переходов или ${ENOUGH_SALES} оплаты.` };
+    return { label: "Рано судить", tone: "neutral", text: `Нужно хотя бы ${ENOUGH_CLICKS} переходов или ${ENOUGH_SALES} продажи.` };
   }
   if (m.unknownCost > 0) {
     return { label: "Нет себестоимости", tone: "warn", text: `Заказов без себестоимости: ${m.unknownCost}. Заполните её у товаров, и прибыль посчитается.` };

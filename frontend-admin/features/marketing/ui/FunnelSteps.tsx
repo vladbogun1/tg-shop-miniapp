@@ -6,14 +6,14 @@ const STEPS: { key: keyof Omit<AdRow, "code">; label: string }[] = [
   { key: "checkouts", label: "Начали оформлять" },
   { key: "signedIn", label: "Вошли через Telegram" },
   { key: "orders", label: "Оформили заказ" },
-  { key: "sales", label: "Оплатили" },
+  { key: "sales", label: "Купили" },
 ];
 
-/** Шаги от перехода до оплаты: число и доля от всех переходов. Заказы — штуки, поэтому у постоянного покупателя их больше одного. */
-export function FunnelSteps({ row }: { row: AdRow }) {
+/** Шаги от перехода до покупки: число и доля от всех переходов. Заказы — штуки, поэтому у постоянного покупателя их больше одного. В Mini App входить не нужно: Telegram уже знает, кто это. */
+export function FunnelSteps({ row, miniApp }: { row: AdRow; miniApp: boolean }) {
   return (
     <ol className="flex min-w-0 flex-col gap-2.5">
-      {STEPS.map(({ key, label }) => {
+      {STEPS.filter((s) => !(miniApp && s.key === "signedIn")).map(({ key, label }) => {
         const share = ratio(row[key], row.clicks);
         return (
           <li key={key} className="min-w-0">

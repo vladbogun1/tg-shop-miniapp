@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryState } from "@/components/ui/QueryState";
 import { useProductsByIds } from "@/features/product";
-import { PLACEMENT } from "../model/placement";
+import { opensMiniApp, PLACEMENT } from "../model/placement";
 import type { AdPeriod } from "../model/period";
 import type { AdLink, AdRow } from "../model/types";
 import { verdictOf } from "../model/verdict";
@@ -53,8 +53,8 @@ function Details({ link, row, period, onOpenOrder }: { link: AdLink; row: AdRow;
           {problem && <div className="mt-2"><Warning text={problem} /></div>}
           {m && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"><MoneyFigures m={m} /></div>}
         </Panel>
-        <Panel title="От перехода до оплаты">
-          <FunnelSteps row={row} />
+        <Panel title="От перехода до покупки">
+          <FunnelSteps row={row} miniApp={opensMiniApp(link.placement)} />
         </Panel>
         {!link.system && (
           <Panel title="Ссылка">
@@ -100,13 +100,13 @@ export function AdLinkScreen({ code, renderOrderDrawer }: { code: string; render
       >
         {link && row ? (
           <>
+            {/* На телефоне PageHeader название не показывает (там оно в верхней полосе), а здесь оно и есть главное. */}
+            <p className="mb-1 break-words text-[18px] font-bold leading-snug text-[var(--ink)] lg:hidden">{link.name}</p>
             <PageHeader
               title={link.name}
               subtitle={where(link)}
               actions={link.system ? undefined : <Button icon={<Pencil className="h-4 w-4" />} onClick={() => setRenaming(true)}>Переименовать</Button>}
             />
-            {/* На телефоне PageHeader название не показывает (там оно в верхней полосе), а здесь оно и есть главное. */}
-            <p className="mb-3 break-words text-[18px] font-bold leading-snug text-[var(--ink)] lg:hidden">{link.name}</p>
             <div className="mb-4">
               <PeriodBar value={period} onChange={setPeriod} />
             </div>

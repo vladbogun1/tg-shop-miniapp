@@ -35,21 +35,21 @@ export function MoneyFigures({ m }: { m: AdMoney }) {
   return (
     <>
       <Figure label="Выручка" value={money(m.revenueMinor)} />
-      <Figure label={m.preliminary ? "Прибыль, предв." : "Прибыль"} value={m.unknownCost > 0 ? "—" : money(m.profitMinor)} />
+      <Figure label={m.preliminary ? "Прибыль ≈" : "Прибыль"} value={m.unknownCost > 0 ? "—" : money(m.profitMinor)} />
       <Figure label="Расход" value={orDash(m.spendMinor)} />
       <Figure label="Итог" value={orDash(result)} tone={result === null || result === 0 ? undefined : result > 0 ? "ok" : "danger"} />
     </>
   );
 }
 
-/** Переходы → оплаты в четырёх числах. */
+/** Переходы → продажи в четырёх числах. */
 export function FunnelFigures({ row }: { row: AdRow }) {
   return (
     <>
       <Figure label="Переходы" value={String(row.clicks)} />
       <Figure label="Вошли" value={String(row.signedIn)} />
       <Figure label="Заказы" value={String(row.orders)} />
-      <Figure label="Оплачено" value={String(row.sales)} />
+      <Figure label="Продано" value={String(row.sales)} />
     </>
   );
 }
