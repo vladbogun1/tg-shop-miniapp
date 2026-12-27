@@ -283,13 +283,17 @@ public class OrderCustomerNotifier {
         });
     }
 
-    /** A paid online order got more expensive (V80) → «Потрібна доплата N» with «Доплатити» to the order page. */
-    public void notifyCustomerTopUp(Order order, long dueMinor) {
-        String amount = money(dueMinor) + " " + nz(order.getCurrency());
+    /** Left to pay on a paid order (V80): an added item, or the rest of a part payment ({@code partlyPaid}). */
+    public void notifyCustomerTopUp(Order order, long dueMinor, boolean partlyPaid) {
+        String cur = nz(order.getCurrency());
+        String amount = money(dueMinor) + " " + cur;
+        String received = money(OrderMoney.receivedMinor(order)) + " " + cur;
+        String keys = partlyPaid ? "bot.topUp.part." : "bot.topUp.";
+        String way = keys + (order.isBalanceOnDelivery() ? "cod" : "online");
         send("notifyCustomerTopUp", "ORDER_TOPUP", order, locale -> new CustomerBot.Dm(
-                messages.get(locale, "bot.topUp.title") + "\n"
+                messages.get(locale, keys + "title") + "\n"
                         + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                        + messages.get(locale, order.isBalanceOnDelivery() ? "bot.topUp.cod" : "bot.topUp.online", amount),
+                        + (partlyPaid ? messages.get(locale, way, received, amount) : messages.get(locale, way, amount)),
                 customerBot.miniAppButton(messages.get(locale, "bot.topUp.button", amount), "view_" + idStr(order))));
     }
 

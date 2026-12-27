@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Ban, CheckCircle2, CreditCard, ExternalLink, Loader2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { codMinor } from "@shop/core/orders";
 import { shortOrderId } from "@shop/core/format";
+import { topUpTextKey } from "@shop/customer/payment/model";
 import { Button } from "@shop/ui/primitives";
 import { useI18n } from "@/i18n/context";
 import type { OrderDetail } from "@/lib/api";
@@ -145,7 +146,7 @@ export function AmountBlock({ order, topUp }: { order: OrderDetail; topUp: boole
       </p>
       {topUp && (
         <p className="mt-1 text-[12px] text-[var(--muted)]">
-          {t(order.exchangeOfId ? "pay.exchangeText" : "pay.topUpText", {
+          {t(topUpTextKey(order), {
             paid: money(order.receivedMinor, order.currency),
           })}
         </p>

@@ -17,8 +17,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Tells the customer about a top-up (V80): a paid online order got more expensive (the admin added an item or
- * pressed «+» at a quantity) — the bot sends «Потрібна доплата N ₴» with a button to the order, where «Доплатити»
+ * Tells the customer what is left to pay on an order already marked paid (V80): it got more expensive (the admin
+ * added an item or pressed «+» at a quantity), or only a part of the sum was marked received by hand — the bot
+ * sends the amount (the text differs, {@link OrderMoney#partlyPaid}) with a button to the order, where «Доплатити»
  * waits. Not on every edit: once the order has not changed for {@link #QUIET} (a series of «+» is over, the admin
  * had time to choose наложку or to waive it), and once per top-up — {@code orders.topup_notice} remembers what was
  * said, so the same amount is not repeated and a new one (another item, наложка chosen) is.
@@ -37,13 +38,16 @@ public class TopUpNoticeJobs {
 
     private final OrderRepository orders;
     private final OrderCustomerNotifier customer;
+    private final OrderItemHistoryView history;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    TopUpNoticeJobs(OrderRepository orders, OrderCustomerNotifier customer, Clock clock,
+    TopUpNoticeJobs(OrderRepository orders, OrderCustomerNotifier customer, OrderItemHistoryView history,
+                 Clock clock,
                  PlatformTransactionManager txManager) {
         this.orders = orders;
         this.customer = customer;
+        this.history = history;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
     }
@@ -70,6 +74,6 @@ public class TopUpNoticeJobs {
             return;
         }
         tx.executeWithoutResult(s -> orders.updateTopUpNotice(id, notice));
-        customer.notifyCustomerTopUp(order, OrderMoney.topUpDueMinor(order));
+        customer.notifyCustomerTopUp(order, OrderMoney.topUpDueMinor(order), history.partlyPaid(order));
     }
 }

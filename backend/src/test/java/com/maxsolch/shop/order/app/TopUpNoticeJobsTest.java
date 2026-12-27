@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -32,13 +33,14 @@ class TopUpNoticeJobsTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderCustomerNotifier customer = mock(OrderCustomerNotifier.class);
+    private final OrderItemHistoryView history = mock(OrderItemHistoryView.class);
     private final TopUpNoticeJobs notices;
 
     TopUpNoticeJobsTest() {
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         TransactionStatus status = new SimpleTransactionStatus();
         when(tm.getTransaction(any())).thenReturn(status);
-        notices = new TopUpNoticeJobs(orders, customer,
+        notices = new TopUpNoticeJobs(orders, customer, history,
                 Clock.fixed(Instant.parse("2026-11-04T08:40:00Z"), ZoneOffset.UTC), tm);
     }
 
@@ -67,7 +69,17 @@ class TopUpNoticeJobsTest {
 
         var order = inOrder(orders, customer);
         order.verify(orders).updateTopUpNotice(o.getId(), "15000:ONLINE");
-        order.verify(customer).notifyCustomerTopUp(o, 150_00);
+        order.verify(customer).notifyCustomerTopUp(o, 150_00, false);
+    }
+
+    @Test
+    void aPartPayment_isToldAsOne() {
+        Order o = grown(null);
+        when(history.partlyPaid(o)).thenReturn(true);
+
+        notices.notifyOne(o.getId());
+
+        verify(customer).notifyCustomerTopUp(o, 150_00, true);
     }
 
     @Test
@@ -76,7 +88,7 @@ class TopUpNoticeJobsTest {
 
         notices.notifyOne(o.getId());
 
-        verify(customer, never()).notifyCustomerTopUp(any(), anyLong());
+        verify(customer, never()).notifyCustomerTopUp(any(), anyLong(), anyBoolean());
         verify(orders, never()).updateTopUpNotice(any(), any());
     }
 
@@ -88,6 +100,6 @@ class TopUpNoticeJobsTest {
         notices.notifyOne(o.getId());
 
         verify(orders).updateTopUpNotice(o.getId(), "15000:COD");
-        verify(customer).notifyCustomerTopUp(o, 150_00);
+        verify(customer).notifyCustomerTopUp(o, 150_00, false);
     }
 }

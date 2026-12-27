@@ -193,6 +193,7 @@ class OrderDetailView {
                 .uncollectedMinor(pay.uncollectedMinor())
                 .balanceOnDelivery(o.isBalanceOnDelivery())
                 .topUpNotified(o.getTopupNotice() != null && o.getTopupNotice().equals(OrderMoney.topUpNotice(o)))
+                .partlyPaid(itemHistory.partlyPaid(o))
                 .npServiceType(o.getNpServiceType())
                 .npStreetName(o.getNpStreetName())
                 .npBuilding(o.getNpBuilding())
