@@ -167,7 +167,11 @@ export function createAdTracker(api: AdsApi): AdTracker {
     if (said === null) return;
     const { account } = await api.choose({ refused: said === "0", touchIds: told() });
     // Пока ждали, могли передумать: тогда следующий шаг очереди отправит новый ответ.
-    if (said === "0" && adConsentCell.read() === "0") adUnsentCell.write(account ? null : "guest");
+    // Сначала ячейка ответа: без пометки отказ держится только на ней.
+    if (said === "0" && unsent()) {
+      adConsentCell.write("0");
+      adUnsentCell.write(account ? null : "guest");
+    }
     // До ответа «можно» сервер события отбрасывал.
     if (said === "1") viewed();
   }

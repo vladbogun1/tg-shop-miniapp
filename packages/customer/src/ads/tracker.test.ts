@@ -273,6 +273,22 @@ describe("отказались в соседней вкладке, а эта п�
     expect(choose.mock.calls[0]?.[0].refused).toBe(true);
     expect(open.mock.calls[0]?.[0].refused).toBe(true);
   });
+
+  it("дошедший до аккаунта отказ больше не повторяется: разрешение с другого устройства победит", async () => {
+    const { ads, choose } = setup();
+    choose.mockResolvedValueOnce({ refused: true, account: true });
+    const stale = vi.spyOn(adConsentCell, "read").mockReturnValue("1");
+    adUnsentCell.write("guest");
+    ads.claim();
+    await flush();
+    stale.mockRestore();
+    expect([adConsentCell.read(), adUnsentCell.read()]).toEqual(["0", null]);
+    choose.mockResolvedValueOnce({ refused: false, account: true });
+    ads.claim();
+    await flush();
+    expect(choose.mock.calls.map((c) => c[0].refused)).toEqual([true, undefined]);
+    expect(adConsentCell.read()).toBeNull();
+  });
 });
 
 describe("вход сайта истёк: сервер отвечает как гостю", () => {
