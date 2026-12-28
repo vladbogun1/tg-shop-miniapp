@@ -7,7 +7,7 @@
  * (когда стартует сокет, что делать при обрыве, чем инвалидировать).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { useStickToBottom } from "./use-stick-to-bottom";
+import { useStickToBottom } from "@shop/ui/use-stick-to-bottom";
 import { fetchOlderOrNull, freshOlder, groupByDay, hasMoreHistory, indexById, markSeen, type ChatItem } from "./model";
 
 export function useThread<M extends ChatItem>(opts: {

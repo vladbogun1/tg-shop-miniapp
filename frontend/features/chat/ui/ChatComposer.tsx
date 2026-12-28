@@ -144,7 +144,7 @@ export function ChatComposer({
             <div className="mb-2 flex items-center gap-2 rounded-[var(--r)] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-2.5 py-1.5">
               <span className="min-w-0 flex-1">
                 <span className="font-display block text-[12px] font-semibold text-[var(--accent)]">
-                  {t("chat.replyTo", { name: replyTo.senderName ?? "" })}
+                  {t("chat.replyTo", { name: replyTo.senderName || t("chat.reply.fallbackSender") })}
                 </span>
                 <span className="line-clamp-1 text-[12px] text-[var(--muted)]">
                   {replyTo.text ??

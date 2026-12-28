@@ -10,7 +10,7 @@ export function ReplyTo({ msg, onCancel }: { msg: Message | null; onCancel: () =
   if (!msg) return null;
   return (
     <ReplyStrip
-      title={t("chat.replyTo", { name: msg.senderName ?? "" })}
+      title={t("chat.replyTo", { name: msg.senderName || t("chat.reply.fallbackSender") })}
       text={msg.text ?? (msg.type === "PHOTO" ? t("chat.attachment.photo") : t("chat.attachment.file"))}
       cancelLabel={t("chat.cancelReply")}
       onCancel={onCancel}
