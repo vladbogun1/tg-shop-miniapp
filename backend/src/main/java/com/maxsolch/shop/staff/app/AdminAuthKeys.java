@@ -1,6 +1,6 @@
 package com.maxsolch.shop.staff.app;
 
-import com.maxsolch.shop.staff.domain.Hkdf;
+import com.maxsolch.shop.platform.security.Hkdf;
 import com.maxsolch.shop.staff.domain.SecretCipher;
 import com.maxsolch.shop.staff.infra.StaffProperties;
 import lombok.extern.slf4j.Slf4j;
