@@ -6,17 +6,17 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.maxsolch.shop.delivery.domain.DeliveryError;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaException;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
+import com.maxsolch.shop.delivery.domain.NpAccount;
+import com.maxsolch.shop.delivery.domain.NpSaveAttempt;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.time.ShopZone;
-import com.maxsolch.shop.settings.app.SettingsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,21 +34,16 @@ import static org.mockito.Mockito.when;
 class NpWaybillOnceTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String MARK = "np.uncertain.01020304-0506-0708-090a-0b0c0d0e0f10";
 
-    private final Map<String, String> system = new HashMap<>();
+    private final SaveAttempts attempts = mock(SaveAttempts.class);
     private final NovaPoshtaGateway api = mock(NovaPoshtaGateway.class);
     private NpWaybillWriter writer;
 
     @BeforeEach
     void setUp() {
         when(api.props()).thenAnswer(i -> JSON.createObjectNode());
-        SettingsService settings = mock(SettingsService.class);
-        when(settings.system(anyString())).thenAnswer(i -> Optional.ofNullable(system.get(i.<String>getArgument(0))));
-        doAnswer(i -> system.put(i.getArgument(0), i.getArgument(1))).when(settings).putSystem(anyString(), any());
         Clock clock = Clock.fixed(NpFixtures.now(), java.time.ZoneOffset.UTC);
-        writer = new NpWaybillWriter(NpFixtures.accounts(api), new UnansweredSaves(settings, clock),
-                new ShopZone(null), clock);
+        writer = new NpWaybillWriter(NpFixtures.accounts(api), attempts, new ShopZone(null), clock);
     }
 
     @Test
@@ -60,7 +55,7 @@ class NpWaybillOnceTest {
         assertUncertain();
 
         verify(api, never()).write(anyString(), anyString(), any());
-        assertThat(system.get(MARK)).isNotBlank();
+        verify(attempts, never()).clear(any());
     }
 
     @Test
@@ -71,7 +66,7 @@ class NpWaybillOnceTest {
         assertUncertain();
 
         verify(api, never()).write(anyString(), anyString(), any());
-        assertThat(system.get(MARK)).isNotBlank();
+        verify(attempts, never()).clear(any());
     }
 
     @Test
@@ -86,11 +81,44 @@ class NpWaybillOnceTest {
         verify(api).call(eq("InternetDocument"), eq("getDocumentList"), q.capture());
         assertThat(((ObjectNode) q.getValue()).path("DateTimeFrom").asText()).isEqualTo("04.11.2026");
         assertThat(((ObjectNode) q.getValue()).path("DateTimeTo").asText()).isEqualTo("19.11.2026");
-        assertThat(system.get(MARK)).isBlank();
+    }
+
+    /** The list may lag behind a request NP is still working on. */
+    @Test
+    void notInTheListRightAfterTheSaveIsNoReasonToSaveAgain() throws Exception {
+        markedAt(NpFixtures.now().minusSeconds(30).toString());
+        when(api.call(eq("InternetDocument"), eq("getDocumentList"), any(JsonNode.class))).thenReturn(JSON.readTree("[]"));
+
+        assertUncertain();
+
+        verify(api, never()).write(anyString(), anyString(), any());
+    }
+
+    /** The attempt is on record before anything leaves for NP; a plain «no» takes it off again. */
+    @Test
+    void aRefusedSaveLeavesNoAttemptBehind() {
+        when(attempts.of(any())).thenReturn(Optional.empty());
+        when(api.write(anyString(), anyString(), any())).thenThrow(NovaPoshtaException.rejected("no"));
+
+        assertThatThrownBy(() -> writer.saveOnce(NpFixtures.prepared(null, NpFixtures.accounts(api).creating())))
+                .isInstanceOf(NovaPoshtaException.class);
+
+        InOrder order = inOrder(attempts, api);
+        order.verify(attempts).begin(any(), any());
+        order.verify(api).write(anyString(), anyString(), any());
+        order.verify(attempts).clear(any());
+    }
+
+    @Test
+    void anUpdateWithoutTheWaybillsOwnRefIsNeverSent() {
+        assertThatThrownBy(() -> writer.update(NpFixtures.prepared(null), null)).isInstanceOf(NovaPoshtaException.class);
+        verify(api, never()).write(anyString(), anyString(), any());
     }
 
     private void markedAt(String instant) {
-        system.put(MARK, String.valueOf(Instant.parse(instant).toEpochMilli()));
+        NpSaveAttempt a = new NpSaveAttempt(NpFixtures.ORDER, NpAccount.firstId(), Instant.parse(instant));
+        when(attempts.of(any())).thenReturn(Optional.of(a));
+        when(attempts.settled(a)).thenReturn(!Instant.parse(instant).isAfter(NpFixtures.now().minus(SaveAttempts.SETTLE)));
     }
 
     private void assertUncertain() {

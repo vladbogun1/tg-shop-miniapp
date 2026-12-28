@@ -51,7 +51,8 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
     @Autowired ShipmentStore store;
     @Autowired ShipmentLabels labels;
     @Autowired ShipmentTrackingService tracking;
-    @Autowired UnansweredSaves unanswered;
+    @Autowired SaveAttempts attempts;
+    @Autowired ShipmentCreation creation;
     @Autowired OrderShipmentRepository shipments;
     @Autowired DeliveryProperties props;
     @Autowired ShipmentEditing editing;
@@ -86,6 +87,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         jdbc.update("UPDATE np_accounts SET creating = 1, sender_json = NULL, name = 'Основной' WHERE id = ?",
                 (Object) NpAccount.firstId());
         jdbc.update("DELETE FROM order_shipments WHERE np_ref LIKE 'doc-%'");
+        jdbc.update("DELETE FROM np_save_attempts");
         jdbc.update("DELETE FROM np_accounts WHERE id <> ?", (Object) NpAccount.firstId());
         props.getNovaposhta().setApiKey("");
         np.close();
@@ -140,7 +142,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         assertThat(made.props().path("Sender").asText()).isEqualTo("cp2");
         assertThat(made.props().path("SenderAddress").asText()).isEqualTo("branch2");
 
-        writer.save(prepared(orderA, accounts.of(a)), a.getNpRef());
+        writer.update(prepared(orderA, accounts.of(a)), a.getNpRef());
         assertThat(np.keys("InternetDocument.update")).containsExactly(KEY1);
 
         ShipmentCommands.Labels both = labels.labels(
@@ -170,23 +172,71 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         np.fail("InternetDocument.save", 0);
         np.answer(KEY1 + ":InternetDocument.getDocumentList", "[{\"InfoRegClientBarcodes\":\"" + shortId
                 + "\",\"IntDocNumber\":\"20459999999999\",\"Ref\":\"doc-lost\"}]");
-        assertThat(unanswered.anyIn(FIRST)).isTrue();
+        assertThat(attempts.ordersIn(NpAccount.firstId())).hasSize(1);
         OrderShipment s = waybill(order);
 
         assertThat(s.getTtn()).isEqualTo("20459999999999");
         assertThat(s.getNpAccountId()).isEqualTo(NpAccount.firstId());
         assertThat(s.getSenderWarehouseRef()).isNull();
         assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1);
-        assertThat(unanswered.anyIn(FIRST)).isFalse();
+        assertThat(attempts.ordersIn(NpAccount.firstId())).isEmpty();
+    }
+
+    private void toNovaPoshta(byte[] order) {
+        jdbc.update("UPDATE orders SET delivery_method = 'NOVA_POSHTA', np_service_type = 'WAREHOUSE', np_city_ref = 'city', "
+                + "np_city_name = 'Харків', np_warehouse_ref = 'wh', np_warehouse_name = '№9', customer_name = 'Петренко Іван', "
+                + "status = 'APPROVED' WHERE id = ?", (Object) order);
+    }
+
+    /** Found in the old cabinet, it gets the order's present data there and no second waybill appears. */
+    @Test
+    void aFoundWaybillIsBroughtInStepByTheCabinetThatMadeIt() {
+        byte[] order = newOrder();
+        toNovaPoshta(order);
+        ShipmentCommands.Options o = ShipmentCommands.Options.fromBranch("branch1").allowingUnpaid();
+        np.fail("InternetDocument.save", 503);
+        assertThatThrownBy(() -> creation.create(order, o)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> admin.eraseKey(FIRST)).isInstanceOf(DomainException.class);
+        ready(second, "2");
+        admin.select(second);
+        assertThatThrownBy(() -> admin.eraseKey(FIRST))
+                .hasMessageContaining(UuidUtil.toString(order).substring(0, 8));
+        np.fail("InternetDocument.save", 0);
+        np.answer(KEY1 + ":InternetDocument.getDocumentList", "[{\"InfoRegClientBarcodes\":\""
+                + UuidUtil.toString(order).substring(0, 8) + "\",\"IntDocNumber\":\"20459999999998\",\"Ref\":\"doc-found\"}]");
+
+        OrderShipment s = creation.create(order, ShipmentCommands.Options.fromBranch("branch2").allowingUnpaid());
+
+        assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1);
+        assertThat(np.keys("InternetDocument.update")).containsExactly(KEY1);
+        assertThat(s.getNpAccountId()).isEqualTo(NpAccount.firstId());
+        assertThat(s.getSenderWarehouseRef()).isEqualTo("branch1");
+        assertThat(s.getSyncError()).isNull();
+    }
+
+    /** …and when NP does not take the update, the row says it was not checked. */
+    @Test
+    void aFoundWaybillThatCouldNotBeUpdatedSaysSo() {
+        byte[] order = newOrder();
+        toNovaPoshta(order);
+        ShipmentCommands.Options o = ShipmentCommands.Options.defaults().allowingUnpaid();
+        np.fail("InternetDocument.save", 503);
+        assertThatThrownBy(() -> creation.create(order, o)).isInstanceOf(DomainException.class);
+        np.fail("InternetDocument.update", 503);
+        np.answer("InternetDocument.getDocumentList", "[{\"InfoRegClientBarcodes\":\""
+                + UuidUtil.toString(order).substring(0, 8) + "\",\"IntDocNumber\":\"20459999999997\",\"Ref\":\"doc-found2\"}]");
+
+        creation.create(order, o);
+
+        assertThat(jdbc.queryForObject("SELECT sync_error FROM order_shipments WHERE np_ref = 'doc-found2'", String.class))
+                .isNotBlank();
     }
 
     /** NP edits no printed waybill: the shop deletes it and makes a new one — that one belongs to the new cabinet. */
     @Test
     void aPrintedWaybillIsRemadeInTheCabinetThatMakesNewOnes() {
         byte[] order = newOrder();
-        jdbc.update("UPDATE orders SET delivery_method = 'NOVA_POSHTA', np_service_type = 'WAREHOUSE', np_city_ref = 'city', "
-                + "np_city_name = 'Харків', np_warehouse_ref = 'wh', np_warehouse_name = '№9', customer_name = 'Петренко Іван', "
-                + "status = 'APPROVED' WHERE id = ?", (Object) order);
+        toNovaPoshta(order);
         OrderShipment old = waybill(order);
         jdbc.update("UPDATE order_shipments SET printed_at = NOW() WHERE id = ?", (Object) old.getId());
         admin.close(second);

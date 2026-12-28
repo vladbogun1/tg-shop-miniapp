@@ -66,6 +66,12 @@ public final class ShipmentCommands {
                     null, null, false, null);
         }
 
+        /** The branch of another cabinet is not asked for: the waybill's own cabinet picks. */
+        Options fromAnyBranch() {
+            return new Options(null, weightG, lengthMm, widthMm, heightMm, declaredMinor, collectCod, description, date,
+                    recipientLastName, recipientFirstName, recipientMiddleName, allowUnpaid, documents, seats, packMinor);
+        }
+
         Options allowingUnpaid() {
             return new Options(senderWarehouseRef, weightG, lengthMm, widthMm, heightMm, declaredMinor, collectCod,
                     description, date, recipientLastName, recipientFirstName, recipientMiddleName, true, documents,

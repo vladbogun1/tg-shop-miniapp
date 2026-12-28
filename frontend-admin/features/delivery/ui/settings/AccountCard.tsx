@@ -9,7 +9,7 @@ import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import { useAccountStep, useCheckKey } from "../../account-queries";
-import { accountActions, accountJob, keyText, selectQuestion, stepQuestion, type AccountAction, type Question } from "../../model/accounts";
+import { accountActions, accountJob, keyNeededText, keyText, selectQuestion, stepQuestion, type AccountAction, type Question } from "../../model/accounts";
 import type { KeyCheck, NpAccount } from "../../model/types";
 import { ChangeKeyModal, RenameModal } from "./AccountModals";
 import { SenderForm } from "./SenderForm";
@@ -66,6 +66,7 @@ function AccountTitle({ a }: { a: NpAccount }) {
       </div>
       <p className="mt-1 text-[13px] leading-snug text-[var(--text-muted)]">{accountJob(a)}</p>
       <p className={cn("tabular mt-0.5 text-[12.5px]", a.keyState === "SET" ? "text-[var(--text-faint)]" : "text-[var(--danger-ink)]")}>{keyText(a)}</p>
+      {a.closed && keyNeededText(a) && <p className="mt-0.5 text-[12.5px] leading-snug text-[var(--text-faint)]">{keyNeededText(a)}</p>}
     </div>
   );
 }

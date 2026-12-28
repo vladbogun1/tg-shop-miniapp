@@ -89,6 +89,10 @@
             "nullable" : true,
             "type" : "string"
           },
+          "moving" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "name" : {
             "type" : "string"
           },
@@ -116,6 +120,7 @@
           "inWork",
           "keyState",
           "keyTail",
+          "moving",
           "name",
           "notReady",
           "sender",
@@ -2148,28 +2153,6 @@
               "THOROUGH"
             ],
             "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "AiAiManualMarksMark" : {
-        "properties" : {
-          "feature" : {
-            "enum" : [
-              "CARD",
-              "COMPLETION",
-              "TRANSLATION",
-              "SUPPLY_EXTRACT",
-              "SUPPLY_MATCH",
-              "SEARCH_TEST"
-            ],
-            "type" : "string"
-          },
-          "subjectIds" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
           }
         },
         "type" : "object"
@@ -11478,6 +11461,28 @@
           "units",
           "unknownRevenueMinor"
         ],
+        "type" : "object"
+      },
+      "Mark" : {
+        "properties" : {
+          "feature" : {
+            "enum" : [
+              "CARD",
+              "COMPLETION",
+              "TRANSLATION",
+              "SUPPLY_EXTRACT",
+              "SUPPLY_MATCH",
+              "SEARCH_TEST"
+            ],
+            "type" : "string"
+          },
+          "subjectIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "MeProfileDto" : {
@@ -23092,7 +23097,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/AiAiManualMarksMark"
+                "$ref" : "#/components/schemas/Mark"
               }
             }
           },
@@ -27022,7 +27027,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "«Загрузить из кабинета НП»: counterparty + contact persons via the API",
+        "summary" : "«Обновить данные из НП»: counterparty + contact persons via the API",
         "tags" : [
           "Admin Nova Poshta accounts"
         ]

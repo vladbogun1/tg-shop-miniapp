@@ -125,7 +125,7 @@ public class AdminNpAccountController {
     }
 
     @PostMapping("/{id}/sender/load")
-    @Operation(summary = "«Загрузить из кабинета НП»: counterparty + contact persons via the API")
+    @Operation(summary = "«Обновить данные из НП»: counterparty + contact persons via the API")
     public AccountsResponse loadSender(@PathVariable String id) {
         return accounts.loadSender(id);
     }

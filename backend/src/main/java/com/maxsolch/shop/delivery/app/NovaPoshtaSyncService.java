@@ -139,9 +139,10 @@ public class NovaPoshtaSyncService {
     /** Reads every page; returns {stored, 1 when the directory ended before the page cap}. */
     private int[] readPages(Map<String, NovaPoshtaCity> cities, Map<String, String> types, Instant started)
             throws IOException, InterruptedException {
+        String key = accounts.directoryKey();
         int total = 0;
         for (int page = 1; page <= MAX_PAGES; page++) {
-            List<ApiWarehouse> data = api.warehousesPage(page, LIMIT);
+            List<ApiWarehouse> data = api.warehousesPage(key, page, LIMIT);
             if (!data.isEmpty()) {
                 total += upsertService.upsertPage(data, cities, types, started);
             }
@@ -161,7 +162,7 @@ public class NovaPoshtaSyncService {
         Map<String, String> out = new HashMap<>();
         try {
             List<String> unknown = new ArrayList<>();
-            for (Map.Entry<String, String> t : api.warehouseTypes().entrySet()) {
+            for (Map.Entry<String, String> t : api.warehouseTypes(accounts.directoryKey()).entrySet()) {
                 String cat = NovaPoshtaService.categoryOfTypeName(t.getKey(), t.getValue());
                 out.put(t.getKey(), cat);
                 if ("OTHER".equals(NovaPoshtaService.categoryOf(t.getKey()))) {

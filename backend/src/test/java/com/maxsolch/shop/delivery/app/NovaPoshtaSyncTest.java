@@ -96,7 +96,7 @@ class NovaPoshtaSyncTest {
         sync.sync();
 
         JsonNode asked = JSON.readTree(pages().get(0));
-        assertThat(asked.path("apiKey").asText()).isEqualTo("test-key");
+        assertThat(asked.path("apiKey").asText()).isEqualTo("server-key");
         assertThat(asked.path("modelName").asText()).isEqualTo("AddressGeneral");
         assertThat(asked.path("calledMethod").asText()).isEqualTo("getWarehouses");
         assertThat(asked.path("methodProperties").path("Page").asText()).isEqualTo("1");

@@ -2,6 +2,7 @@ package com.maxsolch.shop.delivery.app;
 
 import com.maxsolch.shop.delivery.app.ShipmentCommands.Labels;
 import com.maxsolch.shop.delivery.domain.DeliveryError;
+import com.maxsolch.shop.delivery.domain.NovaPoshtaException;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
@@ -64,8 +65,6 @@ public class ShipmentLabels {
                     : "ТТН выбранных заказов введены вручную — печатайте их в кабинете Новой почты");
         }
         Labels out = labelsOf(active, printable, format, skipped);
-        store.markPrinted(active.stream().filter(s -> printable.contains(s.getTtn())).map(OrderShipment::getId)
-                .toList());
         return out;
     }
 
@@ -75,6 +74,7 @@ public class ShipmentLabels {
         }
         List<String> real = ttns.stream().filter(t -> !DryRunLabels.isDry(t)).toList();
         if (real.isEmpty() || accounts.dryRun()) {
+            store.markPrinted(active.stream().filter(s -> ttns.contains(s.getTtn())).map(OrderShipment::getId).toList());
             return new Labels(DryRunLabels.pdf(ttns), ttns.size(), true, skipped);
         }
         String kind = switch (format == null ? "" : format) {
@@ -87,8 +87,21 @@ public class ShipmentLabels {
         for (NpAccounts.Batch<OrderShipment> b : accounts.batches(
                 active.stream().filter(s -> OrderShipment.ORIGIN_API.equals(s.getOrigin()) && real.contains(s.getTtn()))
                         .toList(), s -> s, MAX_LABELS)) {
-            pdfs.add(b.cabinet().api().printPdf(kind, b.rows().stream().map(OrderShipment::getTtn).distinct().toList()));
+            pdfs.add(print(b, kind));
+            // At once: NP counts these as printed even if the next cabinet does not answer.
+            store.markPrinted(b.rows().stream().map(OrderShipment::getId).toList());
         }
         return new Labels(LabelPdfs.merge(pdfs), real.size(), false, skipped);
+    }
+
+    private byte[] print(NpAccounts.Batch<OrderShipment> b, String kind) {
+        try {
+            return b.cabinet().api().printPdf(kind, b.rows().stream().map(OrderShipment::getTtn).distinct().toList());
+        } catch (NovaPoshtaException e) {
+            if (accounts.single()) {
+                throw e;
+            }
+            throw NpErrors.bad("Кабинет «" + b.cabinet().name() + "» не отдал этикетки: " + e.reason());
+        }
     }
 }

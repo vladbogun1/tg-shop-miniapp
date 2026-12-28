@@ -42,12 +42,12 @@ const SENDER = {
 
 const account = (over: Record<string, unknown>) => ({
   id: "a-1", name: "Основной", keyState: "SET", keyTail: "1111", serverKey: true, creating: false, closed: false,
-  sender: SENDER.sender, inWork: 0, deletable: false, notReady: null, ...over,
+  sender: SENDER.sender, inWork: 0, moving: 0, deletable: false, notReady: null, ...over,
 });
-const ONE = [account({ creating: true, inWork: 43, deletable: false })];
+const ONE = [account({ creating: true, inWork: 334, moving: 43, deletable: false })];
 const MANY = [
-  account({ inWork: 43 }),
-  account({ id: "a-2", name: "Второй кабинет с длинным названием для проверки", keyTail: "2222", serverKey: false, creating: true, inWork: 3 }),
+  account({ inWork: 43, moving: 0 }),
+  account({ id: "a-2", name: "Второй кабинет с длинным названием для проверки", keyTail: "2222", serverKey: false, creating: true, inWork: 3, moving: 3 }),
   account({ id: "a-3", name: "Новый", keyTail: "3333", serverKey: false, deletable: true, notReady: "не выбраны отделения отправки", sender: { ...SENDER.sender, warehouses: [], defaultWarehouseRef: null } }),
   account({ id: "a-4", name: "Прошлогодний", keyState: "MISSING", keyTail: null, serverKey: false, closed: true, notReady: "он закрыт" }),
 ];

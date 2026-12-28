@@ -40,7 +40,7 @@ class ShipmentPrintAndMoneyTest {
 
     private final OrderShipmentRepository shipments = mock(OrderShipmentRepository.class);
     private final ShipmentStore store = new ShipmentStore(shipments, mock(ShipmentOrders.class),
-            mock(NpWaybillWriter.class), new NpFixtures.DirectTx(), CLOCK);
+            mock(SaveAttempts.class), new NpFixtures.DirectTx(), CLOCK);
 
     // --- 2c
 
@@ -90,7 +90,7 @@ class ShipmentPrintAndMoneyTest {
 
         assertThat(editing.update(ORDER, Options.defaults(), false)).isNull();
 
-        verify(writer, never()).save(any(), any());
+        verify(writer, never()).update(any(), any());
         verify(mockStore, never()).refill(any(), any(), any(), any());
         assertThat(printed.getPrintedAt()).isEqualTo(PRINTED);
     }

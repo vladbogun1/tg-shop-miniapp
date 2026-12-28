@@ -82,7 +82,7 @@ public class NovaPoshtaSenderService {
      */
     public SenderConfig edited(SenderConfig base, SenderConfig in) {
         if (base == null || !notBlank(base.counterpartyRef())) {
-            throw NpErrors.bad("Сначала нажмите «Загрузить из кабинета НП»");
+            throw NpErrors.bad("Сначала нажмите «Обновить данные из НП» в меню кабинета");
         }
         List<SenderWarehouse> whs = new ArrayList<>();
         if (in.warehouses() != null) {
@@ -113,7 +113,7 @@ public class NovaPoshtaSenderService {
     }
 
     /**
-     * «Загрузить из кабинета НП»: the sender counterparty and its contact persons from the API.
+     * «Обновить данные из НП»: the sender counterparty and its contact persons from the API.
      * Branches of {@code old} are kept; with none yet, nothing is guessed — the admin picks them.
      */
     public SenderConfig loadFromCabinet(NovaPoshtaGateway api, SenderConfig old) {
@@ -123,6 +123,10 @@ public class NovaPoshtaSenderService {
             throw NpErrors.bad("В кабинете Новой почты не найден отправитель для этого ключа");
         }
         JsonNode s = senders.get(0);
+        for (JsonNode one : senders) {
+            // The cabinet may have several senders: the one its waybills are made from stays.
+            s = old != null && old.counterpartyRef() != null && old.counterpartyRef().equals(text(one, "Ref")) ? one : s;
+        }
         String ref = text(s, "Ref");
         JsonNode people = api.call("Counterparty", "getCounterpartyContactPersons", Map.of("Ref", ref, "Page", "1"));
         List<Contact> contacts = new ArrayList<>();

@@ -85,11 +85,33 @@ public class ShipmentCreation {
         ShipmentPreparation.requireReady(p, o);
         NpResult r = writer.dryRun() ? NpWaybillWriter.fake(p) : writer.saveOnce(p);
         log.info("NP waybill {} created for order {}{}", r.number(), p.shortId(), writer.dryRun() ? " (dry run)" : "");
+        OrderShipment s = keep(orderId, o, p, r);
+        dropIfClosedMeanwhile(orderId, p);
+        return s;
+    }
+
+    /** Saves the waybill NP made; one found after an unanswered save gets the order's present data. */
+    OrderShipment keep(byte[] orderId, Options o, Prepared p, NpResult r) {
         Long estimate = estimateMinor(p);
         OrderShipment s = store.persistSafely(orderId, p, r, estimate);
         checkTariff(p, r, estimate);
-        dropIfClosedMeanwhile(orderId, p);
-        return s;
+        return r.recovered() ? catchUp(orderId, o, s) : s;
+    }
+
+    /** Its cabinet may be another one than {@code p}'s, so everything is prepared anew; failing, the row says so. */
+    private OrderShipment catchUp(byte[] orderId, Options o, OrderShipment s) {
+        try {
+            Prepared now = preparation.prepare(orderId, o.fromAnyBranch());
+            if (!now.problems().isEmpty()) {
+                log.warn("NP waybill {} found, not brought in step: {}", s.getTtn(), now.problems());
+                return s;
+            }
+            NpResult r = writer.update(now, s.getNpRef());
+            return store.refill(s.getId(), now, r, estimateMinor(now));
+        } catch (RuntimeException e) {
+            log.warn("NP waybill {} found, not brought in step: {}", s.getTtn(), e.getMessage());
+            return s;
+        }
     }
 
     /**
