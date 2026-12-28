@@ -49,7 +49,7 @@ export function MailAccountForm({ initialAddress, onClose, clearButton }: Props)
       />
       <p className="text-[12.5px] leading-snug text-[var(--text-muted)]">
         Где взять: включите в аккаунте Google двухэтапную аутентификацию, затем откройте{" "}
-        <a className="text-[var(--accent-ink)] underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
+        <a className="text-[var(--accent)] underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
           Пароли приложений
         </a>{" "}
         и создайте новый.
