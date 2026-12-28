@@ -22,8 +22,10 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 
 /**
@@ -125,7 +127,7 @@ public class OnlinePaymentService {
         if (live.isPresent()) {
             return live.get();
         }
-        if (closeOutdated(orderId, due.cashier())) {
+        if (closeOutdated(orderId, due.cashier(), now)) {
             due = due(orderId, now); // one of the pages may have been paid just before it was closed
         }
         Order order = due.order();
@@ -215,23 +217,36 @@ public class OnlinePaymentService {
 
     /**
      * Closes the outdated pages (another seller or amount, about to expire) so that nobody pays twice. One of another
-     * cashier must really be closed: paid later, it would make the order two sellers' income.
+     * cashier must really be closed, even after a refused card (it still takes another one): paid later, it would make
+     * the order two sellers' income.
      *
      * @return whether there was any: the order may have been paid by now
      */
-    private boolean closeOutdated(byte[] orderId, Cashiers.Cashier cashier) {
+    private boolean closeOutdated(byte[] orderId, Cashiers.Cashier cashier, Instant now) {
         List<PaymentInvoice> outdated = invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream()
-                .filter(i -> PaymentInvoice.CREATED.equals(i.getStatus())).toList();
+                .filter(i -> PaymentInvoice.CREATED.equals(i.getStatus()) || !cashier.issued(i) && mayTakeAnotherCard(i, now))
+                .toList();
         if (outdated.isEmpty()) {
             return false;
         }
-        outdated.forEach(this::removeQuietly);
+        Set<String> notClosed = new HashSet<>();
+        for (PaymentInvoice i : outdated) {
+            if (!removeQuietly(i) && !cashier.issued(i)) {
+                notClosed.add(i.getExternalId());
+            }
+        }
         requireNothingInFlight(orderId);
-        if (invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream()
-                .anyMatch(i -> PaymentInvoice.CREATED.equals(i.getStatus()) && !cashier.issued(i))) {
+        // The bank may have refused because the page is over anyway: then its status, asked for just now, says so.
+        if (invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream().anyMatch(i -> notClosed.contains(i.getExternalId())
+                && (PaymentInvoice.CREATED.equals(i.getStatus()) || mayTakeAnotherCard(i, now)))) {
             throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
         }
         return true;
+    }
+
+    private static boolean mayTakeAnotherCard(PaymentInvoice i, Instant now) {
+        return PaymentInvoice.FAILURE.equals(i.getStatus()) && i.getExpiresAt() != null
+                && i.getExpiresAt().plus(SumChangeGuard.BANK_LAG).isAfter(now);
     }
 
     private void requireNothingInFlight(byte[] orderId) {
@@ -333,14 +348,18 @@ public class OnlinePaymentService {
         }
     }
 
-    private void removeQuietly(PaymentInvoice inv) {
+    /** @return whether the bank agreed to close the page */
+    private boolean removeQuietly(PaymentInvoice inv) {
+        boolean closed = true;
         try {
             cashiers.of(inv).api().remove(inv.getExternalId());
         } catch (MonobankGateway.MonobankException e) {
+            closed = false;
             log.debug("monobank remove {} failed: {}", inv.getExternalId(), e.getMessage());
         }
         // Re-read the real state: if it was paid a second ago, that must still be credited.
         refresh(inv);
+        return closed;
     }
 
     /** Is there a payment the bank is still processing (do not cancel the order under it)? */

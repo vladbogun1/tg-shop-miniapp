@@ -31,7 +31,7 @@ class SumChangeGuard {
     /** The bank calls take no longer than this, so that the lock still has time left for the change itself. */
     private static final Duration BANK_BUDGET = OnlinePaymentService.START_LOCK_TTL.dividedBy(2);
     /** The bank counts the life of a page from its own creation of it, a little later than our {@code expiresAt}. */
-    private static final Duration BANK_LAG = Duration.ofMinutes(10);
+    static final Duration BANK_LAG = Duration.ofMinutes(10);
     /** The page takes no money any more; a page of any other status, a new one of the bank too, is asked about. */
     private static final Set<String> OVER = Set.of(PaymentInvoice.EXPIRED, PaymentInvoice.SUCCESS,
             PaymentInvoice.REVERSED);

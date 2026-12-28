@@ -89,7 +89,7 @@ class SellerPlan {
     }
 
     @Nullable
-    private String notReady(Seller s, SellerRule rule) {
+    String notReady(Seller s, SellerRule rule) {
         return readiness.stream().map(r -> r.notReady(s.id(), rule)).filter(Objects::nonNull).findFirst().orElse(null);
     }
 

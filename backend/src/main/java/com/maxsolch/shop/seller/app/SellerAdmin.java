@@ -78,6 +78,12 @@ public class SellerAdmin {
         return sellers.all().stream().map(s -> new SellerOption(s.id(), s.name(), s.main())).toList();
     }
 
+    /** Before it becomes the main one: a seller whose own cashier has lost its token would stop online payments. */
+    @Nullable
+    public String notReadyAsMain(byte[] id) {
+        return plan.notReady(sellers.of(id), SellerRule.FIXED);
+    }
+
     public SellersResponse setRule(SellerRule rule, long reserveMinor) {
         requireAmount(reserveMinor);
         if (rule == SellerRule.TURNOVER) {

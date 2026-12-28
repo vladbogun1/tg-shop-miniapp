@@ -132,6 +132,7 @@ class TwoSellersIT extends AbstractMysqlIT {
         jdbc.update("UPDATE payment_invoices SET seller_id = NULL");
         jdbc.update("DELETE FROM cashiers WHERE key_source <> 'ENV'");
         jdbc.update("DELETE FROM seller_years");
+        jdbc.update("DELETE FROM shop_settings WHERE setting_key LIKE 'system.seller.limit%'");
         jdbc.update("UPDATE sellers SET main = NULL, share = 0");
         jdbc.update("DELETE FROM sellers WHERE id <> ?", (Object) CashierAccount.firstId());
         jdbc.update("UPDATE sellers SET main = 1");
@@ -380,6 +381,32 @@ class TwoSellersIT extends AbstractMysqlIT {
     }
 
     @Test
+    void aRefusedCardLeavesThePageOfAnotherCashierToBeClosed() {
+        cabinets.select(second);
+        byte[] order = order(300_00);
+        String old = pay(order);
+        when(mono1.status(old)).thenReturn(status(old, PaymentInvoice.FAILURE, null)); // stays so once removed, too
+        payments.applyWebhook(FIRST, status(old, PaymentInvoice.FAILURE, null));
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        doThrow(new MonobankGateway.MonobankException(503, "DOWN", "bank is down")).doNothing().when(mono1).remove(old);
+
+        assertThatThrownBy(() -> pay(order)).isInstanceOf(DomainException.Conflict.class);
+        assertThat(pay(order)).startsWith("m2-");
+    }
+
+    @Test
+    void aSellerWhoseCashierLostItsTokenDoesNotBecomeTheMainOne() {
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        jdbc.update("UPDATE cashiers SET sealed_key = NULL, key_source = 'NONE' WHERE key_source = 'SEALED'");
+
+        assertThatThrownBy(() -> cabinets.select(second)).hasMessageContaining("нет рабочего токена");
+
+        assertThat(view(FIRST).main()).isTrue();
+        assertThat(cabinets.list().accounts()).filteredOn(a -> a.creating()).singleElement()
+                .matches(a -> a.id().equals(FIRST));
+    }
+
+    @Test
     void anInvoiceOfATokenChangedMeanwhileIsClosedAndNotSaved() {
         cashiers.setToken(second, TOKEN2, "123456", ADMIN);
         cabinets.select(second);
@@ -457,7 +484,6 @@ class TwoSellersIT extends AbstractMysqlIT {
 
         assertThat(jdbc.queryForObject("SELECT setting_value FROM shop_settings WHERE setting_key LIKE 'system.seller.limitWarned.%'",
                 String.class)).isEqualTo("100");
-        jdbc.update("DELETE FROM shop_settings WHERE setting_key LIKE 'system.seller.limitWarned.%'");
     }
 
     @Test

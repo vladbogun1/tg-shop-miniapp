@@ -7,6 +7,7 @@ import com.maxsolch.shop.delivery.domain.NpAccount;
 import com.maxsolch.shop.delivery.domain.NpConnections;
 import com.maxsolch.shop.delivery.infra.NpAccountRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.SellerAdmin;
 import com.maxsolch.shop.seller.app.Sellers;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class NpAccountAdmin {
     private final NpAccountRepository repository;
     private final NpAccounts accounts;
     private final Sellers sellers;
+    private final SellerAdmin plans;
     private final NpAccountKeys keys;
     private final NpAccountUse use;
     private final NovaPoshtaSenderService senders;
@@ -37,12 +39,13 @@ public class NpAccountAdmin {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    NpAccountAdmin(NpAccountRepository repository, NpAccounts accounts, Sellers sellers, NpAccountKeys keys, NpAccountUse use,
+    NpAccountAdmin(NpAccountRepository repository, NpAccounts accounts, Sellers sellers, SellerAdmin plans, NpAccountKeys keys, NpAccountUse use,
                    NovaPoshtaSenderService senders, NpConnections connections, AdminAuditService audit,
                    TransactionTemplate tx, Clock clock) {
         this.repository = repository;
         this.accounts = accounts;
         this.sellers = sellers;
+        this.plans = plans;
         this.keys = keys;
         this.use = use;
         this.senders = senders;
@@ -158,6 +161,10 @@ public class NpAccountAdmin {
             repository.setCreating(a.getId());
             use.keepOrders();
             sellers.makeMain(a.getId(), a.getName());
+            String why = plans.notReadyAsMain(a.getId());
+            if (why != null) {
+                throw NpErrors.bad(title(a) + " не готов к новым заказам: " + why);
+            }
         });
         record("NP_ACCOUNT_SELECT", a, "новые заказы отправляет " + title(a) + " (раньше — «" + was + "»)");
         return list();
