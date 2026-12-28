@@ -2,12 +2,20 @@
 
 /** Message composer of the support chat: text, one image (picker or paste), length counter. */
 import { ImagePlus, Send } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { type SendMessageRequest } from "@shop/core/types";
 import { useI18n } from "@/i18n/context";
 import { supportApi, supportErrorText } from "../queries";
 
-export function Composer({ onSend, maxLength }: { onSend: (req: SendMessageRequest) => Promise<void>; maxLength: number }) {
+export function Composer({
+  onSend,
+  maxLength,
+  reply,
+}: {
+  onSend: (req: SendMessageRequest) => Promise<void>;
+  maxLength: number;
+  reply?: ReactNode;
+}) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -81,6 +89,7 @@ export function Composer({ onSend, maxLength }: { onSend: (req: SendMessageReque
 
   return (
     <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3 py-3">
+      {reply}
       {error && (
         <p role="alert" className="mb-1.5 px-1 text-[12px] font-semibold text-[var(--danger)]">
           {error}

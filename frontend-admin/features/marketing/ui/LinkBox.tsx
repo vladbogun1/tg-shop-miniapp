@@ -4,7 +4,7 @@ import { Check, Copy, Download, QrCode as QrIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
-import { copyText } from "@/components/ui/CopyButton";
+import { copyText } from "@shop/ui/copy-text";
 import { QrCode } from "@/components/ui/QrCode";
 import { PLACEMENT } from "../model/placement";
 import type { AdLink } from "../model/types";

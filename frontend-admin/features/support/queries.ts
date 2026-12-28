@@ -108,7 +108,7 @@ export function useSendSupportMessage(threadId: string, onSent: () => void) {
   const qc = useQueryClient();
   const cache = useSupportChatCache(threadId);
   return useApiMutation({
-    mutationFn: (text: string) => supportApi.send(threadId, { type: "TEXT", text }),
+    mutationFn: (msg: { text: string; replyToMessageId?: number }) => supportApi.send(threadId, { type: "TEXT", ...msg }),
     errorFallback: "Не удалось отправить",
     onSuccess: (msg) => {
       cache.append(msg);
@@ -119,11 +119,11 @@ export function useSendSupportMessage(threadId: string, onSent: () => void) {
 }
 
 /** Картинка или PDF: загрузка, затем сообщение с вложением. */
-export function useSendSupportFile(threadId: string) {
+export function useSendSupportFile(threadId: string, onSent?: () => void) {
   const qc = useQueryClient();
   const cache = useSupportChatCache(threadId);
   return useApiMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, replyToMessageId }: { file: File; replyToMessageId?: number }) => {
       const isImage = file.type.startsWith("image/");
       const { key } = await supportApi.uploadAttachment(threadId, file);
       const body: SendMessageRequest = {
@@ -131,6 +131,7 @@ export function useSendSupportFile(threadId: string) {
         attachmentUrl: key,
         fileName: file.name,
         mimeType: file.type,
+        replyToMessageId,
       };
       return supportApi.send(threadId, body);
     },
@@ -138,6 +139,7 @@ export function useSendSupportFile(threadId: string) {
     onSuccess: (msg) => {
       cache.append(msg);
       refreshSupport(qc);
+      onSent?.();
     },
   });
 }

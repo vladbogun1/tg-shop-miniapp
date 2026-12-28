@@ -1,14 +1,20 @@
 "use client";
 
 import { Ban, CheckCircle2, Clock, MessageCircle, RotateCcw, XCircle } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type customerCancelMode } from "@shop/core/orders";
 import { type OrderDetail } from "@shop/core/types";
 import { useI18n } from "@/i18n/context";
 import { useGuestTOrNull } from "@/i18n/guest-order";
 import { useFmt } from "@/lib/use-fmt";
-import { CancelOrder, RequestCancel } from "./CancelForms";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 import { tint, tintOver } from "@shop/ui/tint";
+
+// Формы нужны только после нажатия «Отменить» — в бандл страницы заказа не входят.
+const FormLoading = () => <div className="shimmer h-64 max-w-xl" aria-hidden />;
+const CancelOrder = dynamic(() => withChunkStub(import("./CancelForms").then((m) => m.CancelOrder)), { loading: FormLoading });
+const RequestCancel = dynamic(() => withChunkStub(import("./CancelForms").then((m) => m.RequestCancel)), { loading: FormLoading });
 
 type CancelMode = ReturnType<typeof customerCancelMode>;
 

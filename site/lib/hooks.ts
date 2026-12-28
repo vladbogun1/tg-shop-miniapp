@@ -60,10 +60,3 @@ export function useEscape(active: boolean, onEscape: () => void): void {
     return () => window.removeEventListener("keydown", h);
   }, [active, onEscape]);
 }
-
-export function copyText(value: string): Promise<boolean> {
-  return navigator.clipboard?.writeText(value).then(
-    () => true,
-    () => false
-  ) ?? Promise.resolve(false);
-}

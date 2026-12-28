@@ -3,6 +3,8 @@
 import { Check, Copy, Gift } from "lucide-react";
 import { useState } from "react";
 import { reviewBonusText } from "@shop/core/bonuses";
+import { copyText } from "@shop/ui/copy-text";
+import { toast } from "@shop/ui/toast";
 import type { BonusCode } from "@/features/reviews/api";
 import { useT } from "@/i18n/context";
 import { formatDate } from "@/lib/format";
@@ -49,13 +51,10 @@ export function CopyCode({ value }: { value: string }) {
       type="button"
       onClick={async () => {
         haptic();
-        try {
-          await navigator.clipboard.writeText(value);
+        if (await copyText(value)) {
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1600);
-        } catch {
-          /* clipboard unavailable */
-        }
+        } else toast.error(t("common.copyFailed"));
       }}
       aria-label={copied ? t("reviews.bonus.copied") : t("reviews.bonus.copy", { code: value })}
       className="tap nb-press flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)]"

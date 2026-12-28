@@ -3,8 +3,9 @@
 /** Square icon button that copies a value (TTN etc.) and flashes a check mark. */
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { copyText } from "@shop/ui/copy-text";
+import { toast } from "@shop/ui/toast";
 import { useT } from "@/i18n/context";
-import { copyText } from "@/lib/hooks";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const t = useT();
@@ -16,7 +17,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         if (await copyText(value)) {
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1600);
-        }
+        } else toast.error(t("common.copyFailed"));
       }}
       aria-label={t("common.copy", { label })}
       title={copied ? t("common.copied") : t("common.copy", { label })}

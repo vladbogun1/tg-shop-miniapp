@@ -3,6 +3,7 @@ package com.maxsolch.shop.order.app;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderMoney;
+import com.maxsolch.shop.platform.util.Texts;
 import org.springframework.stereotype.Component;
 
 /**
@@ -48,7 +49,8 @@ class CustomerNews {
             case OrderEvents.CancelRequestResolved e -> customer.notifyCustomerCancelRequest(order, e.approved());
             case OrderEvents.ChatMessagePosted e -> {
                 if (e.fromAdmin()) {
-                    customer.onAdminChatMessage(order, e.preview());
+                    // The whole text: the one-line preview would lose the line breaks of payment details.
+                    customer.onAdminChatMessage(order, Texts.blankToNull(e.text()) == null ? e.preview() : e.text());
                 }
             }
         }

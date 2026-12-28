@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
-import { copyText } from "@/components/ui/CopyButton";
+import { copyText } from "@shop/ui/copy-text";
 import type { AdminProduct } from "@/features/product";
 import { cn } from "@/lib/cn";
 import { PLACEMENT } from "../model/placement";

@@ -25,6 +25,7 @@ export function casePromoTexts(t: CaseT): CasePromoTexts {
     label: t("case.promo.label"),
     copy: t("case.promo.copy"),
     copied: t("case.promo.copied"),
+    copyFailed: t("common.copyFailed"),
     validUntil: t("case.promo.validUntil"),
     used: t("case.promo.used"),
   };

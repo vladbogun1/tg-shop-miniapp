@@ -7,8 +7,6 @@ export const uk: RuDictionary = {
   "common.confirm": "Підтвердити",
   "common.toHome": "На головну",
   "common.sessionExpired": "Сесія закінчилася, увійдіть знову",
-  "common.copy": "Скопіювати: {label}",
-  "common.copied": "Скопійовано",
   "common.showAll": "Дивитися всі",
 
   "meta.title": "ChiSetup — ігрові девайси для твого сетапу",
