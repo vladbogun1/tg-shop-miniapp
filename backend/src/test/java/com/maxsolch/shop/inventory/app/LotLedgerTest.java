@@ -213,6 +213,28 @@ class LotLedgerTest {
     }
 
     @Test
+    void aSplitPartIsSoldInTheTurnOfItsLot_notAtTheEndOfTheLine() {
+        StockLot first = lot(3, "MANUAL");
+        StockLot second = lot(4, "MANUAL");
+
+        StockLot part = ledger.split(first, 2);
+        StockLot again = ledger.split(part, 1);
+
+        assertThat(repo.findKey(PAD, null)).extracting(StockLot::getId)
+                .containsExactly(first.getId(), part.getId(), again.getId(), second.getId());
+        ledger.take(PAD, null, 4, null);
+        assertThat(second.getQtyLeft()).isEqualTo(3);
+        assertThat(part.getQtyLeft() + again.getQtyLeft() + first.getQtyLeft()).isZero();
+    }
+
+    @Test
+    void anArrivalRemembersItsReceipt_soOneReceiptCannotMakeTwoLots() {
+        assertThat(ledger.receive(PAD, null, 77, 5).getReceiptUnitId()).isEqualTo(77);
+        StockLot found = ledger.reattach(lot(2, "MANUAL"), 1, 78);
+        assertThat(found.getReceiptUnitId()).isNull();      // found on the shelf, not received
+    }
+
+    @Test
     void syncProduct_reportsHowMuchEachLineMoved() {
         when(repo.findOfProduct(any())).thenAnswer(inv -> List.copyOf(store));
         lot(5, "OPENING");

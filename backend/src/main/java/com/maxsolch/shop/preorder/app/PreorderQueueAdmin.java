@@ -23,7 +23,6 @@ import com.maxsolch.shop.procurement.domain.BatchQueue;
 import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatch.Distribution;
-import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.customer.app.Customers;
 import com.maxsolch.shop.platform.tx.DomainEvents;
@@ -84,9 +83,9 @@ public class PreorderQueueAdmin {
         batches.require(id);
         List<PreorderSubscription> rows = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (PreorderBatchItem i : batches.linesOf(id)) {
-            if (seen.add(Lines.key(i.getProductId(), i.getVariantId()))) {
-                rows.addAll(subs.queue(i.getProductId(), i.getVariantId()));
+        for (BatchCatalog.Goods g : batches.goodsOf(id)) {
+            if (seen.add(Lines.key(g.productId(), g.variantId()))) {
+                rows.addAll(subs.queue(g.productId(), g.variantId()));
             }
         }
         return toSubscribers(rows);
@@ -115,7 +114,7 @@ public class PreorderQueueAdmin {
      * the period and that were held, bought or expired (finished places by the quantity they asked for);
      * {@code boughtFromHold} / {@code expired} are units of places that were notified and closed as
      * BOUGHT / EXPIRED in the period. So the conversion mixes two cohorts when a hold spans the border —
-     * fine for periods of weeks. {@code arrivedUnits} — qty arrived in batches marked arrived in the period.
+     * fine for periods of weeks. {@code arrivedUnits} — good units whose box came in the period.
      */
     @Transactional(readOnly = true)
     public PreorderDtos.MetricsDto metrics(LocalDate from, LocalDate to) {
@@ -179,13 +178,8 @@ public class PreorderQueueAdmin {
         }
         Map<String, Product> byId = lineProducts.productsOf(rows.stream().map(r -> (byte[]) r[0]).toList());
         Map<String, PreorderBatch> openByLine = new HashMap<>();
-        List<PreorderBatch> open = batches.openBatches();
-        Map<Long, PreorderBatch> openById = open.stream().collect(Collectors.toMap(PreorderBatch::getId, Function.identity()));
-        if (!open.isEmpty()) {
-            for (PreorderBatchItem i : batches.linesOfBatches(openById.keySet())) {
-                openByLine.putIfAbsent(Lines.key(i.getProductId(), i.getVariantId()),
-                        openById.get(i.getBatchId()));
-            }
+        for (BatchCatalog.ComingLine l : batches.onTheWay()) {
+            openByLine.putIfAbsent(Lines.key(l.productId(), l.variantId()), l.batch());
         }
         Map<String, Long> peopleOfProduct = new HashMap<>();
         for (Object[] w : subs.waitingByProduct()) {

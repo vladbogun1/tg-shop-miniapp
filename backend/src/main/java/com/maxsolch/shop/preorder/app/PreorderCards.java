@@ -14,7 +14,6 @@ import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.procurement.domain.BatchEta;
 import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
-import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.translation.app.TranslationService;
 import com.maxsolch.shop.translation.domain.ContentLocale;
 import com.maxsolch.shop.translation.domain.TranslationEntityType;
@@ -55,9 +54,8 @@ class PreorderCards {
     /** ETA of the soonest open public batch per line. */
     Map<String, EtaDto> openEtas() {
         Map<String, PreorderBatch> best = new HashMap<>();
-        for (BatchCatalog.PublicLine row : batches.publicLines()) {
-            PreorderBatchItem i = row.item();
-            best.merge(Lines.key(i.getProductId(), i.getVariantId()), row.batch(), BatchEta::sooner);
+        for (BatchCatalog.ComingLine row : batches.publicLines()) {
+            best.merge(Lines.key(row.productId(), row.variantId()), row.batch(), BatchEta::sooner);
         }
         LocalDate today = shopZone.today(clock);
         Map<String, EtaDto> out = new HashMap<>();
@@ -67,8 +65,8 @@ class PreorderCards {
 
     EtaDto openEta(byte[] productId, byte[] variantId) {
         PreorderBatch best = null;
-        for (BatchCatalog.PublicLine row : batches.publicLines(productId)) {
-            if (Arrays.equals(row.item().getVariantId(), variantId)) {
+        for (BatchCatalog.ComingLine row : batches.publicLines(productId)) {
+            if (Arrays.equals(row.variantId(), variantId)) {
                 best = best == null ? row.batch() : BatchEta.sooner(best, row.batch());
             }
         }

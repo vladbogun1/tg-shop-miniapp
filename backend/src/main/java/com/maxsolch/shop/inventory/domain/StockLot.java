@@ -35,10 +35,11 @@ public class StockLot {
 
     /**
      * The order units leave the shelf: the old stock ({@link Kind#OPENING}) first — the owner sells it off before the
-     * batches — then by arrival (ascending id).
+     * batches — then by arrival (ascending id). A part split off a lot keeps the place of the lot it came from.
      */
     public static final Comparator<StockLot> SALE_ORDER = Comparator
             .comparingInt((StockLot l) -> Kind.OPENING.name().equals(l.getKind()) ? 0 : 1)
+            .thenComparing(StockLot::place)
             .thenComparing(StockLot::getId);
 
     @Id
@@ -58,6 +59,14 @@ public class StockLot {
     @Column(name = "batch_item_id")
     private Long batchItemId;
 
+    /** The receipt that put these units on the shelf; unique, so one receipt never makes two lots (V114). */
+    @Column(name = "receipt_unit_id")
+    private Long receiptUnitId;
+
+    /** The lot this one was split from: it is sold in that lot's turn (V114); null = its own. */
+    @Column(name = "fifo_origin_id")
+    private Long fifoOriginId;
+
     @Column(name = "qty_in", nullable = false)
     private int qtyIn;
 
@@ -76,6 +85,11 @@ public class StockLot {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** Whose turn in the line these units have. */
+    public Long place() {
+        return fifoOriginId == null ? id : fifoOriginId;
+    }
 
     public boolean batch() {
         return Kind.BATCH.name().equals(kind);

@@ -55,10 +55,14 @@ public class LotSources {
         this.batches = batches;
     }
 
-    /** Lines of arrived batches with this product, newest batch first; {@code lots} = the product's lots. */
+    /**
+     * Lines of arrived batches units on the shelf may have come with, newest batch first; {@code lots} = the product's
+     * lots. A receipt of the new section is not offered: its box was counted, and a missed unit is added to the supply.
+     */
     @Transactional(readOnly = true)
     public List<BatchLineOptionDto> batchLines(Product p, List<StockLot> lots) {
-        List<PreorderBatchItem> lines = items.findByProductIdOrderByIdAsc(p.getId());
+        List<PreorderBatchItem> lines = items.findByProductIdOrderByIdAsc(p.getId()).stream()
+                .filter(PreorderBatchItem::takesHandUnits).toList();
         if (lines.isEmpty()) {
             return List.of();
         }
@@ -77,7 +81,7 @@ public class LotSources {
             UnitCost c = book.ofItem(i.getId());
             out.add(new BatchLineOptionDto(i.getId(), b.getId(), b.getTitle(),
                     i.getVariantId() == null ? null : UuidUtil.toString(i.getVariantId()), v == null ? null : v.getName(),
-                    CostingService.qtyOf(i), onLots, c.minor(), c.preliminary(), b.getArrivedAt()));
+                    CostingService.qtyOf(i), onLots, c.minor(), c.preliminary(), i.cameAt(b)));
         }
         out.sort(Comparator.comparing(BatchLineOptionDto::batchId).reversed());
         return out;
@@ -163,7 +167,7 @@ public class LotSources {
 
     private PreorderBatchItem arrivedLine(Long batchItemId, byte[] productId, byte[] variantId) {
         PreorderBatchItem line = batchItemId == null ? null : items.findById(batchItemId).orElse(null);
-        boolean same = line != null && Arrays.equals(line.getProductId(), productId)
+        boolean same = line != null && line.takesHandUnits() && Arrays.equals(line.getProductId(), productId)
                 && Arrays.equals(line.getVariantId(), variantId);
         PreorderBatch b = same ? batches.findById(line.getBatchId()).orElse(null) : null;
         if (b == null || b.getStatus() != PreorderBatch.Status.ARRIVED) {

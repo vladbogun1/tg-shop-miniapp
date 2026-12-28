@@ -126,13 +126,14 @@ public class CostingService {
         Set<Long> batchIds = items.findAllById(itemIds).stream().map(PreorderBatchItem::getBatchId)
                 .collect(Collectors.toSet());
         for (PreorderBatch b : batches.findAllById(batchIds)) {
-            List<PreorderBatchItem> lines = items.findByBatchIdOrderByIdAsc(b.getId());
+            List<PreorderBatchItem> lines = linesOf(b.getId());
             BatchCost.Result r = compute(b, lines);
+            Map<Long, BatchCost.LineCost> costs = r.byLine();
             boolean preliminary = !b.isCostsFinal() || !r.problems().isEmpty();
             book.batchById.put(b.getId(), b);
             for (PreorderBatchItem i : lines) {
                 book.batchItems.put(i.getId(), i);
-                BatchCost.LineCost c = r.byLine().get(i.getId());
+                BatchCost.LineCost c = costs.get(i.getId());
                 if (c != null) {
                     book.lineCosts.put(i.getId(), c);
                 }
@@ -147,7 +148,7 @@ public class CostingService {
     @Transactional(readOnly = true)
     public BatchMoneyDto money(long batchId) {
         PreorderBatch b = batch(batchId);
-        List<PreorderBatchItem> lines = items.findByBatchIdOrderByIdAsc(batchId);
+        List<PreorderBatchItem> lines = linesOf(batchId);
         List<BatchExpense> ex = expenses.findByBatchIdOrderByIdAsc(batchId);
         BatchCost.Result r = compute(b, lines, ex);
         Map<Long, BatchCost.LineCost> cost = r.byLine();
@@ -335,6 +336,11 @@ public class CostingService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** The lines that cost money: a plan whose goods arrive as receipts of their own would count them twice. */
+    private List<PreorderBatchItem> linesOf(long batchId) {
+        return items.findByBatchIdOrderByIdAsc(batchId).stream().filter(i -> !i.plan()).toList();
+    }
 
     private PreorderBatch batch(long id) {
         return batches.findById(id).orElseThrow(() -> new DomainException.NotFound(ProcurementError.BATCH_NOT_FOUND));

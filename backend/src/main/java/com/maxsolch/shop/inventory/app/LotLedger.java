@@ -93,6 +93,7 @@ public class LotLedger {
     public StockLot receive(byte[] productId, byte[] variantId, long batchItemId, int qty) {
         StockLot lot = newLot(productId, variantId, StockLot.Kind.BATCH, qty);
         lot.setBatchItemId(batchItemId);
+        lot.setReceiptUnitId(batchItemId);
         return lots.save(lot);
     }
 
@@ -116,12 +117,13 @@ public class LotLedger {
     }
 
     /**
-     * {@code qty} units on the shelf of {@code from} become a lot of their own (same kind, right behind it), so
+     * {@code qty} units on the shelf of {@code from} become a lot of their own (same kind, sold in its turn), so
      * they can get a cost of their own. The shelf total does not change.
      */
     public StockLot split(StockLot from, int qty) {
         shrink(from, qty);
         StockLot part = newLot(from.getProductId(), from.getVariantId(), StockLot.Kind.valueOf(from.getKind()), qty);
+        part.setFifoOriginId(from.place());
         return lots.save(part);
     }
 

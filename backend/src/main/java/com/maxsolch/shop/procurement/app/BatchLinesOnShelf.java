@@ -24,7 +24,7 @@ class BatchLinesOnShelf implements ArrivedBatchLines {
     @Override
     public boolean isArrivedLine(long batchItemId, byte[] productId, byte[] variantId) {
         PreorderBatchItem line = items.findById(batchItemId).orElse(null);
-        if (line == null || !Arrays.equals(line.getProductId(), productId)
+        if (line == null || !line.takesHandUnits() || !Arrays.equals(line.getProductId(), productId)
                 || !Arrays.equals(line.getVariantId(), variantId)) {
             return false;
         }

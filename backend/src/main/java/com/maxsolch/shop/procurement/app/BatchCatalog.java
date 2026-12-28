@@ -5,15 +5,20 @@ import com.maxsolch.shop.procurement.domain.ProcurementError;
 import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
+import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
+import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
+import com.maxsolch.shop.procurement.infra.SupplyRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Read side of batches for the modules above procurement (the pre-order queue, the margin report): which batches
@@ -23,19 +28,25 @@ import java.util.Optional;
 @Service
 public class BatchCatalog {
 
-    private static final List<PreorderBatch.Status> OPEN = List.of(PreorderBatch.Status.ORDERED,
-            PreorderBatch.Status.IN_TRANSIT, PreorderBatch.Status.CUSTOMS);
+    /** Goods a batch still has to bring; {@code variantId} null = a product without variants. */
+    public record ComingLine(byte[] productId, byte[] variantId, PreorderBatch batch) {
+    }
 
-    /** A line of a batch customers can see (on the way, pre-order open) with its batch. */
-    public record PublicLine(PreorderBatchItem item, PreorderBatch batch) {
+    /** A product (variant) named in a batch. */
+    public record Goods(byte[] productId, byte[] variantId) {
     }
 
     private final PreorderBatchRepository batches;
     private final PreorderBatchItemRepository items;
+    private final SupplyLineRepository supplyLines;
+    private final SupplyRepository supplies;
 
-    public BatchCatalog(PreorderBatchRepository batches, PreorderBatchItemRepository items) {
+    public BatchCatalog(PreorderBatchRepository batches, PreorderBatchItemRepository items,
+                        SupplyLineRepository supplyLines, SupplyRepository supplies) {
         this.batches = batches;
         this.items = items;
+        this.supplyLines = supplyLines;
+        this.supplies = supplies;
     }
 
     public Optional<PreorderBatch> find(long id) {
@@ -46,17 +57,26 @@ public class BatchCatalog {
         return batches.findById(id).orElseThrow(() -> new DomainException.NotFound(ProcurementError.BATCH_NOT_FOUND_BY_ID, String.valueOf(id)));
     }
 
-    /** Batches still on the way (ordered, in transit, at customs), newest first. */
-    public List<PreorderBatch> openBatches() {
-        return batches.findByStatusInOrderByCreatedAtDesc(OPEN);
+    /** What came with a batch, as the money sees it (a plan carried over from the old screen is not an arrival). */
+    public List<PreorderBatchItem> receiptsOf(long batchId) {
+        return items.findByBatchIdOrderByIdAsc(batchId).stream().filter(i -> !i.plan()).toList();
     }
 
-    public List<PreorderBatchItem> linesOf(long batchId) {
-        return items.findByBatchIdOrderByIdAsc(batchId);
+    /** What was ordered in a batch, whether it came or not. */
+    public List<Goods> goodsOf(long batchId) {
+        Optional<Supply> supply = supplies.findByBatchId(batchId);
+        if (supply.isEmpty()) {
+            return items.findByBatchIdOrderByIdAsc(batchId).stream()
+                    .map(i -> new Goods(i.getProductId(), i.getVariantId())).toList();
+        }
+        return supplyLines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(supply.get().getId()).stream()
+                .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null)
+                .map(l -> new Goods(l.getProductId(), l.getVariantId())).toList();
     }
 
-    public List<PreorderBatchItem> linesOfBatches(Collection<Long> batchIds) {
-        return items.findByBatchIdIn(batchIds);
+    /** One box came, another one is still expected. */
+    public boolean partlyArrived(long batchId) {
+        return supplies.findByBatchId(batchId).map(s -> s.getPhase() == Supply.Phase.PARTIAL).orElse(false);
     }
 
     /** Units that arrived through batches marked arrived in [from, to). */
@@ -64,21 +84,23 @@ public class BatchCatalog {
         return items.arrivedBetween(from, to);
     }
 
-    /** Lines of batches customers can see. */
-    public List<PublicLine> publicLines() {
-        return items.findPublicLines().stream().map(BatchCatalog::publicLine).toList();
+    /** Everything on the way, newest batch first. */
+    public List<ComingLine> onTheWay() {
+        return Stream.concat(supplyLines.expected().stream(), items.expectedWithoutSupply().stream())
+                .map(r -> new ComingLine((byte[]) r[0], (byte[]) r[1], (PreorderBatch) r[2])).toList();
+    }
+
+    /** Of what is on the way, the part customers may see: its pre-order is open. */
+    public List<ComingLine> publicLines() {
+        return onTheWay().stream().filter(l -> l.batch().isPreorderOpen()).toList();
     }
 
     /** The same, for one product. */
-    public List<PublicLine> publicLines(byte[] productId) {
-        return items.findPublicLines(productId).stream().map(BatchCatalog::publicLine).toList();
+    public List<ComingLine> publicLines(byte[] productId) {
+        return publicLines().stream().filter(l -> Arrays.equals(l.productId(), productId)).toList();
     }
 
-    private static PublicLine publicLine(Object[] row) {
-        return new PublicLine((PreorderBatchItem) row[0], (PreorderBatch) row[1]);
-    }
-
-    /** When goods are expected, as the customer sees it (the batch is still on the way). */
+    /** When goods are expected, as the customer sees it (the batch, or the rest of it, is still on the way). */
     public static EtaDto eta(PreorderBatch b, LocalDate today) {
         PreorderBatch.EtaMode mode = b.etaModeEnum();
         boolean hidden = mode == PreorderBatch.EtaMode.HIDDEN;

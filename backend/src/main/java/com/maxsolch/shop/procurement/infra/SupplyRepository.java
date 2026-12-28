@@ -16,6 +16,8 @@ public interface SupplyRepository extends JpaRepository<Supply, Long> {
     @Query("select s from Supply s where s.id = :id")
     Optional<Supply> lockById(@Param("id") long id);
 
+    Optional<Supply> findByBatchId(long batchId);
+
     /** The AI prepares cards for them. */
     @Query(value = "select id from supplies where deleted_at is null and phase not in ('CANCELLED', 'MERGED') "
             + "and json_extract(details, '$.cards.busy') = true order by id", nativeQuery = true)

@@ -18,21 +18,18 @@ public interface PreorderBatchItemRepository extends JpaRepository<PreorderBatch
     List<PreorderBatchItem> findByProductIdOrderByIdAsc(byte[] productId);
 
     /**
-     * Lines of batches customers can see: still on the way and with the pre-order open. Each row is
-     * {@code [PreorderBatchItem, PreorderBatch]}.
+     * What the batches of the old screen that have no supply still bring. Each row is
+     * {@code [productId, variantId, PreorderBatch]}, as in {@link SupplyLineRepository#expected}.
      */
-    @Query("select i, b from PreorderBatchItem i, PreorderBatch b where b.id = i.batchId "
-            + "and b.preorderOpen = true and b.status in (com.maxsolch.shop.procurement.domain.PreorderBatch.Status.ORDERED, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.IN_TRANSIT, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.CUSTOMS)")
-    List<Object[]> findPublicLines();
+    @Query("select i.productId, i.variantId, b from PreorderBatchItem i, PreorderBatch b where b.id = i.batchId "
+            + "and b.status in (com.maxsolch.shop.procurement.domain.PreorderBatch.Status.ORDERED, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.IN_TRANSIT, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.CUSTOMS) "
+            + "and not exists (select 1 from Supply s where s.batchId = b.id) order by b.createdAt desc, i.id")
+    List<Object[]> expectedWithoutSupply();
 
-    /** The same, for one product. */
-    @Query("select i, b from PreorderBatchItem i, PreorderBatch b where b.id = i.batchId "
-            + "and b.preorderOpen = true and b.status in (com.maxsolch.shop.procurement.domain.PreorderBatch.Status.ORDERED, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.IN_TRANSIT, com.maxsolch.shop.procurement.domain.PreorderBatch.Status.CUSTOMS) "
-            + "and i.productId = :productId")
-    List<Object[]> findPublicLines(@Param("productId") byte[] productId);
-
-    /** Units that arrived through batches marked arrived in [from, to). */
+    /** Good units whose box came in [from, to); the lines of the old screen came with their whole batch. */
     @Query("select coalesce(sum(i.qtyArrived), 0) from PreorderBatchItem i, PreorderBatch b "
-            + "where b.id = i.batchId and b.status = com.maxsolch.shop.procurement.domain.PreorderBatch.Status.ARRIVED and b.arrivedAt >= :from and b.arrivedAt < :to")
+            + "where b.id = i.batchId and b.status = com.maxsolch.shop.procurement.domain.PreorderBatch.Status.ARRIVED "
+            + "and coalesce(i.physicalAt, b.arrivedAt) >= :from and coalesce(i.physicalAt, b.arrivedAt) < :to "
+            + "and (i.receiptKind is null or i.receiptKind <> com.maxsolch.shop.procurement.domain.PreorderBatchItem.Receipt.DAMAGED)")
     long arrivedBetween(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
 }

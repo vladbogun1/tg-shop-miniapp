@@ -10,7 +10,6 @@ import java.util.Optional;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
-import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.platform.i18n.Messages;
@@ -100,9 +99,8 @@ public class PreorderQueueReader {
         LocalDate today = shopZone.today(clock);
         // variant id (or "" for the product itself) → its soonest open batch
         Map<String, PreorderBatch> lines = new LinkedHashMap<>();
-        for (BatchCatalog.PublicLine row : batches.publicLines(productId)) {
-            PreorderBatchItem i = row.item();
-            lines.merge(i.getVariantId() == null ? "" : UuidUtil.toString(i.getVariantId()),
+        for (BatchCatalog.ComingLine row : batches.publicLines(productId)) {
+            lines.merge(row.variantId() == null ? "" : UuidUtil.toString(row.variantId()),
                     row.batch(), BatchEta::sooner);
         }
         List<LineDto> lineDtos = new ArrayList<>();
@@ -131,13 +129,12 @@ public class PreorderQueueReader {
         LocalDate today = shopZone.today(clock);
         Map<Long, PreorderBatch> byBatch = new LinkedHashMap<>();
         Map<Long, List<ComingLineDto>> linesOf = new HashMap<>();
-        for (BatchCatalog.PublicLine row : batches.publicLines()) {
-            PreorderBatchItem i = row.item();
+        for (BatchCatalog.ComingLine row : batches.publicLines()) {
             PreorderBatch b = row.batch();
             byBatch.putIfAbsent(b.getId(), b);
             linesOf.computeIfAbsent(b.getId(), k -> new ArrayList<>()).add(new ComingLineDto(
-                    UuidUtil.toString(i.getProductId()),
-                    i.getVariantId() == null ? null : UuidUtil.toString(i.getVariantId())));
+                    UuidUtil.toString(row.productId()),
+                    row.variantId() == null ? null : UuidUtil.toString(row.variantId())));
         }
         return byBatch.values().stream()
                 .sorted(BatchEta::bySoonest)

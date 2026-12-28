@@ -103,7 +103,7 @@ public class StockLotCosting {
                 b == null ? null : b.getTitle(), l.getQtyIn(), l.getQtyLeft(), c.minor(), c.preliminary(),
                 l.getCreatedAt(), l.getBatchItemId(), purchase, extra, b == null ? null : b.getCurrency(),
                 item == null ? null : item.getUnitPriceFx(), b == null ? null : b.getFxRate(),
-                b == null ? null : b.getArrivedAt());
+                b == null ? null : item.cameAt(b));
     }
 
     /** Units on the shelf without a known cost (OPENING / MANUAL lots), one row per product (variant). */

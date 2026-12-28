@@ -66,7 +66,7 @@ public class BatchMarginService {
     @Transactional(readOnly = true)
     public BatchSalesDto batch(long batchId) {
         PreorderBatch pb = batches.find(batchId).orElseThrow(() -> new DomainException.NotFound(FinanceError.BATCH_NOT_FOUND));
-        List<PreorderBatchItem> lines = batches.linesOf(batchId);
+        List<PreorderBatchItem> lines = batches.receiptsOf(batchId);
         List<StockLot> batchLots = ledger.lotsOfBatchItems(lines.stream().map(PreorderBatchItem::getId).toList());
         CostBook book = costing.book(batchLots);
         Map<Long, StockLot> lotById = batchLots.stream().collect(Collectors.toMap(StockLot::getId, Function.identity()));
@@ -162,7 +162,8 @@ public class BatchMarginService {
                     v == null ? null : v.getName(), in, (int) s[0], (int) s[3], l, u.minor(), s[1], s[2],
                     s[1] - s[2]));
         }
-        Instant soldOut = arrived > 0 && left == 0 && reserved == 0 ? last : null;
+        // Another box is still to come: an empty shelf is not the end of the batch yet.
+        Instant soldOut = arrived > 0 && left == 0 && reserved == 0 && !batches.partlyArrived(batchId) ? last : null;
         Integer days = soldOut != null && pb.getArrivedAt() != null
                 ? (int) Math.max(0, Duration.between(pb.getArrivedAt(), soldOut).toDays()) : null;
         long profit = revenue - costSold;
