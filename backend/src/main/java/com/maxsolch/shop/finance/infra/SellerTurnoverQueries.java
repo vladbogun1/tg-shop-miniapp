@@ -38,15 +38,30 @@ public class SellerTurnoverQueries {
                 and m.occurred_at >= :from and m.occurred_at < :to) x
             group by x.seller""".formatted(ORDERS_SELLER);
 
-    /** The same sum as {@code OrderMoney.collectableMinor} less what has arrived. */
+    /**
+     * The same sum as {@code OrderMoney.codMinor}. A parcel on its way back brings nothing, unless only a part of it was
+     * refused: {@code uncollected_minor} is that part. What is due online ({@code OrderMoney.amountDueMinor}) comes to
+     * the seller's own cashier, or to the first one when it has none; the rest is collected by the seller.
+     */
     private static final String OPEN = """
-            select bin_to_uuid(%1$s) seller,
-                   sum(greatest(0, o.total_minor - greatest(0, o.uncollected_minor) - greatest(0, o.received_minor))) expected,
-                   sum(o.status in ('NEW', 'APPROVED') and coalesce(o.tracking_number, '') = '') to_ship
-            from orders o
-            where o.status in ('NEW', 'APPROVED', 'SHIPPED') and o.archived_at is null
-              and o.return_status is null
-            group by 1""".formatted(ORDERS_SELLER);
+            with open_orders as (
+              select x.*, least(x.expected, greatest(0, x.online - x.received)) online_due from (
+                select %1$s seller, greatest(0, o.received_minor) received,
+                       greatest(0, o.total_minor - greatest(0, o.uncollected_minor) - greatest(0, o.received_minor)) expected,
+                       case when o.payment_on_delivery = 1 or o.payment_due_at is null or o.status = 'SHIPPED'
+                                 or o.balance_on_delivery = 1 and o.paid = 1 then 0
+                            when o.prepayment_minor > 0 then least(o.prepayment_minor, o.total_minor)
+                            else o.total_minor end online,
+                       o.status in ('NEW', 'APPROVED') and coalesce(o.tracking_number, '') = '' to_ship
+                from orders o
+                where o.status in ('NEW', 'APPROVED', 'SHIPPED') and o.archived_at is null
+                  and (o.return_status is null or o.uncollected_minor > 0)) x)
+            select bin_to_uuid(y.seller) seller, sum(y.expected) expected, sum(y.to_ship) to_ship from (
+              select seller, expected - online_due expected, to_ship from open_orders
+              union all
+              select coalesce(c.seller_id, uuid_to_bin('00000000-0000-0000-0000-000000000001')), oo.online_due, 0
+              from open_orders oo left join cashiers c on c.seller_id = oo.seller where oo.online_due > 0) y
+            group by y.seller""".formatted(ORDERS_SELLER);
 
     private final NamedParameterJdbcTemplate jdbc;
 

@@ -62,7 +62,7 @@ public class Sellers {
     }
 
     /** New orders go to this one. The orders already placed stay where they are. */
-    public void makeMain(byte[] id) {
-        store.makeMain(id);
+    public void makeMain(byte[] id, String name) {
+        store.makeMain(id, name);
     }
 }

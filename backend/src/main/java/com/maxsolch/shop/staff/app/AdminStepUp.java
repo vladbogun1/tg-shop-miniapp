@@ -40,6 +40,7 @@ public class AdminStepUp {
         if (!a.isTotpEnabled()) {
             throw new DomainException.BadRequest(StaffError.TOTP_NOT_SET);
         }
+        lockout.ensureNotLocked(a);
         if (!totp.verifyActive(a, code)) {
             audit.recordFor(a.getTelegramUserId(), "ADMIN_ACCOUNT_FAIL", "AUTH", String.valueOf(a.getTelegramUserId()),
                     "неверный код 2FA: " + what + ", IP " + client.ip());

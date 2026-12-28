@@ -156,7 +156,8 @@ public class NpAccountAdmin {
                 throw NpErrors.bad("Кабинет " + title(a) + " только что изменили: " + accounts.notReady(now));
             }
             repository.setCreating(a.getId());
-            sellers.makeMain(a.getId());
+            use.keepOrders();
+            sellers.makeMain(a.getId(), a.getName());
         });
         record("NP_ACCOUNT_SELECT", a, "новые заказы отправляет " + title(a) + " (раньше — «" + was + "»)");
         return list();

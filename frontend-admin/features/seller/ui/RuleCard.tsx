@@ -45,13 +45,15 @@ export function RuleCard({ data }: { data: SellersOverview }) {
   const save = useSetRule();
   const main = data.sellers.find((s) => s.main);
   const reserveMinor = amountMinor(reserve);
-  const dirty = rule !== data.rule || (reserveMinor ?? 0) !== data.reserveMinor;
+  // Поле запаса видно только при делении: иначе ошибка в нём запирала бы кнопку без объяснения.
+  const invalid = rule === "TURNOVER" && reserveMinor === undefined;
+  const dirty = rule !== data.rule || (rule === "TURNOVER" && (reserveMinor ?? 0) !== data.reserveMinor);
   const blocked = data.rule === "FIXED" ? data.turnoverBlocked : null;
   const submit = async () => {
-    if (reserveMinor === undefined) return;
+    if (invalid) return;
     const turningOn = rule === "TURNOVER" && data.rule !== "TURNOVER";
     if (turningOn && !(await ask({ title: "Делить новые заказы между ФОПами?", message: SWITCH_ON, confirmLabel: "Включить" }))) return;
-    save.mutate({ rule, reserveMinor: reserveMinor ?? 0 });
+    save.mutate({ rule, reserveMinor: rule === "TURNOVER" ? (reserveMinor ?? 0) : data.reserveMinor });
   };
   return (
     <section className="panel min-w-0 p-3 sm:p-5" aria-label="Кому новый заказ">
@@ -78,7 +80,7 @@ export function RuleCard({ data }: { data: SellersOverview }) {
             />
           </div>
         )}
-        <Button variant="accent" className="self-start max-sm:w-full" loading={save.isPending} disabled={!dirty || reserveMinor === undefined} onClick={() => void submit()}>
+        <Button variant="accent" className="self-start max-sm:w-full" loading={save.isPending} disabled={!dirty || invalid} onClick={() => void submit()}>
           Сохранить правило
         </Button>
       </div>

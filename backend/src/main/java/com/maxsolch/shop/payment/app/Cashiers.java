@@ -1,11 +1,13 @@
 package com.maxsolch.shop.payment.app;
 
+import com.maxsolch.shop.order.app.OrderLookup;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.payment.domain.CashierAccount;
 import com.maxsolch.shop.payment.domain.MonobankConnections;
 import com.maxsolch.shop.payment.domain.MonobankGateway;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.CashierAccountRepository;
+import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.seller.app.Sellers;
 import com.maxsolch.shop.settings.app.SettingsService;
@@ -27,8 +29,9 @@ public class Cashiers {
      *
      * @param id       the seller it belongs to
      * @param taxCodes tax rate codes of its PRRO, for every receipt line
+     * @param sealed   the token as stored, to notice that it was changed meanwhile; null = the server's or none
      */
-    public record Cashier(String id, MonobankGateway api, List<Integer> taxCodes) {
+    public record Cashier(String id, MonobankGateway api, List<Integer> taxCodes, @Nullable String sealed) {
 
         /** The shop's first cashier: its webhook address has no id in it. */
         boolean first() {
@@ -45,19 +48,32 @@ public class Cashiers {
     private final CashierKeys keys;
     private final Sellers sellers;
     private final SettingsService settings;
+    private final PaymentInvoiceRepository invoices;
+    private final OrderLookup orders;
 
     Cashiers(MonobankConnections connections, CashierAccountRepository accounts, CashierKeys keys, Sellers sellers,
-             SettingsService settings) {
+             SettingsService settings, PaymentInvoiceRepository invoices, OrderLookup orders) {
         this.connections = connections;
         this.accounts = accounts;
         this.keys = keys;
         this.sellers = sellers;
         this.settings = settings;
+        this.invoices = invoices;
+        this.orders = orders;
     }
 
-    /** The cashier of the order's seller. */
+    /**
+     * The cashier that already holds money of the order: a rest paid elsewhere would make one sale two sellers' income
+     * (the seller may have got its own cashier after the prepayment). Nothing paid yet: that of the order's seller.
+     */
     public Cashier forOrder(Order order) {
-        return forSeller(sellers.of(order.getSellerId()).id());
+        return keptMoney(order).stream().findFirst().map(this::of)
+                .orElseGet(() -> forSeller(sellers.of(order.getSellerId()).id()));
+    }
+
+    /** Paid invoices behind the order's money, those of the orders merged into it or exchanged for it included. */
+    List<PaymentInvoice> keptMoney(Order order) {
+        return invoices.findKeptMoney(orders.moneySources(order.getId()));
     }
 
     /**
@@ -69,7 +85,7 @@ public class Cashiers {
     }
 
     public Cashier of(PaymentInvoice inv) {
-        return byId(idOf(inv)).orElseGet(() -> new Cashier(idOf(inv), connections.api(null), List.of()));
+        return byId(idOf(inv)).orElseGet(() -> new Cashier(idOf(inv), connections.api(null), List.of(), null));
     }
 
     /** By the id in a webhook's address; empty = there is no such cashier. */
@@ -89,7 +105,8 @@ public class Cashiers {
     private Cashier cashier(CashierAccount a) {
         String codes = CashierAccount.isFirst(a.getSellerId())
                 ? settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES) : a.getTaxCodes();
-        return new Cashier(UuidUtil.toString(a.getSellerId()), connections.api(keys.open(a)), FiscalTaxCodes.parse(codes));
+        return new Cashier(UuidUtil.toString(a.getSellerId()), connections.api(keys.open(a)), FiscalTaxCodes.parse(codes),
+                a.getSealedKey());
     }
 
     /** An invoice from before V118 was issued by the first one. */

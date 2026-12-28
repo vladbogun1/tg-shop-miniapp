@@ -333,6 +333,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         assertThatThrownBy(() -> admin.close(FIRST)).hasMessageContaining("создаёт новые ТТН");
         assertThatThrownBy(() -> admin.eraseKey(FIRST)).hasMessageContaining("создаёт новые ТТН");
 
+        jdbc.update("UPDATE orders SET archived_at = NOW() WHERE archived_at IS NULL"); // of the other tests
         OrderShipment a = waybill(newOrder());
         ready(second, "2");
         admin.select(second);
@@ -362,5 +363,18 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         old.setOrigin(OrderShipment.ORIGIN_MANUAL);
         assertThat(accounts.of(old).id()).isEqualTo(second);
         assertThat(accounts.labels().apply(old)).isNull();
+    }
+
+    @Test
+    void nothingIsSentForAnOrderThatHasJustChangedHands() {
+        ready(second, "2");
+        byte[] order = newOrder();
+        jdbc.update("UPDATE orders SET seller_id = ? WHERE id = ?", UuidUtil.toBytes(second), order);
+
+        assertThatThrownBy(() -> attempts.begin(order, NpAccount.firstId())).hasMessageContaining("другому ФОПу");
+
+        assertThat(attempts.of(order)).isEmpty();
+        attempts.begin(order, UuidUtil.toBytes(second));
+        assertThat(attempts.of(order)).isPresent();
     }
 }

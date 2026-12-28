@@ -32,18 +32,20 @@ public class CashierAdmin {
     private final CashierKeys keys;
     private final MonobankConnections connections;
     private final PaymentInvoiceRepository invoices;
+    private final CashierInvoices issued;
     private final Sellers sellers;
     private final AdminStepUp stepUp;
     private final AdminAuditService audit;
     private final Clock clock;
 
     CashierAdmin(CashierAccountRepository accounts, CashierKeys keys, MonobankConnections connections,
-                 PaymentInvoiceRepository invoices, Sellers sellers, AdminStepUp stepUp, AdminAuditService audit,
+                 PaymentInvoiceRepository invoices, CashierInvoices issued, Sellers sellers, AdminStepUp stepUp, AdminAuditService audit,
                  Clock clock) {
         this.accounts = accounts;
         this.keys = keys;
         this.connections = connections;
         this.invoices = invoices;
+        this.issued = issued;
         this.sellers = sellers;
         this.stepUp = stepUp;
         this.audit = audit;
@@ -82,20 +84,19 @@ public class CashierAdmin {
     /** A new token: checked at the bank first, and only of the same merchant once the cashier issued an invoice. */
     public List<CashierView> setToken(String sellerId, String rawToken, String code, ClientInfo client) {
         Seller s = sellers.require(sellerId);
-        CashierAccount a = accounts.findById(UuidUtil.toBytes(s.id())).orElseGet(() -> fresh(s));
         String token = CashierKeys.entered(rawToken);
-        if (CashierAccount.KEY_ENV.equals(a.getKeySource())) {
-            throw new DomainException.BadRequest(PaymentError.CASHIER_IS_SERVER);
-        }
+        accounts.findById(UuidUtil.toBytes(s.id())).ifPresent(CashierAdmin::requireOwnToken);
         stepUp.require(code, client, "токен кассы ФОП «" + s.name() + "»");
         MonobankGateway.MerchantDetails merchant = merchantOf(token);
-        requireSameMerchant(a, merchant);
         requireFree(s, merchant.merchantId());
-        keys.seal(a, token);
-        a.setMerchantId(merchant.merchantId());
-        a.setMerchantName(merchant.merchantName());
-        accounts.save(a);
-        record("CASHIER_TOKEN", s, "касса ФОП «" + s.name() + "»: новый токен monobank …" + a.getKeyTail() + ", мерчант «"
+        issued.changeToken(UuidUtil.toBytes(s.id()), () -> fresh(s), a -> {
+            requireSameMerchant(a, merchant);
+            keys.seal(a, token);
+            a.setMerchantId(merchant.merchantId());
+            a.setMerchantName(merchant.merchantName());
+            accounts.save(a);
+        });
+        record("CASHIER_TOKEN", s, "касса ФОП «" + s.name() + "»: новый токен monobank …" + CashierKeys.tail(token) + ", мерчант «"
                 + merchant.merchantName() + "»");
         return list();
     }
@@ -103,20 +104,17 @@ public class CashierAdmin {
     /** With invoices behind it the cashier stays, without a token: its orders wait for one instead of paying another. */
     public List<CashierView> eraseToken(String sellerId, String code, ClientInfo client) {
         Seller s = sellers.require(sellerId);
-        CashierAccount a = require(s);
-        if (CashierAccount.KEY_ENV.equals(a.getKeySource())) {
-            throw new DomainException.BadRequest(PaymentError.CASHIER_IS_SERVER);
-        }
-        if (invoices.existsUnfinished(a.getSellerId(), clock.instant())) {
-            throw new DomainException.BadRequest(PaymentError.CASHIER_HAS_OPEN_INVOICES);
-        }
+        requireErasable(require(s));
         stepUp.require(code, client, "удаление токена кассы ФОП «" + s.name() + "»");
-        if (invoices.existsBySellerId(a.getSellerId())) {
-            CashierKeys.erase(a);
-            accounts.save(a);
-        } else {
-            accounts.delete(a);
-        }
+        issued.changeToken(UuidUtil.toBytes(s.id()), () -> require(s), a -> {
+            requireErasable(a);
+            if (invoices.existsBySellerId(a.getSellerId())) {
+                CashierKeys.erase(a);
+                accounts.save(a);
+            } else {
+                accounts.delete(a);
+            }
+        });
         record("CASHIER_ERASE", s, "касса ФОП «" + s.name() + "»: токен monobank стёрт");
         return list();
     }
@@ -135,6 +133,19 @@ public class CashierAdmin {
         accounts.save(a);
         audit.record("CASHIER_TAX_CODES", "SETTINGS", s.id(), "касса ФОП «" + s.name() + "»: коды ставок «" + codes + "»");
         return list();
+    }
+
+    private void requireErasable(CashierAccount a) {
+        requireOwnToken(a);
+        if (invoices.existsUnfinished(a.getSellerId(), clock.instant())) {
+            throw new DomainException.BadRequest(PaymentError.CASHIER_HAS_OPEN_INVOICES);
+        }
+    }
+
+    private static void requireOwnToken(CashierAccount a) {
+        if (CashierAccount.KEY_ENV.equals(a.getKeySource())) {
+            throw new DomainException.BadRequest(PaymentError.CASHIER_IS_SERVER);
+        }
     }
 
     private CashierView view(Seller s) {

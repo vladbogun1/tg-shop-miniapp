@@ -45,7 +45,7 @@ export function PlanModal({ seller, onClose }: { seller: SellerView; onClose: ()
       <form id="seller-plan" onSubmit={submit} className="flex min-w-0 flex-col gap-4">
         <Input label="Лимит дохода на этот год, ₴" inputMode="decimal" autoComplete="off" {...field("limit")} error={amountError(form.limit)} hint="Пусто: без лимита. Когда останется 10%, в Telegram придёт предупреждение" />
         <Input label="Доход вне магазина за этот год, ₴" inputMode="decimal" autoComplete="off" {...field("other")} error={amountError(form.other)} hint="Всё, что ФОП получил мимо сайта и бота. Магазин прибавит это к своему обороту" />
-        <Input label="Доля новых заказов" inputMode="numeric" autoComplete="off" {...field("share")} error={planOf({ ...form, limit: "", other: "" }) ? undefined : "Целое число от 0 до 100"} hint="Работает при делении по обороту. 1 и 1: поровну, 2 и 1: две трети и треть, 0: новых заказов не получает" />
+        <Input label="Доля оборота" inputMode="numeric" autoComplete="off" {...field("share")} error={planOf({ ...form, limit: "", other: "" }) ? undefined : "Целое число от 0 до 100"} hint="Работает при делении по обороту. 1 и 1: поровну, 2 и 1: две трети и треть, 0: новых заказов не получает" />
       </form>
     </Modal>
   );

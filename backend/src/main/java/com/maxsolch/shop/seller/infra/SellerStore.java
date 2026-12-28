@@ -39,8 +39,12 @@ public class SellerStore {
         jdbc.update("delete from sellers where id = ?", (Object) id);
     }
 
-    /** One at a time: the unique key allows no second. */
-    public void makeMain(byte[] id) {
+    /**
+     * One at a time: the unique key allows no second. A cabinet added by the version before V117 (while it was being
+     * replaced, or after a rollback) has no seller yet: without one the shop would be left with no main seller at all.
+     */
+    public void makeMain(byte[] id, String name) {
+        jdbc.update("insert ignore into sellers (id, name) values (?, ?)", id, name);
         jdbc.update("update sellers set main = null where main = 1");
         jdbc.update("update sellers set main = 1 where id = ?", (Object) id);
     }

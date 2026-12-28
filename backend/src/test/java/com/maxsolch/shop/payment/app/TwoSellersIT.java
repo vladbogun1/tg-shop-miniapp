@@ -9,6 +9,8 @@ import com.maxsolch.shop.delivery.app.NpStub;
 import com.maxsolch.shop.delivery.infra.DeliveryProperties;
 import com.maxsolch.shop.it.AbstractMysqlIT;
 import com.maxsolch.shop.order.app.Checkout;
+import com.maxsolch.shop.order.app.OrderMerge;
+import com.maxsolch.shop.order.app.OrderPayments;
 import com.maxsolch.shop.order.app.OrderSellers;
 import com.maxsolch.shop.payment.domain.CashierAccount;
 import com.maxsolch.shop.payment.domain.MonobankConnections;
@@ -20,6 +22,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.seller.app.SellerAdmin;
 import com.maxsolch.shop.seller.app.SellerAdmin.PlanRequest;
 import com.maxsolch.shop.seller.app.SellerAdmin.SellerView;
+import com.maxsolch.shop.seller.app.SellerLimitJobs;
 import com.maxsolch.shop.seller.domain.SellerRule;
 import com.maxsolch.shop.staff.app.AdminStepUp;
 import com.maxsolch.shop.staff.app.ClientInfo;
@@ -45,6 +48,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,6 +69,9 @@ class TwoSellersIT extends AbstractMysqlIT {
     @Autowired OnlinePaymentService payments;
     @Autowired OnlineRefunds refunds;
     @Autowired OrderSellers orderSellers;
+    @Autowired OrderMerge merges;
+    @Autowired OrderPayments orderPayments;
+    @Autowired SellerLimitJobs limits;
     @Autowired SellerAdmin sellers;
     @Autowired NpAccountAdmin cabinets;
     @Autowired DeliveryProperties np;
@@ -114,7 +121,8 @@ class TwoSellersIT extends AbstractMysqlIT {
         sender(FIRST, "1");
         sender(second, "2");
         jdbc.update("UPDATE orders SET archived_at = NOW() WHERE archived_at IS NULL");
-        jdbc.update("UPDATE order_money_movements SET occurred_at = occurred_at - INTERVAL 2 YEAR"); // and their money
+        jdbc.update("UPDATE order_money_movements SET occurred_at = occurred_at - INTERVAL 2 YEAR "
+                + "WHERE occurred_at > NOW() - INTERVAL 1 YEAR"); // and their money
     }
 
     @AfterEach
@@ -303,5 +311,165 @@ class TwoSellersIT extends AbstractMysqlIT {
         assertThat(moved.stayed()).singleElement().asString().contains("уже оплачен");
         assertThat(sellerOf(free)).isEqualTo(second);
         assertThat(sellerOf(paid)).isEqualTo(FIRST);
+    }
+
+    /** The order as the shop changes its sum: straight in the database, the guards of the sum are tested elsewhere. */
+    private void total(byte[] order, long minor) {
+        jdbc.update("UPDATE orders SET total_minor = ? WHERE id = ?", minor, order);
+    }
+
+    @Test
+    void theRestIsPaidWhereTheOrderWasPaidBefore() {
+        cabinets.select(second);
+        byte[] order = order(500_00);
+        payments.applyWebhook(FIRST, status(pay(order), PaymentInvoice.SUCCESS, 500_00L));
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        total(order, 650_00);
+
+        assertThat(pay(order)).startsWith("m1-");
+    }
+
+    @Test
+    void moneyOfAMergedOrderHoldsTheOneItLivesIn() {
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        long buyer = BUYERS.incrementAndGet();
+        String phone = "+38050" + String.format("%07d", buyer % 10_000_000);
+        byte[] paid = checkout.createOrder(checkout(buyer, phone, product(200_00, 5), 1)).getId();
+        byte[] target = checkout.createOrder(checkout(buyer, phone, product(300_00, 5), 1)).getId();
+        payments.applyWebhook(FIRST, status(pay(paid), PaymentInvoice.SUCCESS, 200_00L));
+
+        merges.merge(target, paid, false, false, null, "admin");
+
+        assertThatThrownBy(() -> orderSellers.change(UuidUtil.toString(target), second)).hasMessageContaining("уже оплачен");
+        assertThat(pay(target)).startsWith("m1-");
+    }
+
+    @Test
+    void aTransferKeepsTheOrderWithWhoeverGotIt() {
+        byte[] order = order(400_00);
+        orderPayments.markPaid(order, 400_00);
+
+        assertThatThrownBy(() -> orderSellers.change(UuidUtil.toString(order), second))
+                .hasMessageContaining("не через monobank");
+    }
+
+    @Test
+    void aPaymentThatArrivedWhileItsPageWasBeingClosedIsNotAskedForAgain() {
+        byte[] order = order(300_00);
+        String old = pay(order);
+        total(order, 400_00);
+        when(mono1.status(old)).thenReturn(status(old, PaymentInvoice.SUCCESS, 300_00L));
+
+        pay(order);
+
+        ArgumentCaptor<MonobankGateway.CreateInvoice> sent = ArgumentCaptor.forClass(MonobankGateway.CreateInvoice.class);
+        verify(mono1, times(2)).createInvoice(sent.capture());
+        assertThat(sent.getValue().amount()).isEqualTo(100_00);
+    }
+
+    @Test
+    void aPageOfAnotherCashierThatWouldNotCloseStopsTheNewOne() {
+        cabinets.select(second);
+        byte[] order = order(300_00);
+        String old = pay(order);
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        doThrow(new MonobankGateway.MonobankException(503, "DOWN", "bank is down")).when(mono1).remove(old);
+
+        assertThatThrownBy(() -> pay(order)).isInstanceOf(DomainException.Conflict.class);
+        verify(mono2, never()).createInvoice(any());
+    }
+
+    @Test
+    void anInvoiceOfATokenChangedMeanwhileIsClosedAndNotSaved() {
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        cabinets.select(second);
+        byte[] order = order(300_00);
+        when(mono2.createInvoice(any())).thenAnswer(x -> {
+            jdbc.update("UPDATE cashiers SET sealed_key = NULL, key_source = 'NONE' WHERE key_source = 'SEALED'");
+            return new MonobankGateway.CreatedInvoice("m2-late", "https://pay/late");
+        });
+
+        assertThatThrownBy(() -> pay(order)).isInstanceOf(DomainException.Conflict.class);
+
+        verify(mono2).remove("m2-late");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM payment_invoices WHERE external_id = 'm2-late'", Long.class)).isZero();
+    }
+
+    @Test
+    void aPageWithARefusedCardStillNeedsItsToken() {
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+        cabinets.select(second);
+        payments.applyWebhook(second, status(pay(order(300_00)), PaymentInvoice.FAILURE, null));
+
+        assertThatThrownBy(() -> cashiers.eraseToken(second, "123456", ADMIN)).hasMessageContaining("сейчас платят");
+    }
+
+    @Test
+    void whatTheOldVersionLeftBehindDoesNotMoveOrBreakTheSwitch() {
+        byte[] sellerless = order(100_00);
+        jdbc.update("UPDATE orders SET seller_id = NULL WHERE id = ?", (Object) sellerless);
+        jdbc.update("DELETE FROM sellers WHERE id = ?", (Object) UuidUtil.toBytes(second));
+
+        cabinets.select(second);
+
+        assertThat(sellerOf(sellerless)).isEqualTo(FIRST);
+        assertThat(view(second).main()).isTrue();
+        assertThat(sellerOf(order(100_00))).isEqualTo(second);
+    }
+
+    @Test
+    void whatIsStillToBePaidOnlineIsExpectedByTheCashierThatWillTakeIt() {
+        cabinets.select(second);
+        order(500_00);
+        assertThat(view(FIRST).expectedMinor()).isEqualTo(500_00);
+        assertThat(view(second).expectedMinor()).isZero();
+        assertThat(view(second).toShip()).isEqualTo(1);
+
+        cashiers.setToken(second, TOKEN2, "123456", ADMIN);
+
+        assertThat(view(FIRST).expectedMinor()).isZero();
+        assertThat(view(second).expectedMinor()).isEqualTo(500_00);
+    }
+
+    @Test
+    void whatIsLeftOfAPartlyRefusedParcelIsStillExpected() {
+        byte[] order = order(1000_00);
+        jdbc.update("UPDATE orders SET status = 'SHIPPED', return_status = 'IN_TRANSIT', uncollected_minor = 40000 WHERE id = ?",
+                (Object) order);
+        assertThat(view(FIRST).expectedMinor()).isEqualTo(600_00);
+
+        jdbc.update("UPDATE orders SET uncollected_minor = 0 WHERE id = ?", (Object) order);
+
+        assertThat(view(FIRST).expectedMinor()).isZero();
+    }
+
+    /** The job holds its lock for a minute after a run. */
+    private void checkLimits() {
+        jdbc.update("UPDATE shedlock SET lock_until = '2020-01-01' WHERE name = 'SellerLimitJobs.check'");
+        limits.check();
+    }
+
+    @Test
+    void theLimitNoticeIsRememberedAsSent() {
+        sellers.setPlan(FIRST, new PlanRequest(1, 100L, 100));
+
+        checkLimits();
+
+        assertThat(jdbc.queryForObject("SELECT setting_value FROM shop_settings WHERE setting_key LIKE 'system.seller.limitWarned.%'",
+                String.class)).isEqualTo("100");
+        jdbc.update("DELETE FROM shop_settings WHERE setting_key LIKE 'system.seller.limitWarned.%'");
+    }
+
+    @Test
+    void aNewYearWithoutALimitIsNotSilent() {
+        int year = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Kyiv")).getYear();
+        String asked = "SELECT COUNT(*) FROM shop_settings WHERE setting_key = 'system.seller.limitAsked." + year + "." + FIRST.replace("-", "") + "'";
+        checkLimits();
+        assertThat(jdbc.queryForObject(asked, Long.class)).isZero();
+        jdbc.update("INSERT INTO seller_years (seller_id, year, limit_minor) VALUES (?, ?, 100)", UuidUtil.toBytes(FIRST), year - 1);
+
+        checkLimits();
+
+        assertThat(jdbc.queryForObject(asked, Long.class)).isEqualTo(1);
     }
 }

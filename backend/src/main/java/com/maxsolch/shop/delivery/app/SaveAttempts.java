@@ -4,6 +4,9 @@ import com.maxsolch.shop.delivery.domain.NpAccount;
 import com.maxsolch.shop.delivery.domain.NpSaveAttempt;
 import com.maxsolch.shop.delivery.infra.NpAccountRepository;
 import com.maxsolch.shop.delivery.infra.NpSaveAttemptRepository;
+import com.maxsolch.shop.order.app.ShipmentOrders;
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.Sellers;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -30,21 +33,28 @@ class SaveAttempts {
     private final NpSaveAttemptRepository repository;
     private final NpAccountRepository accounts;
     private final NpAccountKeys keys;
+    private final ShipmentOrders orders;
+    private final Sellers sellers;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     SaveAttempts(NpSaveAttemptRepository repository, NpAccountRepository accounts, NpAccountKeys keys,
-                 TransactionTemplate tx, Clock clock) {
+                 ShipmentOrders orders, Sellers sellers, TransactionTemplate tx, Clock clock) {
         this.repository = repository;
         this.accounts = accounts;
         this.keys = keys;
+        this.orders = orders;
+        this.sellers = sellers;
         this.tx = tx;
         this.clock = clock;
     }
 
-    /** Before the request; not written = nothing is sent. */
+    /** Before the request; not written = nothing is sent. From here on the order stays with its seller. */
     void begin(byte[] orderId, byte[] accountId) {
         tx.executeWithoutResult(t -> {
+            if (!sellers.of(orders.holdSeller(orderId)).id().equals(UuidUtil.toString(accountId))) {
+                throw NpErrors.bad("Заказ только что передали другому ФОПу — обновите страницу и повторите");
+            }
             NpAccount a = accounts.findLocked(accountId).orElseThrow(() -> NpErrors.bad("Кабинет Новой почты удалили"));
             if (keys.open(a) == null) {
                 throw NpErrors.bad("Ключ кабинета «" + a.getName() + "» только что стёрли");

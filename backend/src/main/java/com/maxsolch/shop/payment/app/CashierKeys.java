@@ -76,7 +76,7 @@ class CashierKeys {
         return token == null ? null : tail(token);
     }
 
-    private static String tail(String token) {
+    static String tail(String token) {
         return token.length() <= TAIL ? null : token.substring(token.length() - TAIL);
     }
 

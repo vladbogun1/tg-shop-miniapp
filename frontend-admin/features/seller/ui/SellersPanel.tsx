@@ -2,6 +2,7 @@
 
 /** «Настройки → ФОПы»: сколько денег прошло через каждого, лимит года, касса и правило для новых заказов. */
 import { Scale } from "lucide-react";
+import { Button } from "@shop/ui/admin-button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { QueryState } from "@/components/ui/QueryState";
 import { useCashiers, useSellersOverview } from "../queries";
@@ -27,6 +28,14 @@ export function SellersPanel() {
             ))}
           </ul>
         </QueryState>
+        {cashiers.isError && (
+          <p role="alert" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--danger-ink)]">
+            Не удалось загрузить кассы.
+            <Button size="sm" variant="ghost" onClick={() => void cashiers.refetch()}>
+              Повторить
+            </Button>
+          </p>
+        )}
         <p className="mt-3 text-[12.5px] leading-snug text-[var(--text-faint)]">ФОП появляется здесь вместе с кабинетом Новой Почты: «Настройки» → «Доставка» → «ТТН и отправитель».</p>
       </section>
       {/* key: сохранённое правило заново заполняет форму. */}

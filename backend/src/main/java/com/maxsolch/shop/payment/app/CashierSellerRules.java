@@ -2,13 +2,16 @@ package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.order.app.SellerChangeBlocker;
 import com.maxsolch.shop.order.domain.Order;
-import com.maxsolch.shop.payment.domain.PaymentInvoice;
+import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.payment.infra.CashierAccountRepository;
+import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.seller.app.SellerReadiness;
 import com.maxsolch.shop.seller.domain.SellerRule;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /** The money side of a legal seller: its cashier must work, and an order paid in it stays with it. */
 @Component
@@ -39,16 +42,15 @@ class CashierSellerRules implements SellerReadiness, SellerChangeBlocker {
     @Override
     public String blocked(Order order, String toSellerId) {
         Cashiers.Cashier to = cashiers.forSeller(toSellerId);
-        return invoices.findByOrderIdOrderByCreatedAtDesc(order.getId()).stream()
-                .filter(i -> !to.issued(i))
-                .filter(i -> i.isOpen() || i.getAppliedAt() != null && i.getAmountMinor() > i.getRefundedMinor())
-                .findFirst()
-                .map(CashierSellerRules::reason)
-                .orElse(null);
-    }
-
-    private static String reason(PaymentInvoice i) {
-        return i.getAppliedAt() != null ? "он уже оплачен через кассу прежнего ФОПа"
-                : "у покупателя открыта страница оплаты прежнего ФОПа";
+        List<PaymentInvoice> kept = cashiers.keptMoney(order);
+        if (kept.stream().anyMatch(i -> !to.issued(i))) {
+            return "он уже оплачен через кассу прежнего ФОПа";
+        }
+        if (kept.stream().mapToLong(i -> i.getAmountMinor() - i.getRefundedMinor()).sum() < OrderMoney.refundableMinor(order)) {
+            return "по нему уже получены деньги не через monobank (перевод или наличные), они в обороте прежнего ФОПа";
+        }
+        boolean open = invoices.findByOrderIdOrderByCreatedAtDesc(order.getId()).stream()
+                .anyMatch(i -> i.isOpen() && !to.issued(i));
+        return open ? "у покупателя открыта страница оплаты прежнего ФОПа" : null;
     }
 }

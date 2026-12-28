@@ -5,10 +5,10 @@
 --    одного: ему достаются новые заказы, пока правило не «по обороту». share — доля оборота (0 = не участвует).
 --  * seller_years — лимит оборота на год и доход мимо магазина. Нет строки — лимит не задан.
 --  * orders.seller_id — продавец заказа, закрепляется при оформлении. NULL (минуту после выкатки заказы пишет ещё
---    прежняя версия) — основной продавец.
+--    прежняя версия) — основной продавец; через несколько минут его вписывает OrderSellerJobs.
 --
---  Кому достались старые заказы: есть ТТН, созданная ключом, — продавец её кабинета; открытый без ТТН — кабинет,
---  который создаёт ТТН сейчас; остальные — первый.
+--  Кому достались старые заказы: есть действующая ТТН, созданная ключом, — продавец её кабинета; открытый без
+--  ТТН (или с удалённой) — кабинет, который создаёт ТТН сейчас; закрытый — кабинет последней ТТН; остальные — первый.
 --
 --  Аддитивная: откат — образами. Прежняя версия выбирает кабинет по np_accounts.creating, новая ведёт её вместе с
 --  sellers.main; кабинет, добавленный или выбранный ПОСЛЕ отката, при возвращении на новую версию надо добавить в
@@ -43,11 +43,14 @@ UPDATE orders o
 SET o.updated_at = o.updated_at,
     o.seller_id = COALESCE(
         (SELECT s.np_account_id FROM order_shipments s JOIN sellers x ON x.id = s.np_account_id
-         WHERE s.order_id = o.id AND s.origin = 'API'
-         ORDER BY s.active DESC, s.created_at DESC LIMIT 1),
+         WHERE s.order_id = o.id AND s.origin = 'API' AND s.active = 1
+         ORDER BY s.created_at DESC LIMIT 1),
         IF(o.status IN ('NEW', 'APPROVED')
                AND NOT EXISTS (SELECT 1 FROM order_shipments s2 WHERE s2.order_id = o.id AND s2.origin = 'API' AND s2.active = 1),
            (SELECT id FROM sellers WHERE main = 1), NULL),
+        (SELECT s.np_account_id FROM order_shipments s JOIN sellers x ON x.id = s.np_account_id
+         WHERE s.order_id = o.id AND s.origin = 'API'
+         ORDER BY s.created_at DESC LIMIT 1),
         UNHEX('00000000000000000000000000000001'));
 
 ALTER TABLE orders

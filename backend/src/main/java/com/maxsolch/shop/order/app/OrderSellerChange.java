@@ -11,6 +11,7 @@ import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.seller.app.Sellers;
 import com.maxsolch.shop.seller.domain.Seller;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,10 +39,14 @@ class OrderSellerChange {
         this.audit = audit;
     }
 
+    /** @param expected whose the order must still be; null = whoever's it is */
     @Transactional
-    public Order handOver(byte[] orderId, Seller to) {
+    public Order handOver(byte[] orderId, @Nullable Seller expected, Seller to) {
         Order order = ops.lock(orderId);
         Seller from = sellers.of(order.getSellerId());
+        if (expected != null && !from.id().equals(expected.id())) {
+            throw new DomainException.BadRequest(OrderError.SELLER_CHANGE_BLOCKED, "его только что передали другому ФОПу");
+        }
         if (from.id().equals(to.id())) {
             return order;
         }

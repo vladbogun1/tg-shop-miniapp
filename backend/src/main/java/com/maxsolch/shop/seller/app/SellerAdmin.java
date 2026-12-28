@@ -88,6 +88,9 @@ public class SellerAdmin {
         }
         settings.putSystem(SellerPlan.RESERVE, String.valueOf(reserveMinor));
         settings.putSystem(SellerPlan.RULE, rule.name());
+        if (plan.rule() != rule || plan.reserveMinor() != reserveMinor) {
+            throw new IllegalStateException("The seller rule was not saved"); // putSystem only logs a failure
+        }
         audit.record("SELLER_RULE", "SETTINGS", "sellers", rule == SellerRule.TURNOVER
                 ? "новые заказы делятся между ФОПами по обороту, запас до лимита " + SellerPlan.uah(reserveMinor)
                 : "новые заказы идут основному ФОПу");
@@ -101,15 +104,14 @@ public class SellerAdmin {
             throw new DomainException.BadRequest(SellerError.SHARE_INVALID, MAX_SHARE);
         }
         requireAmount(body.otherIncomeMinor());
-        if (body.limitMinor() != null) {
-            requireAmount(body.limitMinor());
-        }
+        Long limit = body.limitMinor() == null || body.limitMinor() == 0 ? null : body.limitMinor(); // 0 = not set
+        requireAmount(limit == null ? 0 : limit);
         tx.executeWithoutResult(t -> {
             store.setShare(UuidUtil.toBytes(s.id()), body.share());
-            store.setYear(UuidUtil.toBytes(s.id()), plan.year(), new SellerYear(body.limitMinor(), body.otherIncomeMinor()));
+            store.setYear(UuidUtil.toBytes(s.id()), plan.year(), new SellerYear(limit, body.otherIncomeMinor()));
         });
         audit.record("SELLER_PLAN", "SETTINGS", s.id(), "ФОП «" + s.name() + "», " + plan.year() + ": доля " + body.share()
-                + ", лимит " + (body.limitMinor() == null ? "не задан" : SellerPlan.uah(body.limitMinor()))
+                + ", лимит " + (limit == null ? "не задан" : SellerPlan.uah(limit))
                 + ", доход вне магазина " + SellerPlan.uah(body.otherIncomeMinor()));
         return overview();
     }

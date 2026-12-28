@@ -63,6 +63,10 @@ class SellerPlan {
         return zone.today(clock).getYear();
     }
 
+    boolean hadLimitLastYear(String sellerId) {
+        return store.years(year() - 1).getOrDefault(sellerId, SellerYear.EMPTY).limitMinor() != null;
+    }
+
     List<Standing> standings(SellerRule rule) {
         Map<String, SellerYear> years = store.years(year());
         Map<String, SellerTurnover.Flow> money = turnover.of(year());

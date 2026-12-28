@@ -65,7 +65,7 @@ class OnlinePaymentServiceTest {
         props.setWebappBaseUrl("https://app.chisetup.com.ua");
         DbLocks locks = new DbLocks(new InMemoryLockProvider(), Clock.systemUTC());
         service = new OnlinePaymentService(OneCashier.of(mono), invoices, orders, props, applier,
-                mock(ActivityLog.class), Clock.systemUTC(), locks);
+                mock(ActivityLog.class), Clock.systemUTC(), locks, OneCashier.saving(invoices));
         refunds = new OnlineRefunds(OneCashier.of(mono), invoices, service, tx, locks, Clock.systemUTC());
         lenient().when(mono.isEnabled()).thenReturn(true);
     }

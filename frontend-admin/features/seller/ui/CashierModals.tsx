@@ -121,7 +121,7 @@ export function EraseCashierModal({ cashier, onClose }: { cashier: Cashier; onCl
   const erase = useEraseCashier(cashier.sellerId, { onDone: onClose, onFail: step.onFail });
   return (
     <FormModal title={`Стереть токен кассы «${cashier.sellerName}»?`} submit="Стереть токен" danger busy={erase.isPending} ready={step.complete} dirty={false} onSubmit={() => erase.mutate(step.code)} onClose={onClose}>
-      <p className="text-[14px] leading-relaxed text-[var(--text-muted)]">Выставить счёт или вернуть деньги через эту кассу магазин не сможет, пока вы не введёте токен снова.</p>
+      <p className="text-[14px] leading-relaxed text-[var(--text-muted)]">Если через кассу уже выставляли счета, заказы этого ФОПа нельзя будет оплатить онлайн, а деньги вернуть, пока вы не введёте токен снова. Если счетов не было, его заказы опять пойдут через основную кассу.</p>
       {step.field}
     </FormModal>
   );

@@ -62,6 +62,11 @@ class NpAccountUse {
         return orders.hasAny(a.getId());
     }
 
+    /** Before another cabinet becomes the main one: orders without a seller go on counting as this one's. */
+    void keepOrders() {
+        orders.assignSellerless();
+    }
+
     /** Its orders still to be sent would have nobody to send them. */
     void requireNoOrders(NpAccount a) {
         int left = orders.toShip(a.getId());

@@ -61,7 +61,7 @@ export function SellerCard({ seller: s, all, split, cashiers }: Props) {
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-words text-[15px] font-semibold text-[var(--ink)]">{s.name}</h3>
         {s.main && <Badge tone="accent">основной</Badge>}
-        {split && <Badge>{sharePercent(s, all)}% новых заказов</Badge>}
+        {split && <Badge>доля {sharePercent(s, all)}%</Badge>}
       </div>
       <Limit s={s} />
       <dl className="grid min-w-0 gap-x-4 gap-y-1.5 sm:grid-cols-3">
