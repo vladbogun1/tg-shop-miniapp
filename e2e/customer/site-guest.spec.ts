@@ -55,8 +55,13 @@ test("номер проблемного покупця: без входу лиш
     await expect(page.getByText(/Оплата 349 ₴ — на наступному кроці/)).toBeVisible();
     await page.screenshot({ path: info.outputPath("full-only.png"), fullPage: true });
 
+    const switched = page.getByText(/Спосіб оплати змінено/);
+    await expect(switched).toHaveCount(0);
+
     await phone.fill("0971234567");
     await expect(prepay).toBeVisible();
+    await expect(switched).toHaveCount(0);
+    await expect(page.getByText(/для цього номера доступна/i)).toHaveCount(0);
     await phone.fill(`0${national}`);
     await expect(prepay).toHaveCount(0);
     await page.getByRole("button", { name: "Оформити замовлення" }).click();

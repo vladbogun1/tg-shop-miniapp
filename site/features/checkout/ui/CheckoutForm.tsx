@@ -50,6 +50,8 @@ export function CheckoutForm({ guest, onPlaced }: { guest: GuestOffer | null; on
             phone={f.phone}
             onPhone={(v) => {
               clearFieldError();
+              // A refusal may be about the old number.
+              place.setSubmitError(null);
               f.setPhone(v);
             }}
             serverField={fieldError}
