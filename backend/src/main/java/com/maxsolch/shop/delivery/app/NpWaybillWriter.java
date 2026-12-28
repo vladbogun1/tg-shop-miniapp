@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -35,6 +36,8 @@ import java.util.regex.Pattern;
 class NpWaybillWriter {
 
     static final String UNCERTAIN_PREFIX = "np.uncertain.";
+    /** NP lists at most three months at once. */
+    private static final int LOOKUP_DAYS = 60;
     private static final DateTimeFormatter NP_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     /** Street kinds people type in front of the name; NP keeps the kind apart (StreetsType). */
@@ -67,8 +70,9 @@ class NpWaybillWriter {
     /** {@code InternetDocument.save} at most once per order (see the class note). */
     NpResult saveOnce(Prepared p) {
         String mark = UNCERTAIN_PREFIX + p.orderId();
-        if (settings.system(mark).filter(v -> !v.isBlank()).isPresent()) {
-            Optional<NpResult> earlier = findByBarcode(p.shortId(), p.date());
+        Optional<Instant> unanswered = settings.system(mark).flatMap(NpWaybillWriter::instant);
+        if (unanswered.isPresent()) {
+            Optional<NpResult> earlier = lookUp(p, unanswered.get());
             if (earlier.isPresent()) {
                 log.warn("NP waybill {} of order {} found after an unanswered save", earlier.get().number(),
                         p.shortId());
@@ -85,16 +89,34 @@ class NpWaybillWriter {
                 throw e;
             }
             markUncertain(p.orderId());
-            Optional<NpResult> made = findByBarcode(p.shortId(), p.date());
+            Optional<NpResult> made = lookUp(p, clock.instant());
             if (made.isPresent()) {
                 settings.putSystem(mark, "");
                 return made.get();
             }
-            throw new DomainException.BadRequest(DeliveryError.NP_UNCERTAIN, "Новая почта не ответила вовремя — "
-                    + "ТТН могла создаться. Проверьте кабинет Новой почты (номер заказа " + p.shortId()
-                    + " в поле «Інформація про відправлення»); повторное «Упаковано» (или «Создать ТТН») сначала поищет её там "
-                    + "и не создаст вторую");
+            throw uncertain(p.shortId());
         }
+    }
+
+    /** The waybill of the unanswered save; NP not answering here either stops the caller — it may well exist. */
+    private Optional<NpResult> lookUp(Prepared p, Instant unansweredAt) {
+        try {
+            return findByBarcode(p.shortId(), p.date(), unansweredAt);
+        } catch (NovaPoshtaException e) {
+            log.warn("NP waybill lookup for order {} failed: {}", p.shortId(), e.getMessage());
+            throw uncertain(p.shortId());
+        }
+    }
+
+    private static DomainException uncertain(String shortId) {
+        return new DomainException.BadRequest(DeliveryError.NP_UNCERTAIN, "Новая почта не ответила вовремя — "
+                + "ТТН могла создаться. Проверьте кабинет Новой почты (номер заказа " + shortId
+                + " в поле «Інформація про відправлення»); повторное «Упаковано» (или «Создать ТТН») сначала поищет её там "
+                + "и не создаст вторую");
+    }
+
+    private static Optional<Instant> instant(String millis) {
+        return millis.isBlank() ? Optional.empty() : Optional.of(Instant.ofEpochMilli(Long.parseLong(millis.trim())));
     }
 
     /** The waybill exists at NP but is not saved here: the next «Створити ТТН» finds it instead of making one. */
@@ -102,31 +124,32 @@ class NpWaybillWriter {
         settings.putSystem(UNCERTAIN_PREFIX + orderId, String.valueOf(clock.millis()));
     }
 
-    /** Our waybill of the order in NP's list around {@code date}, by our order number; empty if not listed. */
-    Optional<NpResult> findByBarcode(String barcode, LocalDate date) {
-        try {
-            LocalDate today = zone.today(clock);
-            LocalDate from = date == null || date.isAfter(today) ? today : date;
-            ObjectNode q = api.props();
-            q.put("DateTimeFrom", from.minusDays(1).format(NP_DATE));
-            q.put("DateTimeTo", from.plusDays(7).format(NP_DATE));
-            q.put("GetFullList", "1");
-            q.put("Page", "1");
-            JsonNode data = api.call("InternetDocument", "getDocumentList", q);
-            if (data == null || !data.isArray()) {
-                return Optional.empty();
+    /**
+     * Our waybill of the order in NP's list, by our order number; empty only when NP answered and it is not there.
+     * The unanswered save may be days old and dated otherwise than {@code date}, so the search starts on its day.
+     */
+    private Optional<NpResult> findByBarcode(String barcode, LocalDate date, Instant since) {
+        LocalDate today = zone.today(clock);
+        LocalDate last = date == null || date.isBefore(today) ? today : date;
+        LocalDate first = LocalDate.ofInstant(since, zone.zone());
+        LocalDate oldest = today.minusDays(LOOKUP_DAYS);
+        ObjectNode q = api.props();
+        q.put("DateTimeFrom", (first.isBefore(oldest) ? oldest : first).minusDays(1).format(NP_DATE));
+        q.put("DateTimeTo", last.plusDays(7).format(NP_DATE));
+        q.put("GetFullList", "1");
+        q.put("Page", "1");
+        JsonNode data = api.call("InternetDocument", "getDocumentList", q);
+        if (data == null || !data.isArray()) {
+            throw NovaPoshtaException.unavailable("getDocumentList: no list");
+        }
+        for (JsonNode d : data) {
+            String code = ShipmentPreparation.firstNonBlank(NpJson.trimmed(d, "InfoRegClientBarcodes"),
+                    NpJson.trimmed(d, "ClientBarcode"));
+            String number = NpJson.trimmed(d, "IntDocNumber");
+            if (barcode.equalsIgnoreCase(String.valueOf(code)) && number != null) {
+                return Optional.of(new NpResult(NpJson.trimmed(d, "Ref"), number, NpJson.minor(d, "CostOnSite"),
+                        NpJson.date(NpJson.text(d, "EstimatedDeliveryDate"))));
             }
-            for (JsonNode d : data) {
-                String code = ShipmentPreparation.firstNonBlank(NpJson.trimmed(d, "InfoRegClientBarcodes"),
-                        NpJson.trimmed(d, "ClientBarcode"));
-                String number = NpJson.trimmed(d, "IntDocNumber");
-                if (barcode.equalsIgnoreCase(String.valueOf(code)) && number != null) {
-                    return Optional.of(new NpResult(NpJson.trimmed(d, "Ref"), number, NpJson.minor(d, "CostOnSite"),
-                            NpJson.date(NpJson.text(d, "EstimatedDeliveryDate"))));
-                }
-            }
-        } catch (RuntimeException e) {
-            log.warn("NP waybill lookup for order {} failed: {}", barcode, e.getMessage());
         }
         return Optional.empty();
     }
