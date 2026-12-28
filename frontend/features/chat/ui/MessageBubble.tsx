@@ -17,18 +17,26 @@ import { formatTime } from "@/lib/format";
 import { useT } from "@/i18n/context";
 import { Image } from "@/lib/image";
 import { spring } from "@/lib/motion";
+import { lazyMessageText } from "@shop/ui/chat/lazy";
+import { ReplyButton } from "@shop/ui/chat/reply";
+
+const ChatMessageText = lazyMessageText(() => import("./ChatMessageText").then((m) => m.ChatMessageText));
 
 export function MessageBubble({
   msg,
   outgoing,
   repliedTo,
   onImageClick,
+  onReply,
 }: {
   msg: Message;
   outgoing: boolean;
   repliedTo?: Message | null;
   onImageClick?: (url: string) => void;
+  /** «Ответить» рядом с сообщением; без него кнопки нет. */
+  onReply?: () => void;
 }) {
+  const t = useT();
   if (msg.type === "SYSTEM") {
     return (
       <div className="my-2 flex justify-center">
@@ -49,7 +57,7 @@ export function MessageBubble({
       initial={{ opacity: 0, y: 10, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={spring}
-      className={`flex ${outgoing ? "justify-end" : "justify-start"}`}
+      className={`flex gap-1 ${outgoing ? "flex-row-reverse" : ""}`}
     >
       <div
         className={bubbleClass(outgoing, photoOnly)}
@@ -66,14 +74,11 @@ export function MessageBubble({
 
         {msg.type === "FILE" && msg.attachmentUrl && <FileLink msg={msg} outgoing={outgoing} />}
 
-        {msg.text && (
-          <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">
-            {msg.text}
-          </p>
-        )}
+        {msg.text && <ChatMessageText text={msg.text} />}
 
         <TimeRow msg={msg} outgoing={outgoing} photoOnly={photoOnly} />
       </div>
+      {onReply && <ReplyButton label={t("chat.reply")} onClick={onReply} />}
     </motion.div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { copyText } from "@/components/ui/CopyButton";
+import { copyText } from "@shop/ui/copy-text";
 import { cn } from "@/lib/cn";
 import { toast } from "@shop/ui/toast";
 

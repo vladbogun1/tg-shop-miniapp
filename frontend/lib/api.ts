@@ -167,6 +167,8 @@ export const customerApi = {
   // Public
   getProducts: () => http.get<Product[]>("/api/products"),
   getProduct: (id: string) => http.get<Product>(`/api/products/${id}`),
+  /** Товар по адресу страницы на сайте (ссылка в чате). */
+  getProductBySlug: (slug: string) => http.get<Product>(`/api/public/products/by-slug/${encodeURIComponent(slug)}`),
   /** Catalog v2: category tree, brands, spec attributes — localized by the language header. */
   getCatalogSchema: () => http.get<CatalogSchema>("/api/catalog/schema"),
 

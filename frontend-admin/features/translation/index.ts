@@ -14,4 +14,4 @@ export * from "./model/parse";
 export * from "./model/review";
 export * from "./model/queue";
 export { GLOSSARY, KIND_LABEL, KIND_SHORT, buildPrompt, splitIntoParts, type PromptString } from "./model/prompt";
-export { CopyButton, Diff, InlineText, IssueList, Kbd, KindBadge, ProductLink, SourceText, StateChip, copyText } from "./ui/shared";
+export { CopyButton, Diff, InlineText, IssueList, Kbd, KindBadge, ProductLink, SourceText, StateChip } from "./ui/shared";

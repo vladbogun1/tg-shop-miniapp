@@ -29,6 +29,23 @@ export function openExternalLink(url: string, opts: { systemBrowser?: boolean } 
 }
 
 /**
+ * A link from a chat message. t.me goes to Telegram itself (a channel or a person opens right there, not through
+ * the browser); before Bot API 7.0 that closed the Mini App, so older clients get the browser like any other link.
+ */
+export function openChatLink(url: string): void {
+  const wa = webApp();
+  if (/^https:\/\/t\.me\//i.test(url) && wa?.initData && wa.openTelegramLink && wa.isVersionAtLeast?.("7.0")) {
+    try {
+      wa.openTelegramLink(url);
+      return;
+    } catch {
+      /* not a link Telegram knows: open it as a page */
+    }
+  }
+  openExternalLink(url);
+}
+
+/**
  * The real browser for `openLink(…, { try_browser })`. Telegram's in-app browser is a webview, where
  * Google Pay fails (pay.google.com: "Something went wrong").
  *   - iOS: openLink always goes to the system DEFAULT browser (forceExternal) — nothing to ask for.

@@ -135,6 +135,8 @@ export const api = {
   allCards: () => http.get<PublicProductPage>("/api/public/products?all=1&view=card"),
   catalogSchema: () => http.get<CatalogSchema>("/api/public/catalog/schema"),
   /** Mini App endpoint, unchanged — used to re-validate cart lines by id. */
+  /** Товар по адресу страницы (ссылка в чате). */
+  productBySlug: (slug: string) => http.get<StorefrontProduct>(`/api/public/products/by-slug/${encodeURIComponent(slug)}`),
   productById: (id: string) => http.get<StorefrontProduct | Product>(`/api/products/${id}`),
   // web login
   loginStart: () => http.post<WebLoginStart>("/api/auth/web/start"),

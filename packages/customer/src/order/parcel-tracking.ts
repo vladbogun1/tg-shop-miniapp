@@ -2,7 +2,7 @@
  * Ссылка «Відстежити» посылки «Нової пошти» и номер ТТН — страница заказа покупателя (сайт и Mini App).
  */
 
-const TRACKING_BASE = "https://novaposhta.ua/tracking/?cargo_number=";
+import { npTrackingUrl } from "@shop/core/np-tracking";
 
 /** Номер ТТН заказа (поле заказа или посылки), без пробелов; null — ТТН нет. */
 export function parcelTtn(o: { trackingNumber?: string | null; shipment?: { ttn?: string | null } | null }): string | null {
@@ -23,5 +23,5 @@ export function trackingLink(o: {
   if (!ttn) return null;
   const url = o.trackingUrl ?? o.shipment?.trackingUrl ?? null;
   if (url && /^https?:\/\//i.test(url)) return url;
-  return TRACKING_BASE + encodeURIComponent(ttn);
+  return npTrackingUrl(ttn);
 }

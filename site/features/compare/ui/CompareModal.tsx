@@ -24,7 +24,8 @@ import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { trackCompare } from "@/lib/analytics";
 import { useCompare } from "@/features/compare";
-import { copyText, useEscape, useScrollLock } from "@/lib/hooks";
+import { copyText } from "@shop/ui/copy-text";
+import { useEscape, useScrollLock } from "@/lib/hooks";
 import { useFmt } from "@/lib/use-fmt";
 import { stockOf } from "@shop/customer/catalog/model/stock";
 import { toast } from "@shop/ui/toast";
@@ -215,6 +216,7 @@ function Body({ onClose }: { onClose: () => void }) {
     url.hash = "";
     url.searchParams.set("compare", group.items.map((p) => p.slug).join(","));
     if (await copyText(url.toString())) toast.success(t("compare.linkCopied"));
+    else toast.error(t("common.copyFailed"));
   };
 
   return (

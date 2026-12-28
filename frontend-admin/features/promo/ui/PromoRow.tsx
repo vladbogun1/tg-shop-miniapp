@@ -6,7 +6,7 @@ import { toast } from "@shop/ui/toast";
 import { Button } from "@shop/ui/admin-button";
 import { CalendarClock, Copy, ListOrdered, Pencil, Percent, Plus, Trash2, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { copyText } from "@/components/ui/CopyButton";
+import { copyText } from "@shop/ui/copy-text";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/money";
