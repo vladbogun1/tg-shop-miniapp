@@ -84,16 +84,18 @@ export function useLastOrderPrefill(d: DeliveryDraftState, target: PrefillTarget
  * summary; the server answers with the same amountDueMinor.
  *
  * `guest` (not signed in): online only, in full or a prepayment. A single option is chosen at once.
+ * `fullOnly`: the server has refused a prepayment for the typed phone number; its message at the button explains
+ * the change, not «delivery or total» (`switched`).
  */
-export function usePaymentChoice(total: number, tab: DeliveryTab, guest: boolean) {
+export function usePaymentChoice(total: number, tab: DeliveryTab, guest: boolean, fullOnly = false) {
   const { locale } = useI18n();
   const query = useQuery({ queryKey: siteCheckoutKeys.paymentOptions(locale), queryFn: () => api.checkout.paymentOptions() });
   const flagged = useOnlinePaymentOnly(api.checkout, !guest);
   const offered = guest ? query.data?.filter((o) => !isOnDelivery(o)) : query.data;
-  const pay = useChosenPayment(offered, total, flagged, tab);
+  const pay = useChosenPayment(offered, total, flagged || fullOnly, tab);
   if (guest && !pay.chosenId && pay.options.length === 1) pay.choose(pay.options[0].id);
   const status: "loading" | "error" | "ready" = query.isLoading ? "loading" : query.isError ? "error" : "ready";
-  return { ...pay, status, noneForDelivery: !!query.data?.length && pay.options.length === 0 };
+  return { ...pay, switched: pay.switched && !fullOnly, status, noneForDelivery: !!query.data?.length && pay.options.length === 0 };
 }
 
 /**

@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isValidPhone } from "@shop/core/phone";
 import type { GuestOffer } from "@shop/core/types";
-import { isEmail, normalEmail } from "@shop/customer/checkout/email";
+import { isEmail } from "@shop/customer/checkout/email";
 import { usePlaceOrder } from "@shop/customer/checkout/use-place-order";
 import { deliveryOk as isDeliveryOk } from "@shop/customer/delivery/draft";
 import { estimateRequestOf } from "@shop/customer/delivery/estimate";
@@ -25,7 +25,7 @@ import { orderCreatedHref } from "@/features/payment";
 import { useI18n } from "@/i18n/context";
 import { useGuestT } from "@/i18n/guest-order";
 import { trackOrderCreated } from "@/lib/analytics";
-import { api, guestApi } from "@/lib/api";
+import { api } from "@/lib/api";
 import { guestOrderPath, orderPath } from "@/lib/order-paths";
 import { webPlatform } from "@/lib/platform";
 import { cartAfterOrder, flushCart, useCart, useCartSubtotal, useCartValidation } from "@/features/cart";
@@ -33,9 +33,10 @@ import { keepFormDraft } from "../model/form-draft";
 import { guestTabs, overGuestLimit } from "../model/guest-rules";
 import { firstInvalidSection } from "../model/sections";
 import { useCheckoutTotals, useLastOrderPrefill, usePaymentChoice, useRestoredForm } from "../queries";
+import { useGuestPlacement } from "./use-guest-placement";
 
 export function useCheckoutForm(guest: GuestOffer | null, onPlaced: (orderId: string) => void) {
-  const { t, href, locale } = useI18n();
+  const { t, href } = useI18n();
   const guestT = useGuestT();
   const router = useRouter();
   const lines = useCart((s) => s.lines);
@@ -60,7 +61,8 @@ export function useCheckoutForm(guest: GuestOffer | null, onPlaced: (orderId: st
 
   const totals = useCheckoutTotals(promoCode, subtotal, !guest);
   const { total } = totals;
-  const pay = usePaymentChoice(total, d.tab, !!guest);
+  const guestOrder = useGuestPlacement(email, phone);
+  const pay = usePaymentChoice(total, d.tab, !!guest, guestOrder.fullOnly);
   const orderable = lines.filter((l) => l.stock > 0);
   const estimate = useDeliveryEstimate(api.checkout, estimateRequestOf(d.draft, orderable, total, pay.payOnDelivery), npConfig.estimateEnabled);
 
@@ -76,9 +78,7 @@ export function useCheckoutForm(guest: GuestOffer | null, onPlaced: (orderId: st
   // The scenario is shared with the Mini App; the site's own: cart store, analytics, the way to the order page.
   const place = usePlaceOrder(
     {
-      api: guest
-        ? { createOrder: (order, key) => guestApi.place({ email: normalEmail(email), locale, order }, key) }
-        : api.checkout,
+      api: guest ? guestOrder : api.checkout,
       platform: webPlatform,
       t,
       beforePlace: flushCart,

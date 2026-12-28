@@ -63,6 +63,7 @@ public class GuestCheckout {
 
     private final Checkout checkout;
     private final OrderPaymentOptions paymentOptions;
+    private final PaymentEligibility eligibility;
     private final OrderOnlinePayments payments;
     private final OrderGuard guard;
     private final OrderLookup orders;
@@ -76,12 +77,13 @@ public class GuestCheckout {
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    GuestCheckout(Checkout checkout, OrderPaymentOptions paymentOptions, OrderOnlinePayments payments, OrderGuard guard,
-                  OrderLookup orders, OrderGuestRepository guests, GuestOrderStore store, GuestLinks links,
+    GuestCheckout(Checkout checkout, OrderPaymentOptions paymentOptions, PaymentEligibility eligibility,
+                  OrderOnlinePayments payments, OrderGuard guard, OrderLookup orders, OrderGuestRepository guests, GuestOrderStore store, GuestLinks links,
                   GuestMail mail, SettingsService settings, ActivityLog activity, DbLocks locks, Clock clock,
                   PlatformTransactionManager txManager) {
         this.checkout = checkout;
         this.paymentOptions = paymentOptions;
+        this.eligibility = eligibility;
         this.payments = payments;
         this.guard = guard;
         this.orders = orders;
@@ -165,9 +167,9 @@ public class GuestCheckout {
         if (!DeliveryMethod.NOVA_POSHTA.name().equalsIgnoreCase(o.deliveryMethod()) || doors) {
             throw new DomainException.BadRequest(OrderError.GUEST_BRANCH_ONLY);
         }
-        if (option(o.paymentOptionId()).filter(p -> !p.onDelivery()).isEmpty()) {
-            throw new DomainException.BadRequest(OrderError.GUEST_ONLINE_ONLY);
-        }
+        OrderPaymentOptions.Option payBy = option(o.paymentOptionId()).filter(p -> !p.onDelivery())
+                .orElseThrow(() -> new DomainException.BadRequest(OrderError.GUEST_ONLINE_ONLY));
+        eligibility.requireGuestAllowed(o.phone(), payBy);
     }
 
     private Optional<OrderPaymentOptions.Option> option(String id) {

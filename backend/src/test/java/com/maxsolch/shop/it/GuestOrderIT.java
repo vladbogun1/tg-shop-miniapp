@@ -384,12 +384,7 @@ class GuestOrderIT extends AbstractMysqlIT {
     @Test
     void aGuestMayPrepayAndPaysTheRestOnDelivery() throws Exception {
         product = product(30_000, 5);
-        com.maxsolch.shop.payment.domain.PaymentOption prepay = new com.maxsolch.shop.payment.domain.PaymentOption();
-        prepay.setTitle("IT предоплата");
-        prepay.setRequiresPrepayment(true);
-        prepay.setPrepaymentMinor(10_000);
-        prepay.setActive(true);
-        String option = UuidUtil.toString(paymentOptions.save(prepay).getId());
+        String option = prepayment();
 
         byte[] id = UuidUtil.toBytes(placed(call(HttpMethod.POST, BASE,
                 body("buyer@example.test", phone(), 1, option), key())).id());
@@ -412,6 +407,42 @@ class GuestOrderIT extends AbstractMysqlIT {
         assertThat(jdbc.queryForObject("select body_text from mail_outbox where ref_id = ? order by id desc limit 1", String.class, id))
                 .containsPattern("При отриманні на Новій пошті: 200").doesNotContain("Зараз онлайн");
         assertThat(statusOf(id)).isEqualTo("APPROVED");
+    }
+
+    /** A marked buyer who signed out is known by the phone of any earlier order, however it was typed. */
+    @Test
+    void theNumberOfAMarkedBuyerPaysInFull() throws Exception {
+        product = product(30_000, 50);
+        String option = prepayment();
+        long marked = 9_100_000_000_300L + ThreadLocalRandom.current().nextInt(1_000_000);
+        String phone = phone();
+        String asTyped = "0" + phone.substring(4, 6) + " " + phone.substring(6, 9) + "-" + phone.substring(9, 11) + "-" + phone.substring(11);
+        jdbc.update("insert into users (telegram_user_id, first_name, created_at) values (?, 'IT', now())", marked);
+        byte[] old = UuidUtil.toBytes(place(phone()).id());
+        jdbc.update("update orders set user_id = ?, guest_locale = null, phone = ?, status = 'REJECTED', archived_at = now() where id = ?",
+                marked, asTyped, old);
+
+        placed(call(HttpMethod.POST, BASE, body("buyer@example.test", phone, 1, option), key()));
+
+        jdbc.update("insert into customer_flags (telegram_user_id, reason, flagged_at, flagged_by_admin_id) values (?, 'IT', now(), 1)", marked);
+        try {
+            MockHttpServletResponse refused = call(HttpMethod.POST, BASE, body("buyer@example.test", phone, 1, option), key());
+            assertThat(code(refused, json)).isEqualTo("400 GUEST_FULL_PAYMENT_ONLY");
+            assertThat(refused.getContentAsString()).contains("лише повна оплата онлайн");
+            placed(call(HttpMethod.POST, BASE, body("buyer@example.test", phone, 1), key()));
+            placed(call(HttpMethod.POST, BASE, body("buyer@example.test", phone(), 1, option), key()));
+        } finally {
+            jdbc.update("delete from customer_flags where telegram_user_id = ?", marked);
+        }
+    }
+
+    private String prepayment() {
+        com.maxsolch.shop.payment.domain.PaymentOption prepay = new com.maxsolch.shop.payment.domain.PaymentOption();
+        prepay.setTitle("IT предоплата");
+        prepay.setRequiresPrepayment(true);
+        prepay.setPrepaymentMinor(10_000);
+        prepay.setActive(true);
+        return UuidUtil.toString(paymentOptions.save(prepay).getId());
     }
 
     @Test

@@ -6,6 +6,8 @@ import { request } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
 import { API_URL, SITE_URL } from "../env.js";
 import { login } from "../global-setup.js";
+import { insertOrder, newBuyerId } from "../lib/customer.js";
+import { query } from "../lib/db.js";
 import { letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
@@ -29,6 +31,40 @@ async function guestCheckout(on: boolean): Promise<void> {
 
 test.beforeAll(() => guestCheckout(true));
 test.afterAll(() => guestCheckout(false));
+
+test("номер проблемного покупця: без входу лише повна оплата, інший номер — як завжди", async ({ page }, info) => {
+  const marked = newBuyerId();
+  const national = `50${String(marked).slice(-7)}`;
+  const { id } = await insertOrder({ buyer: marked, status: "DELIVERED" });
+  await query("UPDATE orders SET phone = ? WHERE id = UUID_TO_BIN(?)", [`+380${national}`, id]);
+  await query("INSERT INTO customer_flags (telegram_user_id, reason) VALUES (?, 'e2e')", [marked]);
+  try {
+    await addToCartFromProduct(page, "e2e-kepka");
+    await page.goto("/checkout");
+    await fillCheckoutContactsAndBranch(page);
+    const phone = page.getByRole("textbox", { name: "Телефон" });
+    await phone.fill(`0${national}`);
+    await page.getByRole("textbox", { name: "E-mail" }).fill(`marked-${marked}@example.test`);
+    const prepay = page.getByRole("radio", { name: /Предоплата 100/ });
+    await prepay.click();
+    await page.getByRole("button", { name: "Оформити замовлення" }).click();
+
+    await expect(page.getByText(/для цього номера доступна лише повна оплата онлайн/i)).toBeVisible();
+    await expect(prepay).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: /Полная оплата онлайн/ })).toBeChecked();
+    await expect(page.getByText(/Оплата 349 ₴ — на наступному кроці/)).toBeVisible();
+    await page.screenshot({ path: info.outputPath("full-only.png"), fullPage: true });
+
+    await phone.fill("0971234567");
+    await expect(prepay).toBeVisible();
+    await phone.fill(`0${national}`);
+    await expect(prepay).toHaveCount(0);
+    await page.getByRole("button", { name: "Оформити замовлення" }).click();
+    await expect(page).toHaveURL(/\/o\/[0-9a-f-]{36}/);
+  } finally {
+    await query("DELETE FROM customer_flags WHERE telegram_user_id = ?", [marked]);
+  }
+});
 
 test("без входу: e-mail → передоплата → лист із залишком → замовлення з листа в іншому браузері", async ({ page, browser }, info) => {
   const email = `guest-${info.project.name}-${Date.now()}@example.test`;
