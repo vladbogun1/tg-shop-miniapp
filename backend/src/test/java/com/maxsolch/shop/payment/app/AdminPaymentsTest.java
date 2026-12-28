@@ -9,6 +9,7 @@ import com.maxsolch.shop.payment.infra.WebhookLogStore;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.OneSeller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class AdminPaymentsTest {
         webhookLog = mock(WebhookLogStore.class);
         audit = mock(AdminAuditService.class);
         admin = new AdminPayments(payments, invoices, OneCashier.of(monobank), refunds, mock(ReceiptService.class), webhookLog, audit,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), OneSeller.sellers());
     }
 
     @Test

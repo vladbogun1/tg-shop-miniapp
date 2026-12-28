@@ -4,6 +4,7 @@ import com.maxsolch.shop.delivery.domain.NpAccount;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.delivery.infra.ParcelLinkRepository;
+import com.maxsolch.shop.order.app.OrderSellers;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
 
@@ -23,9 +24,12 @@ class NpAccountUse {
     private final OrderShipmentRepository shipments;
     private final ParcelLinkRepository links;
     private final SaveAttempts attempts;
+    private final OrderSellers orders;
     private final Clock clock;
 
-    NpAccountUse(OrderShipmentRepository shipments, ParcelLinkRepository links, SaveAttempts attempts, Clock clock) {
+    NpAccountUse(OrderShipmentRepository shipments, ParcelLinkRepository links, SaveAttempts attempts, OrderSellers orders,
+                 Clock clock) {
+        this.orders = orders;
         this.shipments = shipments;
         this.links = links;
         this.attempts = attempts;
@@ -53,9 +57,23 @@ class NpAccountUse {
         return shipments.anyMadeBy(a.getId(), NpAccount.isFirst(a.getId()));
     }
 
-    /** It never made a waybill and none may be hiding there. */
+    /** Orders placed on this seller. */
+    boolean soldAny(NpAccount a) {
+        return orders.hasAny(a.getId());
+    }
+
+    /** Its orders still to be sent would have nobody to send them. */
+    void requireNoOrders(NpAccount a) {
+        int left = orders.toShip(a.getId());
+        if (left > 0) {
+            throw NpErrors.bad("За «" + a.getName() + "» ещё заказов без ТТН: " + left
+                    + " — сначала передайте их другому ФОПу («Настройки» → «ФОПы»)");
+        }
+    }
+
+    /** It never made a waybill, none may be hiding there, and no order was placed on it. */
     boolean unused(NpAccount a) {
-        return !madeAny(a) && attempts.ordersIn(a.getId()).isEmpty();
+        return !madeAny(a) && !soldAny(a) && attempts.ordersIn(a.getId()).isEmpty();
     }
 
     void forgetExpired() {

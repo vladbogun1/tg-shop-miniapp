@@ -18,9 +18,11 @@ import java.util.List;
 public class ShipmentBatch {
 
     private final ShipmentCreation creation;
+    private final ShipmentPreparation preparation;
 
-    ShipmentBatch(ShipmentCreation creation) {
+    ShipmentBatch(ShipmentCreation creation, ShipmentPreparation preparation) {
         this.creation = creation;
+        this.preparation = preparation;
     }
 
     /** {@code senderWarehouseRef}: the branch the parcels go from (null = the default one). */
@@ -30,7 +32,8 @@ public class ShipmentBatch {
         for (String id : orderIds) {
             String shortId = id == null ? null : id.substring(0, Math.min(8, id.length()));
             try {
-                OrderShipment s = creation.create(UuidUtil.toBytes(id), base);
+                byte[] orderId = UuidUtil.toBytes(id);
+                OrderShipment s = creation.create(orderId, preparation.ownBranch(orderId, base));
                 out.add(new BatchResult(id, shortId, true, s.getTtn(), null));
             } catch (RuntimeException e) {
                 out.add(new BatchResult(id, shortId, false, null, e.getMessage()));

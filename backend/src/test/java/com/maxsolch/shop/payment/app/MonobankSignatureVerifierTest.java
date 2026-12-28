@@ -14,7 +14,7 @@ import java.util.ArrayDeque;
 import java.util.Base64;
 import java.util.Deque;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,7 +47,7 @@ class MonobankSignatureVerifierTest {
     }
 
     /** Hands out the given keys one per fetch (the last one repeats), counting the fetches. */
-    private static final class Keys implements Supplier<String> {
+    private static final class Keys implements Function<String, String> {
         final Deque<String> queue = new ArrayDeque<>();
         final AtomicInteger fetches = new AtomicInteger();
         String last;
@@ -59,7 +59,7 @@ class MonobankSignatureVerifierTest {
         }
 
         @Override
-        public String get() {
+        public String apply(String cashierId) {
             fetches.incrementAndGet();
             if (!queue.isEmpty()) {
                 last = queue.poll();
@@ -73,7 +73,7 @@ class MonobankSignatureVerifierTest {
         KeyPair kp = keyPair();
         MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(new Keys(apiKey(kp)), clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
 
-        assertThat(verifier.verify(BODY, sign(kp.getPrivate(), BODY))).isTrue();
+        assertThat(verifier.verify("shop", BODY, sign(kp.getPrivate(), BODY))).isTrue();
     }
 
     @Test
@@ -85,7 +85,7 @@ class MonobankSignatureVerifierTest {
         byte[] tampered = new String(BODY, StandardCharsets.UTF_8).replace("4200", "1")
                 .getBytes(StandardCharsets.UTF_8);
 
-        assertThat(verifier.verify(tampered, xSign)).isFalse();
+        assertThat(verifier.verify("shop", tampered, xSign)).isFalse();
     }
 
     @Test
@@ -93,10 +93,10 @@ class MonobankSignatureVerifierTest {
         KeyPair kp = keyPair();
         MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(new Keys(apiKey(kp)), clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
 
-        assertThat(verifier.verify(BODY, null)).isFalse();
-        assertThat(verifier.verify(BODY, " ")).isFalse();
-        assertThat(verifier.verify(BODY, "not base64 !!")).isFalse();
-        assertThat(verifier.verify(null, sign(kp.getPrivate(), BODY))).isFalse();
+        assertThat(verifier.verify("shop", BODY, null)).isFalse();
+        assertThat(verifier.verify("shop", BODY, " ")).isFalse();
+        assertThat(verifier.verify("shop", BODY, "not base64 !!")).isFalse();
+        assertThat(verifier.verify("shop", null, sign(kp.getPrivate(), BODY))).isFalse();
     }
 
     @Test
@@ -105,7 +105,7 @@ class MonobankSignatureVerifierTest {
         KeyPair attacker = keyPair();
         MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(new Keys(apiKey(ours)), clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
 
-        assertThat(verifier.verify(BODY, sign(attacker.getPrivate(), BODY))).isFalse();
+        assertThat(verifier.verify("shop", BODY, sign(attacker.getPrivate(), BODY))).isFalse();
     }
 
     @Test
@@ -115,16 +115,16 @@ class MonobankSignatureVerifierTest {
         Keys keys = new Keys(apiKey(oldKey), apiKey(newKey));
         MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(keys, clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
         // the old key is cached by a first webhook...
-        assertThat(verifier.verify(BODY, sign(oldKey.getPrivate(), BODY))).isTrue();
+        assertThat(verifier.verify("shop", BODY, sign(oldKey.getPrivate(), BODY))).isTrue();
         assertThat(keys.fetches).hasValue(1);
         // ...a while ago (the re-fetch is rate-limited to once a minute)
         clock.advance(120);
 
         // monobank rotated its key: the cached one fails, the fresh one verifies
-        assertThat(verifier.verify(BODY, sign(newKey.getPrivate(), BODY))).isTrue();
+        assertThat(verifier.verify("shop", BODY, sign(newKey.getPrivate(), BODY))).isTrue();
         assertThat(keys.fetches).hasValue(2);
         // and stays cached
-        assertThat(verifier.verify(BODY, sign(newKey.getPrivate(), BODY))).isTrue();
+        assertThat(verifier.verify("shop", BODY, sign(newKey.getPrivate(), BODY))).isTrue();
         assertThat(keys.fetches).hasValue(2);
     }
 
@@ -136,7 +136,7 @@ class MonobankSignatureVerifierTest {
         MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(keys, clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
 
         for (int i = 0; i < 5; i++) {
-            assertThat(verifier.verify(BODY, sign(attacker.getPrivate(), BODY))).isFalse();
+            assertThat(verifier.verify("shop", BODY, sign(attacker.getPrivate(), BODY))).isFalse();
         }
 
         assertThat(keys.fetches).hasValue(1);
@@ -145,11 +145,11 @@ class MonobankSignatureVerifierTest {
     @Test
     void unreachableKeyApi_failsClosed() throws Exception {
         KeyPair kp = keyPair();
-        MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(() -> {
+        MonobankSignatureVerifier verifier = new MonobankSignatureVerifier(id -> {
             throw new MonobankGateway.MonobankException(0, null, "down");
         }, clock, new org.springframework.cache.concurrent.ConcurrentMapCache("k"));
 
-        assertThat(verifier.verify(BODY, sign(kp.getPrivate(), BODY))).isFalse();
+        assertThat(verifier.verify("shop", BODY, sign(kp.getPrivate(), BODY))).isFalse();
     }
 
     /** A clock the test moves by hand, so the once-a-minute limit needs no reflection or sleeping. */

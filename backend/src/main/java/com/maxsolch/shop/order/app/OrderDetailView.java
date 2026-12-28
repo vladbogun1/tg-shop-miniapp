@@ -12,6 +12,8 @@ import com.maxsolch.shop.order.domain.OrderPaymentState;
 import com.maxsolch.shop.order.infra.OrderMoneyMovementRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.Sellers;
+import com.maxsolch.shop.seller.domain.Seller;
 import com.maxsolch.shop.translation.app.TranslationService;
 import com.maxsolch.shop.translation.domain.ContentLocale;
 import com.maxsolch.shop.translation.domain.TranslationEntityType;
@@ -48,6 +50,7 @@ class OrderDetailView {
     /** The Nova Poshta parcel of the order (delivery module). */
     private final OrderShipmentView shipments;
     private final OrderItemHistoryView itemHistory;
+    private final Sellers sellers;
 
     OrderDetailView(OrderRepository orderRepository,
                     OrderOnlinePayments onlinePayments,
@@ -62,7 +65,9 @@ class OrderDetailView {
                     OrderGiftView gift,
                     CustomerFlags customerFlags,
                     OrderShipmentView shipments,
-                    OrderItemHistoryView itemHistory) {
+                    OrderItemHistoryView itemHistory,
+                    Sellers sellers) {
+        this.sellers = sellers;
         this.itemHistory = itemHistory;
         this.shipments = shipments;
         this.customerFlags = customerFlags;
@@ -220,7 +225,10 @@ class OrderDetailView {
                                 w.getQuantity(), w.getUndoneQty(), w.getUndoneNote(), w.getReason(),
                                 w.getUnitValueMinor(), w.getNote(), w.getAdminName(), w.getCreatedAt()))
                         .toList();
+        Seller seller = sellers.of(o.getSellerId());
         return OrderDetailDto.AdminExtras.builder()
+                .sellerId(seller.id())
+                .sellerName(seller.name())
                 .archivedAt(o.getArchivedAt())
                 .archivedBy(o.getArchivedBy())
                 .archiveReason(o.getArchiveReason())

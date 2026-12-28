@@ -85,10 +85,9 @@ final class NpFixtures {
         NpAccountRepository rows = mock(NpAccountRepository.class);
         when(rows.findAll()).thenReturn(List.of(first));
         when(rows.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(first));
-        when(rows.findByCreatingTrue()).thenReturn(Optional.of(first));
         when(rows.findById(any())).thenReturn(Optional.of(first));
         when(rows.count()).thenReturn(1L);
-        NpAccounts accounts = new NpAccounts(rows, keys(connections), connections,
+        NpAccounts accounts = new NpAccounts(rows, com.maxsolch.shop.seller.OneSeller.sellers(), keys(connections), connections,
                 new ObjectMapper().findAndRegisterModules());
         if (sender != null) {
             accounts.setSender(first, sender);
@@ -126,7 +125,7 @@ final class NpFixtures {
     static ShippingOrder order(OrderStatus status, boolean archived, String trackingNumber, DeliveryMethod method) {
         return new ShippingOrder(ORDER, "01020304", status, method, NpServiceType.WAREHOUSE, "city", "Харків",
                 "wh-1", "Відділення №1", null, null, null, null, "Петренко Іван", null, null, null,
-                "+380991090362", false, 1000_00, 0, true, 0, false, archived, false, trackingNumber, null, null, List.of(), "", null);
+                "+380991090362", false, 1000_00, 0, true, 0, false, archived, false, trackingNumber, null, null, List.of(), "", null, null);
     }
 
     /** An NP order with money owed: {@code codMinor} on pickup, {@code dueMinor} online, missing or not. */
@@ -134,7 +133,7 @@ final class NpFixtures {
         return new ShippingOrder(ORDER, "01020304", OrderStatus.APPROVED, DeliveryMethod.NOVA_POSHTA,
                 NpServiceType.WAREHOUSE, "city", "Харків", "wh-1", "Відділення №1", null, null, null, null,
                 "Петренко Іван", null, null, null, "+380991090362", false, 1000_00, codMinor, paid, dueMinor,
-                onlineMissing, false, false, null, null, null, List.of(), "", null);
+                onlineMissing, false, false, null, null, null, List.of(), "", null, null);
     }
 
     /** Runs the callback at once, without a database. */

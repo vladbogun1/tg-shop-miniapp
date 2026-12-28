@@ -68,6 +68,8 @@ final class SqlOwnership {
         own(m, "payment", "payment_invoices", "payment_options", "payment_receipts_sent", "payment_requisites",
                 "payment_webhook_log");
         own(m, "preorder", "preorder_subscriptions");
+        own(m, "payment", "cashiers");
+        own(m, "seller", "sellers", "seller_years");
         own(m, "promo", "promo_codes", "promo_reservations");
         own(m, "review", "product_reviews", "review_photos");
         own(m, "support", "reply_templates", "support_messages", "support_threads");

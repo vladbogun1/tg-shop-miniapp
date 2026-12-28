@@ -9,6 +9,7 @@ import com.maxsolch.shop.payment.infra.WebhookLogStore;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.Sellers;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -37,10 +38,13 @@ public class AdminPayments {
     private final WebhookLogStore webhookLog;
     private final AdminAuditService audit;
     private final Clock clock;
+    private final Sellers sellers;
 
     public AdminPayments(OnlinePaymentService payments, PaymentInvoiceRepository invoices, Cashiers cashiers,
                          OnlineRefunds refunds,
-                         ReceiptService receipts, WebhookLogStore webhookLog, AdminAuditService audit, Clock clock) {
+                         ReceiptService receipts, WebhookLogStore webhookLog, AdminAuditService audit, Clock clock,
+                         Sellers sellers) {
+        this.sellers = sellers;
         this.payments = payments;
         this.invoices = invoices;
         this.cashiers = cashiers;
@@ -98,7 +102,7 @@ public class AdminPayments {
                 i.getPaymentSystem(), i.getRrn(), i.getApprovalCode(), i.getFeeMinor(), i.getFailureReason(),
                 i.getErrCode(), i.getAppliedAt(),
                 i.getRefundPendingUntil() != null && i.getRefundPendingUntil().isAfter(clock.instant()),
-                i.getCreatedAt(), i.getUpdatedAt());
+                i.getCreatedAt(), i.getUpdatedAt(), sellers.require(Cashiers.idOf(i)).name());
     }
 
     private static byte[] orderId(String id) {

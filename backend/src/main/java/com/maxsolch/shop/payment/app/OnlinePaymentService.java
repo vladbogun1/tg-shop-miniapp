@@ -86,6 +86,11 @@ public class OnlinePaymentService {
         return cashiers.anyEnabled();
     }
 
+    /** Is there such a cashier: a webhook address with any other id is nobody's. */
+    boolean knowsCashier(String cashierId) {
+        return cashiers.byId(cashierId).isPresent();
+    }
+
     // ------------------------------------------------------------------ start
 
     public StartedPayment start(byte[] orderId, ReturnTo returnTo, String locale) {
@@ -136,7 +141,7 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
         }
 
-        Optional<StartedPayment> live = reuseLiveInvoice(orderId, amount, display, now);
+        Optional<StartedPayment> live = reuseLiveInvoice(cashier, orderId, amount, display, now);
         if (live.isPresent()) {
             return live.get();
         }
@@ -158,10 +163,10 @@ public class OnlinePaymentService {
                 amount, key,
                 "Оплата замовлення #" + shortId + " — ChiSetup",
                 basket,
-                urls.redirectUrl(order, returnTo, locale, embedded), urls.webhookUrl(),
+                urls.redirectUrl(order, returnTo, locale, embedded), urls.webhookUrl(cashier),
                 validity, embedded), orderId, returnTo);
-        PaymentInvoice inv = PaymentInvoice.open(orderId, created.invoiceId(), amount, created.pageUrl(), display,
-                PaymentBasket.toJson(basket), now.plusSeconds(validity));
+        PaymentInvoice inv = PaymentInvoice.open(orderId, UuidUtil.toBytes(cashier.id()), created.invoiceId(), amount,
+                created.pageUrl(), display, PaymentBasket.toJson(basket), now.plusSeconds(validity));
         invoices.save(inv);
         log.info("monobank invoice {} for order {}: {} kop", created.invoiceId(), key, amount);
         journal(ActivityLog.Entry.of(ActivityLog.PAYMENT, "INVOICE_CREATED").order(orderId)
@@ -176,16 +181,17 @@ public class OnlinePaymentService {
     }
 
     /**
-     * A live page of the order for the same amount and display, if there is one; otherwise the outdated pages (other
-     * amount / about to expire) are closed so nobody pays twice. A payment the bank is processing blocks a new one.
+     * A live page of the same cashier, amount and display, if there is one; otherwise the outdated pages (another
+     * seller or amount / about to expire) are closed so nobody pays twice. A payment the bank is processing blocks a new one.
      */
-    private Optional<StartedPayment> reuseLiveInvoice(byte[] orderId, long amount, String display, Instant now) {
+    private Optional<StartedPayment> reuseLiveInvoice(Cashiers.Cashier cashier, byte[] orderId, long amount,
+                                                      String display, Instant now) {
         List<PaymentInvoice> existing = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
         for (PaymentInvoice inv : existing) {
             if (PaymentInvoice.PROCESSING.equals(inv.getStatus()) || PaymentInvoice.HOLD.equals(inv.getStatus())) {
                 throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
             }
-            if (inv.isPayable(now) && inv.getAmountMinor() == amount && display.equals(inv.getDisplayType())) {
+            if (cashier.issued(inv) && inv.isPayable(now) && inv.getAmountMinor() == amount && display.equals(inv.getDisplayType())) {
                 return Optional.of(new StartedPayment(inv.getExternalId(), inv.getPageUrl(), inv.getAmountMinor(),
                         inv.getExpiresAt()));
             }
@@ -225,6 +231,17 @@ public class OnlinePaymentService {
     /** Applies a monobank state (webhook body or poll) — see {@link PaymentStatusApplier}. */
     public boolean applyStatus(MonobankInvoiceStatus st) {
         return applier.apply(st);
+    }
+
+    /** The same from a webhook: a merchant speaks only for the invoices of its own cashier. */
+    void applyWebhook(String cashierId, MonobankInvoiceStatus st) {
+        boolean foreign = invoices.findByProviderAndExternalId(PaymentInvoice.PROVIDER_MONOBANK, st.invoiceId())
+                .filter(i -> !cashierId.equals(Cashiers.idOf(i))).isPresent();
+        if (foreign) {
+            log.error("monobank webhook of cashier {} names invoice {} of another one: ignored", cashierId, st.invoiceId());
+            return;
+        }
+        applyStatus(st);
     }
 
     /**

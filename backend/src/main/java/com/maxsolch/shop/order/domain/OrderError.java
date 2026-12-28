@@ -155,7 +155,13 @@ public enum OrderError implements ErrorCode {
     NP_EDIT_ADDRESS_REQUIRED,
     NP_EDIT_POSTOMAT_REQUIRED,
     NP_EDIT_BRANCH_REQUIRED,
-    RECIPIENT_NAME_REQUIRED;
+    RECIPIENT_NAME_REQUIRED,
+    // the legal seller (ФОП) of the order
+    /** {0} — #id, {1} — its seller, {2} — the seller of the order that stays. */
+    MERGE_DIFFERENT_SELLERS,
+    SELLER_CHANGE_NOT_OPEN,
+    /** {0} — the reason, from the module that holds it. */
+    SELLER_CHANGE_BLOCKED;
 
     private final String code;
 

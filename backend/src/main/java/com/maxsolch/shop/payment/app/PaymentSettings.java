@@ -56,7 +56,7 @@ public class PaymentSettings implements SettingsContribution {
     }
 
     /** Read as numbers by OnlinePaymentService.fiscalTaxCodes(): a word there was dropped silently, and Вчасно.Каса then refuses every invoice without a tax code. */
-    private static String taxCodes(String label, String v) {
+    static String taxCodes(String label, String v) {
         if (!v.isEmpty() && !v.matches("\\d+([,;\\s]+\\d+)*")) {
             throw new DomainException.BadRequest(PlatformError.SETTING_BAD_CODE_LIST, label);
         }

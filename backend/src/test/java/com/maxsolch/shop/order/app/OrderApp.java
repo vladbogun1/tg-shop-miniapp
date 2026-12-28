@@ -161,7 +161,7 @@ public final class OrderApp {
         Checkout checkout = new Checkout(orders, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), new com.maxsolch.shop.payment.app.OrderPaymentOptionsAdapter(options), events, orderPromos, carts, messages,
                 stock, shelf, payments, gifts, ops, prizes, new OrderProperties(),
                 mock(com.maxsolch.shop.customer.app.Customers.class),
-                new CheckoutDelivery(anyAddress(), settings, orders, ops));
+                new CheckoutDelivery(anyAddress(), settings, orders, ops), com.maxsolch.shop.seller.OneSeller.choice());
         return new OrderApp(ops, payments, archive, cancelRequests, lifecycle, editing, orderPromos, giftCases,
                 checkout, swap);
     }
@@ -206,7 +206,8 @@ public final class OrderApp {
     public OrderMerge merge(OrderRepository orders, DomainEvents events, MoneyLedger ledger) {
         return new OrderMerge(orders, ops, events, ledger, org.mockito.Mockito.mock(OrderOnlinePayments.class),
                 new CashPickupGuard(defaultSettings()),
-                new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops));
+                new OrderItemJournal(org.mockito.Mockito.mock(com.maxsolch.shop.order.infra.OrderItemChangeRepository.class), ops),
+                com.maxsolch.shop.seller.OneSeller.sellers());
     }
 
     public OrderDeliveryEditing deliveryEditing(OrderRepository orders, DomainEvents events) {

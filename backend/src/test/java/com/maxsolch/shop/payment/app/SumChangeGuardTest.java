@@ -241,7 +241,7 @@ class SumChangeGuardTest {
 
     /** A page as our database knows it. */
     private void page(String externalId, String status, long expiresInMinutes) {
-        PaymentInvoice i = PaymentInvoice.open(id, externalId, 1000_00, "url", "page", null,
+        PaymentInvoice i = PaymentInvoice.open(id, null, externalId, 1000_00, "url", "page", null,
                 NOW.plus(Duration.ofMinutes(expiresInMinutes)));
         ReflectionTestUtils.setField(i, "id", UuidUtil.randomBytes());
         i.moveTo(status);

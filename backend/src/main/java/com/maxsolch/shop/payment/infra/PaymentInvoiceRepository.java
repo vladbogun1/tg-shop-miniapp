@@ -32,6 +32,13 @@ public interface PaymentInvoiceRepository extends JpaRepository<PaymentInvoice, 
 
     List<PaymentInvoice> findByRefundPendingUntilAfter(Instant now);
 
+    boolean existsBySellerId(byte[] sellerId);
+
+    /** The seller's cashier has a payment page open, a payment in progress or a refund not confirmed yet. */
+    @Query("select count(i) > 0 from PaymentInvoice i where i.sellerId = :seller "
+            + "and (i.status in ('created', 'processing', 'hold') or i.refundPendingUntil > :now)")
+    boolean existsUnfinished(@Param("seller") byte[] seller, @Param("now") Instant now);
+
     /**
      * Paid invoices whose receipts may still be on their way: paid since {@code since}, or refunded
      * (a return check follows) and touched since then.

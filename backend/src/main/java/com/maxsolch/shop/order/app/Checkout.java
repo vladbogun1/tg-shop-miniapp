@@ -28,6 +28,7 @@ import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.order.infra.OrderProperties;
 import com.maxsolch.shop.customer.app.Customers;
 import com.maxsolch.shop.platform.tx.DomainEvents;
+import com.maxsolch.shop.seller.app.SellerChoice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,6 +76,7 @@ public class Checkout {
     /** The buyer's row lock: see {@link Customers#lockForUpdate}. */
     private final Customers customers;
     /** Recipient, Nova Poshta address and «при отриманні» (checkout v2). */
+    private final SellerChoice sellerChoice;
     private final CheckoutDelivery delivery;
 
     Checkout(OrderRepository orderRepository,
@@ -92,7 +94,8 @@ public class Checkout {
                         OrderGiftPrizes giftPrizes,
                         OrderProperties props,
                         Customers customers,
-                        CheckoutDelivery delivery) {
+                        CheckoutDelivery delivery, SellerChoice sellerChoice) {
+        this.sellerChoice = sellerChoice;
         this.customers = customers;
         this.delivery = delivery;
         this.orderRepository = orderRepository;
@@ -157,6 +160,7 @@ public class Checkout {
                 .orElse(null);
 
         order.settleIfFree(ops.now());
+        order.sellThrough(sellerChoice.forNewOrder(order.getTotalMinor()));
 
         productRepository.saveAll(toSave);
         Order saved = orderRepository.save(order);
@@ -322,13 +326,15 @@ public class Checkout {
      */
     @Transactional
     public Order createExchangeOrder(Order original, List<CreateOrderCommand.Line> goods, String adminName) {
-        return createAdminOrder(new CreateOrderCommand(
+        Order child = createAdminOrder(new CreateOrderCommand(
                 null, original.getTgUserId(), original.getTgUsername(), goods,
                 original.getCustomerName(), original.getPhone(), null, null,
                 original.getDeliveryMethod() == null ? null : original.getDeliveryMethod().name(),
                 original.getNpCityRef(), original.getNpCityName(), original.getNpWarehouseRef(),
                 original.getNpWarehouseName(), exchangePaymentOptionId(original), OrderSource.ADMIN,
                 OrderGifts.CHOICE_NONE, exchangeDetails(original)), 0, OrderMoneyMovement.Channel.OTHER, adminName, null);
+        child.sellThrough(original.getSellerId());
+        return orderRepository.save(child);
     }
 
     /** The original's courier address and split name, so the replacement goes where the original went. */

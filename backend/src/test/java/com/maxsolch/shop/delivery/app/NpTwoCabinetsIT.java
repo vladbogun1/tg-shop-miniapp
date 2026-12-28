@@ -56,6 +56,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
     @Autowired OrderShipmentRepository shipments;
     @Autowired DeliveryProperties props;
     @Autowired ShipmentEditing editing;
+    @Autowired ShipmentBatch batch;
 
     private NpStub np;
     private String second;
@@ -88,6 +89,9 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
                 (Object) NpAccount.firstId());
         jdbc.update("DELETE FROM order_shipments WHERE np_ref LIKE 'doc-%'");
         jdbc.update("DELETE FROM np_save_attempts");
+        jdbc.update("UPDATE orders SET seller_id = NULL");
+        jdbc.update("DELETE FROM sellers WHERE id <> ?", (Object) NpAccount.firstId());
+        jdbc.update("UPDATE sellers SET main = 1");
         jdbc.update("DELETE FROM np_accounts WHERE id <> ?", (Object) NpAccount.firstId());
         props.getNovaposhta().setApiKey("");
         np.close();
@@ -205,7 +209,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         np.answer(KEY1 + ":InternetDocument.getDocumentList", "[{\"InfoRegClientBarcodes\":\""
                 + UuidUtil.toString(order).substring(0, 8) + "\",\"IntDocNumber\":\"20459999999998\",\"Ref\":\"doc-found\"}]");
 
-        OrderShipment s = creation.create(order, ShipmentCommands.Options.fromBranch("branch2").allowingUnpaid());
+        OrderShipment s = creation.create(order, ShipmentCommands.Options.fromBranch("branch1").allowingUnpaid());
 
         assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1);
         assertThat(np.keys("InternetDocument.update")).containsExactly(KEY1);
@@ -232,9 +236,41 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
                 .isEqualTo(ShipmentStore.RECOVERED);
     }
 
-    /** NP edits no printed waybill: the shop deletes it and makes a new one — that one belongs to the new cabinet. */
+    /** Picking another main cabinet moves no placed order: a printed waybill is remade where the order belongs. */
     @Test
-    void aPrintedWaybillIsRemadeInTheCabinetThatMakesNewOnes() {
+    void aPlacedOrderStaysWithItsCabinetAfterTheSwitch() {
+        byte[] order = newOrder();
+        toNovaPoshta(order);
+        OrderShipment old = waybill(order);
+        jdbc.update("UPDATE order_shipments SET printed_at = NOW() WHERE id = ?", (Object) old.getId());
+        ready(second, "2");
+        admin.select(second);
+
+        editing.update(order, ShipmentCommands.Options.defaults().allowingUnpaid(), true);
+
+        assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1, KEY1);
+    }
+
+    /** «Создать для всех» across the cabinets: the picked branch is the main one's, the others send from their own. */
+    @Test
+    void aBatchSendsEveryOrderFromItsOwnCabinet() {
+        byte[] first = newOrder();
+        ready(second, "2");
+        admin.select(second);
+        byte[] later = newOrder();
+        List.of(first, later).forEach(this::toNovaPoshta);
+        jdbc.update("UPDATE orders SET payment_due_at = NULL WHERE id IN (?, ?)", first, later);
+
+        List<ShipmentCommands.BatchResult> done = batch.createAll(
+                List.of(UuidUtil.toString(first), UuidUtil.toString(later)), "branch2");
+
+        assertThat(done).allMatch(ShipmentCommands.BatchResult::ok);
+        assertThat(np.keys("InternetDocument.save")).containsExactlyInAnyOrder(KEY1, KEY2);
+    }
+
+    /** NP edits no printed waybill: the shop deletes it and makes a new one, in the cabinet of the order's seller. */
+    @Test
+    void aPrintedWaybillIsRemadeInTheCabinetOfTheSeller() {
         byte[] order = newOrder();
         toNovaPoshta(order);
         OrderShipment old = waybill(order);
@@ -243,6 +279,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         admin.reopen(second);
         ready(second, "2");
         admin.select(second);
+        jdbc.update("UPDATE orders SET seller_id = NULL WHERE id = ?", (Object) order);
 
         OrderShipment now = editing.update(order, ShipmentCommands.Options.defaults().allowingUnpaid(), true);
 
