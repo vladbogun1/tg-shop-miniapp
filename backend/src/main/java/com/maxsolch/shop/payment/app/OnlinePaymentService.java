@@ -26,7 +26,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -99,20 +98,7 @@ public class OnlinePaymentService {
 
     /** Tax rate codes for every receipt line (setting payment.fiscalTaxCodes, e.g. "1" or "1,2"). */
     List<Integer> taxCodes() {
-        String raw = settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES);
-        List<Integer> out = new ArrayList<>();
-        if (raw != null) {
-            for (String part : raw.split("[,;\\s]+")) {
-                if (!part.isBlank()) {
-                    try {
-                        out.add(Integer.parseInt(part.trim()));
-                    } catch (NumberFormatException e) {
-                        log.warn("payment.fiscalTaxCodes: '{}' is not a number — ignored", part);
-                    }
-                }
-            }
-        }
-        return out;
+        return FiscalTaxCodes.parse(settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES));
     }
 
     // ------------------------------------------------------------------ start
@@ -272,25 +258,34 @@ public class OnlinePaymentService {
         return applier.apply(st);
     }
 
-    /** Polls monobank for one invoice and applies the answer. */
-    public void refresh(PaymentInvoice inv) {
+    /**
+     * Polls monobank for one invoice and applies the answer.
+     *
+     * @return false when the bank did not say: the invoice may be paid without us knowing
+     */
+    public boolean refresh(PaymentInvoice inv) {
         try {
             applyStatus(mono.status(inv.getExternalId()));
+            return true;
         } catch (MonobankGateway.MonobankException e) {
             log.warn("monobank status {} failed: {}", inv.getExternalId(), e.getMessage());
+            return false;
         }
     }
 
-    /** Polls every invoice of the order whose status may still change. */
-    public void refreshOrder(byte[] orderId) {
-        if (!mono.isEnabled()) {
-            return;
-        }
+    /**
+     * Polls every invoice of the order whose status may still change.
+     *
+     * @return false when the state of at least one of them is still unknown
+     */
+    public boolean refreshOrder(byte[] orderId) {
+        boolean known = true;
         for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
             if (inv.isOpen() || inv.getRefundPendingUntil() != null) {
-                refresh(inv);
+                known &= mono.isEnabled() && refresh(inv);
             }
         }
+        return known;
     }
 
     // ------------------------------------------------------------------ refund / close

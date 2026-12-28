@@ -229,7 +229,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         creation.create(order, o);
 
         assertThat(jdbc.queryForObject("SELECT sync_error FROM order_shipments WHERE np_ref = 'doc-found2'", String.class))
-                .isNotBlank();
+                .isEqualTo(ShipmentStore.RECOVERED);
     }
 
     /** NP edits no printed waybill: the shop deletes it and makes a new one — that one belongs to the new cabinet. */

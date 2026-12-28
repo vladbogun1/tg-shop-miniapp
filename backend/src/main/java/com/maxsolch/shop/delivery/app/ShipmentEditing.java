@@ -212,6 +212,9 @@ public class ShipmentEditing {
             log.warn("NP waybill {} not updated after the order changed: {}", s.getTtn(), reason(e));
             if (NpWaybillWriter.printedAtNp(e)) {
                 store.printedNow(s.getId());
+            } else if (busy(e) && s.getSyncError() != null) {
+                // A waybill found after an unanswered save is being brought in step right now: its own note stays.
+                log.debug("NP waybill {} is being changed by someone else", s.getTtn());
             } else {
                 store.syncError(s.getId(), "ТТН не обновилась после правки заказа: " + reason(e));
             }
@@ -232,6 +235,10 @@ public class ShipmentEditing {
         }
         return PackingPlaces.stored(s).size() > 1 ? null
                 : "ТТН на несколько мест не обновляется сама — нажмите «Переупаковать» и «Упаковано»";
+    }
+
+    private static boolean busy(RuntimeException e) {
+        return e instanceof DomainException d && DeliveryError.NP_TTN_BUSY.code().equals(d.getCode());
     }
 
     static String reason(RuntimeException e) {
