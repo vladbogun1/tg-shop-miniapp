@@ -70,7 +70,9 @@ for (const width of shotWidths([320, 375, 768, 1024, 1440])) {
     await page.setViewportSize({ width, height: heightFor(width) });
     await page.goto(`/orders/${ORDER.approved}`);
     const row = orderDrawer(page, ORDER.approved).getByText(/^ФОП: /);
-    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(SHOTS, `sellers-order-${width}.png`) });
   });
