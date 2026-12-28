@@ -59,3 +59,14 @@ it("человек отлистал вверх — рост ленты его н
   grow();
   expect(el.scrollTop).toBe(200);
 });
+
+it("сдвиг на несколько пикселей вверх (WebKit при перерисовке) не отпускает ленту", () => {
+  const el = feed();
+  el.scrollTop = 598;
+  el.dispatchEvent(new Event("scroll"));
+  height = 1300;
+  el.scrollTop = 595;
+  el.dispatchEvent(new Event("scroll"));
+  grow();
+  expect(el.scrollTop).toBe(1300);
+});

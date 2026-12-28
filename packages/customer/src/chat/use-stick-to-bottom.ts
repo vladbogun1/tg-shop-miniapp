@@ -12,21 +12,25 @@ export function useStickToBottom(scrollRef: RefObject<HTMLElement | null>, count
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    let last = el.scrollTop;
+    const bottomNow = () => el.scrollHeight - el.clientHeight;
+    // Где был низ, когда лента на нём стояла: от этой точки меряем, ушёл ли человек вверх.
+    let bottom = bottomNow();
     const toBottom = () => {
       el.scrollTop = el.scrollHeight;
-      last = el.scrollTop;
+      bottom = bottomNow();
     };
-    const nearBottom = () => el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+    const nearBottom = () => bottomNow() - el.scrollTop < NEAR_BOTTOM_PX;
     let pinned = true;
     if (paused.current) pinned = nearBottom();
     else toBottom();
     // Событие от нашей же прокрутки приходит позже и может застать уже подросшую ленту: «не внизу» само по себе
-    // не значит, что человек отлистал. Отпускаем, только если прокрутка пошла вверх.
+    // не значит, что человек отлистал. А WebKit при перерисовке сам сдвигает прокрутку на несколько пикселей вверх.
+    // Поэтому отпускаем, только когда ушли вверх от прежнего низа дальше порога.
     const onScroll = () => {
-      if (nearBottom()) pinned = true;
-      else if (el.scrollTop < last) pinned = false;
-      last = el.scrollTop;
+      if (nearBottom()) {
+        pinned = true;
+        bottom = bottomNow();
+      } else if (bottom - el.scrollTop >= NEAR_BOTTOM_PX) pinned = false;
     };
     const grown = new ResizeObserver(() => {
       if (pinned && !paused.current) toBottom();
