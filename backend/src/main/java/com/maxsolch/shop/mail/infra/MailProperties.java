@@ -6,8 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * The shop's mailbox ({@code app.mail.*}, environment {@code MAIL_*}). For Gmail the password is an «app password» of
- * the account, not the one a person signs in with. No user name or password = no letters at all.
+ * The mail server ({@code app.mail.*}, environment {@code MAIL_*}) and the mailbox used while none is entered in the
+ * admin panel. For Gmail the password is an «app password» of the account, not the one a person signs in with.
  */
 @Getter
 @Setter

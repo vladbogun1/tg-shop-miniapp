@@ -2,6 +2,7 @@ package com.maxsolch.shop.mail.app;
 
 import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.Mailbox;
 import com.maxsolch.shop.mail.domain.QueuedLetter;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
@@ -27,12 +28,14 @@ class MailJobs {
 
     private final MailOutboxStore outbox;
     private final SmtpClient smtp;
+    private final MailAccount account;
     private final ActivityLog activity;
     private final Clock clock;
 
-    MailJobs(MailOutboxStore outbox, SmtpClient smtp, ActivityLog activity, Clock clock) {
+    MailJobs(MailOutboxStore outbox, SmtpClient smtp, MailAccount account, ActivityLog activity, Clock clock) {
         this.outbox = outbox;
         this.smtp = smtp;
+        this.account = account;
         this.activity = activity;
         this.clock = clock;
     }
@@ -41,9 +44,7 @@ class MailJobs {
     @SchedulerLock(name = "MailJobs.send", lockAtMostFor = "PT10M", lockAtLeastFor = "PT2S")
     @Scheduled(fixedDelayString = "${app.mail.send-ms:10000}", initialDelay = 20_000)
     public void send() {
-        if (smtp.configured()) {
-            outbox.due(clock.instant(), BATCH).forEach(this::send);
-        }
+        account.current().ifPresent(from -> outbox.due(clock.instant(), BATCH).forEach(l -> send(from, l)));
     }
 
     @SchedulerLock(name = "MailJobs.forget", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
@@ -52,11 +53,11 @@ class MailJobs {
         outbox.forget(clock.instant().minus(KEEP));
     }
 
-    private void send(QueuedLetter l) {
+    private void send(Mailbox from, QueuedLetter l) {
         if (!outbox.claim(l, clock.instant(), HOLD)) {
             return;
         }
-        SmtpClient.Result result = smtp.send(l.letter(), null);
+        SmtpClient.Result result = smtp.send(from, l.letter(), null);
         Instant now = clock.instant();
         if (result.ok()) {
             outbox.sent(l.id(), now);

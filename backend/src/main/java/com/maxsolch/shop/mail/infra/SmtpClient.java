@@ -1,10 +1,13 @@
 package com.maxsolch.shop.mail.infra;
 
 import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.Mailbox;
+import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.SendFailedException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.MailException;
 import org.springframework.mail.MailSendException;
@@ -17,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 /** Hands one letter to the mail server; every step has a timeout. Never called inside a database transaction. */
+@Slf4j
 @Component
 public class SmtpClient {
 
@@ -31,17 +35,45 @@ public class SmtpClient {
         private static final Result OK = new Result(true, false, null);
     }
 
+    public enum SignIn { OK, REFUSED, UNREACHABLE }
+
     private final MailProperties props;
-    private final JavaMailSenderImpl sender;
 
     public SmtpClient(MailProperties props) {
         this.props = props;
-        this.sender = new JavaMailSenderImpl();
+    }
+
+    /** Does the server let this mailbox in? Sends nothing. */
+    public SignIn signIn(Mailbox box) {
+        try {
+            sender(box).testConnection();
+            return SignIn.OK;
+        } catch (AuthenticationFailedException e) {
+            log.info("mail server refused the sign-in of {}: {}", Letter.mask(box.address()), reason(e));
+            return SignIn.REFUSED;
+        } catch (MessagingException e) {
+            log.warn("mail server {}:{} is not reachable: {}", props.getHost(), props.getPort(), reason(e));
+            return SignIn.UNREACHABLE;
+        }
+    }
+
+    /** @param attachment may be null */
+    public Result send(Mailbox from, Letter letter, Letter.Attachment attachment) {
+        JavaMailSenderImpl sender = sender(from);
+        try {
+            sender.send(message(sender, from, letter, attachment));
+            return Result.OK;
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
+            return new Result(false, badAddress(e), reason(e));
+        }
+    }
+
+    private JavaMailSenderImpl sender(Mailbox box) {
+        JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost(props.getHost());
         sender.setPort(props.getPort());
-        sender.setUsername(props.getUsername());
-        // Google shows an app password in groups of four letters; it is accepted without the spaces
-        sender.setPassword(props.getPassword() == null ? null : props.getPassword().replace(" ", ""));
+        sender.setUsername(box.address());
+        sender.setPassword(box.password());
         sender.setDefaultEncoding(StandardCharsets.UTF_8.name());
         Properties p = sender.getJavaMailProperties();
         p.setProperty("mail.smtp.auth", "true");
@@ -50,32 +82,14 @@ public class SmtpClient {
         p.setProperty("mail.smtp.connectiontimeout", TIMEOUT_MS);
         p.setProperty("mail.smtp.timeout", TIMEOUT_MS);
         p.setProperty("mail.smtp.writetimeout", TIMEOUT_MS);
+        return sender;
     }
 
-    public boolean configured() {
-        return props.configured();
-    }
-
-    /** The address the letters come from. */
-    public String from() {
-        return props.getUsername();
-    }
-
-    /** @param attachment may be null */
-    public Result send(Letter letter, Letter.Attachment attachment) {
-        try {
-            sender.send(message(letter, attachment));
-            return Result.OK;
-        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
-            return new Result(false, badAddress(e), reason(e));
-        }
-    }
-
-    private MimeMessage message(Letter letter, Letter.Attachment attachment)
+    private MimeMessage message(JavaMailSenderImpl sender, Mailbox from, Letter letter, Letter.Attachment attachment)
             throws MessagingException, UnsupportedEncodingException {
         MimeMessage message = sender.createMimeMessage();
         MimeMessageHelper h = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
-        h.setFrom(new InternetAddress(props.getUsername(), props.getFromName(), StandardCharsets.UTF_8.name()));
+        h.setFrom(new InternetAddress(from.address(), props.getFromName(), StandardCharsets.UTF_8.name()));
         h.setTo(letter.to());
         h.setSubject(letter.subject());
         h.setText(letter.text(), letter.html());

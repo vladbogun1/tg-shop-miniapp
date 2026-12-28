@@ -43,9 +43,34 @@ export function useSystemQuery() {
   return useQuery({ queryKey: settingsKeys.system(), queryFn: settingsApi.system });
 }
 
-
 export function useMailQuery() {
   return useQuery({ queryKey: settingsKeys.mail(), queryFn: settingsApi.mail });
+}
+
+/** Пароль уходит на сервер и нигде в браузере не остаётся: форма очищается в `onDone`. */
+export function useMailConnect(onDone: () => void) {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: (body: { address: string; password: string }) => settingsApi.mailConnect(body),
+    success: "Почта подключена",
+    errorFallback: "Не удалось подключить почту",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+      onDone();
+    },
+  });
+}
+
+export function useMailDisconnect() {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: () => settingsApi.mailDisconnect(),
+    success: "Почта отключена",
+    errorFallback: "Не удалось отключить почту",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+    },
+  });
 }
 
 /** Ответ 200 с ok:false — письмо не приняли; причину показываем как есть. */

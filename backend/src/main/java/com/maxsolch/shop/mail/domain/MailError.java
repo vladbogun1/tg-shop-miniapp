@@ -6,7 +6,10 @@ import com.maxsolch.shop.platform.error.ErrorCode;
 public enum MailError implements ErrorCode {
 
     NOT_CONFIGURED("MAIL_NOT_CONFIGURED"),
-    BAD_ADDRESS("MAIL_BAD_ADDRESS");
+    BAD_ADDRESS("MAIL_BAD_ADDRESS"),
+    PASSWORD_REQUIRED("MAIL_PASSWORD_REQUIRED"),
+    LOGIN_REFUSED("MAIL_LOGIN_REFUSED"),
+    UNREACHABLE("MAIL_UNREACHABLE");
 
     private final String code;
 

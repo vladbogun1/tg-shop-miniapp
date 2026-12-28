@@ -1,4 +1,5 @@
--- Заказ на сайте без входа: контакт гостя (признак гостевого заказа - orders.guest_locale) и очередь писем.
+-- Заказ на сайте без входа: контакт гостя (признак гостевого заказа - orders.guest_locale), очередь писем
+-- и почтовый ящик магазина.
 -- Только добавление: старый бэкенд с этой схемой работает, откат — сменой образов.
 ALTER TABLE orders
     ADD COLUMN guest_locale VARCHAR(5) NULL COMMENT 'заполнено = заказ гостя, язык писем; контакт в order_guests';
@@ -41,4 +42,13 @@ CREATE TABLE mail_outbox (
     UNIQUE KEY uq_mail_outbox_key (dedupe_key),
     KEY ix_mail_outbox_due (status, next_attempt_at),
     KEY ix_mail_outbox_ref (ref_id, id)
+);
+
+CREATE TABLE mail_account (
+    id           TINYINT      NOT NULL COMMENT 'всегда 1',
+    address      VARCHAR(254) NOT NULL,
+    password_enc VARCHAR(512) NOT NULL COMMENT 'пароль приложения, AES-GCM; ключ - из JWT_SECRET этого сервера',
+    updated_at   TIMESTAMP    NOT NULL,
+    updated_by   BIGINT       NOT NULL,
+    PRIMARY KEY (id)
 );

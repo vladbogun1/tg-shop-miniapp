@@ -1,5 +1,5 @@
 import type { Schemas } from "@shop/core/api/schemas";
-import { apiGet, apiPost, apiPut } from "@/lib/http";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/http";
 
 export type SettingType = "INT" | "BOOL" | "STRING" | "TEXT" | "SELECT";
 export type SettingValue = number | boolean | string;
@@ -16,8 +16,10 @@ export type SettingItem = Omit<Schemas["SettingItemDto"], "type" | "value" | "de
 export type SettingsGroup = Schemas["SettingsGroupDto"];
 export type SettingsResponse = { groups: SettingsGroup[]; items: SettingItem[] };
 /** Пустые поля сервер шлёт как null (в OpenAPI они без `| null`). */
-export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "lastError" | "lastSentAt"> & {
+export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "source" | "lastError" | "lastSentAt"> & {
   from: string | null;
+  /** Откуда ящик: вписан в админке, задан на сервере (MAIL_*) или нигде. */
+  source: "ADMIN" | "SERVER" | null;
   lastError: string | null;
   lastSentAt: string | null;
 };
@@ -31,6 +33,9 @@ export const settingsApi = {
     apiPut<Schemas["SettingsResponse"]>("/api/admin/settings", { values }).then((r) => r as SettingsResponse),
   /** Почта магазина: настроена ли, очередь, последняя ошибка. */
   mail: () => apiGet<MailStatus>("/api/admin/mail"),
+  /** Подключить ящик: сервер сначала входит в почту и сохраняет пароль, только если его приняли. */
+  mailConnect: (body: { address: string; password: string }) => apiPut<MailStatus>("/api/admin/mail", body),
+  mailDisconnect: () => apiDelete<MailStatus>("/api/admin/mail"),
   /** Тестовое письмо на ящик магазина; ответ — что сказал почтовый сервер. */
   mailTest: () => apiPost<MailSent>("/api/admin/mail/test", {}),
   system: () => apiGet<SystemInfo>("/api/admin/settings/system"),

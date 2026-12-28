@@ -116,6 +116,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   TRANSLATIONS_ACCEPT: "Переводы приняты",
   SETTINGS_UPDATE: "Настройки изменены",
   MAIL_TEST: "Тестовое письмо",
+  MAIL_ACCOUNT_SET: "Почта магазина подключена",
+  MAIL_ACCOUNT_REMOVE: "Почта магазина отключена",
   ORDER_GUEST_EMAIL: "E-mail гостя изменён",
   ORDER_GUEST_LINK: "Ссылка на заказ гостя",
   AI_JOB_START: "ИИ: задача запущена",

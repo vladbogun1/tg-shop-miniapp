@@ -3,6 +3,7 @@ package com.maxsolch.shop.mail.app;
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.mail.domain.MailError;
+import com.maxsolch.shop.mail.domain.Mailbox;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -24,10 +25,12 @@ public class Mailer {
     /**
      * How the mailbox is doing, for the settings page.
      *
-     * @param from the address letters come from, null while mail is not set up
+     * @param from   the address letters come from, null while mail is not set up
+     * @param source ADMIN = entered in the panel, SERVER = from the server's environment, null = nowhere
+     * @param broken entered in the panel, but the password does not open on this server: enter it again
      */
-    public record Status(boolean configured, String from, long waiting, long failed, java.time.Instant lastSentAt,
-                         String lastError) {
+    public record Status(boolean configured, String from, String source, boolean broken, long waiting, long failed,
+                         Instant lastSentAt, String lastError) {
     }
 
     /** What the mail server said to a letter sent at once. */
@@ -38,17 +41,19 @@ public class Mailer {
 
     private final MailOutboxStore outbox;
     private final SmtpClient smtp;
+    private final MailAccount account;
     private final Clock clock;
 
-    public Mailer(MailOutboxStore outbox, SmtpClient smtp, Clock clock) {
+    public Mailer(MailOutboxStore outbox, SmtpClient smtp, MailAccount account, Clock clock) {
         this.outbox = outbox;
         this.smtp = smtp;
+        this.account = account;
         this.clock = clock;
     }
 
     /** The mailbox is set up; without it nothing is queued or sent. */
     public boolean enabled() {
-        return smtp.configured();
+        return account.current().isPresent();
     }
 
     /**
@@ -63,10 +68,8 @@ public class Mailer {
 
     /** Waits for the mail server's answer; for the caller that repeats by itself. Not inside a transaction. */
     public Sent sendNow(String to, LetterLayout.Content content, Letter.Attachment attachment) {
-        if (!enabled()) {
-            throw new DomainException.Conflict(MailError.NOT_CONFIGURED);
-        }
-        SmtpClient.Result r = smtp.send(LetterLayout.letter(to, content), attachment);
+        Mailbox from = account.current().orElseThrow(() -> new DomainException.Conflict(MailError.NOT_CONFIGURED));
+        SmtpClient.Result r = smtp.send(from, LetterLayout.letter(to, content), attachment);
         return new Sent(r.ok(), r.permanent(), r.error());
     }
 
@@ -96,6 +99,8 @@ public class Mailer {
 
     public Status status() {
         MailOutboxStore.Health h = outbox.health(clock.instant().minus(Duration.ofDays(7)));
-        return new Status(enabled(), enabled() ? smtp.from() : null, h.waiting(), h.failed(), h.lastSent(), h.lastError());
+        MailAccount.State s = account.state();
+        return new Status(s.box() != null, s.box() == null ? null : s.box().address(),
+                s.source() == null ? null : s.source().name(), s.broken(), h.waiting(), h.failed(), h.lastSent(), h.lastError());
     }
 }

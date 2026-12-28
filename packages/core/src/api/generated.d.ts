@@ -2236,9 +2236,11 @@ export interface paths {
         };
         /** Is the mailbox set up, letters waiting and given up, the last error */
         get: operations["AdminMailController_mailStatus"];
-        put?: never;
+        /** Write from this mailbox: signs in to the mail server and, when it lets in, stores the password encrypted */
+        put: operations["AdminMailController_connectMailbox"];
         post?: never;
-        delete?: never;
+        /** Forget the mailbox entered here; the server's own one (MAIL_*), if any, is used again */
+        delete: operations["AdminMailController_disconnectMailbox"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10218,6 +10220,7 @@ export interface components {
             ok: boolean;
         };
         MailMailerStatus: {
+            broken: boolean;
             configured: boolean;
             /** Format: int64 */
             failed: number;
@@ -10225,8 +10228,13 @@ export interface components {
             lastError: string;
             /** Format: date-time */
             lastSentAt: string;
+            source: string;
             /** Format: int64 */
             waiting: number;
+        };
+        MailboxRequest: {
+            address?: string;
+            password?: string;
         };
         ManualBatchDto: {
             batch: components["schemas"]["AiBatchDto"];
@@ -16351,6 +16359,50 @@ export interface operations {
         };
     };
     AdminMailController_mailStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerStatus"];
+                };
+            };
+        };
+    };
+    AdminMailController_connectMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailboxRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerStatus"];
+                };
+            };
+        };
+    };
+    AdminMailController_disconnectMailbox: {
         parameters: {
             query?: never;
             header?: never;

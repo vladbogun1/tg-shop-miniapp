@@ -11210,6 +11210,9 @@
       },
       "MailMailerStatus" : {
         "properties" : {
+          "broken" : {
+            "type" : "boolean"
+          },
           "configured" : {
             "type" : "boolean"
           },
@@ -11227,19 +11230,37 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "source" : {
+            "type" : "string"
+          },
           "waiting" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
         "required" : [
+          "broken",
           "configured",
           "failed",
           "from",
           "lastError",
           "lastSentAt",
+          "source",
           "waiting"
         ],
+        "type" : "object"
+      },
+      "MailboxRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "ManualBatchDto" : {
@@ -26209,6 +26230,30 @@
       }
     },
     "/api/admin/mail" : {
+      "delete" : {
+        "operationId" : "AdminMailController_disconnectMailbox",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Forget the mailbox entered here; the server's own one (MAIL_*), if any, is used again",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
       "get" : {
         "operationId" : "AdminMailController_mailStatus",
         "responses" : {
@@ -26229,6 +26274,40 @@
           }
         ],
         "summary" : "Is the mailbox set up, letters waiting and given up, the last error",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminMailController_connectMailbox",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MailboxRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Write from this mailbox: signs in to the mail server and, when it lets in, stores the password encrypted",
         "tags" : [
           "Admin Mail"
         ]
