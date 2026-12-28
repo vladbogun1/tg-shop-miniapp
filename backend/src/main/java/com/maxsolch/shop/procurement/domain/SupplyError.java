@@ -14,6 +14,10 @@ public enum SupplyError implements ErrorCode {
     VALUE_CHANGED,
     IDEMPOTENCY_REUSED,
     WRONG_PHASE,
+    /** the check has something left to answer */
+    OPEN_QUESTIONS,
+    /** a new card would have the name of another one; {@code cards} — which */
+    SAME_TITLE,
     BUSY,
     VALIDATION,
     EMPTY_INPUT,

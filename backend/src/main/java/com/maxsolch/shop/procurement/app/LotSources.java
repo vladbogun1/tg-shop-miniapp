@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -84,6 +85,21 @@ public class LotSources {
                     CostingService.qtyOf(i), onLots, c.minor(), c.preliminary(), i.cameAt(b)));
         }
         out.sort(Comparator.comparing(BatchLineOptionDto::batchId).reversed());
+        return out;
+    }
+
+    /** What a unit of the newest batch lot cost, by the variant ({@code ""} — no variants): every arrival counts, however it was entered. */
+    @Transactional(readOnly = true)
+    public Map<String, Long> lastBatchCosts(List<StockLot> lots) {
+        List<StockLot> own = lots.stream().filter(l -> l.getBatchItemId() != null).sorted(Comparator.comparing(StockLot::getId).reversed()).toList();
+        CostBook book = costing.bookOfItems(own.stream().map(StockLot::getBatchItemId).distinct().toList());
+        Map<String, Long> out = new HashMap<>();
+        for (StockLot l : own) {
+            Long cost = book.ofItem(l.getBatchItemId()).minor();
+            if (cost != null) {
+                out.putIfAbsent(l.getVariantId() == null ? "" : UuidUtil.toString(l.getVariantId()), cost);
+            }
+        }
         return out;
     }
 

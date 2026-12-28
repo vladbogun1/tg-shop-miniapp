@@ -4616,6 +4616,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fix the checked order: hidden cards for the new goods, the rest is expected; CATALOG_CHANGED in warnings — look again */
+        post: operations["AdminSupplyFixController_fix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/history": {
         parameters: {
             query?: never;
@@ -4678,6 +4695,23 @@ export interface paths {
         put?: never;
         /** Read the pictures again, stop the reading, take the newer one or keep the former */
         post: operations["AdminSupplyDocumentsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a fixed order back to the check while nothing stands on it */
+        post: operations["AdminSupplyFixController_reopen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9981,12 +10015,6 @@ export interface components {
             tgUserId: number | null;
             type: string;
         };
-        JournalActivityLogControllerPage: {
-            items: components["schemas"]["JournalActivityFeedRow"][];
-            totals: {
-                [key: string]: number;
-            } | null;
-        };
         JsonNode: unknown;
         KeyCheck: {
             configured: boolean;
@@ -11056,6 +11084,12 @@ export interface components {
             statusCode: string | null;
             unconfirmed: boolean;
             waiting: string | null;
+        };
+        Page: {
+            items: components["schemas"]["JournalActivityFeedRow"][];
+            totals: {
+                [key: string]: number;
+            } | null;
         };
         Parcel: {
             documents: boolean;
@@ -12716,6 +12750,9 @@ export interface components {
             end: "FULL" | "PARTLY" | "STOPPED";
             why: string[];
         };
+        SupplyReopenRequest: {
+            reason?: string;
+        };
         SupplyShopCard: {
             active: boolean;
             archived: boolean;
@@ -13428,7 +13465,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["JournalActivityLogControllerPage"];
+                    "*/*": components["schemas"]["Page"];
                 };
             };
         };
@@ -20633,6 +20670,31 @@ export interface operations {
             };
         };
     };
+    AdminSupplyFixController_fix: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSuppliesController_history: {
         parameters: {
             query?: {
@@ -20735,6 +20797,35 @@ export interface operations {
         responses: {
             /** @description Accepted */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyFixController_reopen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyReopenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

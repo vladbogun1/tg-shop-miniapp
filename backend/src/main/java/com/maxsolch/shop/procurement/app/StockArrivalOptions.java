@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the «Приход на склад» dialog offers for one product: the arrived batch lines the units may have come with,
@@ -71,11 +72,11 @@ public class StockArrivalOptions {
             return new StockArrivalOptionsDto(false, waiting[0], waiting[1],
                     lines.stream().map(StockArrivalOptions::withoutCost).toList(), List.of());
         }
-        return new StockArrivalOptionsDto(true, waiting[0], waiting[1], lines, lastCosts(p, lots, lines));
+        return new StockArrivalOptionsDto(true, waiting[0], waiting[1], lines, lastCosts(p, lots, sources.lastBatchCosts(lots)));
     }
 
-    /** The newest priced hand lot of each line, else the newest batch line's cost. */
-    private static List<LastCostDto> lastCosts(Product p, List<StockLot> lots, List<BatchLineOptionDto> lines) {
+    /** The newest priced hand lot of each line, else what the newest batch brought it for. */
+    private static List<LastCostDto> lastCosts(Product p, List<StockLot> lots, Map<String, Long> batchCosts) {
         List<byte[]> keys = new ArrayList<>();
         if (p.hasVariants()) {
             p.getVariants().forEach(v -> keys.add(v.getId()));
@@ -93,10 +94,10 @@ public class StockArrivalOptions {
                 out.add(new LastCostDto(vid, hand.getUnitCostMinor() - (extra == null ? 0 : extra), extra));
                 continue;
             }
-            lines.stream()
-                    .filter(l -> l.costUnitMinor() != null && java.util.Objects.equals(l.variantId(), vid))
-                    .findFirst() // newest batch first
-                    .ifPresent(l -> out.add(new LastCostDto(vid, l.costUnitMinor(), null)));
+            Long batch = batchCosts.get(vid == null ? "" : vid);
+            if (batch != null) {
+                out.add(new LastCostDto(vid, batch, null));
+            }
         }
         return out;
     }

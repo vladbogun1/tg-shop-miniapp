@@ -86,7 +86,7 @@ public class SupplyQueries {
     }
 
     /** What the parts of the page have in common. */
-    private record Page(SupplyDetails details, boolean finance, Map<UUID, ShopCard> cards, Map<UUID, String> pictures, Map<String, Shown> strips) {
+    private record Spot(SupplyDetails details, boolean finance, Map<UUID, ShopCard> cards, Map<UUID, String> pictures, Map<String, Shown> strips) {
     }
 
     private record Shown(long documentId, Strip strip) {
@@ -100,7 +100,7 @@ public class SupplyQueries {
         List<SupplyDocument> docs = documents.findBySupplyIdOrderById(id);
         List<SupplyLine> all = lines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(id);
         Map<Long, List<SupplyLine>> byDocument = all.stream().collect(Collectors.groupingBy(SupplyLine::getDocumentId));
-        Page p = page(docs, all, d, finance);
+        Spot p = page(docs, all, d, finance);
         Map<String, String> rates = new TreeMap<>();
         if (finance) {
             docs.stream().map(SupplyDocument::getCurrency).filter(c -> c != null && !"UAH".equals(c)).forEach(c -> rates.put(c, SupplyFields.rate(d, c)));
@@ -122,7 +122,7 @@ public class SupplyQueries {
                 known ? goods.stream().mapToLong(SupplyLine::getNetUahMinor).sum() : null);
     }
 
-    private Page page(List<SupplyDocument> docs, List<SupplyLine> all, SupplyDetails d, boolean finance) {
+    private Spot page(List<SupplyDocument> docs, List<SupplyLine> all, SupplyDetails d, boolean finance) {
         Map<UUID, ShopCard> cards = catalog.all().stream().collect(Collectors.toMap(ShopCard::id, Function.identity()));
         Set<UUID> shown = all.stream().flatMap(l -> {
             LineProof p = json.read(l.getProof(), LineProof.class);
@@ -130,10 +130,10 @@ public class SupplyQueries {
         }).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, Shown> strips = new HashMap<>();
         docs.forEach(x -> PageStrips.of(json.read(x.getFileManifest(), SupplyPages.class)).forEach(t -> strips.put(t.pageId(), new Shown(x.getId(), t))));
-        return new Page(d, finance, cards, catalog.pictures(shown), strips);
+        return new Spot(d, finance, cards, catalog.pictures(shown), strips);
     }
 
-    private SupplyOrder order(SupplyDocument x, List<SupplyLine> own, Page p) {
+    private SupplyOrder order(SupplyDocument x, List<SupplyLine> own, Spot p) {
         OrderEvidence v = json.read(x.getEvidence(), OrderEvidence.class);
         Map<SupplyEdit, String> values = v.key() != null
                 ? fields.of(Target.DOCUMENT, p.finance, e -> fields.document(e, x)) : new EnumMap<>(SupplyEdit.class);
@@ -153,7 +153,7 @@ public class SupplyQueries {
                 r.passes().stream().map(Pass::reason).filter(Objects::nonNull).collect(Collectors.toSet()), all.next() != null && all.next().ended());
     }
 
-    private SupplyPosition position(SupplyLine l, Page p) {
+    private SupplyPosition position(SupplyLine l, Spot p) {
         LineProof proof = json.read(l.getProof(), LineProof.class);
         LineBasis basis = json.read(l.getFacts(), LineBasis.class);
         SupplyPrice price = !p.finance ? null
@@ -165,12 +165,12 @@ public class SupplyQueries {
                 fields.of(Target.LINE, p.finance, e -> SupplyFields.line(e, l, p.details, basis)));
     }
 
-    private static List<SupplyShopCard> cards(List<LineProof.Card> all, Page p) {
+    private static List<SupplyShopCard> cards(List<LineProof.Card> all, Spot p) {
         return all.stream().map(c -> card(c.productId(), c.variantId(), c.missing(), p)).filter(Objects::nonNull).toList();
     }
 
     /** null — the card is deleted. */
-    private static SupplyShopCard card(UUID product, UUID variant, Set<Feature> missing, Page p) {
+    private static SupplyShopCard card(UUID product, UUID variant, Set<Feature> missing, Spot p) {
         ShopCard c = p.cards.get(product);
         if (c == null) {
             return null;
@@ -186,13 +186,13 @@ public class SupplyQueries {
     }
 
     /** Two readings of a price are both a price: they are shown only with the finance right. */
-    private static Map<Field, SupplyProof> proofs(Map<Field, Proof> all, Page p) {
+    private static Map<Field, SupplyProof> proofs(Map<Field, Proof> all, Spot p) {
         Map<Field, SupplyProof> out = new TreeMap<>();
         all.forEach((f, x) -> out.put(f, new SupplyProof(x.status(), x.rule(), p.finance || !f.money() ? x.conflicts() : List.of())));
         return out;
     }
 
-    private static SupplyAsk ask(Question q, Page p) {
+    private static SupplyAsk ask(Question q, Spot p) {
         boolean hidden = q.field().money() && !p.finance;
         List<SupplyPlace> places = q.places().stream().map(x -> place(x, p)).filter(Objects::nonNull).toList();
         return hidden ? new SupplyAsk(q.id(), q.basis(), q.code(), q.scope(), q.field(), true, null, null, q.answer(), List.of(), places, null)
@@ -201,7 +201,7 @@ public class SupplyQueries {
     }
 
     /** The readers see strips of a long picture; the screen shows the whole of it. */
-    private static SupplyPlace place(Question.Place x, Page p) {
+    private static SupplyPlace place(Question.Place x, Spot p) {
         Shown at = x.pageId() == null ? null : p.strips.get(x.pageId());
         if (at == null || x.box() == null) {
             return null;

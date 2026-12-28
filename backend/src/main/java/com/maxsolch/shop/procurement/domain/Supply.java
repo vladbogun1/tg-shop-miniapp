@@ -160,6 +160,24 @@ public class Supply {
         phase = next;
     }
 
+    /** The order is fixed: {@code batch} — its batch in the accounting, normally of the same number. */
+    public void fixed(long batch) {
+        if (phase != Phase.REVIEW) {
+            throw new IllegalStateException("supply " + id + ": " + phase + " -> FIXED");
+        }
+        phase = Phase.FIXED;
+        batchId = batch;
+    }
+
+    /** Back to the check; the batch stays under the supply and is used again. */
+    public void reopened() {
+        if (phase != Phase.FIXED) {
+            throw new IllegalStateException("supply " + id + ": " + phase + " -> REVIEW");
+        }
+        phase = Phase.REVIEW;
+        reviewRev++;
+    }
+
     public boolean deleted() {
         return deletedAt != null;
     }

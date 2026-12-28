@@ -7,17 +7,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The cards the supply will add to the shop, before they exist there: which lines make them (counted by every review) and what the
  * AI has prepared for them. What a person typed is not here: it is a fact like any other and always stands above the AI.
  *
  * @param works by the key of the card; the work of a card that is no longer there waits for it to come back
+ * @param made  the cards the shop has got by now, by the same key: what is still to be brought into them
  * @param busy  something is being prepared: the timer looks only at such supplies
  */
-public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, boolean busy) {
+public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, Map<String, Made> made, boolean busy) {
 
-    public static final SupplyCards NONE = new SupplyCards(null, null, false);
+    public static final SupplyCards NONE = new SupplyCards(null, null, null, false);
 
     /** What the AI is asked for; each can be made again alone. */
     public enum Part { TITLE, BRAND, CATEGORY, TEXT, SPECS, PHOTOS }
@@ -73,10 +75,53 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, boole
         }
     }
 
+    /**
+     * A card that exists since the supply was fixed. The characteristics and the pictures follow it: they need the answer of the AI
+     * and the network.
+     *
+     * @param adminId who fixed the supply
+     * @param filled  the words and the characteristics are in the card
+     * @param photos  still to be loaded; known once the card is filled
+     * @param tries   failures of the step that is next
+     */
+    public record Made(UUID productId, long adminId, boolean filled, List<String> photos, int tries) {
+        public static final int TRIES = 3;
+
+        public Made {
+            photos = photos == null ? List.of() : List.copyOf(photos);
+        }
+
+        public static Made of(UUID productId, long adminId) {
+            return new Made(productId, adminId, false, null, 0);
+        }
+
+        public boolean done() {
+            return filled && photos.isEmpty();
+        }
+
+        public Made filledWith(List<String> pictures) {
+            return new Made(productId, adminId, true, pictures, 0);
+        }
+
+        /** The first picture is in the card, or is given up. */
+        public Made nextPhoto() {
+            return new Made(productId, adminId, true, photos.subList(1, photos.size()), 0);
+        }
+
+        /** After the last try the step is left out: a person sees an unfinished card and fills it in. */
+        public Made failed() {
+            if (tries + 1 < TRIES) {
+                return new Made(productId, adminId, filled, photos, tries + 1);
+            }
+            return filled ? nextPhoto() : filledWith(List.of());
+        }
+    }
+
     public SupplyCards {
         groups = groups == null ? List.of() : List.copyOf(groups);
         works = works == null ? Map.of() : Map.copyOf(works);
-        busy = works.values().stream().anyMatch(Work::active);
+        made = made == null ? Map.of() : Map.copyOf(made);
+        busy = works.values().stream().anyMatch(Work::active) || !made.values().stream().allMatch(Made::done);
     }
 
     public Optional<CardGroup> group(String key) {
@@ -84,7 +129,7 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, boole
     }
 
     public SupplyCards of(List<CardGroup> next) {
-        return new SupplyCards(next, works, busy);
+        return new SupplyCards(next, works, made, busy);
     }
 
     public SupplyCards ask(String key, long adminId, Set<Part> parts) {
@@ -104,12 +149,18 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, boole
         } else {
             m.put(key, new Work(State.DONE, was.adminId, was.parts, null, null, was.offer, was.previous));
         }
-        return new SupplyCards(groups, m, false);
+        return new SupplyCards(groups, m, made, false);
+    }
+
+    public SupplyCards made(Map<String, Made> cards) {
+        Map<String, Made> m = new HashMap<>(made);
+        m.putAll(cards);
+        return new SupplyCards(groups, works, m, false);
     }
 
     public SupplyCards put(String key, Work w) {
         Map<String, Work> m = new HashMap<>(works);
         m.put(key, w);
-        return new SupplyCards(groups, m, false);
+        return new SupplyCards(groups, m, made, false);
     }
 }

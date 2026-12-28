@@ -10545,29 +10545,6 @@
         ],
         "type" : "object"
       },
-      "JournalActivityLogControllerPage" : {
-        "properties" : {
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/JournalActivityFeedRow"
-            },
-            "type" : "array"
-          },
-          "totals" : {
-            "additionalProperties" : {
-              "format" : "int64",
-              "type" : "integer"
-            },
-            "nullable" : true,
-            "type" : "object"
-          }
-        },
-        "required" : [
-          "items",
-          "totals"
-        ],
-        "type" : "object"
-      },
       "JsonNode" : { },
       "KeyCheck" : {
         "properties" : {
@@ -14240,6 +14217,29 @@
           "statusCode",
           "unconfirmed",
           "waiting"
+        ],
+        "type" : "object"
+      },
+      "Page" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/JournalActivityFeedRow"
+            },
+            "type" : "array"
+          },
+          "totals" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "items",
+          "totals"
         ],
         "type" : "object"
       },
@@ -20124,6 +20124,14 @@
         ],
         "type" : "object"
       },
+      "SupplyReopenRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyShopCard" : {
         "properties" : {
           "active" : {
@@ -22321,7 +22329,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/JournalActivityLogControllerPage"
+                  "$ref" : "#/components/schemas/Page"
                 }
               }
             },
@@ -34889,6 +34897,61 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/fix" : {
+      "post" : {
+        "operationId" : "AdminSupplyFixController_fix",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Fix the checked order: hidden cards for the new goods, the rest is expected; CATALOG_CHANGED in warnings — look again",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/history" : {
       "get" : {
         "operationId" : "AdminSuppliesController_history",
@@ -35124,6 +35187,71 @@
           }
         ],
         "summary" : "Read the pictures again, stop the reading, take the newer one or keep the former",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/reopen" : {
+      "post" : {
+        "operationId" : "AdminSupplyFixController_reopen",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyReopenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take a fixed order back to the check while nothing stands on it",
         "tags" : [
           "Admin Supplies"
         ]

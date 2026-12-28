@@ -172,6 +172,14 @@ public class SupplyDocument {
         public static final OrderHead NONE = new OrderHead(null, null, null, true, null, null, null, null, null, null, null, null);
     }
 
+    /** The order as it was checked; pictures that turned out to be no order stay out. */
+    public void fixed(Instant now) {
+        if (live()) {
+            state = State.FIXED;
+            updatedAt = now;
+        }
+    }
+
     /** The supply is deleted, cancelled or merged — or back: its order numbers are free or taken again. */
     public void orderLive(boolean live) {
         this.orderLive = live;
