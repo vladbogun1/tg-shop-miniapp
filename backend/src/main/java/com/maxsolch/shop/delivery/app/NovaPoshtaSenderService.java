@@ -1,17 +1,12 @@
 package com.maxsolch.shop.delivery.app;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaCity;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaException;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaWarehouse;
 import com.maxsolch.shop.delivery.infra.NovaPoshtaCityRepository;
 import com.maxsolch.shop.delivery.infra.NovaPoshtaWarehouseRepository;
-import com.maxsolch.shop.settings.app.SettingsService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -24,31 +19,20 @@ import java.util.Optional;
 /**
  * Who sends the parcels: the shop's counterparty in the Nova Poshta cabinet, its contact person
  * and the branches it hands parcels in at (the owner uses two — №65 and №104 — so there is a list
- * with a default, and the waybill preview lets one pick). Kept as one JSON system key
- * ({@code system.np.sender}): it is the shop's own data, never in the public repository.
+ * with a default, and the waybill preview lets one pick). Kept with its cabinet ({@code np_accounts}): it is the
+ * shop's own data, never in the public repository.
  */
 @Service
 public class NovaPoshtaSenderService {
 
-    private static final Logger log = LoggerFactory.getLogger(NovaPoshtaSenderService.class);
-
-    static final String SYSTEM_SENDER = "np.sender";
-
-    private final NovaPoshtaGateway api;
-    private final SettingsService settings;
     private final NovaPoshtaWarehouseRepository warehouses;
     private final NovaPoshtaCityRepository cities;
-    private final ObjectMapper json;
     private final Clock clock;
 
-    public NovaPoshtaSenderService(NovaPoshtaGateway api, SettingsService settings,
-                                   NovaPoshtaWarehouseRepository warehouses, NovaPoshtaCityRepository cities,
-                                   ObjectMapper json, Clock clock) {
-        this.api = api;
-        this.settings = settings;
+    public NovaPoshtaSenderService(NovaPoshtaWarehouseRepository warehouses, NovaPoshtaCityRepository cities,
+                                   Clock clock) {
         this.warehouses = warehouses;
         this.cities = cities;
-        this.json = json;
         this.clock = clock;
     }
 
@@ -92,32 +76,11 @@ public class NovaPoshtaSenderService {
     public record KeyCheck(boolean configured, boolean ok, boolean dryRun, String counterpartyName, String message) {
     }
 
-    public Optional<SenderConfig> get() {
-        return settings.system(SYSTEM_SENDER).flatMap(raw -> {
-            try {
-                return Optional.of(json.readValue(raw, SenderConfig.class));
-            } catch (JsonProcessingException e) {
-                log.warn("Unreadable {}: {}", SYSTEM_SENDER, e.getOriginalMessage());
-                return Optional.empty();
-            }
-        });
-    }
-
-    /** The configured sender, or a readable 400 telling the admin where to set it up. */
-    public SenderConfig require() {
-        SenderConfig c = get().orElse(null);
-        if (c == null || !c.complete()) {
-            throw NpErrors.senderMissing();
-        }
-        return c;
-    }
-
     /**
-     * Saves what the admin edited: the contact (one of the loaded ones), the phone and the branches.
+     * What the admin edited, checked and laid over {@code base}: the contact (one of the loaded ones), the phone and the branches.
      * Branches are re-read from the local directory, so only real ones are stored.
      */
-    public SenderConfig save(SenderConfig in) {
-        SenderConfig base = get().orElse(null);
+    public SenderConfig edited(SenderConfig base, SenderConfig in) {
         if (base == null || !notBlank(base.counterpartyRef())) {
             throw NpErrors.bad("Сначала нажмите «Загрузить из кабинета НП»");
         }
@@ -145,18 +108,15 @@ public class NovaPoshtaSenderService {
         if (phone == null) {
             throw NpErrors.bad("Телефон отправителя: 380XXXXXXXXX");
         }
-        SenderConfig out = new SenderConfig(base.counterpartyRef(), base.counterpartyName(), base.ownershipForm(),
+        return new SenderConfig(base.counterpartyRef(), base.counterpartyName(), base.ownershipForm(),
                 contactRef, contactName, phone, base.contacts(), whs, def, base.loadedAt());
-        write(out);
-        return out;
     }
 
     /**
      * «Загрузить из кабинета НП»: the sender counterparty and its contact persons from the API.
-     * Branches already chosen are kept; with none yet, nothing is guessed — the admin picks them.
+     * Branches of {@code old} are kept; with none yet, nothing is guessed — the admin picks them.
      */
-    public SenderConfig loadFromCabinet() {
-        requireKey();
+    public SenderConfig loadFromCabinet(NovaPoshtaGateway api, SenderConfig old) {
         JsonNode senders = api.call("Counterparty", "getCounterparties",
                 Map.of("CounterpartyProperty", "Sender", "Page", "1"));
         if (senders == null || !senders.isArray() || senders.isEmpty()) {
@@ -174,24 +134,20 @@ public class NovaPoshtaSenderService {
         if (contacts.isEmpty()) {
             throw NpErrors.bad("У отправителя в кабинете НП нет контактного лица — добавьте его в кабинете");
         }
-        SenderConfig old = get().orElse(null);
         Contact chosen = old == null ? contacts.get(0) : contacts.stream()
                 .filter(c -> c.ref().equals(old.contactRef())).findFirst().orElse(contacts.get(0));
         String phone = old != null && notBlank(old.phone()) && chosen.ref().equals(old.contactRef())
                 ? old.phone() : chosen.phone();
         List<SenderWarehouse> whs = old == null || old.warehouses() == null ? List.of() : old.warehouses();
-        SenderConfig out = new SenderConfig(ref, text(s, "Description"), text(s, "OwnershipFormDescription"),
+        return new SenderConfig(ref, text(s, "Description"), text(s, "OwnershipFormDescription"),
                 chosen.ref(), chosen.name(), phone, contacts, whs,
                 old == null ? null : old.defaultWarehouseRef(), clock.instant());
-        write(out);
-        return out;
     }
 
     /** «Проверить ключ»: one cheap authorised call. Never throws — the answer is the message. */
-    public KeyCheck checkKey() {
+    public KeyCheck checkKey(NovaPoshtaGateway api) {
         if (!api.keyConfigured()) {
-            return new KeyCheck(false, false, api.dryRun(), null,
-                    "Ключ API не задан (NOVAPOSHTA_API_KEY в .env сервера). Справочник отделений работает и без него.");
+            return new KeyCheck(false, false, api.dryRun(), null, "У кабинета нет рабочего ключа API — введите его");
         }
         try {
             JsonNode senders = api.call("Counterparty", "getCounterparties",
@@ -204,20 +160,6 @@ public class NovaPoshtaSenderService {
             return new KeyCheck(true, false, api.dryRun(), null, e.reason());
         } catch (RuntimeException e) {
             return new KeyCheck(true, false, api.dryRun(), null, "Новая почта не ответила: " + e.getMessage());
-        }
-    }
-
-    private void requireKey() {
-        if (!api.keyConfigured()) {
-            throw NpErrors.keyMissing();
-        }
-    }
-
-    private void write(SenderConfig c) {
-        try {
-            settings.putSystem(SYSTEM_SENDER, json.writeValueAsString(c));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
         }
     }
 

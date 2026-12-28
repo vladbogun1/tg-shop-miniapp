@@ -48,7 +48,7 @@ class ShipmentCleanupTest {
 
         cancellation.dropForClosedOrder(ORDER);
 
-        verify(writer).delete(eq("np-ref-1"), eq(TTN), anyString());
+        verify(writer).delete(argThat(x -> TTN.equals(x.getTtn())), anyString());
         verify(store).deactivate(s.getId());
         verify(store).clearTracking(ORDER, TTN);
         verify(store, never()).syncError(any(), anyString());
@@ -62,7 +62,7 @@ class ShipmentCleanupTest {
 
         cancellation.dropForClosedOrder(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(store).deactivate(s.getId());
     }
 
@@ -74,7 +74,7 @@ class ShipmentCleanupTest {
 
         cancellation.dropForClosedOrder(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(store, never()).deactivate(any());
         verify(store, never()).syncError(any(), anyString());
     }
@@ -85,7 +85,7 @@ class ShipmentCleanupTest {
 
         cancellation.dropForClosedOrder(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(store, never()).deactivate(any());
     }
 
@@ -95,14 +95,14 @@ class ShipmentCleanupTest {
 
         cancellation.dropForClosedOrder(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
     }
 
     @Test
     void npRefusingTheDeleteIsKeptInSyncError() {
         OrderShipment s = NpFixtures.api(ShipmentStage.CREATED);
         active(s);
-        doThrow(NovaPoshtaException.unavailable("timeout")).when(writer).delete(anyString(), anyString(), anyString());
+        doThrow(NovaPoshtaException.unavailable("timeout")).when(writer).delete(any(), anyString());
 
         cancellation.dropForClosedOrder(ORDER);
 

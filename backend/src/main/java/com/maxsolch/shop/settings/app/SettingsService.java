@@ -142,6 +142,17 @@ public class SettingsService {
         return Optional.ofNullable(raw(systemKey(key)));
     }
 
+    /** Every recorded value whose key starts with {@code prefix}. */
+    public Map<String, String> systemByPrefix(String prefix) {
+        Map<String, String> out = new java.util.HashMap<>();
+        values().forEach((k, v) -> {
+            if (k.startsWith(systemKey(prefix)) && v.value() != null) {
+                out.put(k, v.value());
+            }
+        });
+        return out;
+    }
+
     /**
      * Records a backend-owned fact under {@code system.*}. Best-effort: a failure is logged and
      * swallowed, since it is bookkeeping and must never break the job that reports it.

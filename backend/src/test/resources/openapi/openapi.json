@@ -43,6 +43,104 @@
         ],
         "type" : "object"
       },
+      "AccountKeyRequest" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AccountNameRequest" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AccountView" : {
+        "properties" : {
+          "closed" : {
+            "type" : "boolean"
+          },
+          "creating" : {
+            "type" : "boolean"
+          },
+          "deletable" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "inWork" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "keyState" : {
+            "enum" : [
+              "SET",
+              "MISSING",
+              "BROKEN"
+            ],
+            "type" : "string"
+          },
+          "keyTail" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notReady" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "sender" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/SenderConfig"
+              }
+            ],
+            "nullable" : true
+          },
+          "serverKey" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "closed",
+          "creating",
+          "deletable",
+          "id",
+          "inWork",
+          "keyState",
+          "keyTail",
+          "name",
+          "notReady",
+          "sender",
+          "serverKey"
+        ],
+        "type" : "object"
+      },
+      "AccountsResponse" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountView"
+            },
+            "type" : "array"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "accounts",
+          "dryRun"
+        ],
+        "type" : "object"
+      },
       "Accuracy" : {
         "properties" : {
           "backtests" : {
@@ -2050,6 +2148,28 @@
               "THOROUGH"
             ],
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AiAiManualMarksMark" : {
+        "properties" : {
+          "feature" : {
+            "enum" : [
+              "CARD",
+              "COMPLETION",
+              "TRANSLATION",
+              "SUPPLY_EXTRACT",
+              "SUPPLY_MATCH",
+              "SEARCH_TEST"
+            ],
+            "type" : "string"
+          },
+          "subjectIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -7120,7 +7240,7 @@
         ],
         "type" : "object"
       },
-      "DeliveryAdminNpWebhookControllerSubscribeRequest" : {
+      "DeliveryAdminNpAccountControllerSubscribeRequest" : {
         "properties" : {
           "companyTin" : {
             "type" : "string"
@@ -11360,28 +11480,6 @@
         ],
         "type" : "object"
       },
-      "Mark" : {
-        "properties" : {
-          "feature" : {
-            "enum" : [
-              "CARD",
-              "COMPLETION",
-              "TRANSLATION",
-              "SUPPLY_EXTRACT",
-              "SUPPLY_MATCH",
-              "SEARCH_TEST"
-            ],
-            "type" : "string"
-          },
-          "subjectIds" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
       "MeProfileDto" : {
         "properties" : {
           "admin" : {
@@ -12158,6 +12256,17 @@
           "title",
           "variantName"
         ],
+        "type" : "object"
+      },
+      "NewAccountRequest" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "NewProductDraft" : {
@@ -14580,6 +14689,10 @@
           "existing" : {
             "$ref" : "#/components/schemas/ShipmentBrief"
           },
+          "npAccount" : {
+            "nullable" : true,
+            "type" : "string"
+          },
           "orderId" : {
             "type" : "string"
           },
@@ -14654,6 +14767,7 @@
           "dryRun",
           "estimateMinor",
           "existing",
+          "npAccount",
           "orderId",
           "orderStatus",
           "parcel",
@@ -17159,7 +17273,12 @@
             "type" : "boolean"
           },
           "sender" : {
-            "$ref" : "#/components/schemas/SenderConfig"
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/SenderConfig"
+              }
+            ],
+            "nullable" : true
           }
         },
         "required" : [
@@ -17485,6 +17604,10 @@
             "format" : "int32",
             "nullable" : true,
             "type" : "integer"
+          },
+          "npAccount" : {
+            "nullable" : true,
+            "type" : "string"
           },
           "origin" : {
             "nullable" : true,
@@ -22969,7 +23092,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Mark"
+                "$ref" : "#/components/schemas/AiAiManualMarksMark"
               }
             }
           },
@@ -26457,6 +26580,572 @@
         ]
       }
     },
+    "/api/admin/np/accounts" : {
+      "get" : {
+        "operationId" : "AdminNpAccountController_accounts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Every cabinet with its sender and what still depends on it (never the key)",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      },
+      "post" : {
+        "operationId" : "AdminNpAccountController_addAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Add a cabinet; the key is checked at Nova Poshta first",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}" : {
+      "delete" : {
+        "operationId" : "AdminNpAccountController_deleteAccount",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Delete a cabinet that never made a waybill",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/check-key" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_checkKey",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KeyCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "«Проверить ключ»: one authorised call to Nova Poshta",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/close" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_closeAccount",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "No new waybills; the old ones are served on",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/key" : {
+      "delete" : {
+        "operationId" : "AdminNpAccountController_eraseAccountKey",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Erase the key (refused while parcels need it)",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminNpAccountController_changeAccountKey",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Another key of the same cabinet",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/name" : {
+      "put" : {
+        "operationId" : "AdminNpAccountController_renameAccount",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountNameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Rename a cabinet",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/reopen" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_reopenAccount",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Open a closed cabinet again",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/select" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_selectAccount",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "New waybills are made in this cabinet from now on",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/sender" : {
+      "put" : {
+        "operationId" : "AdminNpAccountController_saveSender",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SenderConfig"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Save the contact, phone and sending branches",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/sender/load" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_loadSender",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "«Загрузить из кабинета НП»: counterparty + contact persons via the API",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/webhook" : {
+      "get" : {
+        "operationId" : "AdminNpAccountController_webhookStatus",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Webhook config and current subscriptions of the cabinet",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/webhook/subscribe" : {
+      "post" : {
+        "operationId" : "AdminNpAccountController_subscribeWebhook",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAdminNpAccountControllerSubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryNpTrackingPushSubscription"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Create a «legal» tracking push subscription to this server",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
+    "/api/admin/np/accounts/{id}/webhook/subscriptions/{subscription}" : {
+      "delete" : {
+        "operationId" : "AdminNpAccountController_unsubscribeWebhook",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "subscription",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Delete a tracking push subscription",
+        "tags" : [
+          "Admin Nova Poshta accounts"
+        ]
+      }
+    },
     "/api/admin/np/box-presets" : {
       "get" : {
         "operationId" : "AdminNovaPoshtaController_presets",
@@ -26642,32 +27331,6 @@
         ]
       }
     },
-    "/api/admin/np/check-key" : {
-      "post" : {
-        "operationId" : "AdminNovaPoshtaController_checkKey",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KeyCheck"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "«Проверить ключ»: one authorised call to Nova Poshta",
-        "tags" : [
-          "Admin Nova Poshta"
-        ]
-      }
-    },
     "/api/admin/np/packing/journal" : {
       "get" : {
         "operationId" : "AdminPackingController_journal",
@@ -26734,67 +27397,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "The configured sender (null until loaded from the cabinet)",
-        "tags" : [
-          "Admin Nova Poshta"
-        ]
-      },
-      "put" : {
-        "operationId" : "AdminNovaPoshtaController_saveSender",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SenderConfig"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SenderResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "Save the contact, phone and sending branches",
-        "tags" : [
-          "Admin Nova Poshta"
-        ]
-      }
-    },
-    "/api/admin/np/sender/load" : {
-      "post" : {
-        "operationId" : "AdminNovaPoshtaController_loadSender",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SenderResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "«Загрузить из кабинета НП»: counterparty + contact persons via the API",
+        "summary" : "The sender of new waybills (null until set up)",
         "tags" : [
           "Admin Nova Poshta"
         ]
@@ -27091,96 +27694,6 @@
         "summary" : "Branches of a city (the sender branch picker)",
         "tags" : [
           "Admin Nova Poshta"
-        ]
-      }
-    },
-    "/api/admin/np/webhook" : {
-      "get" : {
-        "operationId" : "AdminNpWebhookController_status",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/WebhookStatus"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "Webhook config and current subscriptions",
-        "tags" : [
-          "Admin Nova Poshta webhook"
-        ]
-      }
-    },
-    "/api/admin/np/webhook/subscribe" : {
-      "post" : {
-        "operationId" : "AdminNpWebhookController_subscribe",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/DeliveryAdminNpWebhookControllerSubscribeRequest"
-              }
-            }
-          }
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/DeliveryNpTrackingPushSubscription"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "Create a «legal» tracking push subscription to this server",
-        "tags" : [
-          "Admin Nova Poshta webhook"
-        ]
-      }
-    },
-    "/api/admin/np/webhook/subscriptions/{id}" : {
-      "delete" : {
-        "operationId" : "AdminNpWebhookController_unsubscribe",
-        "parameters" : [
-          {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "security" : [
-          {
-            "bearer-jwt" : [ ]
-          }
-        ],
-        "summary" : "Delete a tracking push subscription",
-        "tags" : [
-          "Admin Nova Poshta webhook"
         ]
       }
     },
@@ -37572,16 +38085,8 @@
       "name" : "Nova Poshta"
     },
     {
-      "description" : "Sender, API key check, parcel sizes",
-      "name" : "Admin Nova Poshta"
-    },
-    {
       "description" : "Tracking pushes of the new NP REST API",
       "name" : "Nova Poshta webhook"
-    },
-    {
-      "description" : "Tracking push subscription",
-      "name" : "Admin Nova Poshta webhook"
     },
     {
       "description" : "The manual way through ChatGPT for cards, as tasks",
@@ -37634,6 +38139,10 @@
     {
       "description" : "Catalog for the public website: filters, slugs, sitemap",
       "name" : "Public site catalog"
+    },
+    {
+      "description" : "Sender of new waybills, parcel sizes",
+      "name" : "Admin Nova Poshta"
     },
     {
       "description" : "Visitor locations by IP + online now",
@@ -37762,6 +38271,10 @@
     {
       "description" : "Website event journal (batched)",
       "name" : "Public analytics"
+    },
+    {
+      "description" : "NP cabinets: keys, senders, who makes new waybills",
+      "name" : "Admin Nova Poshta accounts"
     },
     {
       "description" : "Bot / site / Mini App / payment events",

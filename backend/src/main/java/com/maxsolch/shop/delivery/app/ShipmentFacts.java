@@ -65,7 +65,7 @@ public final class ShipmentFacts {
                 s.getStoragePaidFrom(), s.getReturnTtn(), s.getCodMinor(), s.getDeliveryCostMinor(),
                 s.getWeightG(), s.getLengthMm(), s.getWidthMm(), s.getHeightMm(), trackingUrl(s.getTtn()),
                 s.getCreatedAt(), s.getLastEventAt(), s.getLastPolledAt(), s.getPollError(), s.getPrintedAt(),
-                staleReasons(order, s), ShipmentStatusMapper.handedOver(s.stageEnum()), packing(s, hint));
+                staleReasons(order, s), ShipmentStatusMapper.handedOver(s.stageEnum()), packing(s, hint), null);
     }
 
     /** Active, NP has no parcel yet, and the packer has not confirmed the box. */

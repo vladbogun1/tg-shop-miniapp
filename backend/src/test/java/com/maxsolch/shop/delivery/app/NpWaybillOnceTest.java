@@ -46,8 +46,9 @@ class NpWaybillOnceTest {
         SettingsService settings = mock(SettingsService.class);
         when(settings.system(anyString())).thenAnswer(i -> Optional.ofNullable(system.get(i.<String>getArgument(0))));
         doAnswer(i -> system.put(i.getArgument(0), i.getArgument(1))).when(settings).putSystem(anyString(), any());
-        writer = new NpWaybillWriter(api, settings, new ShopZone(null),
-                Clock.fixed(NpFixtures.now(), java.time.ZoneOffset.UTC));
+        Clock clock = Clock.fixed(NpFixtures.now(), java.time.ZoneOffset.UTC);
+        writer = new NpWaybillWriter(NpFixtures.accounts(api), new UnansweredSaves(settings, clock),
+                new ShopZone(null), clock);
     }
 
     @Test

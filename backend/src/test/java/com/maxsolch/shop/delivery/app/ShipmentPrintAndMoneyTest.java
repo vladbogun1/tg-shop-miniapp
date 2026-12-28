@@ -153,9 +153,7 @@ class ShipmentPrintAndMoneyTest {
         BoxSuggestion parcels = mock(BoxSuggestion.class);
         when(parcels.forOrder(any())).thenReturn(new BoxSuggestion.Suggested(new Parcel(1000, 200, 150, 100, "t"),
                 "t", BoxSuggestion.BY_SIZE));
-        NovaPoshtaSenderService sender = mock(NovaPoshtaSenderService.class);
-        when(sender.get()).thenReturn(Optional.empty());
-        ShipmentPreparation p = new ShipmentPreparation(mock(NovaPoshtaGateway.class), sender, parcels, orders,
+        ShipmentPreparation p = new ShipmentPreparation(NpFixtures.accounts(mock(NovaPoshtaGateway.class)), parcels, orders,
                 mock(OrderShipmentRepository.class), mock(NovaPoshtaWarehouseRepository.class),
                 mock(SettingsService.class), new ShopZone("Europe/Kyiv"), CLOCK);
         return p.prepare(ORDER, Options.defaults());

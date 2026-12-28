@@ -4,6 +4,8 @@ import com.maxsolch.shop.delivery.domain.Parcel;
 import com.maxsolch.shop.delivery.domain.ParcelPacking;
 import com.maxsolch.shop.order.app.OrderShipmentView.ShipmentBrief;
 
+import org.springframework.lang.Nullable;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -76,6 +78,7 @@ public final class ShipmentCommands {
      *
      * @param problems blocking: the waybill cannot be made until they are fixed
      * @param warnings NP may refuse or charge more (Latin letters in the name, a heavy parcel locker…)
+     * @param npAccount the cabinet it is made in; null while there is only one
      * @param unpaid   the online payment has not arrived — creating needs {@code allowUnpaid}
      */
     public record Preview(String orderId, String shortId, String orderStatus, String serviceType,
@@ -86,7 +89,7 @@ public final class ShipmentCommands {
                           long declaredMinor, long codMinor, boolean collectCod, String description, LocalDate date,
                           Long estimateMinor, Long codFeeMinor, String payer,
                           List<String> problems, List<String> warnings, boolean unpaid, long amountDueMinor,
-                          boolean dryRun, ShipmentBrief existing) {
+                          boolean dryRun, ShipmentBrief existing, @Nullable String npAccount) {
     }
 
     /** One row of «Створити ТТН для всіх». */

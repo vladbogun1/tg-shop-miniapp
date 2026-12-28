@@ -171,6 +171,10 @@ public class OrderShipment {
     @Column(name = "box_label", length = 120)
     private String boxLabel;
 
+    /** The cabinet whose key made it; null for a typed-in number (and, from before V113, the first cabinet's). */
+    @Column(name = "np_account_id", columnDefinition = "BINARY(16)")
+    private byte[] npAccountId;
+
     @Column(name = "box_id", columnDefinition = "BINARY(16)")
     private byte[] boxId;
 

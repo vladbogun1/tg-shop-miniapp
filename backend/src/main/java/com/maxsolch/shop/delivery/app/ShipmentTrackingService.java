@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 
 /**
  * Keeps {@code order_shipments} in step with Nova Poshta by polling ({@code TrackingDocument.getStatusDocuments} in
- * batches of 100, every 30 min from {@link ShipmentJobs}); what NP says goes through
+ * batches of 100 per cabinet, every 30 min from {@link ShipmentJobs}); what NP says goes through
  * {@link ShipmentStatusApplier#apply}, the same as a webhook. The day before paid storage starts the customer gets
  * one reminder.
  */
@@ -63,7 +63,7 @@ public class ShipmentTrackingService {
 
     private final OrderShipmentRepository shipments;
     private final ShipmentOrders orders;
-    private final NovaPoshtaGateway api;
+    private final NpAccounts accounts;
     private final SettingsService settings;
     private final ShipmentStatusApplier applier;
     private final LinkedParcels linked;
@@ -73,13 +73,13 @@ public class ShipmentTrackingService {
     private final ShopZone zone;
     private final Clock clock;
 
-    ShipmentTrackingService(OrderShipmentRepository shipments, ShipmentOrders orders, NovaPoshtaGateway api,
+    ShipmentTrackingService(OrderShipmentRepository shipments, ShipmentOrders orders, NpAccounts accounts,
                             SettingsService settings, ShipmentStatusApplier applier, LinkedParcels linked,
                             ShipmentNotifier notifier, NpAlerts alerts, TransactionTemplate tx, ShopZone zone,
                             Clock clock) {
         this.shipments = shipments;
         this.orders = orders;
-        this.api = api;
+        this.accounts = accounts;
         this.settings = settings;
         this.applier = applier;
         this.linked = linked;
@@ -92,7 +92,7 @@ public class ShipmentTrackingService {
 
     /** Polls every due shipment. Returns how many waybills were asked about. */
     public int pollDue() {
-        if (!settings.getBool(DeliverySettings.NP_TRACKING) || !api.keyConfigured()) {
+        if (!settings.getBool(DeliverySettings.NP_TRACKING) || !accounts.anyKey()) {
             return 0;
         }
         Instant now = clock.instant();
@@ -108,12 +108,12 @@ public class ShipmentTrackingService {
             // The watched ones only show what NP made on their basis (returns, redirects): their own row and the
             // order stay as they are — the money closed with the recheck above.
             boolean apply = rows == due;
-            for (int i = 0; i < rows.size(); i += BATCH) {
+            for (NpAccounts.Batch<OrderShipment> b : accounts.batches(rows, s -> s, BATCH)) {
                 batches++;
-                String err = poll(rows.subList(i, Math.min(rows.size(), i + BATCH)), apply);
+                String err = poll(b.cabinet(), b.rows(), apply);
                 if (err != null) {
                     failed++;
-                    lastError = err;
+                    lastError = b.cabinet().name() + ": " + err;
                 }
             }
         }
@@ -164,7 +164,7 @@ public class ShipmentTrackingService {
     /** «Обновить» in the order: poll this order's waybill now. */
     public Optional<OrderShipment> refresh(byte[] orderId) {
         Optional<OrderShipment> s = shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(orderId);
-        s.ifPresent(x -> poll(List.of(x), true));
+        s.ifPresent(x -> poll(accounts.of(x), List.of(x), true));
         return s.flatMap(x -> shipments.findById(x.getId()));
     }
 
@@ -174,7 +174,7 @@ public class ShipmentTrackingService {
      *
      * @return null, or NP's error when it did not answer for this batch
      */
-    String poll(List<OrderShipment> all, boolean apply) {
+    String poll(NpAccounts.Cabinet cabinet, List<OrderShipment> all, boolean apply) {
         // Dry-run numbers (demo stand) do not exist at NP: stamp them so they stop taking the head of the queue.
         List<OrderShipment> batch = all.stream().filter(s -> !DryRunLabels.isDry(s.getTtn())).toList();
         if (batch.size() < all.size()) {
@@ -185,7 +185,7 @@ public class ShipmentTrackingService {
         }
         JsonNode data;
         try {
-            data = api.call("TrackingDocument", "getStatusDocuments", request(batch));
+            data = cabinet.api().call("TrackingDocument", "getStatusDocuments", request(cabinet.api(), batch));
         } catch (RuntimeException e) {
             log.warn("NP tracking poll of {} waybills failed: {}", batch.size(), e.getMessage());
             String err = NpJson.cut(e.getMessage(), 500);
@@ -227,7 +227,7 @@ public class ShipmentTrackingService {
     }
 
     /** The waybills with the recipient's phone: it opens the full answer for one made outside our cabinet. */
-    private ObjectNode request(List<OrderShipment> batch) {
+    private ObjectNode request(NovaPoshtaGateway api, List<OrderShipment> batch) {
         Map<String, ShippingOrder> byOrder = new HashMap<>();
         orders.findAll(batch.stream().map(OrderShipment::getOrderId).toList())
                 .forEach(o -> byOrder.put(UuidUtil.toString(o.id()), o));

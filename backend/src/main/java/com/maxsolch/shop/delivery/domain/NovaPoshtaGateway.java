@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Nova Poshta JSON API 2.0 with our business key ({@code {apiKey, modelName, calledMethod, methodProperties}}).
+ * Nova Poshta JSON API 2.0 with one cabinet's business key ({@code {apiKey, modelName, calledMethod, methodProperties}}).
  * Every failure is a {@link NovaPoshtaException}: NP's own «success: false» as {@code rejected}, no answer as
  * {@code unavailable}, a write without an answer as {@code uncertain}. The key never leaves the implementation.
  */

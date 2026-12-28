@@ -3,18 +3,19 @@ package com.maxsolch.shop.delivery.app;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.maxsolch.shop.audit.app.AdminAuditService;
+import com.maxsolch.shop.delivery.app.NpAccounts.Cabinet;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.NpJson;
-import com.maxsolch.shop.delivery.domain.NpTrackingPush;
 import com.maxsolch.shop.delivery.domain.NpTrackingPush.Subscription;
 import com.maxsolch.shop.delivery.infra.DeliveryProperties;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * «Миттєві статуси» in the NP settings: subscribe this server to tracking pushes (type {@code legal} — every waybill
+ * «Миттєві статуси» of one cabinet in the NP settings: subscribe this server to tracking pushes (type {@code legal} — every waybill
  * where the shop is the sender, also those made by hand in the cabinet), see and delete the subscriptions. The
  * secret and the URL come from the environment (NOVAPOSHTA_WEBHOOK_SECRET / NOVAPOSHTA_WEBHOOK_URL) and are never
  * sent to the browser.
@@ -26,15 +27,12 @@ public class NpWebhookSubscriptions {
     static final Pattern SECRET = Pattern.compile("[A-Za-z0-9]{16,600}");
 
     private final DeliveryProperties props;
-    private final NpTrackingPush push;
-    private final NovaPoshtaGateway api;
+    private final NpAccounts accounts;
     private final AdminAuditService audit;
 
-    NpWebhookSubscriptions(DeliveryProperties props, NpTrackingPush push, NovaPoshtaGateway api,
-                           AdminAuditService audit) {
+    NpWebhookSubscriptions(DeliveryProperties props, NpAccounts accounts, AdminAuditService audit) {
         this.props = props;
-        this.push = push;
-        this.api = api;
+        this.accounts = accounts;
         this.audit = audit;
     }
 
@@ -45,21 +43,23 @@ public class NpWebhookSubscriptions {
     public record WebhookStatus(boolean configured, String url, List<Subscription> subscriptions, String error) {
     }
 
-    public WebhookStatus status() {
+    public WebhookStatus status(String accountId) {
+        Cabinet cabinet = cabinet(accountId);
         String url = url();
         boolean configured = url != null && secret() != null;
-        if (!api.keyConfigured()) {
+        if (!cabinet.api().keyConfigured()) {
             return new WebhookStatus(configured, url, List.of(), "Ключ API не настроен");
         }
         try {
-            return new WebhookStatus(configured, url, push.list(), null);
+            return new WebhookStatus(configured, url, cabinet.push().list(), null);
         } catch (RuntimeException e) {
             return new WebhookStatus(configured, url, List.of(), e.getMessage());
         }
     }
 
     /** {@code companyTin}: blank = the ЄДРПОУ/ІПН of the sender counterparty from the cabinet. */
-    public Subscription subscribe(String companyTin) {
+    public Subscription subscribe(String accountId, String companyTin) {
+        Cabinet cabinet = cabinet(accountId);
         String url = url();
         String secret = secret();
         if (url == null || secret == null) {
@@ -70,33 +70,38 @@ public class NpWebhookSubscriptions {
         }
         String tin = companyTin == null ? "" : companyTin.replaceAll("\\s", "");
         if (tin.isEmpty()) {
-            tin = senderTin();
+            tin = senderTin(cabinet.api());
         }
         if (tin == null || tin.isEmpty()) {
             throw NpErrors.bad("Не удалось узнать ЄДРПОУ/ІПН отправителя — введите его вручную");
         }
-        boolean exists = push.list().stream()
+        boolean exists = cabinet.push().list().stream()
                 .anyMatch(s -> url.equals(s.url()) && "legal".equals(s.type()) && s.active());
         if (exists) {
             throw NpErrors.bad("Подписка на этот адрес уже есть");
         }
-        Subscription s = push.createLegal(url, secret, List.of(tin));
-        audit.record("NP_WEBHOOK_SUBSCRIBE", "SETTINGS", s.id(), "Подписка legal на " + url);
+        Subscription s = cabinet.push().createLegal(url, secret, List.of(tin));
+        audit.record("NP_WEBHOOK_SUBSCRIBE", "SETTINGS", s.id(), cabinet.name() + ": подписка legal на " + url);
         return s;
     }
 
-    public void unsubscribe(String id) {
+    public void unsubscribe(String accountId, String id) {
+        Cabinet cabinet = cabinet(accountId);
         // Only ours: the business key may also see subscriptions made by other integrations.
         String url = url();
-        boolean ours = push.list().stream().anyMatch(s -> id.equals(s.id()) && url != null && url.equals(s.url()));
+        boolean ours = cabinet.push().list().stream().anyMatch(s -> id.equals(s.id()) && url != null && url.equals(s.url()));
         if (!ours) {
             throw NpErrors.bad("Эта подписка не на адрес этого сервера — удалять её отсюда нельзя");
         }
-        push.delete(id);
-        audit.record("NP_WEBHOOK_UNSUBSCRIBE", "SETTINGS", id, "Подписка удалена");
+        cabinet.push().delete(id);
+        audit.record("NP_WEBHOOK_UNSUBSCRIBE", "SETTINGS", id, cabinet.name() + ": подписка удалена");
     }
 
-    private String senderTin() {
+    private Cabinet cabinet(String accountId) {
+        return accounts.byId(UuidUtil.toBytes(accountId));
+    }
+
+    private static String senderTin(NovaPoshtaGateway api) {
         ObjectNode p = api.props();
         p.put("CounterpartyProperty", "Sender");
         p.put("Page", "1");

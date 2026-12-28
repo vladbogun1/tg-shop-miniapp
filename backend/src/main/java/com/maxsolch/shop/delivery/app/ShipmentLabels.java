@@ -2,7 +2,6 @@ package com.maxsolch.shop.delivery.app;
 
 import com.maxsolch.shop.delivery.app.ShipmentCommands.Labels;
 import com.maxsolch.shop.delivery.domain.DeliveryError;
-import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
@@ -11,6 +10,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,14 +27,14 @@ public class ShipmentLabels {
     static final int MAX_LABELS = 100;
     private static final Pattern REAL_TTN = Pattern.compile("^[0-9]{14}$");
 
-    private final NovaPoshtaGateway api;
+    private final NpAccounts accounts;
     private final OrderShipmentRepository shipments;
     private final ShipmentOrders orders;
     private final ShipmentStore store;
 
-    ShipmentLabels(NovaPoshtaGateway api, OrderShipmentRepository shipments, ShipmentOrders orders,
+    ShipmentLabels(NpAccounts accounts, OrderShipmentRepository shipments, ShipmentOrders orders,
                    ShipmentStore store) {
-        this.api = api;
+        this.accounts = accounts;
         this.shipments = shipments;
         this.orders = orders;
         this.store = store;
@@ -63,18 +63,18 @@ public class ShipmentLabels {
             throw NpErrors.bad(skipped.isEmpty() ? "У выбранных заказов нет ТТН — сначала создайте их"
                     : "ТТН выбранных заказов введены вручную — печатайте их в кабинете Новой почты");
         }
-        Labels out = labelsOf(printable, format, skipped);
+        Labels out = labelsOf(active, printable, format, skipped);
         store.markPrinted(active.stream().filter(s -> printable.contains(s.getTtn())).map(OrderShipment::getId)
                 .toList());
         return out;
     }
 
-    private Labels labelsOf(List<String> ttns, String format, List<String> skipped) {
+    private Labels labelsOf(List<OrderShipment> active, List<String> ttns, String format, List<String> skipped) {
         if (ttns.size() > MAX_LABELS) {
             throw NpErrors.bad("За раз можно напечатать до " + MAX_LABELS + " этикеток");
         }
         List<String> real = ttns.stream().filter(t -> !DryRunLabels.isDry(t)).toList();
-        if (real.isEmpty() || api.dryRun()) {
+        if (real.isEmpty() || accounts.dryRun()) {
             return new Labels(DryRunLabels.pdf(ttns), ttns.size(), true, skipped);
         }
         String kind = switch (format == null ? "" : format) {
@@ -82,6 +82,12 @@ public class ShipmentLabels {
             case "a4" -> "printDocument";
             default -> "printMarking100x100";
         };
-        return new Labels(api.printPdf(kind, real), real.size(), false, skipped);
+        // NP prints a waybill only for the cabinet that made it: one request per cabinet, one file for the printer.
+        List<byte[]> pdfs = new ArrayList<>();
+        for (NpAccounts.Batch<OrderShipment> b : accounts.batches(
+                active.stream().filter(s -> real.contains(s.getTtn())).toList(), s -> s, MAX_LABELS)) {
+            pdfs.add(b.cabinet().api().printPdf(kind, b.rows().stream().map(OrderShipment::getTtn).distinct().toList()));
+        }
+        return new Labels(LabelPdfs.merge(pdfs), real.size(), false, skipped);
     }
 }

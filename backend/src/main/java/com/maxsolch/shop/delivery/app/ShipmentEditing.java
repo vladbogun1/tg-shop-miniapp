@@ -94,7 +94,8 @@ public class ShipmentEditing {
         boolean printed = remakeIfPrinted && s.getPrintedAt() != null;
         NpResult r = null;
         if (!printed && (DryRunLabels.isDry(s.getTtn()) || writer.dryRun())) {
-            r = new NpResult(s.getNpRef(), s.getTtn(), s.getDeliveryCostMinor(), s.getScheduledDelivery());
+            r = new NpResult(s.getNpRef(), s.getTtn(), s.getDeliveryCostMinor(), s.getScheduledDelivery(),
+                    p.cabinet().id());
         } else if (!printed) {
             try {
                 r = writer.save(p, s.getNpRef());
@@ -129,7 +130,7 @@ public class ShipmentEditing {
         boolean fakeIt = writer.dryRun() || DryRunLabels.isDry(old.getTtn());
         if (!fakeIt) {
             try {
-                writer.delete(old.getNpRef(), old.getTtn(), "Перестворити ТТН");
+                writer.delete(old, "Перестворити ТТН");
             } catch (NovaPoshtaException e) {
                 throw new DomainException.BadRequest(DeliveryError.NP_DELETE_FAILED, "Новая почта не удалила "
                         + "напечатанную ТТН " + old.getTtn() + ": " + e.reason() + " — удалите её в кабинете НП и "

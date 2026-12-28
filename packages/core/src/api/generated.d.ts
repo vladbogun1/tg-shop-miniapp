@@ -2363,6 +2363,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/np/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every cabinet with its sender and what still depends on it (never the key) */
+        get: operations["AdminNpAccountController_accounts"];
+        put?: never;
+        /** Add a cabinet; the key is checked at Nova Poshta first */
+        post: operations["AdminNpAccountController_addAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a cabinet that never made a waybill */
+        delete: operations["AdminNpAccountController_deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/check-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Проверить ключ»: one authorised call to Nova Poshta */
+        post: operations["AdminNpAccountController_checkKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** No new waybills; the old ones are served on */
+        post: operations["AdminNpAccountController_closeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Another key of the same cabinet */
+        put: operations["AdminNpAccountController_changeAccountKey"];
+        post?: never;
+        /** Erase the key (refused while parcels need it) */
+        delete: operations["AdminNpAccountController_eraseAccountKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a cabinet */
+        put: operations["AdminNpAccountController_renameAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a closed cabinet again */
+        post: operations["AdminNpAccountController_reopenAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New waybills are made in this cabinet from now on */
+        post: operations["AdminNpAccountController_selectAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the contact, phone and sending branches */
+        put: operations["AdminNpAccountController_saveSender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/sender/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Загрузить из кабинета НП»: counterparty + contact persons via the API */
+        post: operations["AdminNpAccountController_loadSender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Webhook config and current subscriptions of the cabinet */
+        get: operations["AdminNpAccountController_webhookStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a «legal» tracking push subscription to this server */
+        post: operations["AdminNpAccountController_subscribeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook/subscriptions/{subscription}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a tracking push subscription */
+        delete: operations["AdminNpAccountController_unsubscribeWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/np/box-presets": {
         parameters: {
             query?: never;
@@ -2433,23 +2656,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/np/check-key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Проверить ключ»: one authorised call to Nova Poshta */
-        post: operations["AdminNovaPoshtaController_checkKey"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/np/packing/journal": {
         parameters: {
             query?: never;
@@ -2474,28 +2680,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The configured sender (null until loaded from the cabinet) */
+        /** The sender of new waybills (null until set up) */
         get: operations["AdminNovaPoshtaController_getSender"];
-        /** Save the contact, phone and sending branches */
-        put: operations["AdminNovaPoshtaController_saveSender"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/sender/load": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         put?: never;
-        /** «Загрузить из кабинета НП»: counterparty + contact persons via the API */
-        post: operations["AdminNovaPoshtaController_loadSender"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2600,57 +2788,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Webhook config and current subscriptions */
-        get: operations["AdminNpWebhookController_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/webhook/subscribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a «legal» tracking push subscription to this server */
-        post: operations["AdminNpWebhookController_subscribe"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/webhook/subscriptions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a tracking push subscription */
-        delete: operations["AdminNpWebhookController_unsubscribe"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6566,6 +6703,31 @@ export interface components {
         AccessTokenResponse: {
             accessToken: string;
         };
+        AccountKeyRequest: {
+            key?: string;
+        };
+        AccountNameRequest: {
+            name?: string;
+        };
+        AccountView: {
+            closed: boolean;
+            creating: boolean;
+            deletable: boolean;
+            id: string;
+            /** Format: int64 */
+            inWork: number;
+            /** @enum {string} */
+            keyState: "SET" | "MISSING" | "BROKEN";
+            keyTail: string | null;
+            name: string;
+            notReady: string | null;
+            sender: components["schemas"]["SenderConfig"] | null;
+            serverKey: boolean;
+        };
+        AccountsResponse: {
+            accounts: components["schemas"]["AccountView"][];
+            dryRun: boolean;
+        };
         Accuracy: {
             /** Format: int32 */
             backtests: number;
@@ -7125,6 +7287,11 @@ export interface components {
             items?: number;
             /** @enum {string} */
             mode?: "NORMAL" | "THOROUGH";
+        };
+        AiAiManualMarksMark: {
+            /** @enum {string} */
+            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
+            subjectIds?: string[];
         };
         AiAiSafeAcceptApplied: {
             changed: string[];
@@ -8672,7 +8839,7 @@ export interface components {
             /** Format: int32 */
             deleted: number;
         };
-        DeliveryAdminNpWebhookControllerSubscribeRequest: {
+        DeliveryAdminNpAccountControllerSubscribeRequest: {
             companyTin?: string;
         };
         DeliveryNpCheckoutEstimateRequest: {
@@ -9939,11 +10106,6 @@ export interface components {
             /** Format: int64 */
             unknownRevenueMinor: number;
         };
-        Mark: {
-            /** @enum {string} */
-            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
-            subjectIds?: string[];
-        };
         MeProfileDto: {
             admin: boolean;
             firstName: string;
@@ -10184,6 +10346,10 @@ export interface components {
             text: string;
             title: string;
             variantName: string | null;
+        };
+        NewAccountRequest: {
+            key?: string;
+            name?: string;
         };
         NewProductDraft: {
             brand: string;
@@ -10868,6 +11034,7 @@ export interface components {
             /** Format: int64 */
             estimateMinor: number;
             existing: components["schemas"]["ShipmentBrief"];
+            npAccount: string | null;
             orderId: string;
             orderStatus: string;
             parcel: components["schemas"]["Parcel"];
@@ -11631,7 +11798,7 @@ export interface components {
         SenderResponse: {
             dryRun: boolean;
             keyConfigured: boolean;
-            sender: components["schemas"]["SenderConfig"];
+            sender: components["schemas"]["SenderConfig"] | null;
         };
         SenderWarehouse: {
             cityName: string;
@@ -11731,6 +11898,7 @@ export interface components {
             lastPolledAt?: string | null;
             /** Format: int32 */
             lengthMm?: number | null;
+            npAccount?: string | null;
             origin?: string | null;
             packing?: components["schemas"]["Packing"] | null;
             pollError?: string | null;
@@ -14114,7 +14282,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Mark"];
+                "application/json": components["schemas"]["AiAiManualMarksMark"];
             };
         };
         responses: {
@@ -16149,6 +16317,351 @@ export interface operations {
             };
         };
     };
+    AdminNpAccountController_accounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_addAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_checkKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["KeyCheck"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_closeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_changeAccountKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_eraseAccountKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_renameAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountNameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_reopenAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_selectAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_saveSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SenderConfig"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_loadSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_webhookStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WebhookStatus"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_subscribeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAdminNpAccountControllerSubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryNpTrackingPushSubscription"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_unsubscribeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                subscription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminNovaPoshtaController_presets: {
         parameters: {
             query?: never;
@@ -16279,26 +16792,6 @@ export interface operations {
             };
         };
     };
-    AdminNovaPoshtaController_checkKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["KeyCheck"];
-                };
-            };
-        };
-    };
     AdminPackingController_journal: {
         parameters: {
             query?: {
@@ -16323,50 +16816,6 @@ export interface operations {
         };
     };
     AdminNovaPoshtaController_getSender: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SenderResponse"];
-                };
-            };
-        };
-    };
-    AdminNovaPoshtaController_saveSender: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SenderConfig"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SenderResponse"];
-                };
-            };
-        };
-    };
-    AdminNovaPoshtaController_loadSender: {
         parameters: {
             query?: never;
             header?: never;
@@ -16552,70 +17001,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["NpWarehouseDto"][];
                 };
-            };
-        };
-    };
-    AdminNpWebhookController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WebhookStatus"];
-                };
-            };
-        };
-    };
-    AdminNpWebhookController_subscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DeliveryAdminNpWebhookControllerSubscribeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeliveryNpTrackingPushSubscription"];
-                };
-            };
-        };
-    };
-    AdminNpWebhookController_unsubscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
