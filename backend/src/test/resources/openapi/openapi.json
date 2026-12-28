@@ -19120,6 +19120,7 @@
               "MARKING",
               "QTY",
               "UNIT",
+              "SPLIT",
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
@@ -19796,6 +19797,7 @@
               "MARKING",
               "QTY",
               "UNIT",
+              "SPLIT",
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
@@ -21260,6 +21262,18 @@
         ],
         "type" : "object"
       },
+      "SupplySplitRequest" : {
+        "properties" : {
+          "parts" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "SupplySums" : {
         "properties" : {
           "costUahMinor" : {
@@ -21522,6 +21536,7 @@
               "MARKING",
               "QTY",
               "UNIT",
+              "SPLIT",
               "PRODUCT",
               "PRODUCT_REASON",
               "PRICE_REASON",
@@ -37090,6 +37105,144 @@
           }
         ],
         "summary" : "Add a line by hand",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/lines/{line}/join" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_join",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "line",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Put the parts of a line together again; line — any of them",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/lines/{line}/split" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_split",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "line",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplySplitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Divide a line into parts; the parts cost exactly what the line does",
         "tags" : [
           "Admin Supplies"
         ]

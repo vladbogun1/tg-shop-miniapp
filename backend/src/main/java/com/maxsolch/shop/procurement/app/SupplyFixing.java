@@ -133,7 +133,7 @@ public class SupplyFixing {
             switch (s.getPhase()) {
                 case FIXED -> {
                     if (Boolean.TRUE.equals(d.legacy()) || batches.used(id, s.getBatchId()) || awaited(s)
-                            || own(s).stream().anyMatch(SupplyLine::touched)) {
+                            || own(s).stream().anyMatch(l -> l.touched() || l.getState() == SupplyLine.State.SPLIT)) {
                         throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
                     }
                 }

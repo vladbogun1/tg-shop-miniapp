@@ -38,9 +38,11 @@ final class NewCards {
         fresh.values().forEach(l -> together.computeIfAbsent(identity(l, fresh, said, new HashSet<>()), k -> new ArrayList<>()).add(l));
         List<CardGroup> out = new ArrayList<>();
         Set<String> titles = new HashSet<>();
+        Set<String> taken = new HashSet<>();
         for (List<Line> lines : together.values()) {
             Line first = lines.getFirst();
-            String key = lines.stream().map(Line::key).filter(known::contains).findFirst().orElse(first.key());
+            String key = keys(lines).filter(k -> known.contains(k) && !taken.contains(k)).findFirst().orElse(first.key());
+            taken.add(key);
             String title = Objects.requireNonNullElse(first.titleRu() == null ? first.title() : first.titleRu(), "").strip();
             if (!titles.add(title.toLowerCase(java.util.Locale.ROOT))) {
                 title = (title + " " + option(first)).strip();
@@ -50,12 +52,18 @@ final class NewCards {
         return List.copyOf(out);
     }
 
+    /** The work done on the card of a line stays with its first part when the line is divided. */
+    private static java.util.stream.Stream<String> keys(List<Line> lines) {
+        return java.util.stream.Stream.concat(lines.stream().map(Line::key), lines.stream().map(l -> LineParts.whole(l.key())));
+    }
+
     /** Equal for the lines of one card. */
     private static String identity(Line l, Map<String, Line> fresh, Facts said, Set<String> seen) {
         if (l.product().productId() != null) {
             return "product:" + l.product().productId();
         }
-        String with = said.get(l.key(), Field.CARD, null);
+        String to = said.get(l.key(), Field.CARD, null);
+        String with = to == null || fresh.containsKey(to) || Facts.OWN.equals(to) ? to : LineParts.key(to, 1);
         if (with != null && !Facts.OWN.equals(with) && fresh.containsKey(with) && seen.add(l.key()) && fresh.get(with).product().productId() == null) {
             return identity(fresh.get(with), fresh, said, seen);
         }

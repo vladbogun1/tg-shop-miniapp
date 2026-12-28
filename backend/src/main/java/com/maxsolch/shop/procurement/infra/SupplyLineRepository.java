@@ -10,6 +10,8 @@ public interface SupplyLineRepository extends JpaRepository<SupplyLine, Long> {
 
     List<SupplyLine> findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(long supplyId);
 
+    List<SupplyLine> findByParentIdOrderById(long parentId);
+
     List<SupplyLine> findBySupplyIdIn(java.util.Collection<Long> supplyIds);
 
     /**

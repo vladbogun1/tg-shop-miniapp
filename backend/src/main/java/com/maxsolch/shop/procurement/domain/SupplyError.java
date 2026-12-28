@@ -80,7 +80,13 @@ public enum SupplyError implements ErrorCode {
     /** what to do with the people waiting is not said; {@code choices} — what is possible */
     QUEUE_CHOICE_REQUIRED,
     /** another supply has this order number now; {@code supply} — which */
-    DUPLICATE_ORDER;
+    DUPLICATE_ORDER,
+    /** the parts do not make up the line */
+    TOTAL_CHANGED,
+    /** some of it has come already, or will not come at all */
+    ALREADY_RECEIVED,
+    /** the line is divided: its number and price belong to the whole of it */
+    LINE_SPLIT;
 
     @Override
     public String code() {

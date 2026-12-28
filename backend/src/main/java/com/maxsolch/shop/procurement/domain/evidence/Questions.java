@@ -73,7 +73,8 @@ final class Questions {
             choices.add(new Choice(DocumentMoney.DELIVERY, "К доставке, сверх товаров"));
         } else {
             choices.add(new Choice(DocumentMoney.ORDER, "Ко всему заказу"));
-            lines.stream().filter(l -> !l.skipped()).forEach(l -> choices.add(new Choice(l.key(), "К товару: " + (l.titleRu() == null ? l.title() : l.titleRu()))));
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            lines.stream().filter(l -> !l.skipped() && seen.add(LineParts.whole(l.key()))).forEach(l -> choices.add(new Choice(LineParts.whole(l.key()), "К товару: " + (l.titleRu() == null ? l.title() : l.titleRu()))));
         }
         choices.add(new Choice(DocumentMoney.INCLUDED, "Уже включена в цены"));
         return new Question(QuestionCode.Q10, a.key(), Field.BELONGS, "Не видно, учтена ли сумма " + money(String.valueOf(a.amountMinor())) + " в ценах товаров.",

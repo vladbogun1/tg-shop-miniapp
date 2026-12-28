@@ -72,10 +72,11 @@ final class DocumentReview {
         boolean printed = numbers.values().stream().allMatch(LineNumbers::printed);
         boolean adds = complete && printed && skipped.isEmpty() && (money.invoice().total() == Total.EXACT || subtotal(lines));
         List<Line> out = new ArrayList<>();
+        List<InvoiceMoney.LineMoney> shares = new ArrayList<>();
         for (Item i : doc.items()) {
             int at = priced.indexOf(i);
             LineNumbers n = adds ? numbers.get(i).provenByTotal() : numbers.get(i);
-            out.add(line(i, n, at < 0 ? null : money.invoice().lines().get(at), skipped.contains(i.key())));
+            lines(i, n, at < 0 ? null : money.invoice().lines().get(at), skipped.contains(i.key()), out, shares);
         }
         proveTotal(total, money, complete && whole);
         if (complete && whole) {
@@ -85,7 +86,27 @@ final class DocumentReview {
         head(Field.SELLER, Kind.SELLER);
         head(Field.ORDER_NO, Kind.ORDER_NO);
         return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), supplier, said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
-                date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, money.invoice(), Map.copyOf(proofs), totalBasis());
+                date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, LineParts.shared(money.invoice(), shares),
+                Map.copyOf(proofs), totalBasis());
+    }
+
+    /** One line, or the parts a person divided it into. */
+    private void lines(Item i, LineNumbers n, InvoiceMoney.LineMoney money, boolean skip, List<Line> out, List<InvoiceMoney.LineMoney> shares) {
+        List<Integer> parts = skip ? List.of() : LineParts.of(i.row(), n, in.facts());
+        if (parts.isEmpty()) {
+            out.add(line(i, n, money, skip));
+            shares.add(money);
+            return;
+        }
+        int from = 1;
+        for (int k = 0; k < parts.size(); k++) {
+            List<Row> rows = new ArrayList<>(i.rows());
+            rows.set(0, LineParts.row(i.row(), k + 1));
+            InvoiceMoney.LineMoney share = LineParts.money(money, from, parts.get(k));
+            out.add(line(new Item(rows.getFirst().key(), rows), LineParts.numbers(n, from, parts.get(k)), share, false));
+            shares.add(share);
+            from += parts.get(k);
+        }
     }
 
     /** The one a person chose, or the one with exactly this name. */

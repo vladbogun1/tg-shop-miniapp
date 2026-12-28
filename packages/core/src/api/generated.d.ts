@@ -4922,6 +4922,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/lines/{line}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put the parts of a line together again; line — any of them */
+        post: operations["AdminSupplyRegroupController_join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/lines/{line}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Divide a line into parts; the parts cost exactly what the line does */
+        post: operations["AdminSupplyRegroupController_split"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/memory/revoke": {
         parameters: {
             query?: never;
@@ -12794,7 +12828,7 @@ export interface components {
             code: "Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6" | "Q7" | "Q8" | "Q9" | "Q10" | "Q11" | "Q12" | "Q13" | "Q14" | "Q15" | "Q16" | "Q17" | "Q18";
             consequence: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "SPLIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             fingerprint: string;
             hidden: boolean;
             id: string;
@@ -12976,7 +13010,7 @@ export interface components {
         SupplyDifference: {
             becomes: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "SPLIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             title: string;
             variant: string;
             was: string;
@@ -13377,6 +13411,9 @@ export interface components {
             variant: string;
             variantId: string;
         };
+        SupplySplitRequest: {
+            parts?: number[];
+        };
         SupplySums: {
             /** Format: int64 */
             costUahMinor: number;
@@ -13440,7 +13477,7 @@ export interface components {
         SupplyWord: {
             becomes: string;
             /** @enum {string} */
-            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
+            field: "SELLER" | "ORDER_NO" | "ORDERED_ON" | "CURRENCY" | "TOTAL" | "SUPPLIER" | "SAME_ORDER" | "AMOUNT" | "BELONGS" | "UPLOAD" | "HOLE" | "REPEAT" | "TITLE" | "ON_HAND" | "FREIGHT" | "FREIGHT_DUE" | "RATE" | "STATE" | "NAME" | "MODEL" | "COLOR" | "MARKING" | "QTY" | "UNIT" | "SPLIT" | "PRODUCT" | "PRODUCT_REASON" | "PRICE_REASON" | "FREE_REASON" | "CARD" | "VARIANT" | "CARD_TITLE" | "CARD_CATEGORY" | "CARD_BRAND" | "CARD_PRICE" | "CARD_TEXT" | "CARD_SPECS" | "CARD_PHOTOS";
             hidden: boolean;
             scope: string;
             was: string;
@@ -21773,6 +21810,62 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProcurementSupplyEditsNewLine"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyRegroupController_join: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                line: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyRegroupController_split: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                line: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplySplitRequest"];
             };
         };
         responses: {

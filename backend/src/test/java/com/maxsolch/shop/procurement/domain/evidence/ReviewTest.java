@@ -87,6 +87,26 @@ class ReviewTest {
     }
 
     @Test
+    void thePartsOfALineCarryItsDiscountToTheCentAndAnotherNumberPutsThemTogetherAgain() {
+        Block[] paper = {item("ZQ4 Pro", "黑色", "x3", "¥199.00", 100), amount(Kind.COUPON, "-¥10.00", null), total("¥587.00")};
+        Line whole = line(one(page(paper)));
+        facts = facts.with(whole.key(), Field.SPLIT, "1,2", LineParts.basis(3))
+                .with(LineParts.key(whole.key(), 2), Field.PRODUCT, WHITE.toString(), whole.basis().get(Field.PRODUCT));
+
+        ReviewResult r = one(page(paper));
+        assertThat(lines(r)).extracting(Line::key).containsExactly(whole.key() + "/1", whole.key() + "/2");
+        assertThat(lines(r)).extracting(Line::grossMinor).containsExactly(19_900L, 39_800L);
+        assertThat(lines(r)).extracting(l -> l.product().productId()).containsExactly(BLACK, WHITE);
+        InvoiceMoney.Invoice money = r.documents().getFirst().money();
+        assertThat(money.lines()).extracting(InvoiceMoney.LineMoney::netMinor).containsExactly(19_567L, 39_133L);
+        assertThat(money.lines()).extracting(InvoiceMoney.LineMoney::discountMinor).containsExactly(333L, 667L);
+        assertThat(money.total()).isEqualTo(InvoiceMoney.Total.EXACT);
+
+        paper[0] = item("ZQ4 Pro", "黑色", "x4", "¥199.00", 100);
+        assertThat(lines(one(page(paper)))).singleElement().satisfies(l -> assertThat(l.qty()).isEqualTo(4));
+    }
+
+    @Test
     void anAnswerForOtherReadingsIsForgotten() {
         facts = facts.with("p1-a0", Field.COLOR, "чёрная", "stale");
         ReviewResult r = two(page(item("ZQ4 Pro", "黑色", "x1", "¥199.00", 100)), page(item("ZQ4 Pro", "白色", "x1", "¥199.00", 100)));

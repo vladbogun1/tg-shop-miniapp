@@ -16,6 +16,8 @@ public enum Field {
     TITLE, ON_HAND, FREIGHT, FREIGHT_DUE, RATE,
     /** a line: is it goods at all, what is written, how much */
     STATE, NAME, MODEL, COLOR, MARKING, QTY, UNIT,
+    /** the line is divided: how many units go to each part, {@link LineParts} */
+    SPLIT,
     /** the product of the shop: an execution or NEW; why it is right although the texts disagree */
     PRODUCT, PRODUCT_REASON,
     /** why the price is unusual or zero */

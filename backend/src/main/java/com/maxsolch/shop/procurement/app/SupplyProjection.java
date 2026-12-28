@@ -13,6 +13,7 @@ import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney.LineMoney;
+import com.maxsolch.shop.procurement.domain.evidence.LineParts;
 import com.maxsolch.shop.procurement.domain.evidence.MemoryRule;
 import com.maxsolch.shop.procurement.domain.evidence.Question;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult;
@@ -168,6 +169,8 @@ class SupplyProjection {
         Map<Long, LineMoney> money = new HashMap<>();
         d.money().lines().forEach(m -> money.put(m.id(), m));
         long priced = 0;
+        Map<String, Set<String>> meant = new HashMap<>();
+        d.lines().stream().filter(l -> l.product() != null).forEach(l -> meant.computeIfAbsent(LineParts.whole(l.key()), k -> new HashSet<>()).add(l.product().toString()));
         List<SupplyLine> out = new ArrayList<>();
         for (int i = 0; i < d.lines().size(); i++) {
             Line l = d.lines().get(i);
@@ -186,7 +189,9 @@ class SupplyProjection {
             ReviewResult.Choice c = l.product();
             x.means(c == null ? SupplyLine.Link.OPEN : c.fresh() ? SupplyLine.Link.NEW : SupplyLine.Link.CHOSEN, c == null ? null : c.productId(),
                     c == null ? null : c.variantId());
-            x.remembered(MemoryRule.key(row.getSupplierId(), l.title(), l.variant()));
+            // the same words meant several goods: they tell nothing about the next order
+            boolean one = meant.getOrDefault(LineParts.whole(l.key()), Set.of()).size() < 2;
+            x.remembered(one ? MemoryRule.key(row.getSupplierId(), l.title(), l.variant()) : null);
             out.add(x);
         }
         lines.saveAll(out);

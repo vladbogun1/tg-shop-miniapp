@@ -19,6 +19,7 @@ import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
+import com.maxsolch.shop.procurement.domain.evidence.LineParts;
 import com.maxsolch.shop.procurement.domain.evidence.Proof;
 import com.maxsolch.shop.procurement.domain.evidence.Question;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.TypedLine;
@@ -62,6 +63,9 @@ public class SupplyEdits {
 
     private record Place(String scope, String basis, String now, SupplyLine line) {
     }
+
+    /** What the paper says about a line; its parts have only a share of it. */
+    private static final java.util.Set<SupplyEdit> WHOLE_LINE = java.util.EnumSet.of(SupplyEdit.STATE, SupplyEdit.QTY, SupplyEdit.UNIT);
 
     private final SupplyCommands commands;
     private final SupplyReview review;
@@ -180,7 +184,8 @@ public class SupplyEdits {
         return apply(s, d, new SupplyChange(1, said, List.of(new Typed(null, new TypedLine(line, document, title, variant))), null));
     }
 
-    private Outcome apply(Supply s, SupplyDetails d, SupplyChange change) {
+    /** The caller has checked the rights. */
+    Outcome apply(Supply s, SupplyDetails d, SupplyChange change) {
         if (!change.reversible()) {
             return Outcome.same();
         }
@@ -202,7 +207,7 @@ public class SupplyEdits {
         return Outcome.of(change);
     }
 
-    private static void say(List<Said> out, SupplyDetails d, String scope, Field f, Fact next) {
+    static void say(List<Said> out, SupplyDetails d, String scope, Field f, Fact next) {
         Fact before = d.said().said(scope, f);
         if (!Objects.equals(before, next)) {
             out.add(new Said(scope, f, before, next));
@@ -213,11 +218,12 @@ public class SupplyEdits {
     private void looked(List<Said> out, SupplyDetails d, SupplyLine l) {
         LineProof p = json.read(l.getProof(), LineProof.class);
         LineBasis b = json.read(l.getFacts(), LineBasis.class);
-        if (l.getQtyOrdered() != null && agreed(p, Field.QTY)) {
-            say(out, d, l.getSourceKey(), Field.QTY, new Fact(l.getQtyOrdered().toString(), b.basis().get(Field.QTY)));
+        String numbers = LineParts.whole(l.getSourceKey());
+        if (l.getQtyOrdered() != null && agreed(p, Field.QTY) && !LineParts.part(l.getSourceKey())) {
+            say(out, d, numbers, Field.QTY, new Fact(l.getQtyOrdered().toString(), b.basis().get(Field.QTY)));
         }
         if (l.getUnitFxMinor() != null && agreed(p, Field.UNIT) && access.finance()) {
-            say(out, d, l.getSourceKey(), Field.UNIT, new Fact(SupplyFields.money(l.getUnitFxMinor()), b.basis().get(Field.UNIT)));
+            say(out, d, numbers, Field.UNIT, new Fact(SupplyFields.money(l.getUnitFxMinor()), b.basis().get(Field.UNIT)));
         }
     }
 
@@ -261,6 +267,9 @@ public class SupplyEdits {
             case LINE -> {
                 SupplyLine l = lines.findById(number(c.targetId())).filter(x -> x.getSupplyId() == s.getId())
                         .orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+                if (LineParts.part(l.getSourceKey()) && WHOLE_LINE.contains(e)) {
+                    throw new DomainException.Conflict(SupplyError.LINE_SPLIT);
+                }
                 LineBasis b = json.read(l.getFacts(), LineBasis.class);
                 yield new Place(l.getSourceKey(), b.basis().get(e.field()), SupplyFields.line(e, l, d, b), l);
             }

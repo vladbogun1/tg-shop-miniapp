@@ -58,6 +58,12 @@ class ReceiptExpenses {
         items.saveAll(receipts);
     }
 
+    /** An expense was paid for these very lines: they cannot be given to others behind its back. */
+    boolean paidFor(long batchId, java.util.Set<Long> lineIds) {
+        return expenses.findByBatchIdOrderByIdAsc(batchId).stream().map(this::spreadOf)
+                .anyMatch(x -> x.lines().stream().anyMatch(lineIds::contains) || x.weights().keySet().stream().anyMatch(lineIds::contains));
+    }
+
     private static long expectedValue(SupplyLine l) {
         return l.getNetUahMinor() == null ? 0 : Money.quotient(Math.multiplyExact(l.getNetUahMinor(), (long) l.waiting()), l.getQtyOrdered());
     }

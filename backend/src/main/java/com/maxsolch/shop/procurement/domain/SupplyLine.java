@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.domain;
 
+import com.maxsolch.shop.procurement.domain.evidence.LineParts;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -144,6 +145,44 @@ public class SupplyLine {
         l.state = State.ACTIVE;
         l.createdAt = now;
         return l;
+    }
+
+    /**
+     * {@code count} units of this line starting with {@code from} as a line of their own. They keep the words, the card and the price of
+     * every unit; this line says what the paper says and expects nothing itself.
+     */
+    public SupplyLine part(long supplyId, long documentId, String key, int from, int count, Instant now) {
+        SupplyLine l = of(supplyId, documentId, key, now);
+        l.parentId = id;
+        l.originLineId = originLineId == null ? id : originLineId;
+        Long gross = LineParts.sum(grossFxMinor, qtyOrdered, from, count);
+        Long net = LineParts.sum(netFxMinor, qtyOrdered, from, count);
+        l.reviewed(positionNo, State.ACTIVE, new Words(titleOriginal, titleRu, variantOriginal, variantRu),
+                new Sums(count, unitFxMinor, gross, gross == null || net == null ? 0 : gross - net, net, LineParts.sum(netUahMinor, qtyOrdered, from, count)),
+                facts, proof, now);
+        l.link = link;
+        l.productId = productId;
+        l.variantId = variantId;
+        l.weightG = weightG;
+        l.memoryKey = memoryKey;
+        return l;
+    }
+
+    /** Its units are expected by other lines, made with {@link #part}. */
+    public void divided(Instant now) {
+        if (state != State.ACTIVE || touched()) {
+            throw new IllegalStateException("line " + id + " cannot be divided");
+        }
+        state = State.SPLIT;
+        updatedAt = now;
+    }
+
+    public void wholeAgain(Instant now) {
+        if (state != State.SPLIT) {
+            throw new IllegalStateException("line " + id + " is not divided");
+        }
+        state = State.ACTIVE;
+        updatedAt = now;
     }
 
     /** The words of the document. */
