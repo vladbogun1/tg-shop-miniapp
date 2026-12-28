@@ -28,6 +28,8 @@ import {
   Gift,
   PackageMinus,
   Siren,
+  Link2,
+  Newspaper,
 } from "lucide-react";
 
 export type BadgeKey = "inbox" | "support" | "reviews" | "translations" | "cards" | "ai";
@@ -115,6 +117,7 @@ export const SECTIONS: NavSection[] = [
     items: [
       { href: "/users", label: "Покупатели", icon: Users },
       { href: "/broadcasts", label: "Рассылки", icon: Send },
+      { href: "/ads", label: "Реклама", icon: Link2 },
       {
         href: "/promocodes",
         label: "Акции",
@@ -156,6 +159,9 @@ export const SECTIONS: NavSection[] = [
 /** «Настройки» — внизу меню, рядом с «Мой аккаунт»; активны на /settings и всех /settings/*. */
 export const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Настройки", icon: Settings };
 
+/** «Что нового» — внизу меню: журнал обновлений магазина. */
+export const WHATS_NEW_ITEM: NavItem = { href: "/whats-new", label: "Что нового", icon: Newspaper };
+
 /** Страницы без пункта в меню, которые находятся через Ctrl+K (группа «Настройки»). */
 export const PALETTE_EXTRA: NavItem[] = [
   SETTINGS_ITEM,
@@ -181,6 +187,7 @@ const TITLE: Record<string, string> = {
   "/writeoffs": "Списания",
   "/users": "Покупатели",
   "/broadcasts": "Рассылки",
+  "/ads": "Реклама",
   "/products": "Товары",
   "/preorders": "Поставки",
   "/opening-cost": "Начальная себестоимость",
@@ -201,12 +208,14 @@ const TITLE: Record<string, string> = {
   "/admins": "Админы",
   "/incidents": "Инциденты",
   "/account": "Мой аккаунт",
+  "/whats-new": "Что нового",
 };
 
 /** Заголовок по началу адреса, если точного нет; первое совпадение. */
 const TITLE_BY_PREFIX: [string, string][] = [
   ["/cards/ai-review/", "Проверка ИИ"],
   ["/orders/", "Заказ"],
+  ["/ads/", "Реклама"],
   ["/preorders/", "Поставка"],
   ["/settings/", "Настройки"],
 ];

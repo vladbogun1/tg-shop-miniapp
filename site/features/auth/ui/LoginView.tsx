@@ -23,6 +23,7 @@ import { LogoFull } from "@/features/layout/view/Logo";
 import { Button } from "@shop/ui/primitives";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { api, ApiError } from "@/lib/api";
 import { markSignedIn, rememberUser, SESSION_KEY, useSession } from "@/features/auth";
 import { nowMs } from "@shop/core/time";
@@ -143,6 +144,7 @@ export function LoginView() {
     setPhase({ kind: "starting" });
     try {
       const s = await api.loginStart();
+      ads.login(s.loginId);
       setPhase({ kind: "pending", start: s });
     } catch (e) {
       setPhase({

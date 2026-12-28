@@ -59,6 +59,9 @@ e2e/playwright-report-customer/
 e2e/test-results-money/
 e2e/playwright-report-money/
 
+# Пишет `next dev`, в репозиторий не нужен
+AGENTS.md
+
 # Agent worktrees (Claude Code)
 .claude/worktrees/
 _logs/

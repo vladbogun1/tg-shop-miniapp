@@ -17,6 +17,8 @@ interface Props extends Omit<HTMLMotionProps<"button">, "ref"> {
   children?: ReactNode;
   fullWidth?: boolean;
   size?: ButtonSize;
+  /** Длинная подпись переносится, а не обрезается многоточием. */
+  wrap?: boolean;
 }
 
 export function Button({
@@ -25,6 +27,7 @@ export function Button({
   icon,
   children,
   fullWidth,
+  wrap,
   size = "md",
   disabled,
   className,
@@ -39,7 +42,7 @@ export function Button({
       {...rest}
     >
       {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={look === "miniapp" ? 2.75 : 2.25} /> : icon}
-      <span className="truncate">{children}</span>
+      <span className={wrap ? "min-w-0 leading-tight" : "truncate"}>{children}</span>
     </m.button>
   );
 }

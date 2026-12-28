@@ -31,6 +31,8 @@ export interface WebApp {
    * Telegram's own in-app browser and hand the link to that system browser ("chrome", "safari", …).
    */
   openLink?: (url: string, options?: { try_instant_view?: boolean; try_browser?: string }) => void;
+  /** Bot API 6.1+: opens a t.me link in Telegram itself. Up to 7.0 it closed the Mini App. */
+  openTelegramLink?: (url: string) => void;
   /**
    * Bot API 8.0+: the client's own "download file" dialog (https URL only). Older clients throw
    * WebAppMethodUnsupported; `callback(accepted)` says whether the customer confirmed it.

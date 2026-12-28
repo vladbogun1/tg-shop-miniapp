@@ -51,7 +51,7 @@ const TEXTS: GiftCaseTexts = {
   tierName: CASE_TIER_LABEL,
   discountTitle: "Скидка {d}",
   discountNext: "Тест: промокод не выдаётся",
-  promo: { label: "Промокод", copy: "Копировать", copied: "Скопировано", validUntil: "До {date}", used: "Использован" },
+  promo: { label: "Промокод", copy: "Копировать", copied: "Скопировано", copyFailed: "Не удалось скопировать", validUntil: "До {date}", used: "Использован" },
   swapHint: "",
   swapAction: "",
   swapped: "",

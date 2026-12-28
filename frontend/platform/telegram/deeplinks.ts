@@ -19,6 +19,11 @@ export function getStartParam(): string | null {
   return null;
 }
 
+/** `ad_<code>` — a link from an ad (admin «Реклама»): the server says what it leads to. */
+export function parseAdDeepLink(param: string | null): string | null {
+  return /^ad_([a-z0-9]{4,16})$/i.exec(param ?? "")?.[1] ?? null;
+}
+
 /** Parse "order_<id>" deep-link → order id, else null. */
 export function parseOrderDeepLink(param: string | null): string | null {
   if (!param) return null;

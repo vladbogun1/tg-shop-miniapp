@@ -84,7 +84,7 @@ class WebAuthServiceTest {
         service = new WebAuthService(tokenRepository, sessionRepository, userRepository, adminUserRepository,
                 jwtService, props, sessionValidator, events, clock, caches);
 
-        bot = new WebLoginBotFlow(tokenRepository, sessionRepository, sessionValidator, clock);
+        bot = new WebLoginBotFlow(tokenRepository, sessionRepository, sessionValidator, events, clock);
         lenient().when(tokenRepository.save(any())).thenAnswer(inv -> {
             WebLoginToken t = inv.getArgument(0);
             tokens.put(hex(t.getId()), t);

@@ -143,6 +143,7 @@ function ThreadCard({ thread, index }: { thread: SupportThread; index: number })
     >
       <Link
         href={`/account/support/${thread.id}/chat`}
+        data-analytics="support-thread"
         onClick={() => haptic()}
         className={`nb nb-press tap flex items-center gap-3 p-3.5 ${closed ? "opacity-70" : ""}`}
       >

@@ -18,8 +18,6 @@ export const ru = {
   "common.confirm": "Подтвердить",
   "common.toHome": "На главную",
   "common.sessionExpired": "Сессия истекла, войдите снова",
-  "common.copy": "Скопировать: {label}",
-  "common.copied": "Скопировано",
   "common.showAll": "Смотреть все",
 
   "meta.title": "ChiSetup — игровые девайсы для твоего сетапа",

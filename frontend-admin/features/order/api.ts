@@ -138,7 +138,12 @@ export interface DiscountBody {
   notifyCustomer?: boolean;
 }
 
+/** Рекламная метка заказа: по какой ссылке пришёл покупатель. */
+export type AdMark = Schemas["AdOrderMarkDto"];
+
 export const orderApi = {
+  /** Метки пачки заказов; у пришедших не с рекламы строки нет. */
+  adMarks: (ids: string[]) => apiGet<AdMark[]>(`/api/admin/ads/orders?ids=${ids.join(",")}`),
   /** POST /api/admin/orders — ручной заказ (телефон, Instagram, лично). */
   create: (body: AdminCreateOrderBody) => apiPost<AdminOrderDetail>("/api/admin/orders", body),
   board: (params: { q?: string; period?: OrdersPeriod; closedLimit?: number } = {}) => {

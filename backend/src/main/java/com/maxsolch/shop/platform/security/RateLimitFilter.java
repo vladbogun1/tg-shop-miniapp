@@ -68,6 +68,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.receiptFiles = CacheConfig.require(caches, SecurityCaches.RATE_RECEIPT_FILES.name());
         this.supportPosts = CacheConfig.require(caches, SecurityCaches.RATE_SUPPORT_POSTS.name());
         this.analyticsFlushes = CacheConfig.require(caches, SecurityCaches.RATE_ANALYTICS.name());
+        this.adVisits = CacheConfig.require(caches, SecurityCaches.RATE_AD_VISITS.name());
         this.adminAuthLimit = Math.max(1, props.getSecurity().getAdminAuthRateLimit());
     }
 
@@ -79,6 +80,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int UPLOAD_LIMIT = 30;
     private static final int PUBLIC_LIMIT = 120;
     private static final int ANALYTICS_LIMIT = 20;
+    private static final int AD_VISIT_LIMIT = 60;
     /** Site bot-login starts: each one creates a DB row and a deep link. */
     private static final int WEB_LOGIN_START_LIMIT = 10;
     /** Site status polling (every ~2 s while the login dialog is open) + refresh/complete/logout. */
@@ -118,6 +120,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Cache supportPosts;
 
     private final Cache analyticsFlushes;
+
+    private final Cache adVisits;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -172,6 +176,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             // Checkout: a person places a couple of orders a day; the per-customer limits
             // (OrderGuard, settings «Защита от ботов») sit behind this per-IP brake.
             return new Bucket(orderCreates, ORDER_CREATE_LIMIT, ORDER_CREATE_WINDOW_MINUTES * 60);
+        }
+        if (path.startsWith("/api/public/ads/")) {
+            // A visit from an ad reports a handful of steps; mobile operators put many people behind one address.
+            return new Bucket(adVisits, AD_VISIT_LIMIT, 60);
         }
         if ((path.equals("/api/me/analytics") || path.equals("/api/public/analytics"))
                 && "POST".equalsIgnoreCase(method)) {

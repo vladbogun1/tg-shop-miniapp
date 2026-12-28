@@ -22,6 +22,12 @@ export function awaitingOnline(o: OrderDetail): boolean {
   return (paymentState(o) === "AWAITING" || needsTopUp(o)) && o.payment.enabled;
 }
 
+/** Пояснение под суммой доплаты: замена по обмену, пришла только часть суммы или в заказ добавили товар. */
+export function topUpTextKey(o: OrderDetail) {
+  if (o.exchangeOfId) return "pay.exchangeText" as const;
+  return o.partlyPaid ? ("pay.partPaidText" as const) : ("pay.topUpText" as const);
+}
+
 /** Ждёт оплаты и счёт ещё в пути. */
 export function pendingPayment(o: OrderDetail): boolean {
   return awaitingOnline(o) && PENDING.includes(o.payment.status);

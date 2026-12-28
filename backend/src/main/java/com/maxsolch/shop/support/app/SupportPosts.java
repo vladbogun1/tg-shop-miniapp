@@ -65,7 +65,7 @@ class SupportPosts {
         threads.save(t);
         MessageDto dto = mapper.toDto(m);
         events.publish(new TopicMessagePosted("/topic/support/" + UuidUtil.toString(t.getId()), dto));
-        events.publish(new SupportEvents.MessagePosted(t.getId(), false, newThread, SupportMapper.previewOf(m)));
+        events.publish(new SupportEvents.MessagePosted(t.getId(), false, newThread, SupportMapper.previewOf(m), m.getText()));
         return dto;
     }
 
@@ -84,7 +84,7 @@ class SupportPosts {
         threads.save(t);
         MessageDto dto = mapper.toDto(m);
         events.publish(new TopicMessagePosted("/topic/support/" + UuidUtil.toString(t.getId()), dto));
-        events.publish(new SupportEvents.MessagePosted(t.getId(), true, false, SupportMapper.previewOf(m)));
+        events.publish(new SupportEvents.MessagePosted(t.getId(), true, false, SupportMapper.previewOf(m), m.getText()));
         return dto;
     }
 

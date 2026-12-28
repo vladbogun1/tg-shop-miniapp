@@ -12,6 +12,7 @@ import { createHttpClient, newIdempotencyKey, type RequestFailure } from "@shop/
 import { type AuthUser, type CreateOrderResult, type Message, type NpCity, type NpWarehouse, type OrderDetail, type OrderLimits, type OrderSummary, type PaymentOption, type PaymentStart, type Product, type PromoPreview, type SendMessageRequest } from "@shop/core/types";
 import { type CatalogSchema } from "@shop/core/catalog";
 import { type CartLineInput, type ServerCart } from "@shop/core/cart";
+import { createAdsApi } from "@shop/customer/ads/api";
 import { createCartApi } from "@shop/customer/cart/api";
 import { createCheckoutApi } from "@shop/customer/checkout/api";
 import { createGiftApi } from "@shop/customer/gift/api";
@@ -124,6 +125,8 @@ export function catalogSearchParams(q: CatalogQuery): URLSearchParams {
 const orders = createOrderApi(http, authed, { returnTo: "SITE" });
 
 export const api = {
+  /** Переходы с рекламы (@shop/customer/ads); доступно и гостю. */
+  ads: createAdsApi(http, false),
   // public catalog
   categories: () => http.get<PublicCategory[]>("/api/public/categories"),
   products: (q: CatalogQuery) =>
@@ -132,6 +135,8 @@ export const api = {
   allCards: () => http.get<PublicProductPage>("/api/public/products?all=1&view=card"),
   catalogSchema: () => http.get<CatalogSchema>("/api/public/catalog/schema"),
   /** Mini App endpoint, unchanged — used to re-validate cart lines by id. */
+  /** Товар по адресу страницы (ссылка в чате). */
+  productBySlug: (slug: string) => http.get<StorefrontProduct>(`/api/public/products/by-slug/${encodeURIComponent(slug)}`),
   productById: (id: string) => http.get<StorefrontProduct | Product>(`/api/products/${id}`),
   // web login
   loginStart: () => http.post<WebLoginStart>("/api/auth/web/start"),

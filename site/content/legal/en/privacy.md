@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-10-05
+updated: 2026-12-27
 status: approved
 ---
 
@@ -36,6 +36,10 @@ We do not receive your phone number from Telegram.
 - your last IP address and approximate location based on it (country, city) — for security and visit statistics; kept for up to 90 days;
 - anonymized statistics of clicks in the interface (which button was clicked, without the contents of any fields) — kept for 30 days to help us improve the store.
 
+**If you came from an ad:**
+
+- the code of the ad link, the TikTok click identifier (ttclid), the page opened and the time of the visit — to know which ad brought the order. If you sign in, the visit is linked to your account. The click identifier is kept for up to 90 days.
+
 We do not receive or store full card details (number, expiration date, CVV): they are entered on the secure monobank payment page.
 
 ## Why we need this data
@@ -53,8 +57,9 @@ We do not receive or store full card details (number, expiration date, CVV): the
 - **Telegram** — bot messages are delivered through Telegram's servers.
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
+- **TikTok** — if you came from its ad and have not opted out: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.
 
-We do not sell your data or share it with advertising networks or any other third parties, except as required by law.
+We do not sell your data. We do not share it with other advertising networks or third parties, except as required by law.
 
 ## Cookies and browser local storage
 
@@ -62,9 +67,13 @@ The website uses only essential cookies:
 
 - session and sign-in refresh cookies — to keep you signed in for up to 30 days;
 - a temporary sign-in confirmation cookie — valid for 5 minutes;
-- language and theme settings and cart contents — stored in your browser (localStorage).
+- language and theme settings and cart contents — stored in your browser (localStorage);
+- a mark that you came from an ad — a cookie for 2 minutes and a browser record valid for 7 days, so that the order is credited to the ad;
+- your answer about TikTok and the numbers of the visits it covers — in the browser, until you clear its data; the opt-out of a signed-in customer is also kept on our server.
 
-The website has no advertising or third-party analytics cookies. If we ever add them, we will ask for your consent separately.
+The website has no scripts or cookies of advertising networks. Data for TikTok is sent by our server, and only about people who came from its ads. You can opt out at any time with the button on this page, or, in the shop in Telegram, with the button at the bottom of the “Account” tab. If you are signed in, it applies to all your devices and to the shop in Telegram.
+
+<!-- live -->
 
 ## How long we keep data
 
@@ -73,6 +82,7 @@ The website has no advertising or third-party analytics cookies. If we ever add 
 - Sign-in sessions — 30 days from last use; you can end them earlier in your account.
 - Click statistics — 30 days.
 - Last IP address and approximate location — up to 90 days from your last visit.
+- The TikTok click identifier and the events sent to it — up to 90 days. The record of the visit itself stays, to count the ads.
 
 ## Your rights
 

@@ -394,8 +394,8 @@ body[data-scroll-lock] > :is(header, main, footer) { padding-right: var(--scroll
 
 /* Rendered markdown (legal pages): Inter body, Exo 2 headings. */
 .prose-nb { color: #D4D4D8; font-size: 16px; line-height: 1.7; }
-.prose-nb h1 { font-family: var(--font-display); color: var(--ink); font-size: 30px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 18px; line-height: 1.15; }
-.prose-nb h2 { font-family: var(--font-display); color: var(--ink); font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.prose-nb h1 { font-family: var(--font-display); color: var(--ink); font-size: clamp(18px, 5.4vw, 30px); overflow-wrap: break-word; hyphens: auto; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 18px; line-height: 1.15; }
+.prose-nb h2 { font-family: var(--font-display); color: var(--ink); font-size: clamp(16px, 4.8vw, 20px); overflow-wrap: break-word; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .prose-nb h3 { font-family: var(--font-display); color: var(--ink); font-size: 17px; font-weight: 700; margin: 24px 0 8px; }
 .prose-nb p { margin: 0 0 14px; }
 .prose-nb ul, .prose-nb ol { margin: 0 0 14px; padding-left: 22px; }

@@ -91,6 +91,7 @@ export function SupportChatScreen() {
               return r ? supportAsChatMessage(r) : null;
             })()}
             onImageClick={s.setLightbox}
+            onReply={disabled ? undefined : () => s.setReplyTo(msg)}
           />
         )}
       />

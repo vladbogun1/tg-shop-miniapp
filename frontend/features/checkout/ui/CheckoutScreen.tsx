@@ -30,6 +30,7 @@ import { recipientOk } from "@shop/customer/delivery/recipient";
 import { useDeliveryEstimate } from "@shop/customer/delivery/use-np-delivery";
 import { StepProgress } from "@/features/checkout/ui/StepProgress";
 import { useI18n } from "@/i18n/context";
+import { ads } from "@/lib/ads";
 import { trackCheckoutStart } from "@/lib/analytics";
 import { customerApi } from "@/lib/api";
 import { useCart, useCartSubtotal } from "@/features/cart";
@@ -89,6 +90,7 @@ export function CheckoutScreen() {
     if (checkoutTracked.current || lines.length === 0) return;
     checkoutTracked.current = true;
     trackCheckoutStart();
+    ads.checkout();
   }, [lines.length]);
 
   // A field the server rejected: back to the step that has it.

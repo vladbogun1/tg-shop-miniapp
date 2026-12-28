@@ -1,6 +1,7 @@
 package com.maxsolch.shop.customer.app;
 
 import com.maxsolch.shop.customer.domain.CustomerError;
+import com.maxsolch.shop.customer.domain.WebLoginConfirmed;
 import com.maxsolch.shop.customer.domain.WebLoginStatus;
 import com.maxsolch.shop.customer.domain.WebLoginToken;
 import com.maxsolch.shop.customer.domain.WebSession;
@@ -8,6 +9,7 @@ import com.maxsolch.shop.customer.infra.WebLoginTokenRepository;
 import com.maxsolch.shop.customer.infra.WebSessionRepository;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.security.WebSessionValidator;
+import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.platform.web.UserAgents;
 import org.springframework.stereotype.Service;
@@ -41,14 +43,16 @@ public class WebLoginBotFlow {
     private final WebLoginTokenRepository tokenRepository;
     private final WebSessionRepository sessionRepository;
     private final WebSessionValidator sessionValidator;
+    private final DomainEvents events;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public WebLoginBotFlow(WebLoginTokenRepository tokenRepository, WebSessionRepository sessionRepository,
-                           WebSessionValidator sessionValidator, Clock clock) {
+                           WebSessionValidator sessionValidator, DomainEvents events, Clock clock) {
         this.tokenRepository = tokenRepository;
         this.sessionRepository = sessionRepository;
         this.sessionValidator = sessionValidator;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -124,6 +128,7 @@ public class WebLoginBotFlow {
             t.setTelegramUserId(fromUserId);
             t.setConfirmedAt(now);
             tokenRepository.save(t);
+            events.publish(new WebLoginConfirmed(t.getId(), fromUserId));
             return BotDecision.CONFIRMED;
         }
         t.setStatus(WebLoginStatus.REJECTED);

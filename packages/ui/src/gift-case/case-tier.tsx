@@ -6,7 +6,9 @@
  * orange case in public/case/). Plus the small pieces every case screen shares: the discount tile
  * (a discount prize has no picture), the promo code box with «copy», the tier badge.
  */
+import { copyText } from "../copy-text";
 import { hexChannels } from "../tint";
+import { toast } from "../toast";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CASE_RARITY_COLOR,
@@ -77,6 +79,7 @@ export interface CasePromoTexts {
   label: string;
   copy: string;
   copied: string;
+  copyFailed: string;
   /** «Діє до {date}» */
   validUntil: string;
   /** «Використано» */
@@ -101,22 +104,9 @@ export function CasePromoBox({
   const timer = useRef<number | null>(null);
   useEffect(() => () => (timer.current ? window.clearTimeout(timer.current) : undefined), []);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(promo.code);
-    } catch {
-      // Older WebViews: a hidden textarea + execCommand.
-      const ta = document.createElement("textarea");
-      ta.value = promo.code;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-      } catch {
-        /* the code stays visible to copy by hand */
-      }
-      ta.remove();
+    if (!(await copyText(promo.code))) {
+      toast.error(texts.copyFailed);
+      return;
     }
     setCopied(true);
     if (timer.current) window.clearTimeout(timer.current);

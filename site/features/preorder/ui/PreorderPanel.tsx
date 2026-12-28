@@ -115,6 +115,7 @@ function QueueAction({
         variant="surface"
         size="lg"
         fullWidth
+        wrap
         className="!border-[var(--pre)] !bg-[var(--pre-soft)] !text-[var(--ink)] hover:!bg-[rgba(142,124,255,.22)]"
         icon={<Bell className="h-5 w-5 shrink-0" strokeWidth={2.25} />}
         onClick={onStart}

@@ -64,6 +64,8 @@ export function UpdateBanner() {
             onClick={() => {
               setBusy(true);
               applyUpdate();
+              // Still here: the reload was cancelled in the «unsaved changes» dialog — let the user tap again.
+              window.setTimeout(() => setBusy(false), 8000);
             }}
           >
             Обновить приложение
@@ -141,9 +143,10 @@ export function InstallBanner() {
  * reset removed every subscription of the admin — offers to turn push on. «Позже» hides the offer
  * on this device for a month (lib/push.ts); the same switch lives in «Мой аккаунт → Это устройство».
  * Not shown where push cannot work: no Push API, iPhone outside the installed app, permission
- * denied, push not configured on the server.
+ * denied, push not configured on the server. `hidden` — another banner has the place: the offer waits, the
+ * subscription is renewed all the same.
  */
-export function PushOfferBanner() {
+export function PushOfferBanner({ hidden = false }: { hidden?: boolean }) {
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -184,7 +187,7 @@ export function PushOfferBanner() {
     }
   }
 
-  if (!publicKey) return null;
+  if (!publicKey || hidden) return null;
 
   return (
     <div className="card mb-4 flex items-start gap-3 p-3.5" data-app-chrome role="status">

@@ -22,6 +22,17 @@ class InviteRateLimitTest {
     }
 
     @Test
+    void adVisitsHaveTheirOwnLimit() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(mock(Messages.class), new AppProperties(),
+                new org.springframework.cache.concurrent.ConcurrentMapCacheManager());
+        for (int i = 0; i < 60; i++) {
+            assertThat(call(filter, "/api/public/ads/touch", "203.0.113.7")).isEqualTo(200);
+        }
+        assertThat(call(filter, "/api/public/ads/touch", "203.0.113.7")).isEqualTo(429);
+        assertThat(call(filter, "/api/public/products", "203.0.113.7")).isEqualTo(200);
+    }
+
+    @Test
     void invitePageIsThrottledPerIp() throws Exception {
         AppProperties props = new AppProperties();
         props.getSecurity().setAdminAuthRateLimit(1000);

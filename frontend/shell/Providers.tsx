@@ -6,7 +6,8 @@
  *  - Telegram init (ready/expand/safe areas) via useTelegram().
  *  - Auth boot: exchange initData → JWT (held in memory by lib/api).
  *  - Deep link: ?startapp=order_<id> opens that order's chat, ?startapp=cart the cart,
- *    ?startapp=preorders «Мої очікування», ?startapp=pp_<productId> that product.
+ *    ?startapp=preorders «Мої очікування», ?startapp=pp_<productId> that product,
+ *    ?startapp=ad_<code> whatever the ad leads to.
  *  - Interaction journal (lib/analytics): buffered locally, flushed to the backend in batches.
  *  - Server cart sync (lib/cart-sync): the cart follows the customer to the website and back.
  *  - Language (i18n/context): resolved from the device, then Telegram, then Ukrainian.
@@ -22,11 +23,13 @@ import { UiLookProvider } from "@shop/ui/look";
 import { MotionProvider } from "@shop/ui/motion-provider";
 import { I18nProvider } from "@/i18n/context";
 import { startAnalytics, track } from "@/lib/analytics";
+import { ads } from "@/lib/ads";
 import { authWithTelegram } from "@/lib/api";
 import { startCartSync } from "@/features/cart/sync";
 import { parseSupportDeepLink } from "@/features/support/api";
 import {
   getStartParam,
+  parseAdDeepLink,
   parseOrderDeepLink, parseOrderViewDeepLink, parseProductDeepLink,
   useHideMainButton,
   useTelegram,
@@ -56,6 +59,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   // Clicks, screen views and client errors, buffered locally and shipped in batches.
   useEffect(() => startAnalytics(), []);
+  useEffect(() => ads.resume(), []);
   // Server cart shared with the website; waits for the token before touching /api/me/cart.
   useEffect(() => startCartSync(), []);
   useEffect(() => {
@@ -75,7 +79,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const tryAuth = () => {
-      authWithTelegram(tg.initDataRaw).catch(() => {
+      authWithTelegram(tg.initDataRaw).then(() => ads.claim(), () => {
         if (cancelled || ++attempt >= MAX_AUTH_ATTEMPTS) return;
         // Back off: 1s, 2s, 4s.
         timer = setTimeout(tryAuth, 1000 * 2 ** (attempt - 1));
@@ -104,8 +108,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       router.push("/account/preorders");
       return;
     }
-    const productId = parseProductDeepLink(param);
-    if (productId) {
+    const showProduct = (productId: string) => {
       if (window.location.pathname === "/") {
         // already on the catalog: the page listens for this event (router.push would land after it)
         window.history.replaceState(null, "", `/?product=${productId}`);
@@ -113,6 +116,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
       } else {
         router.push(`/?product=${productId}`);
       }
+    };
+    const adCode = parseAdDeepLink(param);
+    if (adCode) {
+      void ads.open({ code: adCode }).then((ad) => {
+        // The answer may be late: someone who already went elsewhere is left where they are.
+        if (ad?.target === "PRODUCT" && ad.targetId && window.location.pathname === "/") showProduct(ad.targetId);
+      });
+      return;
+    }
+    const productId = parseProductDeepLink(param);
+    if (productId) {
+      showProduct(productId);
       return;
     }
     const viewId = parseOrderViewDeepLink(param);

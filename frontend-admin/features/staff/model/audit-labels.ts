@@ -104,6 +104,10 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   /** Kept for old log entries: the requisites screen is gone (payment is online only). */
   PAYMENT_REQUISITES: "Реквизиты оплаты",
   BROADCAST_START: "Рассылка",
+  AD_LINK_CREATE: "Рекламная ссылка создана",
+  AD_LINK_UPDATE: "Рекламная ссылка изменена",
+  AD_SPEND: "Расход на рекламу",
+  RELEASE_NOTE_PUBLISH: "Описание обновления",
   BROADCAST_TEST: "Тест рассылки",
   BROADCAST_STOP: "Рассылка остановлена",
   TRANSLATIONS_IMPORT: "Импорт переводов",
@@ -180,6 +184,8 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   PROMO: "Промокод",
   PAYMENT: "Оплата",
   BROADCAST: "Рассылка",
+  AD_LINK: "Рекламная ссылка",
+  RELEASE_NOTE: "Обновление",
   AUTH: "Вход",
   ADMIN: "Админ",
   TRANSLATION: "Переводы",
@@ -232,6 +238,8 @@ export function auditEntityLabel(code: string): string {
 export function auditEntityHref(entityType: string, entityId?: string | null): string | null {
   if (!entityId) return null;
   if (entityType === "ORDER") return `/orders/${entityId}`;
+  if (entityType === "AD_LINK") return `/ads/${entityId}`;
+  if (entityType === "RELEASE_NOTE") return "/whats-new";
   if (entityType === "PRODUCT") return `/products?edit=${entityId}`;
   if (entityType === "CATEGORY") return `/categories?edit=${entityId}`;
   if (entityType === "BRAND") return "/brands";

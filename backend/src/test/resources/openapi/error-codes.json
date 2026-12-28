@@ -107,6 +107,7 @@
       "STOCK_SOURCE_MISMATCH" : "STOCK_SOURCE_MISMATCH",
       "STOCK_SOURCE_REQUIRED" : "STOCK_SOURCE_REQUIRED"
     },
+    "MarketingError" : { },
     "MediaError" : { },
     "NotificationError" : {
       "PUSH_BAD_ENDPOINT" : "PUSH_BAD_ENDPOINT",
@@ -300,7 +301,8 @@
       "SUPPORT_TOO_LONG" : "SUPPORT_TOO_LONG",
       "SUPPORT_TOO_MANY_THREADS" : "SUPPORT_TOO_MANY_THREADS"
     },
-    "TranslationError" : { }
+    "TranslationError" : { },
+    "WhatsNewError" : { }
   },
   "codes" : [
     "AI_ALREADY_APPLIED",

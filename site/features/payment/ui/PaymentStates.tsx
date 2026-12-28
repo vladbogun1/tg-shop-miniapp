@@ -5,6 +5,7 @@ import { Ban, CheckCircle2, Clock, CreditCard, Loader2, ShieldCheck, Truck } fro
 import { codMinor } from "@shop/core/orders";
 import { shortOrderId } from "@shop/core/format";
 import { type OrderDetail } from "@shop/core/types";
+import { topUpTextKey } from "@shop/customer/payment/model";
 import { Button } from "@shop/ui/primitives";
 import { ORDER_PAY_ANCHOR } from "@/features/gift/view/OrderGiftCase";
 import { useI18n } from "@/i18n/context";
@@ -160,7 +161,7 @@ export function AwaitingCard({ order, created, topUp, left, err, starting, onPay
       </div>
       {topUp && (
         <p className="mt-2 text-[13px] font-semibold text-[var(--muted)]">
-          {t(order.exchangeOfId ? "pay.exchangeText" : "pay.topUpText", {
+          {t(topUpTextKey(order), {
             paid: fmt.money(order.receivedMinor, order.currency),
           })}
         </p>

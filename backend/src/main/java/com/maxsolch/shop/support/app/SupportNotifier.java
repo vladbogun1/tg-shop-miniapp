@@ -11,6 +11,7 @@ import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.notification.app.AdminPushService;
 import com.maxsolch.shop.notification.app.AdminPushService.PushMessage;
+import com.maxsolch.shop.notification.app.ChatQuote;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.notification.app.SellerChannel;
 import lombok.extern.slf4j.Slf4j;
@@ -67,7 +68,7 @@ public class SupportNotifier {
             return;
         }
         if (event.fromAdmin()) {
-            dmCustomer(t, event.preview());
+            dmCustomer(t, event.text() == null ? event.preview() : event.text());
         } else {
             notifyAdminsTelegram(t, event.preview(), event.newThread());
             notifyAdminsPush(t, event.newThread());
@@ -76,7 +77,7 @@ public class SupportNotifier {
 
     // ------------------------------------------------------------------ customer
 
-    void dmCustomer(SupportThread t, String preview) {
+    void dmCustomer(SupportThread t, String message) {
         String id = UuidUtil.toString(t.getId());
         customer.sendTo("Support DM failed for thread " + id, t.getTgUserId(),
                 ActivityLog.Entry.bot("SUPPORT_REPLY").toCustomer(t.getTgUserId()).detail("thread", id), locale -> {
@@ -85,10 +86,7 @@ public class SupportNotifier {
             if (t.getProductTitle() != null && !t.getProductTitle().isBlank()) {
                 text.append(messages.get(locale, "bot.support.about", escHtml(ellipsize(t.getProductTitle(), 120)))).append('\n');
             }
-            if (preview != null && !preview.isBlank()) {
-                text.append("<blockquote>").append(escHtml(ellipsize(ChatPreview.localize(preview, locale, messages), 300)))
-                        .append("</blockquote>\n");
-            }
+            text.append(ChatQuote.html(ChatPreview.localize(message, locale, messages)));
             text.append(messages.get(locale, "bot.support.cta"));
             // The button opens the thread in the Mini App (deep link support_<id>).
             return new CustomerBot.Dm(text.toString(),

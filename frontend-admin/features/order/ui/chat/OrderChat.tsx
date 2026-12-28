@@ -28,7 +28,7 @@ import {
   useSendMessageMutation,
   useSendPhotoMutation,
 } from "../../queries/chat";
-import { Bubble } from "@/components/ui/Bubble";
+import { Bubble, ReplyTo } from "@/components/ui/Bubble";
 import { useRenderedTemplatesQuery } from "../../queries/templates";
 import { QuickTemplates } from "./QuickTemplates";
 import { TemplatePicker } from "./ReplyTemplates";
@@ -49,6 +49,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [lightbox, setLightbox] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<OrderMessage | null>(null);
   const [unseenNew, setUnseenNew] = useState(false);
   const firstScroll = useRef(true);
   const sendM = useSendMessageMutation(orderId);
@@ -69,6 +70,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
   const { data: latest = [] } = useOrderMessagesQuery(orderId);
   const messages = useMemo(() => mergeOlder(latest, older), [older, latest]);
 
+  const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const days = useChatDays(messages, messageTime);
 
   const canLoadOlder = !olderExhausted && latest.length >= CHAT_PAGE;
@@ -123,7 +125,11 @@ export function OrderChat({ orderId }: { orderId: string }) {
   function send() {
     const t = text.trim();
     if (!t) return;
-    sendM.mutate(t, { onSuccess: () => setText("") });
+    const onSuccess = () => {
+      setText("");
+      setReplyTo(null);
+    };
+    sendM.mutate({ text: t, replyToMessageId: replyTo?.id }, { onSuccess });
   }
 
   /** Upload + send a single image (only images are allowed in chat). */
@@ -132,7 +138,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
       toast.error("Можно отправлять только изображения");
       return;
     }
-    photoM.mutate(file);
+    photoM.mutate({ file, replyToMessageId: replyTo?.id }, { onSuccess: () => setReplyTo(null) });
   }
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -177,7 +183,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
           {days.map((day) => (
             <ChatDaySection key={day.key} label={day.label}>
               {day.items.map((m) => (
-                <Bubble key={m.id} m={m} onOpenImage={setLightbox} />
+                <Bubble key={m.id} m={m} repliedTo={byId.get(m.replyToMessageId ?? 0)} onOpenImage={setLightbox} onReply={() => setReplyTo(m)} />
               ))}
             </ChatDaySection>
           ))}
@@ -197,6 +203,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
 
       <QuickTemplates templates={templates} onPick={insertTemplate} onAll={() => setTemplatesOpen(true)} />
 
+      <ReplyTo m={replyTo} onCancel={() => setReplyTo(null)} />
       <div className="mt-1 flex items-end gap-2">
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
         <button

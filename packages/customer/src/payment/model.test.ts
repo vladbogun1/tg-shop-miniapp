@@ -1,7 +1,7 @@
 import { ApiError } from "@shop/core/errors";
 import type { OrderDetail } from "@shop/core/types";
 import { describe, expect, it } from "vitest";
-import { awaitingOnline, IN_FLIGHT, paymentStartFailure, pendingPayment } from "./model";
+import { awaitingOnline, IN_FLIGHT, paymentStartFailure, pendingPayment, topUpTextKey } from "./model";
 
 function order(over: { payment?: Record<string, unknown> } = {}): OrderDetail {
   const { payment, ...rest } = over;
@@ -34,5 +34,15 @@ describe("payment model", () => {
   it("отказ начала оплаты: код и текст сервера, а для чужой ошибки — пусто", () => {
     expect(paymentStartFailure(new ApiError("в процессе", 409, "PAYMENT_IN_PROGRESS"))).toEqual({ code: "PAYMENT_IN_PROGRESS", message: "в процессе" });
     expect(paymentStartFailure(new TypeError("x"))).toEqual({ code: undefined, message: null });
+  });
+});
+
+describe("topUpTextKey", () => {
+  const of = (over: Partial<OrderDetail>) => topUpTextKey({ ...order(), ...over });
+
+  it("про добавленный товар говорит только без частичной оплаты; у обмена свой текст", () => {
+    expect(of({ partlyPaid: false })).toBe("pay.topUpText");
+    expect(of({ partlyPaid: true })).toBe("pay.partPaidText");
+    expect(of({ exchangeOfId: "x", partlyPaid: false })).toBe("pay.exchangeText");
   });
 });

@@ -18,7 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * A supply from the first screenshot to the last box (V110). The number is given at once and stays the same everywhere;
+ * A supply from the first screenshot to the last box (V114). The number is given at once and stays the same everywhere;
  * the batch of the accounting appears under it when the order is fixed. Every command raises {@code version} by one
  * under a row lock and leaves one event, so {@code version} is counted here and not by JPA.
  */

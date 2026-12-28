@@ -100,7 +100,7 @@ public class AiJob {
     @Column(name = "batch_id")
     private Long batchId;
 
-    /** The {@link PicturePart}s this task reads (V110); null — the files attached to it, whole. */
+    /** The {@link PicturePart}s this task reads (V114); null — the files attached to it, whole. */
     @Column(name = "image_manifest", columnDefinition = "JSON", updatable = false)
     private String imageManifest;
 

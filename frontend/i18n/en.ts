@@ -120,8 +120,6 @@ export const en: RuDictionary = {
   // ── payment ───────────────────────────────────────────────────────────────
 
   // ── order chat ────────────────────────────────────────────────────────────
-  "chat.replyTo": "Reply · {name}",
-  "chat.cancelReply": "Cancel reply",
   "chat.placeholderApp": "Message…",
 
   // ── support (questions not about an order) ───────────────────────────────
@@ -141,7 +139,6 @@ export const en: RuDictionary = {
   // ── order ─────────────────────────────────────────────────────────────────
   "order.recipient": "Recipient",
   "order.openChat": "Open chat",
-  "order.copy": "Copy: {label}",
 
   // ── order cancellation ────────────────────────────────────────────────────
   "order.npDelivery": "Nova Poshta · {city}",

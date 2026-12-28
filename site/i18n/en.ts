@@ -7,8 +7,6 @@ export const en: RuDictionary = {
   "common.confirm": "Confirm",
   "common.toHome": "Go home",
   "common.sessionExpired": "Your session has expired, please sign in again",
-  "common.copy": "Copy: {label}",
-  "common.copied": "Copied",
   "common.showAll": "See all",
 
   "meta.title": "ChiSetup — gaming gear for your setup",

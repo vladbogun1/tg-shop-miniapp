@@ -327,12 +327,12 @@ export default async function ProductPage({ params }: { params: Params }) {
   const productLd = productLdOf({ product, locale, t, catPath, specs, images, markdown, avail, preStarts, reviewPage });
 
   return (
-    <div className="container-site pt-6">
+    <div className="container-site pt-3 sm:pt-6">
       <JsonLd data={productLd} />
       <JsonLd data={breadcrumbJsonLd(locale, SITE_URL, crumbs, path)} />
-      <Breadcrumbs locale={locale} items={crumbs} />
+      <Breadcrumbs locale={locale} items={crumbs} compact />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <Gallery images={images} alt={product.title} />
         <div className="min-w-0">
           <BuyBox product={product} compareGroup={compareGroupOf(schema, product.categoryId)} preorder={preorder} />

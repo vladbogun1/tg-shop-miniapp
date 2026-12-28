@@ -14,6 +14,7 @@ import { useThread } from "@shop/customer/chat/use-thread";
 import { type Message, type SendMessageRequest } from "@shop/core/types";
 import { noFadeFlash } from "@shop/ui/motion";
 import { MessageBubble } from "@/features/chat/view/MessageBubble";
+import { ReplyTo } from "@/features/chat/view/ReplyTo";
 import { Button } from "@shop/ui/primitives";
 import { useI18n } from "@/i18n/context";
 import { useEscape } from "@/lib/hooks";
@@ -40,6 +41,7 @@ export function SupportChat({
   const maxLength = config?.maxLength ?? SUPPORT_DEFAULTS.maxLength;
   const [connected, setConnected] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   /** Highest shop message id already reported as read. */
   const readUpTo = useRef(0);
@@ -102,8 +104,9 @@ export function SupportChat({
   }, [threadId, messages, historyReady, qc]);
 
   async function handleSend(req: SendMessageRequest) {
-    const sent = await supportApi.send(threadId, req);
+    const sent = await supportApi.send(threadId, { ...req, replyToMessageId: replyTo?.id });
     appendMessage(toChatMessage(sent));
+    setReplyTo(null);
     changed.current();
     void qc.invalidateQueries({ queryKey: SUPPORT_KEYS.threads });
   }
@@ -172,6 +175,7 @@ export function SupportChat({
                   outgoing={msg.senderType === "CUSTOMER"}
                   repliedTo={msg.replyToMessageId ? byId.get(msg.replyToMessageId) ?? null : null}
                   onImageClick={setLightbox}
+                  onReply={() => setReplyTo(msg)}
                 />
               ))}
             </section>
@@ -186,7 +190,7 @@ export function SupportChat({
         </p>
       )}
 
-      <Composer onSend={handleSend} maxLength={maxLength} />
+      <Composer onSend={handleSend} maxLength={maxLength} reply={<ReplyTo msg={replyTo} onCancel={() => setReplyTo(null)} />} />
 
       <AnimatePresence>
         {lightbox && (

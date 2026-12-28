@@ -7,7 +7,7 @@
  * (Ctrl+Enter) — только у открытого вопроса. «⚡» и чипы над полем вставляют шаблон ответа (не отправляют).
  */
 import { ChevronDown, Lock, Paperclip, Send, Zap } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { useCoarsePointer } from "@/lib/use-media";
@@ -17,7 +17,20 @@ import { useSendSupportFile, useSendSupportMessage, useThreadTemplatesQuery } fr
 
 const ACCEPT = "image/*,application/pdf";
 
-export function Composer({ threadId, onSendAndClose }: { threadId: string; onSendAndClose?: () => void }) {
+export function Composer({
+  threadId,
+  onSendAndClose,
+  replyToMessageId,
+  reply,
+  onSent,
+}: {
+  threadId: string;
+  onSendAndClose?: () => void;
+  replyToMessageId?: number;
+  /** Полоска «Ответ · имя» над полем. */
+  reply?: ReactNode;
+  onSent?: () => void;
+}) {
   const coarse = useCoarsePointer();
   const [text, setTextState] = useState(() => loadDraft(threadId));
   const [menu, setMenu] = useState(false);
@@ -38,17 +51,18 @@ export function Composer({ threadId, onSendAndClose }: { threadId: string; onSen
 
   const sendText = useSendSupportMessage(threadId, () => {
     setText("");
+    onSent?.();
     if (closeAfter.current) onSendAndClose?.();
     closeAfter.current = false;
   });
-  const sendFile = useSendSupportFile(threadId);
+  const sendFile = useSendSupportFile(threadId, onSent);
 
   function send(andClose = false) {
     const t = text.trim();
     if (!t || sendText.isPending) return;
     closeAfter.current = andClose && !!onSendAndClose;
     setMenu(false);
-    sendText.mutate(t);
+    sendText.mutate({ text: t, replyToMessageId });
   }
 
   function insertTemplate(t: string) {
@@ -61,7 +75,7 @@ export function Composer({ threadId, onSendAndClose }: { threadId: string; onSen
       toast.error("Можно отправить изображение или PDF");
       return;
     }
-    sendFile.mutate(file);
+    sendFile.mutate({ file, replyToMessageId });
   }
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -97,6 +111,7 @@ export function Composer({ threadId, onSendAndClose }: { threadId: string; onSen
   return (
     <>
       <QuickTemplates templates={templates} onPick={insertTemplate} onAll={() => setTemplatesOpen(true)} />
+      {reply}
       <div className="mt-2 flex items-end gap-2">
         <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={onFile} />
         <button

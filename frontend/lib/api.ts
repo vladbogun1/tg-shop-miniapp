@@ -9,6 +9,7 @@ import { ApiError } from "@shop/core/errors";
 import { createHttpClient, newIdempotencyKey, normalizeBaseUrl, type RequestFailure } from "@shop/core/http";
 import { type AuthResponse, type Conversation, type CreateOrderResult, type Message, type NpCity, type NpWarehouse, type OrderDetail, type OrderLimits, type OrderSummary, type PaymentOption, type PaymentStart, type PromoPreview, type SendMessageRequest } from "@shop/core/types";
 import { type CartLineInput, type ServerCart } from "@shop/core/cart";
+import { createAdsApi } from "@shop/customer/ads/api";
 import { createCartApi } from "@shop/customer/cart/api";
 import { createCheckoutApi } from "@shop/customer/checkout/api";
 import { createGiftApi } from "@shop/customer/gift/api";
@@ -166,6 +167,8 @@ export const customerApi = {
   // Public
   getProducts: () => http.get<Product[]>("/api/products"),
   getProduct: (id: string) => http.get<Product>(`/api/products/${id}`),
+  /** Товар по адресу страницы на сайте (ссылка в чате). */
+  getProductBySlug: (slug: string) => http.get<Product>(`/api/public/products/by-slug/${encodeURIComponent(slug)}`),
   /** Catalog v2: category tree, brands, spec attributes — localized by the language header. */
   getCatalogSchema: () => http.get<CatalogSchema>("/api/catalog/schema"),
 
@@ -177,6 +180,8 @@ export const customerApi = {
   setLocale: (locale: string) =>
     http.post<void>(`/api/me/locale?locale=${encodeURIComponent(locale)}`),
   unreadCount: () => http.get<{ count: number }>("/api/me/unread-count"),
+  /** Переходы с рекламы (@shop/customer/ads). */
+  ads: createAdsApi(http, true),
   /** Server cart shared with the website (same Telegram account) — see lib/cart-sync. */
   cart: createCartApi(http),
   /** Оформление: промокод, Нова пошта, лимиты, варианты оплаты, создание заказа (@shop/customer/checkout). */

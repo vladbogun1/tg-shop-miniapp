@@ -13,7 +13,12 @@ public final class SupportEvents {
      *                  (ping the admins)
      * @param newThread the message opened a new thread
      * @param preview   short text for notifications ("📷 Фото" for a picture without text)
+     * @param text      the message as written, with its line breaks (null when there is none)
      */
-    public record MessagePosted(byte[] threadId, boolean fromAdmin, boolean newThread, String preview) {
+    public record MessagePosted(byte[] threadId, boolean fromAdmin, boolean newThread, String preview, String text) {
+
+        public MessagePosted(byte[] threadId, boolean fromAdmin, boolean newThread, String preview) {
+            this(threadId, fromAdmin, newThread, preview, null);
+        }
     }
 }
