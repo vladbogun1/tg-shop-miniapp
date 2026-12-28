@@ -14,7 +14,6 @@ const SHOTS = path.join(REPO_ROOT, "_shots");
 const WIDTHS = process.env.NP_WIDTHS?.split(",").map(Number) ?? [375, 1440];
 
 test.skip(!process.env.NP_SHOTS, "только по NP_SHOTS=1");
-test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
 const json = (route: Route, body: unknown) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
@@ -149,7 +148,7 @@ for (const width of WIDTHS) {
     await page.goto("/settings/delivery?tab=ttn");
     const ttn = page.locator("#group-novaposhta-ttn");
     await expect(ttn.getByRole("heading", { name: "Кабинеты Новой Почты" })).toBeVisible();
-    await expect(ttn.getByText("Мала", { exact: true })).toBeVisible();
+    await expect(ttn.getByText(/^Мала/)).toBeVisible();
     await ttn.scrollIntoViewIfNeeded();
     await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
     await ttn.screenshot({ path: path.join(SHOTS, `np-settings-ttn-${width}.png`) });

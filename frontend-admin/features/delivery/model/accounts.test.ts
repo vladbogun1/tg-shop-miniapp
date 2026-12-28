@@ -9,7 +9,7 @@ describe("кабинеты НП", () => {
     expect([1, 3, 5, 11, 21, 112].map(parcelsText)).toEqual(["1 посылка", "3 посылки", "5 посылок", "11 посылок", "21 посылка", "112 посылок"]);
   });
   it("говорит, чем занят кабинет", () => {
-    expect(accountJob({ ...base, creating: true, inWork: 2 })).toBe("Создаёт новые ТТН, в работе 2 посылки");
+    expect(accountJob({ ...base, creating: true, inWork: 2 })).toBe("В работе 2 посылки");
     expect(accountJob({ ...base, closed: true, inWork: 5, notReady: "он закрыт" })).toBe("Закрыт, доводит до конца старые: 5 посылок");
     expect(accountJob({ ...base, notReady: "не выбраны отделения отправки" })).toContain("не выбраны отделения");
   });

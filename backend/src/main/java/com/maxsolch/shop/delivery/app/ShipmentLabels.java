@@ -85,7 +85,8 @@ public class ShipmentLabels {
         // NP prints a waybill only for the cabinet that made it: one request per cabinet, one file for the printer.
         List<byte[]> pdfs = new ArrayList<>();
         for (NpAccounts.Batch<OrderShipment> b : accounts.batches(
-                active.stream().filter(s -> real.contains(s.getTtn())).toList(), s -> s, MAX_LABELS)) {
+                active.stream().filter(s -> OrderShipment.ORIGIN_API.equals(s.getOrigin()) && real.contains(s.getTtn()))
+                        .toList(), s -> s, MAX_LABELS)) {
             pdfs.add(b.cabinet().api().printPdf(kind, b.rows().stream().map(OrderShipment::getTtn).distinct().toList()));
         }
         return new Labels(LabelPdfs.merge(pdfs), real.size(), false, skipped);

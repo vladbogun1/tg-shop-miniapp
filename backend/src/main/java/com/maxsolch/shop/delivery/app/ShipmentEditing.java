@@ -114,7 +114,10 @@ public class ShipmentEditing {
             }
         }
         if (printed) {
-            return remake(orderId, p, s);
+            // Checked before the old one is deleted: an order must not lose its waybill to an unready cabinet.
+            Prepared next = preparation.replacement(orderId, o, p);
+            ShipmentPreparation.requireReady(next, o.allowingUnpaid());
+            return remake(orderId, next, s);
         }
         Long estimate = creation.estimateMinor(p);
         OrderShipment saved = store.refill(s.getId(), p, r, estimate);

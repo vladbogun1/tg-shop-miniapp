@@ -54,6 +54,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
     @Autowired UnansweredSaves unanswered;
     @Autowired OrderShipmentRepository shipments;
     @Autowired DeliveryProperties props;
+    @Autowired ShipmentEditing editing;
 
     private NpStub np;
     private String second;
@@ -177,6 +178,28 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         assertThat(s.getSenderWarehouseRef()).isNull();
         assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1);
         assertThat(unanswered.anyIn(FIRST)).isFalse();
+    }
+
+    /** NP edits no printed waybill: the shop deletes it and makes a new one — that one belongs to the new cabinet. */
+    @Test
+    void aPrintedWaybillIsRemadeInTheCabinetThatMakesNewOnes() {
+        byte[] order = newOrder();
+        jdbc.update("UPDATE orders SET delivery_method = 'NOVA_POSHTA', np_service_type = 'WAREHOUSE', np_city_ref = 'city', "
+                + "np_city_name = 'Харків', np_warehouse_ref = 'wh', np_warehouse_name = '№9', customer_name = 'Петренко Іван', "
+                + "status = 'APPROVED' WHERE id = ?", (Object) order);
+        OrderShipment old = waybill(order);
+        jdbc.update("UPDATE order_shipments SET printed_at = NOW() WHERE id = ?", (Object) old.getId());
+        admin.close(second);
+        admin.reopen(second);
+        ready(second, "2");
+        admin.select(second);
+
+        OrderShipment now = editing.update(order, ShipmentCommands.Options.defaults().allowingUnpaid(), true);
+
+        assertThat(np.keys("InternetDocument.delete")).containsExactly(KEY1);
+        assertThat(np.keys("InternetDocument.save")).containsExactly(KEY1, KEY2);
+        assertThat(UuidUtil.toString(now.getNpAccountId())).isEqualTo(second);
+        assertThat(now.getSenderWarehouseRef()).isEqualTo("branch2");
     }
 
     @Test

@@ -139,9 +139,13 @@ public class NpAccountAdmin {
         if (!check.ok()) {
             throw NpErrors.bad("Новая почта не приняла ключ кабинета " + title(a) + ": " + check.message());
         }
-        String was = accounts.creating().name();
+        String was = repository.findByCreatingTrue().map(NpAccount::getName).orElse("—");
         tx.executeWithoutResult(t -> {
             repository.clearCreating();
+            NpAccount now = locked(a);
+            if (notReady(now) != null) {
+                throw NpErrors.bad("Кабинет " + title(a) + " только что изменили: " + notReady(now));
+            }
             repository.setCreating(a.getId());
         });
         record("NP_ACCOUNT_SELECT", a, "новые ТТН создаёт " + title(a) + " (раньше — «" + was + "»)");
@@ -151,8 +155,10 @@ public class NpAccountAdmin {
     /** Makes no new waybills; the old ones are followed, printed and cancelled as before. */
     public AccountsResponse close(String id) {
         NpAccount a = account(id);
-        requireNotCreating(a, "закрыть");
-        change(a, x -> x.setClosed(true));
+        change(a, x -> {
+            requireNotCreating(x, "закрыть");
+            x.setClosed(true);
+        });
         record("NP_ACCOUNT_CLOSE", a, "кабинет " + title(a) + " закрыт");
         return list();
     }
@@ -168,7 +174,10 @@ public class NpAccountAdmin {
         NpAccount a = account(id);
         requireNotCreating(a, "стереть ключ");
         use.requireIdle(a);
-        change(a, NpAccountKeys::erase);
+        change(a, x -> {
+            requireNotCreating(x, "стереть ключ");
+            NpAccountKeys.erase(x);
+        });
         record("NP_ACCOUNT_KEY_ERASE", a, "ключ кабинета " + title(a) + " стёрт");
         return list();
     }
@@ -180,7 +189,11 @@ public class NpAccountAdmin {
         if (use.madeAny(a)) {
             throw NpErrors.bad("В кабинете " + title(a) + " есть ТТН — удалить его нельзя, можно закрыть и стереть ключ");
         }
-        repository.delete(a);
+        tx.executeWithoutResult(t -> {
+            NpAccount now = locked(a);
+            requireNotCreating(now, "удалить");
+            repository.delete(now);
+        });
         record("NP_ACCOUNT_DELETE", a, "кабинет " + title(a) + " удалён");
         return list();
     }
@@ -251,7 +264,11 @@ public class NpAccountAdmin {
 
     /** Re-read and saved in one short transaction: NP was asked before it. */
     private void change(NpAccount a, Consumer<NpAccount> edit) {
-        tx.executeWithoutResult(t -> edit.accept(repository.findById(a.getId()).orElseThrow()));
+        tx.executeWithoutResult(t -> edit.accept(locked(a)));
+    }
+
+    private NpAccount locked(NpAccount a) {
+        return repository.findLocked(a.getId()).orElseThrow(() -> NpErrors.bad("Такого кабинета Новой почты нет"));
     }
 
     private NpAccount account(String id) {

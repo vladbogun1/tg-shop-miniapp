@@ -62,6 +62,18 @@ class ShipmentPreparation {
     }
 
     Prepared prepare(byte[] orderId, Options o) {
+        return prepare(orderId, o, false);
+    }
+
+    /**
+     * The waybill that takes the place of {@code p}'s, deleted at NP: a new one, so the cabinet picked for new
+     * waybills makes it. {@code p} itself while that is the same cabinet.
+     */
+    Prepared replacement(byte[] orderId, Options o, Prepared p) {
+        return accounts.creating().id().equals(p.cabinet().id()) ? p : prepare(orderId, o, true);
+    }
+
+    private Prepared prepare(byte[] orderId, Options o, boolean anew) {
         ShippingOrder order = orders.find(orderId).orElseThrow(NpErrors::orderNotFound);
         List<String> problems = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
@@ -83,8 +95,8 @@ class ShipmentPreparation {
         boolean collect = o.collectCod() == null || o.collectCod();
         long declared = o.declaredMinor() != null && o.declaredMinor() > 0 ? o.declaredMinor() : order.totalMinor();
         OrderShipment active = shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(order.id()).orElse(null);
-        NpAccounts.Cabinet cabinet = active == null ? accounts.creating() : accounts.of(active);
-        NovaPoshtaSenderService.SenderWarehouse from = senderBranch(cabinet.sender(), o, active, problems);
+        NpAccounts.Cabinet cabinet = active == null || anew ? accounts.creating() : accounts.of(active);
+        NovaPoshtaSenderService.SenderWarehouse from = senderBranch(cabinet.sender(), o, active, anew, problems);
         if (!cabinet.api().keyConfigured()) {
             problems.add("У кабинета Новой почты «" + cabinet.name() + "» нет рабочего ключа API — «Настройки» → «Доставка»");
         }
@@ -207,7 +219,8 @@ class ShipmentPreparation {
 
     /** Editing or remaking keeps the waybill's branch unless the admin picks another one; never silently another. */
     private NovaPoshtaSenderService.SenderWarehouse senderBranch(NovaPoshtaSenderService.SenderConfig cfg, Options o,
-                                                                 OrderShipment active, List<String> problems) {
+                                                                 OrderShipment active, boolean anew,
+                                                                 List<String> problems) {
         if (cfg == null || !cfg.complete()) {
             problems.add("Отправитель не настроен — «Настройки» → «Доставка» → «ТТН и отправитель» → «Загрузить из кабинета НП»");
             return null;
@@ -216,7 +229,8 @@ class ShipmentPreparation {
                 ? active.getSenderWarehouseRef() : null;
         String wanted = firstNonBlank(o.senderWarehouseRef(), stored);
         NovaPoshtaSenderService.SenderWarehouse from = cfg.warehouse(wanted).orElse(null);
-        if (wanted != null && (from == null || !wanted.equals(from.ref()))) {
+        // Another cabinet may not send from the old branch: its default one then.
+        if (!anew && wanted != null && (from == null || !wanted.equals(from.ref()))) {
             problems.add("Отделение отправки не найдено среди отделений отправителя — выберите его заново");
             return null;
         }

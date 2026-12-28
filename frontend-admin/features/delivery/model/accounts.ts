@@ -17,7 +17,8 @@ export function keyText(a: Pick<NpAccount, "keyState" | "keyTail" | "serverKey">
 /** Одна строка о том, чем кабинет занят. */
 export function accountJob(a: Pick<NpAccount, "creating" | "closed" | "inWork" | "notReady">): string {
   const rest = a.inWork > 0 ? `в работе ${parcelsText(a.inWork)}` : "посылок в работе нет";
-  if (a.creating) return `Создаёт новые ТТН, ${rest}`;
+  // О том, что он создаёт ТТН, говорит значок рядом с названием.
+  if (a.creating) return rest.charAt(0).toUpperCase() + rest.slice(1);
   if (a.closed) return a.inWork > 0 ? `Закрыт, доводит до конца старые: ${parcelsText(a.inWork)}` : "Закрыт, посылок в работе нет";
   return a.notReady ? `Пока не готов: ${a.notReady}` : `Новых ТТН не создаёт, ${rest}`;
 }
