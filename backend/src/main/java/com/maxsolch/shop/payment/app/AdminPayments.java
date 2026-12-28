@@ -31,17 +31,20 @@ public class AdminPayments {
 
     private final OnlinePaymentService payments;
     private final PaymentInvoiceRepository invoices;
-    private final MonobankGateway monobank;
+    private final Cashiers cashiers;
+    private final OnlineRefunds refunds;
     private final ReceiptService receipts;
     private final WebhookLogStore webhookLog;
     private final AdminAuditService audit;
     private final Clock clock;
 
-    public AdminPayments(OnlinePaymentService payments, PaymentInvoiceRepository invoices, MonobankGateway monobank,
+    public AdminPayments(OnlinePaymentService payments, PaymentInvoiceRepository invoices, Cashiers cashiers,
+                         OnlineRefunds refunds,
                          ReceiptService receipts, WebhookLogStore webhookLog, AdminAuditService audit, Clock clock) {
         this.payments = payments;
         this.invoices = invoices;
-        this.monobank = monobank;
+        this.cashiers = cashiers;
+        this.refunds = refunds;
         this.receipts = receipts;
         this.webhookLog = webhookLog;
         this.audit = audit;
@@ -66,7 +69,7 @@ public class AdminPayments {
 
     /** Refunds a paid invoice to the card — all that is left, or {@code amountMinor}. Audited. */
     public List<AdminInvoiceDto> refund(String orderId, String invoiceId, Long amountMinor) {
-        payments.refund(orderId(orderId), invoiceId, amountMinor);
+        refunds.refund(orderId(orderId), invoiceId, amountMinor);
         audit.record("ORDER_REFUND_ONLINE", "ORDER", orderId,
                 "счёт " + invoiceId + ", " + (amountMinor == null ? "полностью" : MoneyFormat.uah(amountMinor)));
         return invoices(orderId);
@@ -74,6 +77,7 @@ public class AdminPayments {
 
     /** Is monobank configured and reachable; the last webhook received. */
     public MonobankStatusDto monobankStatus() {
+        MonobankGateway monobank = cashiers.first().api();
         String merchant = null;
         String error = null;
         if (monobank.isEnabled()) {

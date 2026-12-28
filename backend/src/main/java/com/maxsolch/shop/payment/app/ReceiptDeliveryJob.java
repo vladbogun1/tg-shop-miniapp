@@ -48,7 +48,7 @@ public class ReceiptDeliveryJob {
     static final Duration STUCK_AFTER = Duration.ofMinutes(15);
     static final Duration BANK_FALLBACK_AFTER = Duration.ofMinutes(30);
 
-    private final MonobankGateway mono;
+    private final Cashiers cashiers;
     private final PaymentInvoiceRepository invoices;
     private final OrderLookup orders;
     private final Customers users;
@@ -66,13 +66,13 @@ public class ReceiptDeliveryJob {
      */
     private final Cache quiet;
 
-    public ReceiptDeliveryJob(MonobankGateway mono, PaymentInvoiceRepository invoices, OrderLookup orders,
+    public ReceiptDeliveryJob(Cashiers cashiers, PaymentInvoiceRepository invoices, OrderLookup orders,
                               Customers users, ReceiptDeliveryStore store, ReceiptService receipts,
                               ReceiptNotifier notifications, SettingsService settings,
                               CacheManager caches, Clock clock) {
         this.quiet = java.util.Objects.requireNonNull(caches.getCache(CacheConfig.RECEIPT_DELIVERY_QUIET));
         this.clock = clock;
-        this.mono = mono;
+        this.cashiers = cashiers;
         this.invoices = invoices;
         this.orders = orders;
         this.users = users;
@@ -98,7 +98,7 @@ public class ReceiptDeliveryJob {
     }
 
     void deliver(Instant now) {
-        if (!mono.isEnabled() || !notifications.isBotEnabled()
+        if (!cashiers.anyEnabled() || !notifications.isBotEnabled()
                 || !settings.getBool(PaymentSettings.PAYMENT_SEND_RECEIPTS_TO_TELEGRAM)) {
             return;
         }
@@ -133,7 +133,7 @@ public class ReceiptDeliveryJob {
 
         List<MonobankGateway.FiscalCheck> checks;
         try {
-            checks = mono.fiscalChecks(inv.getExternalId());
+            checks = cashiers.of(inv).api().fiscalChecks(inv.getExternalId());
         } catch (Exception e) {
             // Not "no checks": never fall back to the bank receipt on an error.
             log.debug("fiscal checks of invoice {} failed: {}", inv.getExternalId(), e.getMessage());
@@ -145,7 +145,7 @@ public class ReceiptDeliveryJob {
             if (handled.isEmpty() && inv.getAppliedAt().isBefore(now.minus(BANK_FALLBACK_AFTER))) {
                 byte[] pdf;
                 try {
-                    pdf = mono.bankReceipt(inv.getExternalId());
+                    pdf = cashiers.of(inv).api().bankReceipt(inv.getExternalId());
                 } catch (Exception e) {
                     log.debug("bank receipt of invoice {} failed: {}", inv.getExternalId(), e.getMessage());
                     return;

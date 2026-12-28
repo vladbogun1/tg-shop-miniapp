@@ -26,7 +26,8 @@ import com.maxsolch.shop.inventory.domain.StockWriteoff;
 import com.maxsolch.shop.gift.app.GiftCaseService;
 import com.maxsolch.shop.gift.app.GiftDtos;
 import com.maxsolch.shop.order.app.CustomerRejectReason;
-import com.maxsolch.shop.payment.domain.MonobankGateway;
+import com.maxsolch.shop.payment.app.OnlinePaymentService;
+import com.maxsolch.shop.payment.app.OnlineRefunds;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.returns.infra.OrderExchangeRepository;
@@ -101,7 +102,7 @@ class OrderQueryServiceGoldenTest {
         OrderMessageRepository messages = mock(OrderMessageRepository.class);
         OrderItemRepository items = mock(OrderItemRepository.class);
         PaymentInvoiceRepository invoiceRepo = mock(PaymentInvoiceRepository.class);
-        MonobankGateway mono = mock(MonobankGateway.class);
+        OnlinePaymentService payments = mock(OnlinePaymentService.class);
         ProductImageRepository images = mock(ProductImageRepository.class);
         TranslationService translation = mock(TranslationService.class);
         com.maxsolch.shop.catalog.app.CatalogNames catalogNames = mock(com.maxsolch.shop.catalog.app.CatalogNames.class);
@@ -115,7 +116,7 @@ class OrderQueryServiceGoldenTest {
         OrderLookup lookup = mock(OrderLookup.class);
         GiftCaseService gifts = mock(GiftCaseService.class);
 
-        when(mono.isEnabled()).thenReturn(true);
+        when(payments.isEnabled()).thenReturn(true);
         when(users.localeOf(anyLong())).thenReturn(Optional.of("uk"));
         when(rejectReason.current(any())).thenAnswer(inv -> inv.getArgument(0) == null ? null : "[cur] " + inv.getArgument(0));
         when(invoiceRepo.findByOrderIdOrderByCreatedAtDesc(any()))
@@ -196,7 +197,7 @@ class OrderQueryServiceGoldenTest {
         dispatchView = new OrderDispatchView(orders, thumbnailsView, ids -> java.util.Map.of(), itemHistory);
         service = new OrderQueryService(orders, messages, items, thumbnailsView, new OrderDetailView(orders,
                 new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
-                        mock(com.maxsolch.shop.payment.app.OnlinePaymentService.class), invoiceRepo, mono,
+                        payments, invoiceRepo, mock(OnlineRefunds.class),
                         java.time.Clock.systemUTC(), null),
                 thumbnailsView, translation, catalogNames, users,
                 rejectReason,

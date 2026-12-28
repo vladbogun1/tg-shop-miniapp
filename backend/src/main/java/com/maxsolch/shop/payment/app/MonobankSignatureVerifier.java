@@ -3,7 +3,6 @@ package com.maxsolch.shop.payment.app;
 import com.maxsolch.shop.platform.cache.CacheConfig;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import com.maxsolch.shop.payment.domain.MonobankGateway;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -41,8 +40,8 @@ public class MonobankSignatureVerifier {
     private final AtomicReference<Instant> lastFetch = new AtomicReference<>(Instant.EPOCH);
 
     @Autowired
-    public MonobankSignatureVerifier(MonobankGateway client, Clock clock, CacheManager caches) {
-        this(client::pubkey, clock, CacheConfig.require(caches, PaymentCaches.MONOBANK_PUBKEY.name()));
+    public MonobankSignatureVerifier(Cashiers cashiers, Clock clock, CacheManager caches) {
+        this(() -> cashiers.first().api().pubkey(), clock, CacheConfig.require(caches, PaymentCaches.MONOBANK_PUBKEY.name()));
     }
 
     MonobankSignatureVerifier(Supplier<String> keySource, Clock clock, Cache keys) {

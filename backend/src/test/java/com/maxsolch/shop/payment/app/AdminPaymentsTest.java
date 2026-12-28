@@ -34,6 +34,7 @@ class AdminPaymentsTest {
 
     private OnlinePaymentService payments;
     private PaymentInvoiceRepository invoices;
+    private final OnlineRefunds refunds = mock(OnlineRefunds.class);
     private MonobankGateway monobank;
     private WebhookLogStore webhookLog;
     private AdminAuditService audit;
@@ -47,7 +48,7 @@ class AdminPaymentsTest {
         monobank = mock(MonobankGateway.class);
         webhookLog = mock(WebhookLogStore.class);
         audit = mock(AdminAuditService.class);
-        admin = new AdminPayments(payments, invoices, monobank, mock(ReceiptService.class), webhookLog, audit,
+        admin = new AdminPayments(payments, invoices, OneCashier.of(monobank), refunds, mock(ReceiptService.class), webhookLog, audit,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -56,14 +57,14 @@ class AdminPaymentsTest {
         assertThatThrownBy(() -> admin.invoices("nope"))
                 .isInstanceOf(DomainException.NotFound.class)
                 .hasMessage("заказ не найден");
-        verify(payments, never()).refund(org.mockito.ArgumentMatchers.any(), anyString(), org.mockito.ArgumentMatchers.any());
+        verify(refunds, never()).refund(org.mockito.ArgumentMatchers.any(), anyString(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     void aRefundIsAuditedAfterTheBankCall() {
         admin.refund(orderId, "inv-1", 5000L);
 
-        verify(payments).refund(UuidUtil.toBytes(orderId), "inv-1", 5000L);
+        verify(refunds).refund(UuidUtil.toBytes(orderId), "inv-1", 5000L);
         verify(audit).record(eq("ORDER_REFUND_ONLINE"), eq("ORDER"), eq(orderId), eq("счёт inv-1, " + com.maxsolch.shop.platform.util.MoneyFormat.uah(5000)));
     }
 
@@ -82,7 +83,7 @@ class AdminPaymentsTest {
                 return "monobank отклонил возврат";
             }
         })
-                .when(payments).refund(org.mockito.ArgumentMatchers.any(), anyString(), org.mockito.ArgumentMatchers.any());
+                .when(refunds).refund(org.mockito.ArgumentMatchers.any(), anyString(), org.mockito.ArgumentMatchers.any());
 
         assertThatThrownBy(() -> admin.refund(orderId, "inv-1", null)).isInstanceOf(DomainException.BadRequest.class);
 

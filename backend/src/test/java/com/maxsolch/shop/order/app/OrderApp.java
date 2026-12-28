@@ -143,7 +143,7 @@ public final class OrderApp {
                                     || com.maxsolch.shop.payment.domain.PaymentInvoice.HOLD.equals(i.getStatus())));
         }
         OrderOnlinePayments onlinePayments = new com.maxsolch.shop.payment.app.OrderPaymentsAdapter(
-                paymentService, invoices, mock(com.maxsolch.shop.payment.domain.MonobankGateway.class), Clock.systemUTC(), null);
+                paymentService, invoices, mock(com.maxsolch.shop.payment.app.OnlineRefunds.class), Clock.systemUTC(), null);
         OrderPayments payments = new OrderPayments(ops, orders, events);
         OrderArchive archive = new OrderArchive(ops, orders, events, onlinePayments);
         CancelRequests cancelRequests = new CancelRequests(ops, orders, stock, events, messages);

@@ -41,20 +41,20 @@ class SumChangeGuard {
     private final DbLocks locks;
     private final OnlinePaymentService payments;
     private final PaymentInvoiceRepository invoices;
-    private final MonobankGateway monobank;
+    private final Cashiers cashiers;
     private final Clock clock;
 
     SumChangeGuard(DbLocks locks, OnlinePaymentService payments, PaymentInvoiceRepository invoices,
-                   MonobankGateway monobank, Clock clock) {
+                   Cashiers cashiers, Clock clock) {
         this.locks = locks;
         this.payments = payments;
         this.invoices = invoices;
-        this.monobank = monobank;
+        this.cashiers = cashiers;
         this.clock = clock;
     }
 
     <T> T change(byte[] orderId, Supplier<T> change) {
-        if (!monobank.isEnabled()) {
+        if (!cashiers.anyEnabled()) {
             // The bank keeps the pages opened before the token was gone, and there is nobody to close them.
             if (invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream().anyMatch(SumChangeGuard::unsettled)) {
                 throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
@@ -100,7 +100,7 @@ class SumChangeGuard {
     private void settle(PaymentInvoice inv) {
         try {
             if (takesMoney(inv, bankStatus(inv))) {
-                monobank.remove(inv.getExternalId());
+                cashiers.of(inv).api().remove(inv.getExternalId());
                 if (PaymentInvoice.CREATED.equals(bankStatus(inv))) {
                     throw new DomainException.Conflict(PaymentError.INVOICE_NOT_CLOSED);
                 }
@@ -119,7 +119,7 @@ class SumChangeGuard {
 
     /** The bank's status of the page, recorded by us; refuses when it is not a clear one or did not get recorded. */
     private String bankStatus(PaymentInvoice inv) {
-        MonobankInvoiceStatus answer = monobank.status(inv.getExternalId());
+        MonobankInvoiceStatus answer = cashiers.of(inv).api().status(inv.getExternalId());
         // An answer that does not name the page is not applied: our record may match it by chance.
         boolean applied = payments.applyStatus(answer) && inv.getExternalId().equals(answer.invoiceId());
         String status = applied ? answer.status() : null;
