@@ -107,4 +107,18 @@ class CryptoPrimitivesTest {
         assertThat(derived).hasSize(32).isNotEqualTo(jwt);
         assertThat(AdminAuthKeys.resolve2faKey(null, jwt)).isEqualTo(derived); // deterministic
     }
+
+    /** Sealed by the code of v3.88.0 (key derived from a made-up JWT secret): a release must keep opening such rows. */
+    @Test
+    void aSecretSealedByThePreviousVersionStillOpens() {
+        byte[] jwtSecret = new byte[32];
+        for (int i = 0; i < jwtSecret.length; i++) {
+            jwtSecret[i] = (byte) i;
+        }
+        byte[] key = AdminAuthKeys.resolve2faKey("", jwtSecret);
+
+        byte[] plain = new SecretCipher(key).decrypt("v1:8o5bnx+Xwo0SMWja0CJjYlkfNP4/JJzrqfLo3UFbTnj7YNEdVus8XEk/5zLiWpY=", 7L);
+
+        assertThat(new String(plain, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("fixture-totp-secret");
+    }
 }

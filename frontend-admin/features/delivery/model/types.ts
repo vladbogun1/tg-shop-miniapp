@@ -57,6 +57,9 @@ export interface LabelsResult {
 export type SenderContact = Schemas["Contact"];
 export type SenderConfig = Schemas["SenderConfig"];
 export type SenderResponse = Schemas["SenderResponse"];
+/** Кабинет НП. notReady — почему не может создавать ТТН; inWork — сколько его посылок ещё едет. Самого ключа здесь нет. */
+export type NpAccount = Schemas["AccountView"];
+export type NpAccounts = Schemas["AccountsResponse"];
 export type KeyCheck = Schemas["KeyCheck"];
 /** Отделение справочника (админский поиск отделений отправки). */
 export type NpBranch = Schemas["NpWarehouseDto"];

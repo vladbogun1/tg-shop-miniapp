@@ -13,7 +13,7 @@ import { addBranch, defaultBranchRef, removeBranch } from "../../model/sender";
 import type { NpBranch, SenderConfig } from "../../model/types";
 import type { NpCity } from "@shop/core/types";
 
-export function SenderBranches({ cfg, onChange }: { cfg: SenderConfig; onChange: (cfg: SenderConfig) => void }) {
+export function SenderBranches({ name, cfg, onChange }: { /** Свой у каждого кабинета: иначе выбор «по умолчанию» общий на всю страницу. */ name: string; cfg: SenderConfig; onChange: (cfg: SenderConfig) => void }) {
   const [city, setCity] = useState<{ ref: string; name: string } | null>(null);
   const def = defaultBranchRef(cfg);
   return (
@@ -28,7 +28,7 @@ export function SenderBranches({ cfg, onChange }: { cfg: SenderConfig; onChange:
               <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 pointer-coarse:py-1">
                 <input
                   type="radio"
-                  name="np-default-branch"
+                  name={`np-default-branch-${name}`}
                   checked={def === w.ref}
                   onChange={() => onChange({ ...cfg, defaultWarehouseRef: w.ref })}
                   className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
