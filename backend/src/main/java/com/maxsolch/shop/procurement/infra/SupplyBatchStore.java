@@ -53,6 +53,20 @@ public class SupplyBatchStore {
                 Timestamp.from(now), reason, id);
     }
 
+    /** The cancelled order will come after all: nothing of it has been received, so its batch is open as before the first box. */
+    public void restore(long id, String status, boolean preorderOpen) {
+        int found = jdbc.update("""
+                UPDATE preorder_batches SET status = ?, preorder_open = ?, arrived_at = NULL, cancelled_at = NULL, cancel_reason = NULL
+                WHERE id = ? AND status = 'CANCELLED'""", status, preorderOpen, id);
+        if (found != 1) {
+            throw new IllegalStateException("batch " + id + " is not a cancelled one");
+        }
+    }
+
+    public boolean paid(long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM batch_expenses WHERE batch_id = ?)", Boolean.class, id));
+    }
+
     /** Something already stands on the fixed order: a box (even a cancelled one), goods, an expense, or it was received by the old screen. */
     public boolean used(long supplyId, long batchId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""

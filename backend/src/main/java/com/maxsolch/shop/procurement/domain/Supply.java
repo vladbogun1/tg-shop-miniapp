@@ -189,6 +189,31 @@ public class Supply {
         phase = rest ? Phase.PARTIAL : Phase.RECEIVED;
     }
 
+    /** The rest of the goods moves along its way. */
+    public void goes(Transport next) {
+        requireExpecting();
+        transport = next;
+    }
+
+    /** What only the program keeps about the supply changed; the words people said are the same. */
+    public void remembers(String details) {
+        this.details = details;
+    }
+
+    /** Nothing of it will come. The lines stay as they were ordered. */
+    public void cancelled() {
+        requireExpecting();
+        phase = Phase.CANCELLED;
+    }
+
+    /** It will come after all; a batch cancelled before its first unit is open again. */
+    public void expectedAgain() {
+        if (phase != Phase.CANCELLED) {
+            throw new IllegalStateException("supply " + id + ": " + phase + " -> FIXED");
+        }
+        phase = Phase.FIXED;
+    }
+
     public void requireExpecting() {
         if (phase != Phase.FIXED && phase != Phase.PARTIAL) {
             throw new IllegalStateException("supply " + id + " in " + phase + " expects nothing");

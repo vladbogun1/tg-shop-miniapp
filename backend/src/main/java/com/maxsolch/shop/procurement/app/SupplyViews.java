@@ -6,6 +6,7 @@ import com.maxsolch.shop.procurement.domain.SupplyCards;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.SupplyShipment;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.evidence.Feature;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
@@ -44,12 +45,18 @@ public final class SupplyViews {
     /**
      * @param readRev changes while the pictures are read, though the version does not
      * @param rates   UAH for one unit, by currency
+     * @param shipment how it travels; null — not fixed yet
+     * @param closings what was given up, the undone ones too
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
                              List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions,
-                             List<SupplyBoxHead> boxes, String batchId, String owner, boolean deleted,
+                             List<SupplyBoxHead> boxes, SupplyShipment shipment, List<SupplyClosed> closings, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
+    }
+
+    /** @param units by the number of the line */
+    public record SupplyClosed(int id, Map<String, Integer> units, String reason, String by, Instant at, boolean undone) {
     }
 
     /** One order of a supplier, or pictures nothing was found on. */

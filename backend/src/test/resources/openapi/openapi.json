@@ -19313,6 +19313,142 @@
         },
         "type" : "object"
       },
+      "SupplyCancelLook" : {
+        "properties" : {
+          "lineIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyCancelPreview" : {
+        "properties" : {
+          "choices" : {
+            "items" : {
+              "enum" : [
+                "KEEP",
+                "CLOSE"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "expenses" : {
+            "type" : "boolean"
+          },
+          "expires" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCancelRow"
+            },
+            "type" : "array"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "whole" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "choices",
+          "expenses",
+          "expires",
+          "people",
+          "rows",
+          "token",
+          "whole"
+        ],
+        "type" : "object"
+      },
+      "SupplyCancelRequest" : {
+        "properties" : {
+          "lineIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "queue" : {
+            "enum" : [
+              "KEEP",
+              "CLOSE"
+            ],
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyCancelRow" : {
+        "properties" : {
+          "elsewhere" : {
+            "type" : "boolean"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "held" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "elsewhere",
+          "goods",
+          "held",
+          "people",
+          "picture",
+          "title",
+          "units",
+          "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplyCancelUndo" : {
+        "properties" : {
+          "closing" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyCandidate" : {
         "properties" : {
           "card" : {
@@ -19436,6 +19572,43 @@
           "key",
           "lineId",
           "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplyClosed" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "undone" : {
+            "type" : "boolean"
+          },
+          "units" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "at",
+          "by",
+          "id",
+          "reason",
+          "undone",
+          "units"
         ],
         "type" : "object"
       },
@@ -20968,6 +21141,51 @@
         ],
         "type" : "object"
       },
+      "SupplyShipment" : {
+        "properties" : {
+          "carrier" : {
+            "type" : "string"
+          },
+          "eta" : {
+            "enum" : [
+              "DATE",
+              "RANGE",
+              "APPROX",
+              "HIDDEN"
+            ],
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tracking" : {
+            "type" : "string"
+          },
+          "way" : {
+            "enum" : [
+              "SEA",
+              "AIR",
+              "RAIL",
+              "ROAD"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "carrier",
+          "eta",
+          "from",
+          "to",
+          "tracking",
+          "way"
+        ],
+        "type" : "object"
+      },
       "SupplyShopCard" : {
         "properties" : {
           "active" : {
@@ -21080,6 +21298,22 @@
         },
         "type" : "object"
       },
+      "SupplyTransportRequest" : {
+        "properties" : {
+          "shipment" : {
+            "$ref" : "#/components/schemas/SupplyShipment"
+          },
+          "status" : {
+            "enum" : [
+              "ORDERED",
+              "IN_TRANSIT",
+              "CUSTOMS"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyUndoRequest" : {
         "properties" : {
           "eventId" : {
@@ -21119,6 +21353,12 @@
           "cards" : {
             "items" : {
               "$ref" : "#/components/schemas/SupplyNewCard"
+            },
+            "type" : "array"
+          },
+          "closings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyClosed"
             },
             "type" : "array"
           },
@@ -21197,6 +21437,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "shipment" : {
+            "$ref" : "#/components/schemas/SupplyShipment"
+          },
           "sums" : {
             "$ref" : "#/components/schemas/SupplySums"
           },
@@ -21225,6 +21468,7 @@
           "blockers",
           "boxes",
           "cards",
+          "closings",
           "createdAt",
           "deleted",
           "fields",
@@ -21238,6 +21482,7 @@
           "questions",
           "rates",
           "readRev",
+          "shipment",
           "sums",
           "title",
           "transport",
@@ -35958,6 +36203,183 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/cancel" : {
+      "post" : {
+        "operationId" : "AdminSupplyOrderController_cancel",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCancelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Give up the order or the lines that will not come; EXPENSES_STAY in warnings — the delivery was already paid for",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cancel/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyOrderController_preview",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCancelLook"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyCancelPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What giving up the order or some of its lines will do",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cancel/undo" : {
+      "post" : {
+        "operationId" : "AdminSupplyOrderController_undo",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCancelUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Expect the goods again",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/candidates" : {
       "get" : {
         "operationId" : "AdminSupplyCatalogController_candidates",
@@ -36863,6 +37285,71 @@
           }
         ],
         "summary" : "Take a fixed order back to the check while nothing stands on it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/transport" : {
+      "post" : {
+        "operationId" : "AdminSupplyOrderController_transport",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyTransportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Where the goods are, who brings them and when; customers see the term",
         "tags" : [
           "Admin Supplies"
         ]

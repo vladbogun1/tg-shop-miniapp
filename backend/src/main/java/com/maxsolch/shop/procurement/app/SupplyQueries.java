@@ -16,6 +16,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPrice;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyProof;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyReadState;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyShopCard;
+import com.maxsolch.shop.procurement.app.SupplyViews.SupplyClosed;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplySums;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.LineBasis;
@@ -28,6 +29,7 @@ import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyEdit.Target;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.SupplyShipment;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.evidence.Feature;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
@@ -40,6 +42,7 @@ import com.maxsolch.shop.procurement.domain.reading.ReadingRound;
 import com.maxsolch.shop.procurement.domain.reading.ReadingRound.Pass;
 import com.maxsolch.shop.procurement.domain.reading.Readings;
 import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
+import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
 import com.maxsolch.shop.procurement.infra.SupplyRepository;
@@ -71,10 +74,12 @@ public class SupplyQueries {
     private final AdminDirectory admins;
     private final SupplyCardValues newCards;
     private final SupplyBoxes boxes;
+    private final PreorderBatchRepository batches;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
-                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes, SupplyJson json) {
+                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes,
+                         PreorderBatchRepository batches, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -84,6 +89,7 @@ public class SupplyQueries {
         this.admins = admins;
         this.newCards = newCards;
         this.boxes = boxes;
+        this.batches = batches;
         this.json = json;
     }
 
@@ -111,9 +117,20 @@ public class SupplyQueries {
                 SupplyStep.of(s.getPhase(), d.blockers()), Set.copyOf(d.blockers()), sums(all, finance),
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
-                newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), boxes.heads(id), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
+                newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), boxes.heads(id),
+                shipment(s, d), closings(d), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),
                 finance, s.getCreatedAt(), s.getUpdatedAt());
+    }
+
+    private SupplyShipment shipment(Supply s, SupplyDetails d) {
+        return s.getBatchId() == null ? null : SupplyDelivery.known(d, batches.findById(s.getBatchId()).orElse(null));
+    }
+
+    private List<SupplyClosed> closings(SupplyDetails d) {
+        return d.closings().stream().map(c -> new SupplyClosed(c.id(),
+                c.units().entrySet().stream().collect(Collectors.toMap(e -> String.valueOf(e.getKey()), Map.Entry::getValue)), c.reason(),
+                c.by() == null ? null : admins.displayName(c.by()).orElse(null), c.at(), !c.live())).toList();
     }
 
     static SupplySums sums(List<SupplyLine> all, boolean finance) {

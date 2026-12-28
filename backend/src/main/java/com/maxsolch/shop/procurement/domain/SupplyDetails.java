@@ -19,13 +19,15 @@ import java.util.Map;
  * @param legacy        carried over from the old screen: there were no readings and no facts
  * @param facts         by {@link Facts#key}
  * @param typed         lines added by hand
+ * @param shipment      how the goods travel; null — nothing was said
+ * @param closings      what was given up of the fixed order
  * @param rates         the official rates taken so far, by currency; a rate a person typed is a fact
  */
 public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreator, Map<String, Fact> facts, List<TypedLine> typed,
                             Map<String, DayRate> rates, List<Question> questions, List<Blocker> blockers, Tally tally,
-                            SupplyCards cards) {
+                            SupplyCards cards, SupplyShipment shipment, List<SupplyClosing> closings) {
 
-    public static final SupplyDetails EMPTY = new SupplyDetails(1, null, null, null, null, null, null, null, null, null);
+    public static final SupplyDetails EMPTY = new SupplyDetails(1, null, null, null, null, null, null, null, null, null, null, null);
 
     public record DayRate(BigDecimal rate, LocalDate on) {
     }
@@ -46,6 +48,7 @@ public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreato
         blockers = blockers == null ? List.of() : List.copyOf(blockers);
         tally = tally == null ? Tally.NONE : tally;
         cards = cards == null ? SupplyCards.NONE : cards;
+        closings = closings == null ? List.of() : List.copyOf(closings);
     }
 
     public Facts said() {
@@ -62,24 +65,32 @@ public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreato
                 m.put(k, v);
             }
         });
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, m, typed, rates, questions, blockers, tally, cards);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, m, typed, rates, questions, blockers, tally, cards, shipment, closings);
     }
 
     public SupplyDetails typed(List<TypedLine> lines) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, lines, rates, questions, blockers, tally, cards);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, lines, rates, questions, blockers, tally, cards, shipment, closings);
     }
 
     public SupplyDetails rate(String currency, DayRate rate) {
         Map<String, DayRate> m = new HashMap<>(rates);
         m.put(currency, rate);
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, m, questions, blockers, tally, cards);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, m, questions, blockers, tally, cards, shipment, closings);
     }
 
     public SupplyDetails reviewed(List<Question> open, List<Blocker> stops, Tally sums) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, open, stops, sums, cards);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, open, stops, sums, cards, shipment, closings);
     }
 
     public SupplyDetails cards(SupplyCards next) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, next);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, next, shipment, closings);
+    }
+
+    public SupplyDetails shipped(SupplyShipment next) {
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, next, closings);
+    }
+
+    public SupplyDetails closings(List<SupplyClosing> next) {
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, shipment, next);
     }
 }

@@ -4667,6 +4667,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give up the order or the lines that will not come; EXPENSES_STAY in warnings — the delivery was already paid for */
+        post: operations["AdminSupplyOrderController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cancel/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What giving up the order or some of its lines will do */
+        post: operations["AdminSupplyOrderController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cancel/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Expect the goods again */
+        post: operations["AdminSupplyOrderController_undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/candidates": {
         parameters: {
             query?: never;
@@ -4916,6 +4967,23 @@ export interface paths {
         put?: never;
         /** Take a fixed order back to the check while nothing stands on it */
         post: operations["AdminSupplyFixController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where the goods are, who brings them and when; customers see the term */
+        post: operations["AdminSupplyOrderController_transport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12777,6 +12845,44 @@ export interface components {
         SupplyBoxVoidRequest: {
             reason?: string;
         };
+        SupplyCancelLook: {
+            lineIds?: number[];
+        };
+        SupplyCancelPreview: {
+            choices: ("KEEP" | "CLOSE")[];
+            expenses: boolean;
+            /** Format: date-time */
+            expires: string;
+            /** Format: int32 */
+            people: number;
+            rows: components["schemas"]["SupplyCancelRow"][];
+            token: string;
+            whole: boolean;
+        };
+        SupplyCancelRequest: {
+            lineIds?: number[];
+            /** @enum {string} */
+            queue?: "KEEP" | "CLOSE";
+            reason?: string;
+            token?: string;
+        };
+        SupplyCancelRow: {
+            elsewhere: boolean;
+            goods: string;
+            /** Format: int32 */
+            held: number;
+            /** Format: int32 */
+            people: number;
+            picture: string;
+            title: string;
+            /** Format: int32 */
+            units: number;
+            variant: string;
+        };
+        SupplyCancelUndo: {
+            /** Format: int32 */
+            closing?: number;
+        };
         SupplyCandidate: {
             card: components["schemas"]["SupplyShopCard"];
             differences: string[];
@@ -12804,6 +12910,18 @@ export interface components {
             key: string;
             lineId: string;
             variant: string;
+        };
+        SupplyClosed: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            /** Format: int32 */
+            id: number;
+            reason: string;
+            undone: boolean;
+            units: {
+                [key: string]: number;
+            };
         };
         SupplyCompareRequest: {
             finishedBox?: boolean;
@@ -13230,6 +13348,18 @@ export interface components {
             variant: string;
             words: string[];
         };
+        SupplyShipment: {
+            carrier: string;
+            /** @enum {string} */
+            eta: "DATE" | "RANGE" | "APPROX" | "HIDDEN";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            tracking: string;
+            /** @enum {string} */
+            way: "SEA" | "AIR" | "RAIL" | "ROAD";
+        };
         SupplyShopCard: {
             active: boolean;
             archived: boolean;
@@ -13261,6 +13391,11 @@ export interface components {
             name?: string;
             note?: string;
         };
+        SupplyTransportRequest: {
+            shipment?: components["schemas"]["SupplyShipment"];
+            /** @enum {string} */
+            status?: "ORDERED" | "IN_TRANSIT" | "CUSTOMS";
+        };
         SupplyUndoRequest: {
             /** Format: int64 */
             eventId?: number;
@@ -13270,6 +13405,7 @@ export interface components {
             blockers: ("NO_LINES" | "QUESTIONS" | "UNCONFIRMED" | "MONEY" | "NO_RATE" | "NO_PRODUCT" | "DEFERRED")[];
             boxes: components["schemas"]["SupplyBoxHead"][];
             cards: components["schemas"]["SupplyNewCard"][];
+            closings: components["schemas"]["SupplyClosed"][];
             /** Format: date-time */
             createdAt: string;
             deleted: boolean;
@@ -13291,6 +13427,7 @@ export interface components {
             };
             /** Format: int64 */
             readRev: number;
+            shipment: components["schemas"]["SupplyShipment"];
             sums: components["schemas"]["SupplySums"];
             title: string;
             /** @enum {string} */
@@ -21239,6 +21376,90 @@ export interface operations {
             };
         };
     };
+    AdminSupplyOrderController_cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyOrderController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCancelLook"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCancelPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyOrderController_undo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCancelUndo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSupplyCatalogController_candidates: {
         parameters: {
             query: {
@@ -21639,6 +21860,35 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupplyReopenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyOrderController_transport: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyTransportRequest"];
             };
         };
         responses: {

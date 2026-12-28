@@ -1,0 +1,181 @@
+package com.maxsolch.shop.procurement.app;
+
+import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.web.CurrentActor;
+import com.maxsolch.shop.procurement.app.SupplyCancelViews.SupplyCancelPreview;
+import com.maxsolch.shop.procurement.app.SupplyCancelViews.SupplyQueueAction;
+import com.maxsolch.shop.procurement.app.SupplyCommands.Command;
+import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
+import com.maxsolch.shop.procurement.app.SupplyGivingUp.Loss;
+import com.maxsolch.shop.procurement.domain.PreorderBatch;
+import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyChange;
+import com.maxsolch.shop.procurement.domain.SupplyClosing;
+import com.maxsolch.shop.procurement.domain.SupplyDetails;
+import com.maxsolch.shop.procurement.domain.SupplyError;
+import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
+import com.maxsolch.shop.procurement.infra.SupplyBatchStore;
+import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
+import com.maxsolch.shop.procurement.infra.SupplyRepository;
+import com.maxsolch.shop.site.app.SiteRevalidator;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * «Не приедет»: a fixed order, or a part of it, is given up. When nothing of it came and nothing is left, the supply is cancelled
+ * whole and its lines stay as they were; otherwise the units are closed and what came stays. Both ways lead back.
+ */
+@Service
+public class SupplyCancelling {
+
+    private final SupplyCommands commands;
+    private final SupplyAccess access;
+    private final SupplyGivingUp givingUp;
+    private final SupplyRepository supplies;
+    private final SupplyDocumentRepository documents;
+    private final PreorderBatchRepository batches;
+    private final SupplyBatchStore store;
+    private final SupplyBoxes boxes;
+    private final SupplyOrderNumbers numbers;
+    private final ReceiptExpenses expenses;
+    private final SiteRevalidator site;
+    private final CurrentActor actor;
+    private final SupplyJson json;
+    private final Clock clock;
+
+    public SupplyCancelling(SupplyCommands commands, SupplyAccess access, SupplyGivingUp givingUp, SupplyRepository supplies, SupplyDocumentRepository documents,
+                            PreorderBatchRepository batches, SupplyBatchStore store, SupplyBoxes boxes, SupplyOrderNumbers numbers, ReceiptExpenses expenses,
+                            SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock) {
+        this.commands = commands;
+        this.access = access;
+        this.givingUp = givingUp;
+        this.supplies = supplies;
+        this.documents = documents;
+        this.batches = batches;
+        this.store = store;
+        this.boxes = boxes;
+        this.numbers = numbers;
+        this.expenses = expenses;
+        this.site = site;
+        this.actor = actor;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    /** @param lineIds empty — everything that has not come */
+    @Transactional(readOnly = true)
+    public SupplyCancelPreview preview(long id, List<Long> lineIds) {
+        Supply s = supplies.findById(id).filter(x -> !x.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+        access.requireChange(s);
+        return givingUp.preview(s, givingUp.of(s, lineIds, false));
+    }
+
+    public SupplyMutation cancel(long id, UUID key, Long version, List<Long> lineIds, SupplyQueueAction action, String reason, String token) {
+        String why = SupplyReason.required(reason);
+        return commands.run(id, new Command(key, version, "CANCEL", Arrays.asList(lineIds, action, why, token)), s -> {
+            access.requireChange(s);
+            if (!s.getPhase().expected()) {
+                throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
+            }
+            PreorderBatch b = batches.findForUpdate(s.getBatchId()).orElseThrow();
+            SupplyReceiving.requireReceivable(s, b);
+            Loss loss = givingUp.of(s, lineIds, true);
+            givingUp.requireSeen(s, loss, token, action);
+            Instant now = clock.instant();
+            boolean paid = loss.whole() && store.paid(b.getId());
+            if (loss.whole()) {
+                documents.lockOf(id).forEach(d -> d.orderLive(false));
+                store.cancel(b.getId(), why, now);
+                s.cancelled();
+            } else {
+                close(s, loss.lines(), why, now);
+            }
+            givingUp.tell(loss, action, now);
+            site.allChanged();
+            Outcome o = Outcome.of(SupplyChange.note(loss.whole() ? "WHOLE" : units(loss.lines()))).because(why);
+            return paid ? o.warning("EXPENSES_STAY") : o;
+        });
+    }
+
+    private static String units(List<SupplyLine> lines) {
+        return String.valueOf(lines.stream().mapToInt(SupplyLine::getQtyClosed).sum());
+    }
+
+    private void close(Supply s, List<SupplyLine> lines, String why, Instant now) {
+        SupplyDetails d = details(s);
+        List<SupplyClosing> all = new ArrayList<>(d.closings());
+        all.add(new SupplyClosing(all.size() + 1, lines.stream().collect(Collectors.toMap(SupplyLine::getId, SupplyLine::waiting)), why, actor.userId(), now, null));
+        lines.forEach(l -> l.closed(l.waiting(), now));
+        s.remembers(json.write(d.closings(all)));
+        settle(s);
+    }
+
+    /** A supply nothing has come of is still only expected: its batch is open and has no receipts to share the expenses. */
+    private void settle(Supply s) {
+        if (s.getPhase() == Supply.Phase.FIXED) {
+            return;
+        }
+        List<SupplyLine> own = boxes.own(s.getId());
+        expenses.spread(s.getBatchId(), own);
+        s.received(own.stream().anyMatch(l -> l.waiting() > 0));
+    }
+
+    /** «Вернуть ожидание». The people who left the queue are not put back: they were told. @param closing null — the whole supply was cancelled */
+    public SupplyMutation restore(long id, UUID key, Long version, Integer closing) {
+        return commands.run(id, new Command(key, version, "CANCEL_UNDO", closing), s -> {
+            access.requireChange(s);
+            if (closing == null) {
+                whole(s);
+            } else {
+                part(s, closing);
+            }
+            site.allChanged();
+            return Outcome.of(SupplyChange.note(closing == null ? "WHOLE" : String.valueOf(closing)));
+        });
+    }
+
+    private void whole(Supply s) {
+        if (s.getPhase() != Supply.Phase.CANCELLED) {
+            throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
+        }
+        if (s.getInputHash() != null && supplies.liveByInput(s.getInputHash()).isPresent()) {
+            throw new DomainException.Conflict(SupplyError.DUPLICATE_INPUT);
+        }
+        numbers.take(s.getId(), documents.lockOf(s.getId()));
+        batches.findForUpdate(s.getBatchId()).orElseThrow();
+        store.restore(s.getBatchId(), s.getTransport().name(), s.isPreorderEnabled());
+        s.expectedAgain();
+    }
+
+    private void part(Supply s, int closing) {
+        if (!s.getPhase().expected() && s.getPhase() != Supply.Phase.RECEIVED) {
+            throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
+        }
+        givingUp.requireNoOpenBox(s.getId());
+        SupplyDetails d = details(s);
+        SupplyClosing c = d.closings().stream().filter(x -> x.id() == closing).findFirst().orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+        if (!c.live()) {
+            throw new DomainException.Conflict(SupplyError.ALREADY_RESOLVED);
+        }
+        batches.findForUpdate(s.getBatchId()).orElseThrow();
+        Instant now = clock.instant();
+        Map<Long, SupplyLine> own = boxes.own(s.getId()).stream().collect(Collectors.toMap(SupplyLine::getId, l -> l));
+        c.units().forEach((line, units) -> own.get(line).unclosed(units, now));
+        s.remembers(json.write(d.closings(d.closings().stream().map(x -> x.id() == closing ? x.undone(now) : x).toList())));
+        settle(s);
+    }
+
+    private SupplyDetails details(Supply s) {
+        return json.read(s.getDetails(), SupplyDetails.class);
+    }
+}

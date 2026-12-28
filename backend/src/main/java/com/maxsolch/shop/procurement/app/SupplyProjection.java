@@ -23,7 +23,6 @@ import com.maxsolch.shop.procurement.domain.evidence.SupplyOrderKey;
 import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
-import com.maxsolch.shop.procurement.infra.SupplyLookups;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -35,7 +34,6 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -50,21 +48,19 @@ import java.util.regex.Pattern;
 class SupplyProjection {
 
     private static final Pattern STRIP = Pattern.compile("s\\d+$");
-    /** A shorter «number» is a counter of the page and repeats by itself. */
-    private static final int ORDER_NO_LEAST = 6;
     private static final int ORDER_NO_MOST = 160;
 
     private final SupplyDocumentRepository documents;
     private final SupplyLineRepository lines;
-    private final SupplyLookups lookups;
+    private final SupplyOrderNumbers numbers;
     private final SupplyJson json;
     private final Clock clock;
 
-    SupplyProjection(SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyLookups lookups,
+    SupplyProjection(SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyOrderNumbers numbers,
                      SupplyJson json, Clock clock) {
         this.documents = documents;
         this.lines = lines;
-        this.lookups = lookups;
+        this.numbers = numbers;
         this.json = json;
         this.clock = clock;
     }
@@ -148,7 +144,7 @@ class SupplyProjection {
         String orderNo = d.orderNo() == null ? null : d.orderNo().strip().substring(0, Math.min(ORDER_NO_MOST, d.orderNo().strip().length()));
         Long supplier = d.supplierId();
         byte[] key = SupplyOrderKey.of(supplier, orderNo);
-        Long twin = twin(s, orderNo, key);
+        Long twin = numbers.twin(s.getId(), orderNo, key);
         boolean live = twin == null && (key == null || taken.add(HexFormat.of().formatHex(key)));
         if (twin != null) {
             String basis = twin + "|" + orderNo;
@@ -164,12 +160,6 @@ class SupplyProjection {
         row.reviewed(new OrderHead(supplier, orderNo, key, live, d.orderedOn(), d.currency(), rate,
                 rate == null || typed ? null : official.on(), rate == null ? null : typed ? "MANUAL" : "NBU", d.money().goodsMinor(),
                 d.money().payableMinor(), d.money().chargesMinor()), json.write(e), SupplyDocument.State.REVIEW, now);
-    }
-
-    private Long twin(Supply s, String orderNo, byte[] key) {
-        String bare = orderNo == null ? "" : orderNo.toUpperCase(Locale.ROOT).replaceAll("[^0-9A-Z]", "");
-        return bare.length() < ORDER_NO_LEAST && key == null ? null
-                : lookups.sameOrder(bare.length() < ORDER_NO_LEAST ? null : bare, key, s.getId()).orElse(null);
     }
 
     private void lines(Document d, SupplyDocument row, List<SupplyLine> before, Instant now) {

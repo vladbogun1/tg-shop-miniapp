@@ -213,6 +213,27 @@ public class SupplyLine {
         updatedAt = now;
     }
 
+    /** {@code units} of the line will not come. */
+    public void closed(int units, Instant now) {
+        requireWaiting(units);
+        qtyClosed += units;
+        updatedAt = now;
+    }
+
+    /** They may come after all. */
+    public void unclosed(int units, Instant now) {
+        if (units < 1 || units > qtyClosed) {
+            throw new IllegalStateException("line " + id + ": " + units + " back of " + qtyClosed);
+        }
+        qtyClosed -= units;
+        updatedAt = now;
+    }
+
+    /** Something has happened to its units: it cannot be cut or moved whole any more. */
+    public boolean touched() {
+        return qtyReceived + qtyReplaced + qtyClosed > 0;
+    }
+
     /** The purchase was entered by mistake. */
     public void cancelled(Instant now) {
         if (qtyReceived + qtyReplaced > 0) {

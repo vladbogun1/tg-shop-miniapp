@@ -72,7 +72,15 @@ public enum SupplyError implements ErrorCode {
     /** some of the units were sold, written off or moved since */
     UNITS_USED,
     /** the units are kept for people in the queue */
-    HOLD_CONFLICT;
+    HOLD_CONFLICT,
+    /** the days do not make a term */
+    BAD_ETA,
+    /** a box is being counted */
+    BOX_OPEN,
+    /** what to do with the people waiting is not said; {@code choices} — what is possible */
+    QUEUE_CHOICE_REQUIRED,
+    /** another supply has this order number now; {@code supply} — which */
+    DUPLICATE_ORDER;
 
     @Override
     public String code() {
