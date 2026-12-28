@@ -19933,6 +19933,31 @@
         },
         "type" : "object"
       },
+      "SupplyMergeRequest" : {
+        "properties" : {
+          "others" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyMergeUndoRequest" : {
+        "properties" : {
+          "mergedId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "mergedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyMutation" : {
         "properties" : {
           "changed" : {
@@ -20335,6 +20360,9 @@
       },
       "SupplyPosition" : {
         "properties" : {
+          "cameFrom" : {
+            "type" : "string"
+          },
           "card" : {
             "$ref" : "#/components/schemas/SupplyShopCard"
           },
@@ -20426,9 +20454,13 @@
           },
           "variantRu" : {
             "type" : "string"
+          },
+          "wentTo" : {
+            "type" : "string"
           }
         },
         "required" : [
+          "cameFrom",
           "card",
           "closed",
           "fields",
@@ -20448,7 +20480,8 @@
           "title",
           "titleRu",
           "variant",
-          "variantRu"
+          "variantRu",
+          "wentTo"
         ],
         "type" : "object"
       },
@@ -20961,6 +20994,24 @@
         ],
         "type" : "object"
       },
+      "SupplyRegrouped" : {
+        "properties" : {
+          "others" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyMutation"
+            },
+            "type" : "array"
+          },
+          "supply" : {
+            "$ref" : "#/components/schemas/SupplyMutation"
+          }
+        },
+        "required" : [
+          "others",
+          "supply"
+        ],
+        "type" : "object"
+      },
       "SupplyReopenRequest" : {
         "properties" : {
           "reason" : {
@@ -21312,6 +21363,46 @@
         },
         "type" : "object"
       },
+      "SupplyTransferRequest" : {
+        "properties" : {
+          "lineIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "targetId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyTransferUndoRequest" : {
+        "properties" : {
+          "lineIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "sourceId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sourceVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyTransportRequest" : {
         "properties" : {
           "shipment" : {
@@ -21397,6 +21488,15 @@
           },
           "mayEdit" : {
             "type" : "boolean"
+          },
+          "merged" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "mergedInto" : {
+            "type" : "string"
           },
           "nextAction" : {
             "enum" : [
@@ -21489,6 +21589,8 @@
           "finance",
           "id",
           "mayEdit",
+          "merged",
+          "mergedInto",
           "nextAction",
           "orders",
           "owner",
@@ -37313,6 +37415,136 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/merge" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_merge",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyMergeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyRegrouped"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Other supplies become a part of this one, with their orders, pictures and expenses",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/merge/undo" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_mergeUndo",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyMergeUndoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyRegrouped"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take the last merged supply out again",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/reading" : {
       "post" : {
         "operationId" : "AdminSupplyDocumentsController_read",
@@ -37438,6 +37670,136 @@
           }
         ],
         "summary" : "Take a fixed order back to the check while nothing stands on it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/transfer" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_transfer",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyTransferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyRegrouped"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Some goods come with another supply, an existing or a new one; from a draft — whole orders",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/transfer/undo" : {
+      "post" : {
+        "operationId" : "AdminSupplyRegroupController_transferUndo",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyTransferUndoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyRegrouped"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The goods go back to the supply they were bought with, while they have not come",
         "tags" : [
           "Admin Supplies"
         ]

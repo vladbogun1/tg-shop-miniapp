@@ -24,7 +24,7 @@ public class SupplyCardJobs {
     }
 
     @SchedulerLock(name = "SupplyCardJobs.tick", lockAtMostFor = "PT5M", lockAtLeastFor = "PT1S")
-    @Scheduled(fixedDelayString = "${app.supply.tick:PT3S}", initialDelayString = "PT20S")
+    @Scheduled(fixedDelayString = "${app.supply.tick:PT3S}", initialDelayString = "${app.supply.first-tick:PT20S}")
     public void tick() {
         List<Long> busy = supplies.withBusyCards();
         for (Long id : busy) {

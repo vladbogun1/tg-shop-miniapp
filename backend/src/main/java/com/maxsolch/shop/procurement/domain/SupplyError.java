@@ -85,6 +85,14 @@ public enum SupplyError implements ErrorCode {
     TOTAL_CHANGED,
     /** some of it has come already, or will not come at all */
     ALREADY_RECEIVED,
+    /** pictures and the orders on them go to another supply only together */
+    WHOLE_ORDER,
+    /** nothing would be left here: the supplies are to be merged */
+    NOTHING_LEFT,
+    /** the two supplies say different things; {@code what} — about what */
+    MERGE_CONFLICT,
+    /** the AI is still preparing the new cards */
+    CARDS_BUSY,
     /** the line is divided: its number and price belong to the whole of it */
     LINE_SPLIT;
 

@@ -54,7 +54,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.security.jwt-secret=dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWludGVncmF0aW9uLXRlc3Rz",
         "app.geoip.enabled=false",
         // the AI queue worker is driven by hand in the AI tests (it would take their jobs)
-        "app.ai.worker-enabled=false"
+        "app.ai.worker-enabled=false",
+        // so are the steps of a supply: the timer of another cached context works on the same database
+        "app.supply.first-tick=PT24H"
 })
 @Import(AbstractMysqlIT.InlineNotifications.class)
 public abstract class AbstractMysqlIT {

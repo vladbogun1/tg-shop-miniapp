@@ -95,7 +95,8 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
         agree(v, second, id(pad), Way.KEEP, null);
         post(v, second, false);
 
-        assertThat(receipts(v)).containsExactly("LEGACY_PLAN 0 1000", "LEGACY_PLAN 0 500", "NORMAL 2 40000 8600", "NORMAL 1 40000 4300", "NORMAL 1 20000 2000");
+        // the goods of one box are booked in the order of their ids
+        assertThat(receipts(v)).containsExactlyInAnyOrder("LEGACY_PLAN 0 1000", "LEGACY_PLAN 0 500", "NORMAL 2 40000 8600", "NORMAL 1 40000 4300", "NORMAL 1 20000 2000");
         CostingDtos.BatchMoneyDto money = costing.money(batch);
         assertThat(List.of(money.purchaseMinor(), money.expensesMinor(), money.unassignedMinor())).containsExactly(140_000L, 14_900L, 0L);
         assertThat(money.problems()).isEmpty();

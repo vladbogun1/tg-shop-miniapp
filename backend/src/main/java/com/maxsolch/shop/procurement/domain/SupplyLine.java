@@ -185,6 +185,12 @@ public class SupplyLine {
         updatedAt = now;
     }
 
+    /** The whole order goes with another supply from now on. */
+    public void movesTo(long supply, Instant now) {
+        supplyId = supply;
+        updatedAt = now;
+    }
+
     /** The words of the document. */
     public record Words(String title, String titleRu, String variant, String variantRu) {
     }

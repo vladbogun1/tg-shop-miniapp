@@ -125,7 +125,12 @@ public class Supplies {
     }
 
     private Supply open(byte[] input, Supply.Phase phase) {
-        return supplies.save(Supply.open(actor.userId(), "Поставка от " + zone.today(clock).format(DAY), input, phase, json.write(SupplyDetails.EMPTY),
+        return supplies.save(Supply.open(actor.userId(), title(zone.today(clock)), input, phase, json.write(SupplyDetails.EMPTY),
                 clock.instant()));
+    }
+
+    /** Until the seller is read or a person names it. */
+    static String title(java.time.LocalDate day) {
+        return "Поставка от " + day.format(DAY);
     }
 }

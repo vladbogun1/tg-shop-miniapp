@@ -23,8 +23,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -73,6 +77,10 @@ public class SupplyCommands {
         }
     }
 
+    /** @param others what it did to the other supplies, also to one it has made */
+    public record Joint(Outcome own, Map<Supply, Outcome> others) {
+    }
+
     private static final String SYSTEM = "system";
     private static final int DEADLOCK_TRIES = 4;
 
@@ -108,6 +116,47 @@ public class SupplyCommands {
     /** The same for a deleted one: only «Вернуть» works there. */
     public SupplyMutation onDeleted(long supplyId, Command c, Function<Supply, Outcome> work) {
         return change(supplyId, c, work, true);
+    }
+
+    /**
+     * A command that changes several supplies at once, or none of them. They are locked by their numbers, so two such commands wait for
+     * each other instead of blocking; each gets its own version and event.
+     *
+     * @param others the version of every other supply its author saw
+     */
+    public SupplyRegrouped together(long supplyId, Command c, Map<Long, Long> others, Function<Map<Long, Supply>, Joint> work) {
+        Actor who = admin();
+        if (c.version() == null || others.values().stream().anyMatch(Objects::isNull)) {
+            throw new DomainException.BadRequest(SupplyError.VERSION_REQUIRED);
+        }
+        if (others.containsKey(supplyId)) {
+            throw new DomainException.BadRequest(SupplyError.VALIDATION);
+        }
+        TreeMap<Long, Long> seen = new TreeMap<>(others);
+        byte[] hash = hash(new Command(c.key(), c.version(), c.type(), Arrays.asList(c.body(), seen)), supplyId);
+        seen.put(supplyId, c.version());
+        return once(who, c, hash, SupplyRegrouped.class, () -> {
+            Map<Long, Supply> locked = new LinkedHashMap<>();
+            seen.keySet().forEach(id -> locked.put(id, supplies.lockById(id).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND))));
+            SupplyRegrouped done = repeated(who, c, hash, SupplyRegrouped.class);
+            if (done != null) {
+                return done;
+            }
+            locked.forEach((id, s) -> {
+                if (s.deleted()) {
+                    throw new DomainException.NotFound(SupplyError.NOT_FOUND);
+                }
+                if (s.getVersion() != seen.get(id)) {
+                    throw conflict(s, seen.get(id));
+                }
+            });
+            Joint j = work.apply(locked);
+            List<SupplyMutation> rest = j.others().entrySet().stream().sorted(Comparator.comparing(e -> e.getKey().getId())).map(e -> finish(e.getKey(), who,
+                    new Command(UUID.nameUUIDFromBytes((c.key() + ":" + e.getKey().getId()).getBytes(StandardCharsets.UTF_8)), null, c.type(), null), hash,
+                    e.getValue())).toList();
+            Supply own = locked.get(supplyId);
+            return remember(own, who, c, hash, j.own(), m -> new SupplyRegrouped(m, rest));
+        });
     }
 
     /** A command that makes a supply; {@code work} saves it and says what to remember. */
@@ -216,12 +265,17 @@ public class SupplyCommands {
         if (o.change() == null) {
             return answer(s, false, o.warnings());
         }
+        return remember(s, who, c, hash, o, m -> m);
+    }
+
+    /** The next version of the supply and its event; the answer is kept with it for a repeat. */
+    private <T> T remember(Supply s, Actor who, Command c, byte[] hash, Outcome o, Function<SupplyMutation, T> response) {
         s.changed(clock.instant());
         supplies.saveAndFlush(s);
-        SupplyMutation m = answer(s, true, o.warnings());
+        T answer = response.apply(answer(s, true, o.warnings()));
         events.add(new SupplyEventStore.Entry(s.getId(), s.getVersion(), who.id(), who.key(), UuidUtil.toBytes(c.key()), hash, c.type(),
-                o.reason(), json.write(o.change()), json.write(m), clock.instant(), o.marks()));
-        return m;
+                o.reason(), json.write(o.change()), json.write(answer), clock.instant(), o.marks()));
+        return answer;
     }
 
     private SupplyMutation answer(Supply s, boolean changed, List<String> warnings) {
@@ -247,7 +301,7 @@ public class SupplyCommands {
                 .map(x -> x.scope() + "|" + x.field()).distinct().toList();
         String by = later.isEmpty() || later.getFirst().actorId() == null ? "" : admins.displayName(later.getFirst().actorId()).orElse("");
         return new DomainException.Conflict(SupplyError.VERSION_CONFLICT)
-                .withDetails(Map.of("currentVersion", s.getVersion(), "changedBy", by, "changedFields", fields));
+                .withDetails(Map.of("supply", String.valueOf(s.getId()), "currentVersion", s.getVersion(), "changedBy", by, "changedFields", fields));
     }
 
     private Actor admin() {

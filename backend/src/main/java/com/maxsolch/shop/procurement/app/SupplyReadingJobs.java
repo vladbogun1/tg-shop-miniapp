@@ -41,7 +41,7 @@ public class SupplyReadingJobs {
     }
 
     @SchedulerLock(name = "SupplyReadingJobs.tick", lockAtMostFor = "PT5M", lockAtLeastFor = "PT1S")
-    @Scheduled(fixedDelayString = "${app.supply.tick:PT3S}", initialDelayString = "PT20S")
+    @Scheduled(fixedDelayString = "${app.supply.tick:PT3S}", initialDelayString = "${app.supply.first-tick:PT20S}")
     public void tick() {
         for (Long id : documents.beingRead()) {
             try {

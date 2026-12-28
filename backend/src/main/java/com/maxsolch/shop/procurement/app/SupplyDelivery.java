@@ -76,7 +76,7 @@ public class SupplyDelivery {
         return new SupplyShipment(b.etaModeEnum(), b.getEtaFrom(), b.getEtaTo(), null, null, null);
     }
 
-    private void batch(PreorderBatch b, Supply.Transport status, SupplyShipment x) {
+    void batch(PreorderBatch b, Supply.Transport status, SupplyShipment x) {
         if (b.getStatus().open()) {                                     // after the first box the batch has arrived; the rest travels under the supply
             b.moveTo(PreorderBatch.Status.valueOf(status.name()));
             if (status != Supply.Transport.ORDERED && b.getInTransitAt() == null) {

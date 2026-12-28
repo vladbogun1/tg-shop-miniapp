@@ -4973,6 +4973,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Other supplies become a part of this one, with their orders, pictures and expenses */
+        post: operations["AdminSupplyRegroupController_merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/merge/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the last merged supply out again */
+        post: operations["AdminSupplyRegroupController_mergeUndo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/reading": {
         parameters: {
             query?: never;
@@ -5001,6 +5035,40 @@ export interface paths {
         put?: never;
         /** Take a fixed order back to the check while nothing stands on it */
         post: operations["AdminSupplyFixController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Some goods come with another supply, an existing or a new one; from a draft — whole orders */
+        post: operations["AdminSupplyRegroupController_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/transfer/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The goods go back to the supply they were bought with, while they have not come */
+        post: operations["AdminSupplyRegroupController_transferUndo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13042,6 +13110,17 @@ export interface components {
             lineId?: number;
             reason?: string;
         };
+        SupplyMergeRequest: {
+            others?: {
+                [key: string]: number;
+            };
+        };
+        SupplyMergeUndoRequest: {
+            /** Format: int64 */
+            mergedId?: number;
+            /** Format: int64 */
+            mergedVersion?: number;
+        };
         SupplyMutation: {
             changed: boolean;
             id: string;
@@ -13130,6 +13209,7 @@ export interface components {
             top: number;
         };
         SupplyPosition: {
+            cameFrom: string;
             card: components["schemas"]["SupplyShopCard"];
             /** Format: int32 */
             closed: number;
@@ -13160,6 +13240,7 @@ export interface components {
             titleRu: string;
             variant: string;
             variantRu: string;
+            wentTo: string;
         };
         SupplyPostRequest: {
             finishedBox?: boolean;
@@ -13323,6 +13404,10 @@ export interface components {
             /** Format: int32 */
             waiting: number;
         };
+        SupplyRegrouped: {
+            others: components["schemas"]["SupplyMutation"][];
+            supply: components["schemas"]["SupplyMutation"];
+        };
         SupplyReopenRequest: {
             reason?: string;
         };
@@ -13428,6 +13513,20 @@ export interface components {
             name?: string;
             note?: string;
         };
+        SupplyTransferRequest: {
+            lineIds?: number[];
+            /** Format: int64 */
+            targetId?: number;
+            /** Format: int64 */
+            targetVersion?: number;
+        };
+        SupplyTransferUndoRequest: {
+            lineIds?: number[];
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: int64 */
+            sourceVersion?: number;
+        };
         SupplyTransportRequest: {
             shipment?: components["schemas"]["SupplyShipment"];
             /** @enum {string} */
@@ -13452,6 +13551,8 @@ export interface components {
             finance: boolean;
             id: string;
             mayEdit: boolean;
+            merged: string[];
+            mergedInto: string;
             /** @enum {string} */
             nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
             orders: components["schemas"]["SupplyOrder"][];
@@ -21909,6 +22010,64 @@ export interface operations {
             };
         };
     };
+    AdminSupplyRegroupController_merge: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyMergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
+    AdminSupplyRegroupController_mergeUndo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyMergeUndoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
     AdminSupplyDocumentsController_read: {
         parameters: {
             query?: never;
@@ -21963,6 +22122,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyRegroupController_transfer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
+    AdminSupplyRegroupController_transferUndo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyTransferUndoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyRegrouped"];
                 };
             };
         };

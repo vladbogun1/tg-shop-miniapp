@@ -172,6 +172,12 @@ public class SupplyDocument {
         public static final OrderHead NONE = new OrderHead(null, null, null, true, null, null, null, null, null, null, null, null);
     }
 
+    /** Its order goes with another supply from now on. */
+    public void movesTo(long supply, Instant now) {
+        supplyId = supply;
+        updatedAt = now;
+    }
+
     /** The order as it was checked; pictures that turned out to be no order stay out. */
     public void fixed(Instant now) {
         if (live()) {

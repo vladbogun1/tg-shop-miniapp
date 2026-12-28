@@ -47,14 +47,14 @@ public class SupplyCancelling {
     private final SupplyBatchStore store;
     private final SupplyBoxes boxes;
     private final SupplyOrderNumbers numbers;
-    private final ReceiptExpenses expenses;
+    private final SupplyRegrouping regrouping;
     private final SiteRevalidator site;
     private final CurrentActor actor;
     private final SupplyJson json;
     private final Clock clock;
 
     public SupplyCancelling(SupplyCommands commands, SupplyAccess access, SupplyGivingUp givingUp, SupplyRepository supplies, SupplyDocumentRepository documents,
-                            PreorderBatchRepository batches, SupplyBatchStore store, SupplyBoxes boxes, SupplyOrderNumbers numbers, ReceiptExpenses expenses,
+                            PreorderBatchRepository batches, SupplyBatchStore store, SupplyBoxes boxes, SupplyOrderNumbers numbers, SupplyRegrouping regrouping,
                             SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.access = access;
@@ -65,7 +65,7 @@ public class SupplyCancelling {
         this.store = store;
         this.boxes = boxes;
         this.numbers = numbers;
-        this.expenses = expenses;
+        this.regrouping = regrouping;
         this.site = site;
         this.actor = actor;
         this.json = json;
@@ -117,17 +117,7 @@ public class SupplyCancelling {
         all.add(new SupplyClosing(all.size() + 1, lines.stream().collect(Collectors.toMap(SupplyLine::getId, SupplyLine::waiting)), why, actor.userId(), now, null));
         lines.forEach(l -> l.closed(l.waiting(), now));
         s.remembers(json.write(d.closings(all)));
-        settle(s);
-    }
-
-    /** A supply nothing has come of is still only expected: its batch is open and has no receipts to share the expenses. */
-    private void settle(Supply s) {
-        if (s.getPhase() == Supply.Phase.FIXED) {
-            return;
-        }
-        List<SupplyLine> own = boxes.own(s.getId());
-        expenses.spread(s.getBatchId(), own);
-        s.received(own.stream().anyMatch(l -> l.waiting() > 0));
+        regrouping.settle(s);
     }
 
     /** «Вернуть ожидание». The people who left the queue are not put back: they were told. @param closing null — the whole supply was cancelled */
@@ -151,6 +141,9 @@ public class SupplyCancelling {
         if (s.getInputHash() != null && supplies.liveByInput(s.getInputHash()).isPresent()) {
             throw new DomainException.Conflict(SupplyError.DUPLICATE_INPUT);
         }
+        if (boxes.own(s.getId()).isEmpty()) {                           // its goods went back to the supply they came from
+            throw new DomainException.Conflict(SupplyError.NOTHING_LEFT);
+        }
         numbers.take(s.getId(), documents.lockOf(s.getId()));
         batches.findForUpdate(s.getBatchId()).orElseThrow();
         store.restore(s.getBatchId(), s.getTransport().name(), s.isPreorderEnabled());
@@ -172,7 +165,7 @@ public class SupplyCancelling {
         Map<Long, SupplyLine> own = boxes.own(s.getId()).stream().collect(Collectors.toMap(SupplyLine::getId, l -> l));
         c.units().forEach((line, units) -> own.get(line).unclosed(units, now));
         s.remembers(json.write(d.closings(d.closings().stream().map(x -> x.id() == closing ? x.undone(now) : x).toList())));
-        settle(s);
+        regrouping.settle(s);
     }
 
     private SupplyDetails details(Supply s) {

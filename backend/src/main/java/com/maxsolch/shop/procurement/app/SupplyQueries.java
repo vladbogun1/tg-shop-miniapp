@@ -29,6 +29,7 @@ import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyEdit.Target;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.SupplyMerge;
 import com.maxsolch.shop.procurement.domain.SupplyShipment;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.evidence.Feature;
@@ -75,11 +76,12 @@ public class SupplyQueries {
     private final SupplyCardValues newCards;
     private final SupplyBoxes boxes;
     private final PreorderBatchRepository batches;
+    private final SupplyTies ties;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
                          SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes,
-                         PreorderBatchRepository batches, SupplyJson json) {
+                         PreorderBatchRepository batches, SupplyTies ties, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -90,11 +92,13 @@ public class SupplyQueries {
         this.newCards = newCards;
         this.boxes = boxes;
         this.batches = batches;
+        this.ties = ties;
         this.json = json;
     }
 
     /** What the parts of the page have in common. */
-    private record Spot(SupplyDetails details, boolean finance, Map<UUID, ShopCard> cards, Map<UUID, String> pictures, Map<String, Shown> strips) {
+    private record Spot(SupplyDetails details, boolean finance, Map<UUID, ShopCard> cards, Map<UUID, String> pictures, Map<String, Shown> strips,
+                        SupplyTies.Ties ties) {
     }
 
     private record Shown(long documentId, Strip strip) {
@@ -118,7 +122,8 @@ public class SupplyQueries {
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
                 newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), boxes.heads(id),
-                shipment(s, d), closings(d), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
+                shipment(s, d), closings(d), text(s.getMergedInto()),
+                d.merges().stream().filter(SupplyMerge::live).map(m -> text(m.supply())).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),
                 finance, s.getCreatedAt(), s.getUpdatedAt());
     }
@@ -149,7 +154,7 @@ public class SupplyQueries {
         }).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, Shown> strips = new HashMap<>();
         docs.forEach(x -> PageStrips.of(json.read(x.getFileManifest(), SupplyPages.class)).forEach(t -> strips.put(t.pageId(), new Shown(x.getId(), t))));
-        return new Spot(d, finance, cards, catalog.pictures(shown), strips);
+        return new Spot(d, finance, cards, catalog.pictures(shown), strips, ties.of(all));
     }
 
     private SupplyOrder order(SupplyDocument x, List<SupplyLine> own, Spot p) {
@@ -181,7 +186,11 @@ public class SupplyQueries {
                 l.getVariantRu(), l.getQtyOrdered(), l.getQtyReceived(), l.getQtyReplaced(), l.getQtyClosed(), price, l.getLink(),
                 l.product() == null ? null : card(l.product(), l.variant(), Set.of(), p), cards(proof.fit(), p), cards(proof.near(), p), proof.fresh(),
                 proofs(proof.proofs(), p), basis.places().stream().map(x -> place(x, p)).filter(Objects::nonNull).toList(),
-                fields.of(Target.LINE, p.finance, e -> SupplyFields.line(e, l, p.details, basis)));
+                fields.of(Target.LINE, p.finance, e -> SupplyFields.line(e, l, p.details, basis)), text(p.ties.from().get(l.getId())), text(p.ties.to().get(l.getId())));
+    }
+
+    private static String text(Long id) {
+        return id == null ? null : id.toString();
     }
 
     private static List<SupplyShopCard> cards(List<LineProof.Card> all, Spot p) {

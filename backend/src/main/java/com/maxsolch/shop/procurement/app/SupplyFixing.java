@@ -3,7 +3,6 @@ package com.maxsolch.shop.procurement.app;
 import com.maxsolch.shop.catalog.app.NewCardLock;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.jobs.DbLocks;
-import com.maxsolch.shop.platform.security.AdminDirectory;
 import com.maxsolch.shop.platform.web.CurrentActor;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Command;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
@@ -16,10 +15,8 @@ import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.infra.SupplyBatchStore;
-import com.maxsolch.shop.procurement.infra.SupplyBatchStore.Head;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
-import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.site.app.SiteRevalidator;
 import org.springframework.stereotype.Service;
 
@@ -51,16 +48,15 @@ public class SupplyFixing {
     private final SupplyBoxes boxes;
     private final BatchQueue queue;
     private final NewCardLock lock;
-    private final SettingsService settings;
+    private final SupplyOpening opening;
     private final SiteRevalidator site;
     private final CurrentActor actor;
-    private final AdminDirectory admins;
     private final SupplyJson json;
     private final Clock clock;
 
     public SupplyFixing(SupplyCommands commands, SupplyAccess access, SupplyReview review, SupplyNewCards newCards, SupplyProjection projection,
                         SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyBatchStore batches, SupplyBoxes boxes, BatchQueue queue, NewCardLock lock,
-                        SettingsService settings, SiteRevalidator site, CurrentActor actor, AdminDirectory admins, SupplyJson json, Clock clock) {
+                        SupplyOpening opening, SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.access = access;
         this.review = review;
@@ -72,10 +68,9 @@ public class SupplyFixing {
         this.boxes = boxes;
         this.queue = queue;
         this.lock = lock;
-        this.settings = settings;
+        this.opening = opening;
         this.site = site;
         this.actor = actor;
-        this.admins = admins;
         this.json = json;
         this.clock = clock;
     }
@@ -119,7 +114,7 @@ public class SupplyFixing {
         projection.headline(s, made, null, s.getSupplierId());
         Instant at = clock.instant();
         docs.forEach(d -> d.fixed(at));
-        s.fixed(openBatch(s, at));
+        opening.open(s, at);
         site.allChanged();
         return Outcome.of(SupplyChange.note(s.getTitle()));
     }
@@ -133,7 +128,7 @@ public class SupplyFixing {
             switch (s.getPhase()) {
                 case FIXED -> {
                     if (Boolean.TRUE.equals(d.legacy()) || batches.used(id, s.getBatchId()) || awaited(s)
-                            || own(s).stream().anyMatch(l -> l.touched() || l.getState() == SupplyLine.State.SPLIT)) {
+                            || regrouped(s, d)) {
                         throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
                     }
                 }
@@ -148,15 +143,10 @@ public class SupplyFixing {
         });
     }
 
-    private long openBatch(Supply s, Instant now) {
-        Long before = s.getBatchId();
-        Head h = new Head(before == null ? s.getId() : before, s.getTitle(), s.getSupplierId(), s.getTransport().name(), s.isPreorderEnabled(),
-                settings.getInt(ProcurementSettings.PREORDER_HOLD_HOURS), admins.displayName(actor.userId()).orElse(null));
-        if (before == null) {
-            return batches.open(h, now);
-        }
-        batches.reopen(h);
-        return before;
+    /** The order stands in this supply otherwise than it was checked: the check would not find it again. */
+    private boolean regrouped(Supply s, SupplyDetails d) {
+        return d.merges().stream().anyMatch(m -> m.live() && !m.draft()) || own(s).stream().anyMatch(l -> l.touched() || l.getState() == SupplyLine.State.SPLIT
+                || l.getState() == SupplyLine.State.ACTIVE && l.getParentId() != null);
     }
 
     /** People ordered these goods in advance because the supply promised them. */

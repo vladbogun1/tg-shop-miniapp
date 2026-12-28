@@ -214,6 +214,30 @@ public class Supply {
         phase = Phase.FIXED;
     }
 
+    /** A new supply for a part of the goods of {@code from}: what customers were promised about them is the same. */
+    public void partOf(Supply from) {
+        supplierId = from.supplierId;
+        transport = from.transport;
+        preorderEnabled = from.preorderEnabled;
+    }
+
+    /** Its goods go under another supply; the number stays to be found by. */
+    public void merged(long into) {
+        if (!phase.draft() && phase != Phase.FIXED) {
+            throw new IllegalStateException("supply " + id + ": " + phase + " -> MERGED");
+        }
+        phase = Phase.MERGED;
+        mergedInto = into;
+    }
+
+    public void unmerged(boolean draft) {
+        if (phase != Phase.MERGED) {
+            throw new IllegalStateException("supply " + id + " in " + phase + " is not merged");
+        }
+        phase = draft ? Phase.REVIEW : Phase.FIXED;
+        mergedInto = null;
+    }
+
     public void requireExpecting() {
         if (phase != Phase.FIXED && phase != Phase.PARTIAL) {
             throw new IllegalStateException("supply " + id + " in " + phase + " expects nothing");

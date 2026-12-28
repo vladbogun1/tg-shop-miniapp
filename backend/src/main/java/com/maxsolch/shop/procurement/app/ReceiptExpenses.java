@@ -9,6 +9,7 @@ import com.maxsolch.shop.procurement.domain.ExpenseShares.Spread;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.SupplyMerge.Paid;
 import com.maxsolch.shop.procurement.infra.BatchExpenseRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import com.maxsolch.shop.platform.util.Money;
@@ -59,9 +60,46 @@ class ReceiptExpenses {
     }
 
     /** An expense was paid for these very lines: they cannot be given to others behind its back. */
-    boolean paidFor(long batchId, java.util.Set<Long> lineIds) {
+    boolean paidFor(long batchId, Set<Long> lineIds) {
         return expenses.findByBatchIdOrderByIdAsc(batchId).stream().map(this::spreadOf)
                 .anyMatch(x -> x.lines().stream().anyMatch(lineIds::contains) || x.weights().keySet().stream().anyMatch(lineIds::contains));
+    }
+
+    /** What was paid for the whole supply was paid for {@code lines} only: others are about to come under it. @return every expense as it was */
+    List<Paid> pin(long batchId, Set<Long> lines) {
+        List<BatchExpense> own = expenses.findByBatchIdOrderByIdAsc(batchId);
+        List<Paid> before = own.stream().map(e -> new Paid(e.getId(), e.getAllocationData())).toList();
+        own.forEach(e -> e.setAllocationData(json.write(pinned(spreadOf(e), lines))));
+        expenses.saveAll(own);
+        return before;
+    }
+
+    private static Spread pinned(Spread x, Set<Long> lines) {
+        return x.lines().isEmpty() ? new Spread(x.schemaVersion(), x.method(), lines, x.weights()) : x;
+    }
+
+    void carry(long from, long to) {
+        List<BatchExpense> own = expenses.findByBatchIdOrderByIdAsc(from);
+        own.forEach(e -> e.setBatchId(to));
+        expenses.saveAll(own);
+    }
+
+    /** {@link #pin} and {@link #carry} back; false — somebody has changed the expenses since, nothing is written. */
+    boolean putBack(long from, long to, List<Paid> paid, Set<Long> paidLines, List<Paid> kept, Set<Long> keptLines) {
+        Map<Long, BatchExpense> now = new HashMap<>();
+        expenses.findByBatchIdOrderByIdAsc(from).forEach(e -> now.put(e.getId(), e));
+        boolean same = paid.stream().allMatch(p -> untouched(now.get(p.expense()), p, paidLines)) && kept.stream().allMatch(p -> untouched(now.get(p.expense()), p, keptLines));
+        if (!same || now.size() != paid.size() + kept.size()) {
+            return false;
+        }
+        paid.forEach(p -> now.get(p.expense()).setBatchId(to));
+        java.util.stream.Stream.concat(paid.stream(), kept.stream()).forEach(p -> now.get(p.expense()).setAllocationData(p.before()));
+        expenses.saveAll(now.values());
+        return true;
+    }
+
+    private boolean untouched(BatchExpense e, Paid p, Set<Long> lines) {
+        return e != null && spreadOf(e).equals(pinned(p.before() == null ? Spread.BY_VALUE : json.read(p.before(), Spread.class), lines));
     }
 
     private static long expectedValue(SupplyLine l) {

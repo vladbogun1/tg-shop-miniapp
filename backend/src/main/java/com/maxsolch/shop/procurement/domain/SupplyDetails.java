@@ -21,13 +21,14 @@ import java.util.Map;
  * @param typed         lines added by hand
  * @param shipment      how the goods travel; null — nothing was said
  * @param closings      what was given up of the fixed order
+ * @param merges        other supplies that became a part of this one
  * @param rates         the official rates taken so far, by currency; a rate a person typed is a fact
  */
 public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreator, Map<String, Fact> facts, List<TypedLine> typed,
                             Map<String, DayRate> rates, List<Question> questions, List<Blocker> blockers, Tally tally,
-                            SupplyCards cards, SupplyShipment shipment, List<SupplyClosing> closings) {
+                            SupplyCards cards, SupplyShipment shipment, List<SupplyClosing> closings, List<SupplyMerge> merges) {
 
-    public static final SupplyDetails EMPTY = new SupplyDetails(1, null, null, null, null, null, null, null, null, null, null, null);
+    public static final SupplyDetails EMPTY = new SupplyDetails(1, null, null, null, null, null, null, null, null, null, null, null, null);
 
     public record DayRate(BigDecimal rate, LocalDate on) {
     }
@@ -49,6 +50,7 @@ public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreato
         tally = tally == null ? Tally.NONE : tally;
         cards = cards == null ? SupplyCards.NONE : cards;
         closings = closings == null ? List.of() : List.copyOf(closings);
+        merges = merges == null ? List.of() : List.copyOf(merges);
     }
 
     public Facts said() {
@@ -65,32 +67,59 @@ public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreato
                 m.put(k, v);
             }
         });
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, m, typed, rates, questions, blockers, tally, cards, shipment, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, m, typed, rates, questions, blockers, tally, cards, shipment, closings, merges);
     }
 
     public SupplyDetails typed(List<TypedLine> lines) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, lines, rates, questions, blockers, tally, cards, shipment, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, lines, rates, questions, blockers, tally, cards, shipment, closings, merges);
     }
 
     public SupplyDetails rate(String currency, DayRate rate) {
         Map<String, DayRate> m = new HashMap<>(rates);
         m.put(currency, rate);
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, m, questions, blockers, tally, cards, shipment, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, m, questions, blockers, tally, cards, shipment, closings, merges);
     }
 
     public SupplyDetails reviewed(List<Question> open, List<Blocker> stops, Tally sums) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, open, stops, sums, cards, shipment, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, open, stops, sums, cards, shipment, closings, merges);
     }
 
     public SupplyDetails cards(SupplyCards next) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, next, shipment, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, next, shipment, closings, merges);
     }
 
     public SupplyDetails shipped(SupplyShipment next) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, next, closings);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, next, closings, merges);
     }
 
     public SupplyDetails closings(List<SupplyClosing> next) {
-        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, shipment, next);
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, shipment, next, merges);
+    }
+
+    public SupplyDetails merges(List<SupplyMerge> next) {
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, facts, typed, rates, questions, blockers, tally, cards, shipment, closings, next);
+    }
+
+    /** The orders have gone to another supply, and what is known about them with them. */
+    public SupplyDetails give(DraftGoods g) {
+        Map<String, Fact> f = new HashMap<>(facts);
+        f.keySet().removeAll(g.facts().keySet());
+        Map<String, SupplyCards.Work> w = new HashMap<>(cards.works());
+        w.keySet().removeAll(g.works().keySet());
+        Map<String, SupplyCards.Made> m = new HashMap<>(cards.made());
+        m.keySet().removeAll(g.made().keySet());
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, f, typed.stream().filter(t -> !g.typed().contains(t)).toList(), rates, questions,
+                blockers, tally, new SupplyCards(cards.groups(), w, m, false), shipment, closings, merges);
+    }
+
+    public SupplyDetails take(DraftGoods g) {
+        Map<String, Fact> f = new HashMap<>(facts);
+        f.putAll(g.facts());
+        Map<String, SupplyCards.Work> w = new HashMap<>(cards.works());
+        w.putAll(g.works());
+        Map<String, SupplyCards.Made> m = new HashMap<>(cards.made());
+        m.putAll(g.made());
+        return new SupplyDetails(schemaVersion, legacy, legacyCreator, f, java.util.stream.Stream.concat(typed.stream(), g.typed().stream()).toList(), rates,
+                questions, blockers, tally, new SupplyCards(cards.groups(), w, m, false), shipment, closings, merges);
     }
 }

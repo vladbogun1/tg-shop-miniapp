@@ -47,11 +47,13 @@ public final class SupplyViews {
      * @param rates   UAH for one unit, by currency
      * @param shipment how it travels; null — not fixed yet
      * @param closings what was given up, the undone ones too
+     * @param mergedInto the supply its orders are in now; {@code merged} — supplies whose orders are here, the last one can be taken out
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
                              List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions,
-                             List<SupplyBoxHead> boxes, SupplyShipment shipment, List<SupplyClosed> closings, String batchId, String owner, boolean deleted,
+                             List<SupplyBoxHead> boxes, SupplyShipment shipment, List<SupplyClosed> closings, String mergedInto,
+                             List<String> merged, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
     }
 
@@ -113,11 +115,12 @@ public final class SupplyViews {
     /**
      * @param link  chosen, to be created or not chosen
      * @param fresh what choosing «a new one» sends; null — not clear whether it is a card or a variant
+     * @param cameFrom the supply it was bought with; {@code wentTo} — the one its units are expected in
      */
     public record SupplyPosition(String id, String key, SupplyLine.State state, String title, String titleRu, String variant, String variantRu,
                                  Integer qty, int received, int replaced, int closed, SupplyPrice price, SupplyLine.Link link, SupplyShopCard card,
                                  List<SupplyShopCard> fit, List<SupplyShopCard> near, String fresh, Map<Field, SupplyProof> proofs, List<SupplyPlace> places,
-                                 Map<SupplyEdit, String> fields) {
+                                 Map<SupplyEdit, String> fields, String cameFrom, String wentTo) {
     }
 
     /** In the currency of the order, the last one in UAH. */
