@@ -348,8 +348,8 @@ class SupplyCardsIT extends AbstractMysqlIT {
         refused(SupplyError.ALREADY_REVOKED, () -> memory.revoke(id, key(), v.version(), lineId, "не тот"));
 
         SupplyLine l = lines.findById(lineId).orElseThrow();
-        memory.observed(l, new byte[]{1}, 1, true);
-        memory.observed(l, new byte[]{1}, 1, true);
+        memory.observed(l, new byte[]{1}, 9_000_000_001L, true);
+        memory.observed(l, new byte[]{1}, 9_000_000_001L, true);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM supply_events WHERE memory_key = ?", Integer.class, l.getMemoryKey())).isEqualTo(1);
 
         refused(SupplyError.REASON_REQUIRED, () -> memory.revoke(id, key(), v.version(), lineId, " "));

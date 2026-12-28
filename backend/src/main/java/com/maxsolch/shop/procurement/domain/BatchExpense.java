@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -57,6 +59,15 @@ public class BatchExpense {
 
     @Column(name = "created_by", length = 255)
     private String createdBy;
+
+    /** A charge of a document gets into the accounting once. */
+    @JdbcTypeCode(SqlTypes.BINARY)
+    @Column(name = "supply_source_key", length = 32)
+    private byte[] supplySourceKey;
+
+    /** What it was paid for and how it is divided: {@link ExpenseShares.Spread}; null — an expense of the old screen. */
+    @Column(name = "allocation_data", columnDefinition = "JSON")
+    private String allocationData;
 
     /** Set by Hibernate on insert (the domain does not read the clock). */
     @CreationTimestamp

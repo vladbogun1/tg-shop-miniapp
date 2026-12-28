@@ -100,7 +100,7 @@ public class SupplyDiscrepancies {
             Instant now = clock.instant();
             Decision d = what.row() == null ? decision(all, what, null, now) : received(s, b, all, own, what, new Asked(r, price, token), now);
             b.decided(json.write(all.with(d)));
-            return Outcome.of(SupplyChange.note(b.getBoxNo() + "/" + r.item() + " " + r.action())).because(what.note()).marked(new Marks(d.lineId(), b.getId(), null, null));
+            return Outcome.of(SupplyChange.note(b.getBoxNo() + "/" + r.item() + " " + r.action())).marked(new Marks(d.lineId(), b.getId(), null, null));
         });
     }
 
@@ -113,6 +113,7 @@ public class SupplyDiscrepancies {
 
     private Decision received(Supply s, SupplyBox b, Discrepancies all, List<SupplyLine> own, Settled what, Asked asked, Instant now) {
         PreorderBatch batch = batches.findForUpdate(s.getBatchId()).orElseThrow();
+        SupplyReceiving.requireReceivable(s, batch);
         Calculated c = calculation.of(what.row(), json.write(asked.resolution()), own, b, batch, true);
         Position p = c.positions().getFirst();
         Map<String, AgreedPrice> agreed = Map.of();

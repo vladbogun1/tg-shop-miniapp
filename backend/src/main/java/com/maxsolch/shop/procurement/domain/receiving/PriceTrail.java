@@ -3,7 +3,6 @@ package com.maxsolch.shop.procurement.domain.receiving;
 import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Tag;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -11,7 +10,7 @@ import java.util.function.Predicate;
 
 /**
  * The retail prices a supply left in the shop, oldest first. When some of its receipts are taken back, the price before them returns —
- * unless anybody has changed or confirmed the price since: then it is no longer theirs.
+ * unless anybody has changed or confirmed the price since: every decision, also to keep it, makes a new version of the price.
  */
 public record PriceTrail(List<Step> steps) {
 
@@ -22,12 +21,12 @@ public record PriceTrail(List<Step> steps) {
     public record Step(long boxId, int decision, UUID productId, Instant at, Tag before, Tag after) {
     }
 
-    /** @param kept what stays, {@code gone} — what is taken back */
-    public record Cut(List<Step> kept, List<Step> gone) {
+    /** @param gone what is taken back */
+    public record Cut(List<Step> gone) {
 
         /** What is taken back had changed the price of the card. */
         public boolean changed(UUID product) {
-            return gone.stream().anyMatch(s -> s.productId().equals(product) && s.before().version() != s.after().version());
+            return gone.stream().anyMatch(s -> s.productId().equals(product) && s.before().priceMinor() != s.after().priceMinor());
         }
 
         /**
@@ -41,8 +40,7 @@ public record PriceTrail(List<Step> steps) {
                 if (!s.productId().equals(product)) {
                     continue;
                 }
-                boolean confirmedSince = kept.stream().anyMatch(k -> k.productId().equals(product) && k.at().isAfter(s.at()));
-                if (confirmedSince || s.after().version() != at.version()) {
+                if (!s.after().equals(at)) {
                     break;
                 }
                 at = s.before();
@@ -56,9 +54,6 @@ public record PriceTrail(List<Step> steps) {
     }
 
     public Cut without(Predicate<Step> which) {
-        List<Step> kept = new ArrayList<>();
-        List<Step> gone = new ArrayList<>();
-        steps.forEach(s -> (which.test(s) ? gone : kept).add(s));
-        return new Cut(kept, gone);
+        return new Cut(steps.stream().filter(which).toList());
     }
 }

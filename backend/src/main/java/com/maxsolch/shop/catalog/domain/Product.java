@@ -238,6 +238,18 @@ public class Product {
         }
     }
 
+    /** A person agreed to the price again: whoever saw it before must not undo it any more, so it is a new version of the same price. */
+    public void confirmPrice() {
+        this.priceVersion++;
+    }
+
+    /** What was done to the price is undone as if it had never been: the version returns with it. */
+    public void unprice(long oldPriceMinor, Long oldCompareAtMinor, long oldVersion) {
+        this.priceMinor = oldPriceMinor;
+        this.compareAtMinor = oldCompareAtMinor;
+        this.priceVersion = oldVersion;
+    }
+
     public void changeCurrency(String newCurrency) {
         this.currency = newCurrency;
     }

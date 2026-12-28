@@ -111,6 +111,9 @@ public class SupplyTakingBack {
     }
 
     private boolean takeBack(Supply s, List<PreorderBatchItem> receipts, List<Decision> undone, PriceTrail.Cut prices) {
+        if (undone.stream().anyMatch(d -> d.action().bought())) {
+            access.requireFinance();                          // a purchase goes away with it
+        }
         if (receipts.isEmpty()) {
             return true;
         }

@@ -28,8 +28,9 @@ public class SupplyMemoryStore {
 
     private static final String LAST = "(SELECT MAX(r.id) FROM supply_events r WHERE r.memory_key = e.memory_key AND r.event_type = '" + REVOKED + "')";
 
-    /** What came in a box that was taken back proves nothing. */
-    private static final String STANDS = " AND NOT EXISTS (SELECT 1 FROM supply_boxes b WHERE b.id = e.box_id AND b.state = 'REVERSED')";
+    /** What was taken back, with its box or by itself, proves nothing. */
+    private static final String STANDS = " AND NOT EXISTS (SELECT 1 FROM supply_boxes b WHERE b.id = e.box_id AND NOT EXISTS ("
+            + "SELECT 1 FROM preorder_batch_items i WHERE i.supply_box_id = b.id AND i.supply_line_id = e.line_id))";
 
     private final JdbcTemplate jdbc;
 

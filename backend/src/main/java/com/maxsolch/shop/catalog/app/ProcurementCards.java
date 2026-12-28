@@ -67,6 +67,9 @@ public class ProcurementCards {
     @Caching(evict = {@CacheEvict(value = "products", allEntries = true), @CacheEvict(value = "productById", allEntries = true)})
     @Transactional
     public void price(Product p, long minor) {
+        if (p.getPriceMinor() == minor) {
+            p.confirmPrice();
+        }
         p.reprice(minor);
         if (p.getCompareAtMinor() != null && p.getCompareAtMinor() <= minor) {
             p.markDownFrom(null);
@@ -76,9 +79,8 @@ public class ProcurementCards {
     /** The price as it was before a receiving that is taken back; the lock and the site are the caller's, as in {@link #price}. */
     @Caching(evict = {@CacheEvict(value = "products", allEntries = true), @CacheEvict(value = "productById", allEntries = true)})
     @Transactional
-    public void priceBack(Product p, long minor, Long compareAtMinor) {
-        p.reprice(minor);
-        p.markDownFrom(compareAtMinor);
+    public void priceBack(Product p, long minor, Long compareAtMinor, long version) {
+        p.unprice(minor, compareAtMinor, version);
     }
 
     /**

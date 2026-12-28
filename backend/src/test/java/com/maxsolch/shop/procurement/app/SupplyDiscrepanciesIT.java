@@ -299,6 +299,78 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
     }
 
     @Test
+    void everyPriceReturnsStepByStep() {
+        Product p = shown(100_000);
+        SupplyView v = expected(new Bought(id(p), 3, "500.00"));
+        long first = received(v, p, 1, Way.MANUAL, 120_000L);
+        long second = open(v);
+        count(v, second, id(p), 1, null, 0);
+        count(v, second, "?a", 1, null, 0);
+        agree(v, second, id(p), Way.MANUAL, 130_000L);
+        post(v, second, true);
+        resolve(v, new SupplyResolution(second, 1, Action.ORDERED, 1, null, id(p), null, null, null, null), Way.MANUAL, 140_000L);
+        assertThat(phase(v)).isEqualTo(Phase.RECEIVED);
+
+        assertThat(takingBack.decision(id(v), second, 1, key(), version(v), "не то").warnings()).isEmpty();
+        assertThat(priceOf(p)).isEqualTo(130_000);
+        assertThat(takingBack.box(id(v), second, key(), version(v), "не та").warnings()).isEmpty();
+        assertThat(priceOf(p)).isEqualTo(120_000);
+        assertThat(takingBack.box(id(v), first, key(), version(v), "не та").warnings()).isEmpty();
+        assertThat(priceOf(p)).isEqualTo(100_000);
+    }
+
+    @Test
+    void aPriceAnotherSupplyAgreedToStays() {
+        Product p = shown(119_000);
+        SupplyView a = expected(new Bought(id(p), 1, "500.00"));
+        SupplyView b = expected(new Bought(id(p), 1, "500.00"));
+        long box = received(a, p, 1, Way.MANUAL, 140_000L);
+        received(b, p, 1, Way.KEEP, null);
+
+        assertThat(takingBack.box(id(a), box, key(), version(a), "не та").warnings()).containsExactly("PRICE_STAYS");
+        assertThat(priceOf(p)).isEqualTo(140_000);
+    }
+
+    @Test
+    void aBoxBeingCountedOutlivesTheLastExpectedUnit() {
+        Product p = shown(119_000);
+        SupplyView v = expected(new Bought(id(p), 2, "500.00"));
+        long first = open(v);
+        count(v, first, id(p), 1, null, 0);
+        count(v, first, "?a", 1, null, 0);
+        agree(v, first, id(p), Way.KEEP, null);
+        post(v, first, true);
+        long second = open(v);
+        keep(v, new SupplyResolution(first, 1, Action.ORDERED, 1, null, id(p), null, null, null, null));
+        assertThat(phase(v)).isEqualTo(Phase.RECEIVED);
+
+        count(v, second, id(p), 1, 1, 0);
+        post(v, second, true);
+
+        assertThat(state(second)).isEqualTo(SupplyBox.State.POSTED);
+        assertThat(boxes.result(id(v), second).putAside()).hasSize(1);
+        assertThat(stockOf(p)).isEqualTo(2);
+    }
+
+    @Test
+    void aPurchaseIsTakenBackOnlyByThoseWhoSeeTheMoney() {
+        Product p = shown(119_000);
+        SupplyView v = expected(new Bought(id(p), 1, "500.00"));
+        as(OTHER);
+        long box = open(v);
+        count(v, box, id(p), 2, 2, 0);
+        agree(v, box, id(p), Way.KEEP, null);
+        post(v, box, true);
+        as(FINANCE);
+        keep(v, paid(box, 1, 1, 60_000L, "доплатили 600 ₴"));
+        as(OTHER);
+
+        refused(SupplyError.FINANCE_ONLY, () -> takingBack.box(id(v), box, key(), version(v), "не та"));
+        assertThat(boxes.result(id(v), box).putAside().getFirst().decisions().getFirst().note()).isNull();
+        assertThat(stockOf(p)).isEqualTo(2);
+    }
+
+    @Test
     void soldUnitsAreNotTakenBack() {
         Product p = shown(119_000);
         SupplyView v = expected(new Bought(id(p), 2, "500.00"));

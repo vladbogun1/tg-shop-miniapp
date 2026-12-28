@@ -18,9 +18,9 @@ import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyBox;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
-import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult;
 import com.maxsolch.shop.procurement.domain.receiving.BoxCounts;
 import com.maxsolch.shop.procurement.domain.receiving.BoxCounts.Counted;
 import com.maxsolch.shop.procurement.domain.receiving.BoxResult;
@@ -63,11 +63,12 @@ public class SupplyBoxes {
     private final BoxGoods goods;
     private final CurrentActor actor;
     private final AdminDirectory admins;
+    private final SupplyAccess access;
     private final SupplyJson json;
     private final Clock clock;
 
     public SupplyBoxes(SupplyCommands commands, SupplyRepository supplies, SupplyBoxRepository boxes, SupplyLineRepository lines, BoxGoods goods,
-                       CurrentActor actor, AdminDirectory admins, SupplyJson json, Clock clock) {
+                       CurrentActor actor, AdminDirectory admins, SupplyAccess access, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.supplies = supplies;
         this.boxes = boxes;
@@ -75,6 +76,7 @@ public class SupplyBoxes {
         this.goods = goods;
         this.actor = actor;
         this.admins = admins;
+        this.access = access;
         this.json = json;
         this.clock = clock;
     }
@@ -91,8 +93,12 @@ public class SupplyBoxes {
         if (own.stream().anyMatch(b -> b.getState() == SupplyBox.State.COUNTING)) {
             return Outcome.same();
         }
-        if (own(s.getId()).stream().noneMatch(l -> l.waiting() > 0)) {
+        List<SupplyLine> goods = own(s.getId());
+        if (goods.stream().noneMatch(l -> l.waiting() > 0)) {
             throw new DomainException.Conflict(SupplyError.NO_EXPECTED_LINES);
+        }
+        if (goods.stream().anyMatch(l -> l.getNetUahMinor() == null)) {       // the old screen let an order be fixed without a price or a rate
+            throw new DomainException.Conflict(SupplyError.OPEN_QUESTIONS).withDetails(Map.of("blockers", List.of(ReviewResult.Blocker.MONEY)));
         }
         Instant now = clock.instant();
         if (receivedAt != null && receivedAt.isAfter(now)) {
@@ -106,7 +112,7 @@ public class SupplyBoxes {
 
     private void requireExpecting(Supply s) {
         boolean expecting = s.getPhase() == Supply.Phase.FIXED || s.getPhase() == Supply.Phase.PARTIAL;
-        if (!expecting || Boolean.TRUE.equals(json.read(s.getDetails(), SupplyDetails.class).legacy())) {
+        if (!expecting) {
             throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
         }
     }
@@ -168,7 +174,7 @@ public class SupplyBoxes {
     SupplyMutation change(long id, long box, Command c, BiFunction<Supply, SupplyBox, Outcome> work) {
         return commands.run(id, c, s -> {
             SupplyBox b = counting(id, box);
-            requireExpecting(s);
+            SupplyDiscrepancies.requireAccounting(s);         // the last expected unit may have been found among the things put aside meanwhile
             return work.apply(s, b);
         });
     }
@@ -203,7 +209,7 @@ public class SupplyBoxes {
 
     List<SupplyLine> own(long supplyId) {
         return lines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(supplyId).stream()
-                .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null).toList();
+                .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null && l.getQtyOrdered() != null).toList();
     }
 
     // ---------------------------------------------------------------- reading
@@ -262,8 +268,13 @@ public class SupplyBoxes {
                 left.whole(), left.damaged(), all.decisions().stream().filter(d -> d.item() == i.id()).map(d -> {
                     Face g = d.goods() == null ? new Face(null, null, null) : faces.getOrDefault(d.goods(), new Face(null, null, null));
                     return new SupplyDecision(d.id(), d.action(), d.qty(), d.damaged(), d.goods(), g.title(), g.variant(),
-                            d.after() == null ? null : Long.valueOf(d.after().priceMinor()), d.note(), admins.displayName(d.by()).orElse(null), d.at(), !d.live());
+                            d.after() == null ? null : Long.valueOf(d.after().priceMinor()), note(d), admins.displayName(d.by()).orElse(null), d.at(), !d.live());
                 }).toList());
+    }
+
+    /** Why goods were bought besides the order, or for how much more, is said in the words of those who see the money. */
+    private String note(Decision d) {
+        return d.action().bought() || d.action() == Discrepancies.Action.REPLACEMENT ? access.finance() ? d.note() : null : d.note();
     }
 
     List<SupplyBoxHead> heads(long supplyId) {

@@ -94,9 +94,7 @@ public class SupplyReceiving {
 
     private Outcome post(Supply s, SupplyBox b, String token, boolean finished) {
         PreorderBatch batch = batches.findForUpdate(s.getBatchId()).orElseThrow();
-        if (batch.getStatus().open() != (s.getPhase() == Supply.Phase.FIXED) || batch.getStatus() == PreorderBatch.Status.CANCELLED) {
-            throw new DomainException.Conflict(SupplyError.RECEIVED_BEFORE);
-        }
+        requireReceivable(s, batch);
         List<SupplyLine> own = boxes.own(s.getId());
         Calculated c = calculation.of(own, b, batch, finished, true);
         requireCounted(c);
@@ -120,6 +118,13 @@ public class SupplyReceiving {
             site.allChanged();
         }
         return Outcome.of(SupplyChange.note(String.valueOf(b.getBoxNo())));
+    }
+
+    /** The version before may have received the batch, or cancelled it, on its own screen. */
+    static void requireReceivable(Supply s, PreorderBatch batch) {
+        if (batch.getStatus().open() != (s.getPhase() == Supply.Phase.FIXED) || batch.getStatus() == PreorderBatch.Status.CANCELLED) {
+            throw new DomainException.Conflict(SupplyError.RECEIVED_BEFORE);
+        }
     }
 
     private static void requireCounted(Calculated c) {

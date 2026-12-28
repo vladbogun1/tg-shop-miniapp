@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -48,9 +49,10 @@ class ReceiptShelf {
     private final Stock stock;
     private final BatchQueue queue;
     private final SupplyMemory memory;
+    private final ReceiptExpenses expenses;
 
     ReceiptShelf(PreorderBatchItemRepository items, SupplyDocumentRepository documents, Products products, ProcurementCards cards, Stock stock,
-                 BatchQueue queue, SupplyMemory memory) {
+                 BatchQueue queue, SupplyMemory memory, ReceiptExpenses expenses) {
         this.items = items;
         this.documents = documents;
         this.products = products;
@@ -58,6 +60,7 @@ class ReceiptShelf {
         this.stock = stock;
         this.queue = queue;
         this.memory = memory;
+        this.expenses = expenses;
     }
 
     /**
@@ -67,7 +70,12 @@ class ReceiptShelf {
      */
     Shelved put(Supply s, SupplyBox b, PreorderBatch batch, List<SupplyLine> own, List<Position> coming, Map<String, AgreedPrice> checks,
                 PreorderBatchItem.Receipt kind, Instant now) {
-        coming.stream().filter(p -> checks.containsKey(p.row().goods())).forEach(p -> cards.price(p.product(), checks.get(p.row().goods()).chosenMinor()));
+        Map<Product, Long> agreed = new IdentityHashMap<>();                    // the variants of a card share its price
+        coming.stream().filter(p -> checks.containsKey(p.row().goods())).forEach(p -> agreed.put(p.product(), checks.get(p.row().goods()).chosenMinor()));
+        agreed.forEach(cards::price);
+        if (batch.getStatus().open()) {
+            expenses.leaveThePlan(batch);
+        }
         Map<Long, SupplyLine> lines = own.stream().collect(Collectors.toMap(SupplyLine::getId, Function.identity()));
         List<Long> receipts = new ArrayList<>();
         for (Position p : coming) {
@@ -80,6 +88,7 @@ class ReceiptShelf {
             batch.moveTo(PreorderBatch.Status.ARRIVED);
             batch.setArrivedAt(b.getReceivedAt());
         }
+        expenses.spread(batch.getId(), own);
         s.received(own.stream().anyMatch(l -> l.waiting() > 0));
         return new Shelved(done, receipts);
     }

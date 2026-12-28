@@ -42,10 +42,11 @@ class ReceiptRemoval {
     private final ReceivedUnits shelf;
     private final ProcurementCards cards;
     private final ExtraPurchase purchases;
+    private final ReceiptExpenses expenses;
     private final Clock clock;
 
     ReceiptRemoval(PreorderBatchRepository batches, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, ReceivedUnits shelf,
-                   ProcurementCards cards, ExtraPurchase purchases, Clock clock) {
+                   ProcurementCards cards, ExtraPurchase purchases, ReceiptExpenses expenses, Clock clock) {
         this.batches = batches;
         this.items = items;
         this.lines = lines;
@@ -53,6 +54,7 @@ class ReceiptRemoval {
         this.shelf = shelf;
         this.cards = cards;
         this.purchases = purchases;
+        this.expenses = expenses;
         this.clock = clock;
     }
 
@@ -76,8 +78,8 @@ class ReceiptRemoval {
             asBefore &= priceBack(p, prices);
             products.save(p);
         }
-        expectAgain(s, receipts, bought);
         items.deleteAll(receipts);
+        expectAgain(s, receipts, bought);
         return asBefore;
     }
 
@@ -106,7 +108,7 @@ class ReceiptRemoval {
         if (back == null) {
             return !prices.changed(id);
         }
-        cards.priceBack(p, back.priceMinor(), back.compareAtMinor());
+        cards.priceBack(p, back.priceMinor(), back.compareAtMinor(), back.version());
         return true;
     }
 
@@ -120,6 +122,7 @@ class ReceiptRemoval {
             l.expectedAgain(units.get(false), units.get(true), now);
         });
         purchases.drop(all.stream().filter(l -> bought.contains(l.getId())).toList(), now);
+        expenses.spread(s.getBatchId(), all);
         s.received(all.stream().anyMatch(l -> l.waiting() > 0));
     }
 
