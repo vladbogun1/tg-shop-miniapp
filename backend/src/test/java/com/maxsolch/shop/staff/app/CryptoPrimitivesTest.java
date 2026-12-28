@@ -2,7 +2,7 @@ package com.maxsolch.shop.staff.app;
 
 import com.maxsolch.shop.staff.domain.Totp;
 import com.maxsolch.shop.staff.domain.Base32;
-import com.maxsolch.shop.staff.domain.Hkdf;
+import com.maxsolch.shop.platform.security.Hkdf;
 import com.maxsolch.shop.staff.domain.SecretCipher;
 import com.maxsolch.shop.staff.app.AdminAuthKeys;
 import org.junit.jupiter.api.Test;
@@ -68,6 +68,13 @@ class CryptoPrimitivesTest {
         assertThat(a).doesNotContain(Base32.encode(secret));
         assertThat(box.decrypt(a, 42L)).isEqualTo(secret);
         assertThat(box.decrypt(b, 42L)).isEqualTo(secret);
+    }
+
+    /** Written by the version before the cipher moved to the platform: the admins' 2FA secrets must keep opening. */
+    @Test
+    void secretStoredByAnEarlierVersionStillOpens() {
+        String stored = "v1:upRq1ZrKlAN2P7mm7qw50v28yqbFnq3+c61YTuiWbYCgq/SxVvVdXD1jvVsVj1tl";
+        assertThat(new String(new SecretCipher(key(7)).decrypt(stored, 42L))).isEqualTo("12345678901234567890");
     }
 
     @Test
