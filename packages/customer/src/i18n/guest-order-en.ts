@@ -3,7 +3,7 @@ import type { guestOrderRu } from "./guest-order-ru";
 
 export const guestOrderEn: Record<keyof typeof guestOrderRu, string> = {
   "guest.notice.title": "Ordering without signing in",
-  "guest.notice.text": "Fill in the form — we'll e-mail you the status, the receipt and a link to the order. Delivery to a Nova Poshta branch or parcel locker, full payment online.",
+  "guest.notice.text": "Fill in the form — we'll e-mail you the status, the receipt and a link to the order. Delivery to a Nova Poshta branch or parcel locker, payment online: in full or a prepayment.",
   "guest.notice.login": "Have Telegram? Sign in to get updates in the bot, plus gifts, promo codes, pickup and courier delivery.",
   "guest.notice.loginButton": "Sign in with Telegram",
   "guest.email.label": "E-mail",

@@ -3,7 +3,7 @@ import type { guestOrderRu } from "./guest-order-ru";
 
 export const guestOrderUk: Record<keyof typeof guestOrderRu, string> = {
   "guest.notice.title": "Замовлення без входу",
-  "guest.notice.text": "Заповніть форму — статус, чек і посилання на замовлення надішлемо на e-mail. Доставка до відділення або поштомата Нової пошти, повна оплата онлайн.",
+  "guest.notice.text": "Заповніть форму — статус, чек і посилання на замовлення надішлемо на e-mail. Доставка до відділення або поштомата Нової пошти, оплата онлайн: повна або передоплата.",
   "guest.notice.login": "Є Telegram? Увійдіть: статуси прийдуть у бот, а ще доступні подарунки, промокоди, самовивіз і кур'єр.",
   "guest.notice.loginButton": "Увійти через Telegram",
   "guest.email.label": "E-mail",

@@ -36,7 +36,7 @@ public class GuestSettings implements SettingsContribution {
     public List<SettingDefinition> definitions() {
         return List.of(boolSetting(GUEST_ENABLED, "guest",
                 "Разрешить заказ без входа",
-                "Покупатель без Telegram оформляет заказ на сайте по e-mail. Только полная онлайн-оплата за 60 минут, "
+                "Покупатель без Telegram оформляет заказ на сайте по e-mail. Онлайн-оплата или предоплата за 60 минут, "
                         + "Новая почта до отделения или почтомата, до 5 товаров. Выключение запрещает новые такие заказы, "
                         + "уже оформленные продолжают работать.",
                 false).withCheck(this::mailIsSetUp));

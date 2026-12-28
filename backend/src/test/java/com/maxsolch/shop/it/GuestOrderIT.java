@@ -130,13 +130,17 @@ class GuestOrderIT extends AbstractMysqlIT {
     }
 
     private String body(String email, String phone, int qty) {
+        return body(email, phone, qty, paymentOptionId);
+    }
+
+    private String body(String email, String phone, int qty, String payBy) {
         return """
                 {"email":"%s","locale":"uk","order":{"items":[{"productId":"%s","quantity":%d}],
                 "customerName":"Тест Гість","recipientLastName":"Гість","recipientFirstName":"Тест","phone":"%s",
                 "deliveryMethod":"NOVA_POSHTA","npCityRef":"8d5a980d-391c-11dd-90d9-001a92567626","npCityName":"Київ",
                 "npWarehouseRef":"1ec09d88-e1c2-11e3-8c4a-0050568002cf","npWarehouseName":"Відділення 1",
                 "npServiceType":"WAREHOUSE","paymentOptionId":"%s"}}"""
-                .formatted(email, id(product), qty, phone, paymentOptionId);
+                .formatted(email, id(product), qty, phone, payBy);
     }
 
     private static String phone() {
@@ -374,6 +378,68 @@ class GuestOrderIT extends AbstractMysqlIT {
                 UuidUtil.toBytes(a.id()))).contains("Килимок тестовий × 1");
     }
 
+    /** 100 ₴ of 300 online, the rest at Nova Poshta: the order ships after the prepayment and not before it. */
+    @Test
+    void aGuestMayPrepayAndPaysTheRestOnDelivery() throws Exception {
+        product = product(30_000, 5);
+        com.maxsolch.shop.payment.domain.PaymentOption prepay = new com.maxsolch.shop.payment.domain.PaymentOption();
+        prepay.setTitle("IT предоплата");
+        prepay.setRequiresPrepayment(true);
+        prepay.setPrepaymentMinor(10_000);
+        prepay.setActive(true);
+        String option = UuidUtil.toString(paymentOptions.save(prepay).getId());
+
+        byte[] id = UuidUtil.toBytes(placed(call(HttpMethod.POST, BASE,
+                body("buyer@example.test", phone(), 1, option), key())).id());
+
+        Order unpaid = orders.findById(id).orElseThrow();
+        assertThat(com.maxsolch.shop.order.domain.OrderMoney.amountDueMinor(unpaid)).isEqualTo(10_000);
+        assertThat(com.maxsolch.shop.order.domain.OrderMoney.onlinePaymentMissing(unpaid)).isTrue();
+        assertThat(jdbc.queryForObject("select body_text from mail_outbox where ref_id = ?", String.class, id))
+                .containsPattern("Зараз онлайн: 100.*при отриманні на Новій пошті: 200");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> lifecycle.approve(id));
+
+        tx.executeWithoutResult(t -> payAndApprove(id));
+
+        Order paid = orders.findById(id).orElseThrow();
+        assertThat(paid.isPaid()).isTrue();
+        assertThat(com.maxsolch.shop.order.domain.OrderMoney.onlinePaymentMissing(paid)).isFalse();
+        assertThat(com.maxsolch.shop.order.domain.OrderMoney.codMinor(paid)).isEqualTo(20_000);
+        assertThat(statusOf(id)).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void aGuestCannotLeaveTheWholePaymentForDelivery() throws Exception {
+        String cash = jdbc.queryForObject("select bin_to_uuid(id) from payment_options where kind = 'ON_DELIVERY' and active limit 1", String.class);
+        MockHttpServletResponse res = call(HttpMethod.POST, BASE, body("buyer@example.test", phone(), 1, cash), key());
+        assertThat(res.getStatus()).isEqualTo(400);
+        assertThat(res.getContentAsString()).contains("лише онлайн-оплата");
+    }
+
+    /** The server's mailbox works until one is entered; a sign-in that fails replaces nothing; the password never leaves. */
+    @Test
+    void onlyTheOwnerConnectsTheMailboxAndAFailedSignInChangesNothing() throws Exception {
+        jdbc.update("DELETE FROM mail_account");
+        String path = "/api/admin/mail";
+        String body = "{\"address\":\"new@example.test\",\"password\":\"abcd efgh ijkl mnop\"}";
+        String plain = bearer(9_100_000_000_114L, "ADMIN");
+        String owner = bearer(9_100_000_000_115L, "SUPER_ADMIN");
+
+        assertThat(admin(HttpMethod.PUT, path, body, plain).getStatus()).isEqualTo(403);
+        // app.mail.port=1: nobody answers there
+        assertThat(code(admin(HttpMethod.PUT, path, body, owner), json)).isEqualTo("409 MAIL_UNREACHABLE");
+        assertThat(jdbc.queryForObject("select count(*) from mail_account", Integer.class)).isZero();
+        JsonNode s = json.readTree(admin(HttpMethod.GET, path, null, plain).getContentAsString());
+        assertThat(s.get("source").asText()).isEqualTo("SERVER");
+        assertThat(s.get("from").asText()).isEqualTo("shop@example.test");
+
+        jdbc.update("INSERT INTO mail_account VALUES (1, 'other@example.test', 'v1:c2VhbGVkIHdpdGggYW5vdGhlciBrZXkgb2YgYW5vdGhlciBzZXJ2ZXI=', now(), 1)");
+        s = json.readTree(admin(HttpMethod.GET, path, null, owner).getContentAsString());
+        assertThat(s.get("configured").asBoolean()).as("not the server's mailbox instead").isFalse();
+        assertThat(s.get("broken").asBoolean()).isTrue();
+        assertThat(admin(HttpMethod.DELETE, path, null, owner).getContentAsString()).contains("SERVER");
+    }
+
     /** The letter is written before the change is committed (they are saved or lost together), and only once. */
     @Test
     void aLetterIsWrittenInTheTransactionOfTheChange() throws Exception {
@@ -428,6 +494,13 @@ class GuestOrderIT extends AbstractMysqlIT {
                 .notifyCustomerStatus(org.mockito.ArgumentMatchers.any());
         tx.executeWithoutResult(t -> payAndApprove(other));
         assertThat(statusOf(other)).isEqualTo("APPROVED");
+    }
+
+    private String bearer(long tgId, String role) {
+        jdbc.update("DELETE FROM admin_users WHERE telegram_user_id = ?", tgId);
+        jdbc.update("INSERT INTO admin_users (telegram_user_id, name, role, active, finance, token_version) "
+                + "VALUES (?, 'IT mail', ?, 1, 0, 0)", tgId, role);
+        return "Bearer " + jwt.issueToken(tgId, Role.ADMIN, 0);
     }
 
     private void payAndApprove(byte[] id) {

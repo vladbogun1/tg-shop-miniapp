@@ -29,8 +29,8 @@ import java.util.Optional;
 
 /**
  * The checkout of a customer who is not signed in: an e-mail instead of an account. Nobody vouches for this buyer,
- * so the order is held for an hour only, must be paid online in full, goes to a Nova Poshta branch, and the number
- * of unpaid ones is capped. {@link Checkout} places it like any other order.
+ * so the order is held for an hour only, must be paid online (in full or a prepayment, the rest on delivery), goes to
+ * a Nova Poshta branch, and the number of unpaid ones is capped. {@link Checkout} places it like any other order.
  *
  * <p>Not {@code @Transactional}: the limits are counted and the order is placed under one database lock, which has
  * to outlive the transaction.
@@ -165,7 +165,7 @@ public class GuestCheckout {
         if (!DeliveryMethod.NOVA_POSHTA.name().equalsIgnoreCase(o.deliveryMethod()) || doors) {
             throw new DomainException.BadRequest(OrderError.GUEST_BRANCH_ONLY);
         }
-        if (option(o.paymentOptionId()).filter(p -> !p.onDelivery() && !p.requiresPrepayment()).isEmpty()) {
+        if (option(o.paymentOptionId()).filter(p -> !p.onDelivery()).isEmpty()) {
             throw new DomainException.BadRequest(OrderError.GUEST_ONLINE_ONLY);
         }
     }

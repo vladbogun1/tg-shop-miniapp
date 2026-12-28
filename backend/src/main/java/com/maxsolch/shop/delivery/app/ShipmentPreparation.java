@@ -236,7 +236,7 @@ class ShipmentPreparation {
 
     /**
      * What an unpaid order placed without signing in is refused with; empty = nothing. Not the «unpaid» an admin may
-     * confirm: nothing is agreed with a guest, nothing is collected on delivery.
+     * confirm: nothing is agreed with a guest. After a prepayment the rest is collected on delivery as usual.
      */
     static List<String> guestDebt(ShippingOrder order) {
         return order.guest() && order.onlinePaymentMissing() ? List.of("Заказ оформлен без входа и не оплачен (ждём "

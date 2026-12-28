@@ -204,8 +204,14 @@ public class OrderCustomerNotifier {
             // A replacement order: the difference is paid online in the order or наложкой — their choice.
             boolean payChoice = order.getExchangeOfOrderId() != null
                     && OrderMoney.amountDueMinor(order) > 0;
-            if (payChoice) {
-                t.append(messages.get(locale, order.isGuest() ? "bot.merge.payOnline" : "bot.exchange.payChoice", money(cod) + " " + cur)).append('\n');
+            if (payChoice && order.isGuest()) {
+                long now = OrderMoney.amountDueMinor(order);
+                t.append(messages.get(locale, "bot.merge.payOnline", money(now) + " " + cur)).append('\n');
+                if (cod > now) {
+                    t.append(messages.get(locale, "bot.exchange.toPay", money(cod - now) + " " + cur)).append('\n');
+                }
+            } else if (payChoice) {
+                t.append(messages.get(locale, "bot.exchange.payChoice", money(cod) + " " + cur)).append('\n');
             } else if (cod > 0) {
                 t.append(messages.get(locale, "bot.exchange.toPay", money(cod) + " " + cur)).append('\n');
             }
@@ -294,12 +300,15 @@ public class OrderCustomerNotifier {
     /** Money arrived online (monobank) → DM the customer that the payment went through. */
     public void onPaymentReceived(Order order, long amountMinor) {
         String cur = nz(order.getCurrency());
+        // A guest has only this letter to learn from what is left to pay after a prepayment.
+        long rest = order.isGuest() && OrderMoney.amountDueMinor(order) == 0 ? OrderMoney.codMinor(order) : 0;
         // A top-up of an order that had been paid before: nothing left to check, it is paid in full.
-        boolean topUp = order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
+        boolean topUp = rest == 0 && order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
         send("onPaymentReceived (customer)", "PAYMENT_RECEIVED", order, locale -> {
             String text = messages.get(locale, "bot.paid.title") + "\n"
                     + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                    + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + " " + cur);
+                    + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + " " + cur)
+                    + (rest > 0 ? "\n" + messages.get(locale, "bot.paid.rest", money(rest) + " " + cur) : "");
             return new CustomerNote(text, orderButton(order, locale));
         });
     }

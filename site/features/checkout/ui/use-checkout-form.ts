@@ -7,7 +7,7 @@
  * Order creation is exactly the Mini App's: POST /api/orders with an Idempotency-Key per attempt, the promo code
  * sent ONLY when the server has just confirmed it, PROMO_REJECTED handled by dropping the code.
  *
- * `guest` — ordering without signing in: an e-mail on top, a branch or a parcel locker, the full payment online,
+ * `guest` — ordering without signing in: an e-mail on top, a branch or a parcel locker, payment online (in full or a prepayment),
  * no promo code and no gifts, its own endpoint. Null for a signed-in customer.
  */
 import { useRouter } from "next/navigation";

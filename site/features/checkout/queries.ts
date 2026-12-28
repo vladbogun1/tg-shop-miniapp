@@ -7,7 +7,7 @@ import { meKeys } from "@shop/customer/account/keys";
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "@shop/ui/use-latest";
 import { useOnlinePaymentOnly } from "@shop/customer/checkout/online-payment-only";
-import { useChosenPayment } from "@shop/customer/checkout/payment-choice";
+import { isOnDelivery, useChosenPayment } from "@shop/customer/checkout/payment-choice";
 import { giftProgress, guaranteedDiscountMinor, type GiftChoice } from "@shop/core/giftcase";
 import type { NpOrderDetail } from "@shop/customer/delivery/contract";
 import type { DeliveryTab } from "@shop/customer/delivery/tabs";
@@ -83,14 +83,15 @@ export function useLastOrderPrefill(d: DeliveryDraftState, target: PrefillTarget
  * offered only where the server allows it and is never switched to silently. `dueNow` is for the button and the
  * summary; the server answers with the same amountDueMinor.
  *
- * `guest` (not signed in): only the full payment online, chosen at once — there is nothing to choose from.
+ * `guest` (not signed in): online only, in full or a prepayment. A single option is chosen at once.
  */
 export function usePaymentChoice(total: number, tab: DeliveryTab, guest: boolean) {
   const { locale } = useI18n();
   const query = useQuery({ queryKey: siteCheckoutKeys.paymentOptions(locale), queryFn: () => api.checkout.paymentOptions() });
   const flagged = useOnlinePaymentOnly(api.checkout, !guest);
-  const pay = useChosenPayment(query.data, total, guest || flagged, tab);
-  if (guest && !pay.chosenId && pay.options.length > 0) pay.choose(pay.options[0].id);
+  const offered = guest ? query.data?.filter((o) => !isOnDelivery(o)) : query.data;
+  const pay = useChosenPayment(offered, total, flagged, tab);
+  if (guest && !pay.chosenId && pay.options.length === 1) pay.choose(pay.options[0].id);
   const status: "loading" | "error" | "ready" = query.isLoading ? "loading" : query.isError ? "error" : "ready";
   return { ...pay, status, noneForDelivery: !!query.data?.length && pay.options.length === 0 };
 }
