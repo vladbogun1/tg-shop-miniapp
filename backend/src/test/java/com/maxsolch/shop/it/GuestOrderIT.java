@@ -57,6 +57,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     /** The directory of branches is Nova Poshta's: the tests do not fill it. */
     @MockitoBean
     com.maxsolch.shop.order.app.DeliveryAddressCheck addressCheck;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.maxsolch.shop.mail.infra.SmtpClient smtp;
     @Autowired
     MockMvc mvc;
     @Autowired
@@ -441,6 +443,18 @@ class GuestOrderIT extends AbstractMysqlIT {
         s = json.readTree(admin(HttpMethod.GET, path, null, owner).getContentAsString());
         assertThat(s.get("configured").asBoolean()).as("not the server's mailbox instead").isFalse();
         assertThat(s.get("broken").asBoolean()).isTrue();
+        // Nothing to write with = no order that nobody could be told about, though the switch is on
+        assertThat(call(HttpMethod.GET, "/api/public/guest-checkout", null, null).getContentAsString()).contains("\"enabled\":false");
+        assertThat(code(call(HttpMethod.POST, BASE, body("buyer@example.test", phone(), 1), key()), json))
+                .isEqualTo("409 GUEST_DISABLED");
+
+        org.mockito.Mockito.doReturn(com.maxsolch.shop.mail.infra.SmtpClient.SignIn.OK).when(smtp).signIn(org.mockito.ArgumentMatchers.any());
+        for (String address : List.of("new@example.test", "newer@example.test")) {
+            MockHttpServletResponse saved = admin(HttpMethod.PUT, path, body.replace("new@example.test", address), owner);
+            assertThat(saved.getContentAsString()).contains("\"from\":\"" + address + "\"", "\"source\":\"ADMIN\"").doesNotContain("abcd");
+        }
+        assertThat(call(HttpMethod.GET, "/api/public/guest-checkout", null, null).getContentAsString()).contains("\"enabled\":true");
+        assertThat(jdbc.queryForObject("select count(*) from admin_audit_log where details like '%abcd%'", Integer.class)).isZero();
         assertThat(admin(HttpMethod.DELETE, path, null, owner).getContentAsString()).contains("SERVER");
     }
 
