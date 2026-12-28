@@ -76,7 +76,7 @@ class ShipmentHardeningTest {
 
         manual.sync(ORDER);
 
-        verify(writer).delete(eq("np-ref-1"), eq(TTN), anyString());
+        verify(writer).delete(argThat(x -> TTN.equals(x.getTtn())), anyString());
         verify(store).deactivate(ours.getId());
         verify(shipments).save(argThat(ShipmentHardeningTest::manualRow));
         verify(store, never()).syncError(any(), anyString());
@@ -87,7 +87,7 @@ class ShipmentHardeningTest {
         OrderShipment ours = activeApiCreated();
         typed(TYPED);
         doThrow(NovaPoshtaException.rejected("Document is busy")).when(writer)
-                .delete(anyString(), anyString(), anyString());
+                .delete(any(), anyString());
 
         manual.sync(ORDER);
 
@@ -115,7 +115,7 @@ class ShipmentHardeningTest {
             manual.sync(ORDER);
         }
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(shipments, never()).save(any());
         verify(store, never()).syncError(any(), anyString());
     }
@@ -127,7 +127,7 @@ class ShipmentHardeningTest {
 
         manual.sync(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(shipments, never()).save(any());
     }
 
@@ -140,7 +140,7 @@ class ShipmentHardeningTest {
 
         manual.sync(ORDER);
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         assertThat(atNp.isActive()).isFalse();
         verify(shipments).save(argThat(ShipmentHardeningTest::manualRow));
     }
@@ -165,7 +165,7 @@ class ShipmentHardeningTest {
 
         creation.create(ORDER, Options.defaults());
 
-        verify(writer, times(1)).delete(eq("np-ref-1"), eq(TTN), anyString());
+        verify(writer, times(1)).delete(argThat(x -> TTN.equals(x.getTtn())), anyString());
         verify(store).deactivate(made.getId());
         verify(store, never()).syncError(any(), anyString());
     }
@@ -182,7 +182,7 @@ class ShipmentHardeningTest {
 
         creation.create(ORDER, Options.defaults());
 
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         verify(store, never()).deactivate(any());
     }
 
@@ -197,10 +197,10 @@ class ShipmentHardeningTest {
         }
 
         verify(store, never()).syncError(any(), anyString());
-        verify(writer, never()).delete(anyString(), anyString(), anyString());
+        verify(writer, never()).delete(any(), anyString());
         // Free again: the retry does the job.
         cancellation.dropForClosedOrder(ORDER);
-        verify(writer).delete(eq("np-ref-1"), eq(TTN), anyString());
+        verify(writer).delete(argThat(x -> TTN.equals(x.getTtn())), anyString());
     }
 
     @Test

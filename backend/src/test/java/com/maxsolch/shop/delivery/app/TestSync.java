@@ -40,10 +40,8 @@ final class TestSync {
                                                 java.util.List<java.time.Duration> retryDelays) {
         NovaPoshtaHttpClient api = new NovaPoshtaHttpClient(props, new ObjectMapper(),
                 new HttpClients(new HttpClientsProperties()));
-        ObjectMapper json = new ObjectMapper();
-        NovaPoshtaSenderService sender = new NovaPoshtaSenderService(null, settings, warehouses, cities, json, clock);
         return new NovaPoshtaSyncService(api, warehouses, new NovaPoshtaUpsertService(cities, warehouses), settings,
-                clock, new com.maxsolch.shop.platform.jobs.Workers(), new NpAlerts(settings, clock), sender,
+                clock, new com.maxsolch.shop.platform.jobs.Workers(), new NpAlerts(settings, clock), NpFixtures.accounts(null),
                 retryDelays);
     }
 }

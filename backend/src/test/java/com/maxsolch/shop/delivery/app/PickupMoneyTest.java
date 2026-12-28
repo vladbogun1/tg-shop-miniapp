@@ -261,7 +261,7 @@ class PickupMoneyTest {
     @Test
     void recheckAsksOnlyAboutPickupsWhoseOrderStillWaits() {
         ShipmentTrackingService tracking = new ShipmentTrackingService(shipments, orders,
-                mock(com.maxsolch.shop.delivery.domain.NovaPoshtaGateway.class), settings, applier,
+                NpFixtures.accounts(null), settings, applier,
                 mock(LinkedParcels.class), mock(ShipmentNotifier.class), mock(NpAlerts.class), null, null, Clock.fixed(NOW, ZoneOffset.UTC));
         OrderShipment other = new OrderShipment();
         byte[] otherOrder = com.maxsolch.shop.platform.util.UuidUtil.randomBytes();
@@ -291,7 +291,8 @@ class PickupMoneyTest {
                         + "\"AfterpaymentOnGoodsCost\":\"1\",\"LightReturnNumber\":\"20450000000099\"}]"));
         ShipmentStatusApplier spy = mock(ShipmentStatusApplier.class);
         LinkedParcels linked = mock(LinkedParcels.class);
-        ShipmentTrackingService tracking = new ShipmentTrackingService(shipments, orders, gateway, settings, spy,
+        ShipmentTrackingService tracking = new ShipmentTrackingService(shipments, orders,
+                NpFixtures.accounts(gateway), settings, spy,
                 linked, mock(ShipmentNotifier.class), mock(NpAlerts.class),
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"),
                 Clock.fixed(NOW, ZoneOffset.UTC));

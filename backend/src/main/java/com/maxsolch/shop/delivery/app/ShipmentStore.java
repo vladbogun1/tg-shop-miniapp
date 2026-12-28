@@ -9,6 +9,7 @@ import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -60,7 +61,7 @@ class ShipmentStore {
             }
         }
         if (!DryRunLabels.isDry(r.number())) {
-            writer.markUncertain(p.orderId());
+            writer.markUncertain(p.orderId(), r.accountId());
         }
         log.error("NP waybill {} of order {} exists at NP but is not saved", r.number(), p.shortId(), last);
         throw new DomainException.BadRequest(DeliveryError.NP_NOT_SAVED, "ТТН " + r.number()
@@ -122,7 +123,12 @@ class ShipmentStore {
 
     private void fill(OrderShipment s, Prepared p, NpResult r, Long estimate) {
         suggestion(s, p);
-        s.setSenderWarehouseRef(p.from() == null ? null : p.from().ref());
+        if (r.accountId() != null) {
+            s.setNpAccountId(UuidUtil.toBytes(r.accountId()));
+        }
+        // Found in another cabinet after an unanswered save: this order's branch is not one of its sender's.
+        boolean sameCabinet = p.cabinet() == null || p.cabinet().id().equals(r.accountId());
+        s.setSenderWarehouseRef(p.from() == null || !sameCabinet ? null : p.from().ref());
         s.setCollectCod(p.collectCod());
         s.setCargoType(p.parcel().cargoType());
         s.setEstimateMinor(estimate);

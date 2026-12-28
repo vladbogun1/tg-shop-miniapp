@@ -35,7 +35,7 @@ class ShipmentCancellationTest {
     @Test
     void aWaybillNpNoLongerFindsIsForgottenWhenNpRefusesToDeleteIt() {
         OrderShipment s = active(ShipmentStage.NOT_FOUND);
-        doThrow(NovaPoshtaException.rejected("Document not found")).when(writer).delete(any(), any(), any());
+        doThrow(NovaPoshtaException.rejected("Document not found")).when(writer).delete(any(), any());
 
         cancellation.cancel(NpFixtures.ORDER);
 
@@ -46,7 +46,7 @@ class ShipmentCancellationTest {
     @Test
     void npDownKeepsTheWaybillEvenIfNpDoesNotFindIt() {
         active(ShipmentStage.NOT_FOUND);
-        doThrow(NovaPoshtaException.unavailable("timeout")).when(writer).delete(any(), any(), any());
+        doThrow(NovaPoshtaException.unavailable("timeout")).when(writer).delete(any(), any());
 
         assertThatThrownBy(() -> cancellation.cancel(NpFixtures.ORDER)).isInstanceOf(NovaPoshtaException.class);
         verify(store, never()).deactivate(any());
@@ -55,7 +55,7 @@ class ShipmentCancellationTest {
     @Test
     void aLiveWaybillNpRefusesToDeleteStays() {
         active(ShipmentStage.CREATED);
-        doThrow(NovaPoshtaException.rejected("no")).when(writer).delete(any(), any(), any());
+        doThrow(NovaPoshtaException.rejected("no")).when(writer).delete(any(), any());
 
         assertThatThrownBy(() -> cancellation.cancel(NpFixtures.ORDER)).isInstanceOf(NovaPoshtaException.class);
         verify(store, never()).deactivate(any());

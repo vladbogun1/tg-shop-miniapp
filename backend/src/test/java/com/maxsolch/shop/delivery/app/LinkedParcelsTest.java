@@ -7,6 +7,7 @@ import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.ParcelLink;
 import com.maxsolch.shop.delivery.domain.ShipmentStatusMapper;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
+import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.delivery.infra.ParcelLinkRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
@@ -176,7 +177,8 @@ class LinkedParcelsTest {
         when(api.call(eq("TrackingDocument"), eq("getStatusDocuments"), any(JsonNode.class))).thenReturn(node("""
                 [{"Number":"59000000000002","StatusCode":"9","Status":"Відправлення отримано"}]"""));
 
-        int n = new LinkedParcelPolling(links, linked, orders, api, settings, Clock.fixed(NOW, ZoneOffset.UTC))
+        int n = new LinkedParcelPolling(links, linked, orders, mock(OrderShipmentRepository.class),
+                NpFixtures.accounts(api), settings, Clock.fixed(NOW, ZoneOffset.UTC))
                 .pollDue();
 
         assertThat(n).isEqualTo(2);
@@ -196,7 +198,8 @@ class LinkedParcelsTest {
         SettingsService settings = mock(SettingsService.class);
         NovaPoshtaGateway api = mock(NovaPoshtaGateway.class);
         when(api.keyConfigured()).thenReturn(true);
-        assertThat(new LinkedParcelPolling(links, linked, mock(ShipmentOrders.class), api, settings,
+        assertThat(new LinkedParcelPolling(links, linked, mock(ShipmentOrders.class),
+                mock(OrderShipmentRepository.class), NpFixtures.accounts(api), settings,
                 Clock.fixed(NOW, ZoneOffset.UTC)).pollDue()).isZero();
         verify(links, never()).findDueForPoll(any(), any(), any(), any());
     }

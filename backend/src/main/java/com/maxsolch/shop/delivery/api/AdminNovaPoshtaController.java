@@ -1,10 +1,9 @@
 package com.maxsolch.shop.delivery.api;
 
 import com.maxsolch.shop.catalog.app.ParcelSizes;
-import com.maxsolch.shop.delivery.app.NovaPoshtaSenderService;
 import com.maxsolch.shop.delivery.app.NovaPoshtaService;
-import com.maxsolch.shop.delivery.app.NpSenderAdmin;
-import com.maxsolch.shop.delivery.app.NpSenderAdmin.SenderResponse;
+import com.maxsolch.shop.delivery.app.NpAccountAdmin;
+import com.maxsolch.shop.delivery.app.NpAccountAdmin.SenderResponse;
 import com.maxsolch.shop.delivery.app.NpWarehouseDto;
 import com.maxsolch.shop.delivery.app.ParcelSizeService;
 import com.maxsolch.shop.delivery.domain.ParcelPacking;
@@ -14,7 +13,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,45 +28,27 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/np")
 @RequiredAdmin
-@Tag(name = "Admin Nova Poshta", description = "Sender, API key check, parcel sizes")
+@Tag(name = "Admin Nova Poshta", description = "Sender of new waybills, parcel sizes")
 @SecurityRequirement(name = "bearer-jwt")
 public class AdminNovaPoshtaController {
 
-    private final NpSenderAdmin sender;
+    private final NpAccountAdmin accounts;
     private final NovaPoshtaService directory;
     private final ParcelSizeService parcels;
     private final ParcelSizes sizes;
 
-    public AdminNovaPoshtaController(NpSenderAdmin sender, NovaPoshtaService directory, ParcelSizeService parcels,
+    public AdminNovaPoshtaController(NpAccountAdmin accounts, NovaPoshtaService directory, ParcelSizeService parcels,
                                      ParcelSizes sizes) {
-        this.sender = sender;
+        this.accounts = accounts;
         this.directory = directory;
         this.parcels = parcels;
         this.sizes = sizes;
     }
 
     @GetMapping("/sender")
-    @Operation(summary = "The configured sender (null until loaded from the cabinet)")
+    @Operation(summary = "The sender of new waybills (null until set up)")
     public SenderResponse getSender() {
-        return sender.current();
-    }
-
-    @PostMapping("/sender/load")
-    @Operation(summary = "«Загрузить из кабинета НП»: counterparty + contact persons via the API")
-    public SenderResponse loadSender() {
-        return sender.loadFromCabinet();
-    }
-
-    @PutMapping("/sender")
-    @Operation(summary = "Save the contact, phone and sending branches")
-    public SenderResponse saveSender(@RequestBody NovaPoshtaSenderService.SenderConfig body) {
-        return sender.save(body);
-    }
-
-    @PostMapping("/check-key")
-    @Operation(summary = "«Проверить ключ»: one authorised call to Nova Poshta")
-    public NovaPoshtaSenderService.KeyCheck checkKey() {
-        return sender.checkKey();
+        return accounts.creatingSender();
     }
 
     @GetMapping("/warehouses")

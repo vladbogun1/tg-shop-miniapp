@@ -1,15 +1,21 @@
 package com.maxsolch.shop.delivery.app;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxsolch.shop.delivery.app.Prepared.NpResult;
+import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
+import com.maxsolch.shop.delivery.domain.NpAccount;
+import com.maxsolch.shop.delivery.domain.NpConnections;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.Parcel;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
+import com.maxsolch.shop.delivery.infra.NpAccountRepository;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
 import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.NpServiceType;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.platform.config.AppProperties;
 import com.maxsolch.shop.platform.jobs.DbLocks;
 import com.maxsolch.shop.platform.jobs.InMemoryLockProvider;
 import com.maxsolch.shop.settings.app.SettingsService;
@@ -17,9 +23,15 @@ import com.maxsolch.shop.settings.app.SettingsService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Orders, waybills and the lock for the unit tests of the waybill scenarios (one place to change the shapes). */
 final class NpFixtures {
@@ -45,12 +57,49 @@ final class NpFixtures {
                                      ShipmentLocks locks, ShipmentOrders orders, SettingsService settings,
                                      ShipmentCancellation cancellation) {
         return new ShipmentCreation(preparation, writer, store, locks, null, null, orders, settings, null,
-                cancellation);
+                cancellation, accounts(null));
     }
 
     static ShipmentCancellation cancellation(OrderShipmentRepository shipments, NpWaybillWriter writer,
                                              ShipmentStore store, ShipmentLocks locks) {
         return new ShipmentCancellation(shipments, writer, store, locks);
+    }
+
+    /** Ready before any stubbing starts: {@link #prepared} is called inside {@code when(...)}. */
+    private static final NpAccounts.Cabinet CABINET = accounts(null).creating();
+
+    /** The one cabinet of the shop, without a sender; {@code api} answers for it. */
+    static NpAccounts accounts(NovaPoshtaGateway api) {
+        return accounts(api, null);
+    }
+
+    static NpAccounts accounts(NovaPoshtaGateway api, NovaPoshtaSenderService.SenderConfig sender) {
+        NpConnections connections = mock(NpConnections.class);
+        when(connections.serverKey()).thenReturn("server-key");
+        when(connections.api(any())).thenReturn(api);
+        NpAccount first = new NpAccount();
+        first.setId(NpAccount.firstId());
+        first.setName("Основной");
+        first.setKeySource(NpAccount.KEY_ENV);
+        first.setCreating(true);
+        NpAccountRepository rows = mock(NpAccountRepository.class);
+        when(rows.findAll()).thenReturn(List.of(first));
+        when(rows.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(first));
+        when(rows.findByCreatingTrue()).thenReturn(Optional.of(first));
+        when(rows.findById(any())).thenReturn(Optional.of(first));
+        when(rows.count()).thenReturn(1L);
+        NpAccounts accounts = new NpAccounts(rows, keys(connections), connections,
+                new ObjectMapper().findAndRegisterModules());
+        if (sender != null) {
+            accounts.setSender(first, sender);
+        }
+        return accounts;
+    }
+
+    static NpAccountKeys keys(NpConnections connections) {
+        AppProperties props = new AppProperties();
+        props.getSecurity().setJwtSecret(Base64.getEncoder().encodeToString(new byte[32]));
+        return new NpAccountKeys(connections, props);
     }
 
     static OrderShipment shipment(String origin, ShipmentStage stage, String ttn) {
@@ -101,11 +150,11 @@ final class NpFixtures {
         return new Prepared("01020304-0506-0708-090a-0b0c0d0e0f10", "01020304", OrderStatus.APPROVED.name(),
                 NpServiceType.WAREHOUSE, null, "Харків", "wh-1", "Відділення №1", null, null, null, null,
                 "380991090362", "Петренко", "Іван", null, new Parcel(1000, 200, 150, 100, "t"), 1000_00, 0, false,
-                "Товари", LocalDate.of(2026, 11, 12), null, null, List.of(), List.of(), false, 0, active, "", "", null);
+                "Товари", LocalDate.of(2026, 11, 12), CABINET, null, List.of(), List.of(), false, 0, active, "", "", null);
     }
 
     static NpResult result() {
-        return new NpResult("np-ref-1", TTN, null, null);
+        return new NpResult("np-ref-1", TTN, null, null, CABINET.id());
     }
 
     /** Runs the listener's background work on the calling thread. */

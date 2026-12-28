@@ -29,6 +29,7 @@ import type {
   SenderConfig,
   SenderResponse,
   LinkedParcel,
+  NpAccounts,
   Shipment,
   ShipmentOptions,
   ShipmentPreview,
@@ -53,10 +54,8 @@ export const shipmentApi = {
 };
 
 export const npAdminApi = {
+  /** Отправитель кабинета, который создаёт новые ТТН. */
   sender: () => apiGet<SenderResponse>("/api/admin/np/sender"),
-  loadSender: () => apiPost<SenderResponse>("/api/admin/np/sender/load", {}),
-  saveSender: (cfg: SenderConfig) => apiPut<SenderResponse>("/api/admin/np/sender", cfg),
-  checkKey: () => apiPost<KeyCheck>("/api/admin/np/check-key", {}),
   warehouses: (cityRef: string, query: string) => apiGet<NpBranch[]>(`/api/admin/np/warehouses?cityRef=${q(cityRef)}&q=${q(query)}`),
   productSize: (id: string) => apiGet<ProductSize>(`/api/admin/np/size/products/${id}`),
   saveProductSize: (id: string, body: ProductSize) => apiPut<ProductSize>(`/api/admin/np/size/products/${id}`, body),
@@ -64,12 +63,31 @@ export const npAdminApi = {
   saveCategorySize: (id: string, size: ParcelSize) => apiPut<CategorySize>(`/api/admin/np/size/categories/${id}`, size),
 };
 
+const account = (id: string) => `/api/admin/np/accounts/${q(id)}`;
+
+/** Кабинеты НП. Каждая правка возвращает весь список. Ключ уходит на сервер и обратно не приходит. */
+export const npAccountApi = {
+  list: () => apiGet<NpAccounts>("/api/admin/np/accounts"),
+  add: (body: { name: string; key: string }) => apiPost<NpAccounts>("/api/admin/np/accounts", body),
+  rename: (id: string, name: string) => apiPut<NpAccounts>(`${account(id)}/name`, { name }),
+  changeKey: (id: string, key: string) => apiPut<NpAccounts>(`${account(id)}/key`, { key }),
+  eraseKey: (id: string) => apiDelete<NpAccounts>(`${account(id)}/key`),
+  select: (id: string) => apiPost<NpAccounts>(`${account(id)}/select`, {}),
+  close: (id: string) => apiPost<NpAccounts>(`${account(id)}/close`, {}),
+  reopen: (id: string) => apiPost<NpAccounts>(`${account(id)}/reopen`, {}),
+  remove: (id: string) => apiDelete<NpAccounts>(account(id)),
+  checkKey: (id: string) => apiPost<KeyCheck>(`${account(id)}/check-key`, {}),
+  loadSender: (id: string) => apiPost<NpAccounts>(`${account(id)}/sender/load`, {}),
+  saveSender: (id: string, cfg: SenderConfig) => apiPut<NpAccounts>(`${account(id)}/sender`, cfg),
+};
+
+/** Подписка на статусы — своя у каждого кабинета. */
 export const npWebhookApi = {
-  status: () => apiGet<WebhookStatus>("/api/admin/np/webhook"),
+  status: (id: string) => apiGet<WebhookStatus>(`${account(id)}/webhook`),
   /** Пустой `companyTin` — ЄДРПОУ/ІПН отправителя из кабинета (подставит бэкенд). */
-  subscribe: (companyTin?: string) =>
-    apiPost<WebhookSubscription>("/api/admin/np/webhook/subscribe", companyTin ? { companyTin } : {}),
-  unsubscribe: (id: string) => apiDelete<void>(`/api/admin/np/webhook/subscriptions/${q(id)}`),
+  subscribe: (id: string, companyTin?: string) =>
+    apiPost<WebhookSubscription>(`${account(id)}/webhook/subscribe`, companyTin ? { companyTin } : {}),
+  unsubscribe: (id: string, subscription: string) => apiDelete<void>(`${account(id)}/webhook/subscriptions/${q(subscription)}`),
 };
 
 /** «Коробки»: каталог НП и свои; у каталожной DELETE сервер не даёт — только «нет в наличии». */

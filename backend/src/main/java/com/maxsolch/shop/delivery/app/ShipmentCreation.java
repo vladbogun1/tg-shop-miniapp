@@ -35,11 +35,12 @@ public class ShipmentCreation {
     private final SettingsService settings;
     private final NpAlerts alerts;
     private final ShipmentCancellation cancellation;
+    private final NpAccounts accounts;
 
     ShipmentCreation(ShipmentPreparation preparation, NpWaybillWriter writer, ShipmentStore store,
                      ShipmentLocks locks, NovaPoshtaPriceService prices, ParcelSizeService parcels,
                      ShipmentOrders orders, SettingsService settings, NpAlerts alerts,
-                     ShipmentCancellation cancellation) {
+                     ShipmentCancellation cancellation, NpAccounts accounts) {
         this.preparation = preparation;
         this.writer = writer;
         this.store = store;
@@ -50,6 +51,7 @@ public class ShipmentCreation {
         this.settings = settings;
         this.alerts = alerts;
         this.cancellation = cancellation;
+        this.accounts = accounts;
     }
 
     public Preview preview(byte[] orderId, Options opt) {
@@ -64,7 +66,8 @@ public class ShipmentCreation {
                 p.date(), e.map(NovaPoshtaPriceService.Estimate::deliveryMinor).orElse(null),
                 e.map(NovaPoshtaPriceService.Estimate::codFeeMinor).orElse(null), "Получатель, наличными",
                 p.problems(), p.warnings(), p.unpaid(), p.amountDueMinor(), writer.dryRun(),
-                p.active() == null ? null : ShipmentFacts.brief(p.active(), orders.find(orderId).orElse(null)));
+                p.active() == null ? null : ShipmentFacts.brief(p.active(), orders.find(orderId).orElse(null)),
+                accounts.single() ? null : p.cabinet().name());
     }
 
     /** «Створити ТТН». */
@@ -111,7 +114,7 @@ public class ShipmentCreation {
         if (p.cityRef() == null) {
             return Optional.empty();
         }
-        return prices.estimate(p.cityRef(), p.service(), p.parcel(), p.declaredMinor(),
+        return prices.estimate(p.cabinet(), p.cityRef(), p.service(), p.parcel(), p.declaredMinor(),
                 p.collectCod() ? p.codMinor() : 0);
     }
 

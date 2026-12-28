@@ -44,6 +44,21 @@ public interface OrderShipmentRepository extends JpaRepository<OrderShipment, by
     @Query("select s from OrderShipment s where s.active = true and s.stage in :stages")
     List<OrderShipment> findActiveInStages(@Param("stages") Collection<String> stages);
 
+    /**
+     * Waybills of a cabinet that still need its key: on their way, or picked up lately (a «легке повернення» shows
+     * only on the received waybill). {@code first} = rows without a cabinet count too (from before V113).
+     */
+    @Query("select count(s) from OrderShipment s where s.origin = 'API' and s.active = true "
+            + "and (s.npAccountId = :account or (:first = true and s.npAccountId is null)) "
+            + "and (s.stage not in :done or s.receivedAt > :since) and s.createdAt > :oldest")
+    long countServedBy(@Param("account") byte[] account, @Param("first") boolean first,
+                       @Param("done") Collection<String> doneStages, @Param("since") Instant receivedSince,
+                       @Param("oldest") Instant oldest);
+
+    @Query("select count(s) > 0 from OrderShipment s where s.origin = 'API' "
+            + "and (s.npAccountId = :account or (:first = true and s.npAccountId is null))")
+    boolean anyMadeBy(@Param("account") byte[] account, @Param("first") boolean first);
+
     /** «Журнал упаковки»: active waybills made since {@code since}, newest first (a page). */
     List<OrderShipment> findByActiveTrueAndCreatedAtAfterOrderByCreatedAtDesc(Instant since, Pageable page);
 }

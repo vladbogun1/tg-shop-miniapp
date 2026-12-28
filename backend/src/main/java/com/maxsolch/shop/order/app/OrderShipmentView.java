@@ -81,7 +81,8 @@ public interface OrderShipmentView {
             @JsonInclude(NON_NULL) @Nullable Instant printedAt,
             @JsonInclude(NON_NULL) @Nullable List<String> staleReasons,
             boolean handedOver,
-            @JsonInclude(NON_NULL) @Nullable Packing packing) {
+            @JsonInclude(NON_NULL) @Nullable Packing packing,
+            @JsonInclude(NON_NULL) @Nullable String npAccount) {
 
         /** Without the packing block (the shape before V99). */
         public ShipmentBrief(String ttn, String origin, String serviceType, String stage, String statusCode,
@@ -93,7 +94,15 @@ public interface OrderShipmentView {
             this(ttn, origin, serviceType, stage, statusCode, statusText, scheduledDelivery, arrivedAt, receivedAt,
                     storagePaidFrom, returnTtn, codMinor, deliveryCostMinor, weightG, lengthMm, widthMm, heightMm,
                     trackingUrl, createdAt, lastEventAt, lastPolledAt, pollError, printedAt, staleReasons, handedOver,
-                    null);
+                    null, null);
+        }
+
+        /** With the name of the NP cabinet that made it (null = there is only one, nothing to tell apart). */
+        public ShipmentBrief withNpAccount(@Nullable String name) {
+            return new ShipmentBrief(ttn, origin, serviceType, stage, statusCode, statusText, scheduledDelivery,
+                    arrivedAt, receivedAt, storagePaidFrom, returnTtn, codMinor, deliveryCostMinor, weightG, lengthMm,
+                    widthMm, heightMm, trackingUrl, createdAt, lastEventAt, lastPolledAt, pollError, printedAt,
+                    staleReasons, handedOver, packing, name);
         }
 
         /**
@@ -104,7 +113,7 @@ public interface OrderShipmentView {
         public ShipmentBrief forCustomer() {
             return new ShipmentBrief(ttn, null, null, stage, null, statusText, null, arrivedAt, null, storagePaidFrom,
                     null, codMinor, null, null, null, null, null, trackingUrl, null, null, null, null, null, null,
-                    handedOver, null);
+                    handedOver, null, null);
         }
     }
 
