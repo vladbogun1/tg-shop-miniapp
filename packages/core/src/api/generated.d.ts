@@ -7508,14 +7508,6 @@ export interface components {
             /** Format: date-time */
             undoUntil: string;
         };
-        AiAiStateMoney: {
-            /** Format: int64 */
-            limitMicroUsd: number;
-            /** Format: int64 */
-            spentMicroUsd: number;
-            /** Format: int64 */
-            spentMinor: number;
-        };
         AiAiSummarySummary: {
             configured: boolean;
             enabled: boolean;
@@ -10411,6 +10403,14 @@ export interface components {
             /** Format: int32 */
             subscriptions: number;
         };
+        Money: {
+            /** Format: int64 */
+            limitMicroUsd: number;
+            /** Format: int64 */
+            spentMicroUsd: number;
+            /** Format: int64 */
+            spentMinor: number;
+        };
         MoneyLineDto: {
             /** Format: int64 */
             costUnitMinor: number | null;
@@ -12414,12 +12414,12 @@ export interface components {
         };
         State: {
             configured: boolean;
-            day: components["schemas"]["AiAiStateMoney"];
+            day: components["schemas"]["Money"];
             enabled: boolean;
             /** Format: int64 */
             lostRows: number;
             model: string;
-            month: components["schemas"]["AiAiStateMoney"];
+            month: components["schemas"]["Money"];
             providers: components["schemas"]["ProviderState"][];
             /** Format: int32 */
             rateMilli: number;

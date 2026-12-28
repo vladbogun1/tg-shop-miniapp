@@ -22,11 +22,11 @@ class SellerTurnoverFromMoney implements SellerTurnover {
     }
 
     @Override
-    public Map<String, Money> of(int year) {
-        Map<String, Money> out = new HashMap<>();
+    public Map<String, Flow> of(int year) {
+        Map<String, Flow> out = new HashMap<>();
         queries.between(LocalDate.of(year, 1, 1).atStartOfDay(zone.zone()).toInstant(),
                 LocalDate.of(year + 1, 1, 1).atStartOfDay(zone.zone()).toInstant())
-                .forEach((id, r) -> out.put(id, new Money(r.receivedMinor(), r.expectedMinor(), r.toShip())));
+                .forEach((id, r) -> out.put(id, new Flow(r.receivedMinor(), r.expectedMinor(), r.toShip())));
         return out;
     }
 }

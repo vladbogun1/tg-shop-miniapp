@@ -5,14 +5,16 @@ import { CreditCard, Wallet } from "lucide-react";
 import { money } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
+import { OrderSellerRow } from "@/features/seller";
 import type { AdminOrderDetail } from "../../api";
 import { codMinor } from "../../model/status";
 import { Row, Section } from "./section";
 
-export function PaymentSummary({ order }: { order: AdminOrderDetail }) {
+export function PaymentSummary({ order, onChanged }: { order: AdminOrderDetail; onChanged: () => void }) {
   const cod = codMinor(order);
   const refunded = order.refundedMinor ?? 0;
   const atPickup = order.deliveryMethod === "PICKUP" && !!order.paymentOnDelivery;
+  const unsent = (order.status === "NEW" || order.status === "APPROVED") && !order.trackingNumber && !order.admin?.archivedAt;
   return (
     <Section title="Оплата">
       <div className="flex flex-col gap-2">
@@ -45,6 +47,9 @@ export function PaymentSummary({ order }: { order: AdminOrderDetail }) {
             )}
           </span>
         </Row>
+        {order.admin && (
+          <OrderSellerRow orderId={order.id} sellerId={order.admin.sellerId} sellerName={order.admin.sellerName} editable={unsent} onChanged={onChanged} />
+        )}
       </div>
     </Section>
   );

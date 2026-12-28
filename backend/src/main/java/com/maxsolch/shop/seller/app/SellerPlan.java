@@ -28,7 +28,7 @@ class SellerPlan {
      * @param leftMinor what is left of the limit with the open orders counted in; null = no limit entered
      * @param notReady  why it cannot take new orders under the rule asked about; null = it can
      */
-    record Standing(Seller seller, SellerYear year, SellerTurnover.Money money, @Nullable Long leftMinor,
+    record Standing(Seller seller, SellerYear year, SellerTurnover.Flow money, @Nullable Long leftMinor,
                     @Nullable String notReady) {
     }
 
@@ -65,11 +65,11 @@ class SellerPlan {
 
     List<Standing> standings(SellerRule rule) {
         Map<String, SellerYear> years = store.years(year());
-        Map<String, SellerTurnover.Money> money = turnover.of(year());
+        Map<String, SellerTurnover.Flow> money = turnover.of(year());
         List<Standing> out = new ArrayList<>();
         for (Seller s : store.all()) {
             SellerYear y = years.getOrDefault(s.id(), SellerYear.EMPTY);
-            SellerTurnover.Money m = money.getOrDefault(s.id(), SellerTurnover.Money.NONE);
+            SellerTurnover.Flow m = money.getOrDefault(s.id(), SellerTurnover.Flow.NONE);
             out.add(new Standing(s, y, m, y.leftMinor(m.receivedMinor(), m.expectedMinor()), notReady(s, rule)));
         }
         return out;

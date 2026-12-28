@@ -2209,28 +2209,6 @@
         ],
         "type" : "object"
       },
-      "AiAiStateMoney" : {
-        "properties" : {
-          "limitMicroUsd" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "spentMicroUsd" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "spentMinor" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [
-          "limitMicroUsd",
-          "spentMicroUsd",
-          "spentMinor"
-        ],
-        "type" : "object"
-      },
       "AiAiSummarySummary" : {
         "properties" : {
           "configured" : {
@@ -11831,6 +11809,28 @@
         ],
         "type" : "object"
       },
+      "Money" : {
+        "properties" : {
+          "limitMicroUsd" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentMicroUsd" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "limitMicroUsd",
+          "spentMicroUsd",
+          "spentMinor"
+        ],
+        "type" : "object"
+      },
       "MoneyLineDto" : {
         "properties" : {
           "costUnitMinor" : {
@@ -18690,7 +18690,7 @@
             "type" : "boolean"
           },
           "day" : {
-            "$ref" : "#/components/schemas/AiAiStateMoney"
+            "$ref" : "#/components/schemas/Money"
           },
           "enabled" : {
             "type" : "boolean"
@@ -18703,7 +18703,7 @@
             "type" : "string"
           },
           "month" : {
-            "$ref" : "#/components/schemas/AiAiStateMoney"
+            "$ref" : "#/components/schemas/Money"
           },
           "providers" : {
             "items" : {

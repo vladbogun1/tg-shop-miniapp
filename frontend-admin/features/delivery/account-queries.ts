@@ -10,8 +10,8 @@ export function useNpAccounts() {
   return useQuery({ queryKey: deliveryKeys.accounts(), queryFn: npAccountApi.list, retry: false });
 }
 
-/** Любая правка кабинета меняет и отправителя «Отправки», и предпросмотр ТТН. */
-const AFTER = [deliveryKeys.all()];
+/** Любая правка кабинета меняет отправителя «Отправки», предпросмотр ТТН и экран «ФОПы» (ФОП = кабинет НП). */
+const AFTER = [deliveryKeys.all(), ["sellers"]];
 
 export function useAddAccount(onDone: () => void) {
   return useApiMutation({
@@ -46,7 +46,7 @@ export function useChangeAccountKey(id: string, onDone: () => void) {
 export type AccountStep = "select" | "close" | "reopen" | "eraseKey" | "remove" | "loadSender";
 
 const STEP_DONE: Record<AccountStep, string> = {
-  select: "Новые ТТН теперь создаёт этот кабинет",
+  select: "Новые заказы теперь отправляет этот кабинет",
   close: "Кабинет закрыт",
   reopen: "Кабинет снова открыт",
   eraseKey: "Ключ стёрт",

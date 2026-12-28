@@ -10,9 +10,9 @@ public interface SellerTurnover {
      * @param expectedMinor the unpaid rest of its open orders
      * @param toShip        its orders without a waybill yet
      */
-    record Money(long receivedMinor, long expectedMinor, int toShip) {
+    record Flow(long receivedMinor, long expectedMinor, int toShip) {
 
-        public static final Money NONE = new Money(0, 0, 0);
+        public static final Flow NONE = new Flow(0, 0, 0);
 
         public long takenMinor() {
             return receivedMinor + expectedMinor;
@@ -20,5 +20,5 @@ public interface SellerTurnover {
     }
 
     /** The calendar year of the shop's zone, by seller id; one without money may be missing. */
-    Map<String, Money> of(int year);
+    Map<String, Flow> of(int year);
 }
