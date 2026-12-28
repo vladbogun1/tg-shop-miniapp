@@ -85,7 +85,7 @@ class PreorderBatchServiceTest {
         when(batches.findById(5L)).thenReturn(Optional.of(batch));
         when(batches.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(settings.getBool(ProcurementSettings.PREORDER_ANY_PRODUCT)).thenReturn(true);
-        when(queue.handOut(any(), any(), anyLong(), any(), anyInt()))
+        when(queue.handOut(any(), any(), anyLong(), any(), anyInt(), anyBoolean()))
                 .thenReturn(new BatchQueue.HandOut(0, 0, 0, 0, 0));
         product = new Product();
         ReflectionTestUtils.setField(product, "id", UuidUtil.toBytes(UUID.randomUUID()));
@@ -161,8 +161,8 @@ class PreorderBatchServiceTest {
         assertThat(product.getStock()).isEqualTo(6); // the product mirrors the sum of its variants
         verify(ledger).receive(product.getId(), black.getId(), 11L, 3);
         verify(ledger).receive(product.getId(), white.getId(), 12L, 2);
-        verify(queue).handOut(product, black, 5L, Distribution.QUEUE_HOLD, 24);
-        verify(queue).handOut(product, white, 5L, Distribution.QUEUE_HOLD, 24);
+        verify(queue).handOut(product, black, 5L, Distribution.QUEUE_HOLD, 24, true);
+        verify(queue).handOut(product, white, 5L, Distribution.QUEUE_HOLD, 24, true);
     }
 
     @Test

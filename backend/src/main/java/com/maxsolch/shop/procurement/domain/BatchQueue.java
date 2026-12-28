@@ -21,8 +21,18 @@ public interface BatchQueue {
     /** What an arrival of this size would hand out; writes nothing. */
     HandOut preview(byte[] productId, byte[] variantId, int stockAfter, PreorderBatch.Distribution mode);
 
-    /** The goods of a batch arrived (stock already raised): holds go to the people in line, they are notified. */
-    HandOut handOut(Product product, ProductVariant variant, long batchId, PreorderBatch.Distribution mode, int holdHours);
+    /**
+     * The goods of a batch arrived (stock already raised): holds go to the people in line, they are notified.
+     * {@code tellShort} — so are the people nothing was left for; not when more boxes may come.
+     */
+    HandOut handOut(Product product, ProductVariant variant, long batchId, PreorderBatch.Distribution mode, int holdHours, boolean tellShort);
+
+    /** @param heldPeople have units kept for them; {@code state} — changes with anything a hand-out depends on */
+    record Standing(int heldPeople, String state) {
+    }
+
+    /** The queue of a line now; {@code lock} — nobody may change it until the end of the transaction (the product row is locked). */
+    Standing standing(byte[] productId, byte[] variantId, boolean lock);
 
     /**
      * A batch was cancelled: the people waiting for its lines are told and, with {@code closeQueue}, taken off the

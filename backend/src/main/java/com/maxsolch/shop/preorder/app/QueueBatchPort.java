@@ -17,8 +17,10 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The queue's answer to {@link BatchQueue}: procurement (below the pre-order module) asks, the queue hands
@@ -46,8 +48,16 @@ class QueueBatchPort implements BatchQueue {
     }
 
     @Override
-    public HandOut handOut(Product product, ProductVariant variant, long batchId, Distribution mode, int holdHours) {
-        return queue.handOut(product, variant, batchId, mode, holdHours, true);
+    public HandOut handOut(Product product, ProductVariant variant, long batchId, Distribution mode, int holdHours, boolean tellShort) {
+        return queue.handOut(product, variant, batchId, mode, holdHours, tellShort);
+    }
+
+    @Override
+    public Standing standing(byte[] productId, byte[] variantId, boolean lock) {
+        List<PreorderSubscription> line = lock ? subs.lockQueue(productId, variantId) : subs.queue(productId, variantId);
+        return new Standing((int) line.stream().filter(s -> s.getStatus() == Status.HELD).count(), line.stream()
+                .map(s -> s.getId() + ":" + s.getStatus() + ":" + s.getQty() + ":" + s.getHeldQty() + ":" + s.getHoldUntil())
+                .collect(Collectors.joining(",")));
     }
 
     @Override

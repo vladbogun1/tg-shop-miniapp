@@ -49,6 +49,7 @@ public class SupplyFixing {
     private final SupplyDocumentRepository documents;
     private final SupplyLineRepository lines;
     private final SupplyBatchStore batches;
+    private final SupplyBoxes boxes;
     private final BatchQueue queue;
     private final NewCardLock lock;
     private final SettingsService settings;
@@ -59,7 +60,7 @@ public class SupplyFixing {
     private final Clock clock;
 
     public SupplyFixing(SupplyCommands commands, SupplyAccess access, SupplyReview review, SupplyNewCards newCards, SupplyProjection projection,
-                        SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyBatchStore batches, BatchQueue queue, NewCardLock lock,
+                        SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyBatchStore batches, SupplyBoxes boxes, BatchQueue queue, NewCardLock lock,
                         SettingsService settings, SiteRevalidator site, CurrentActor actor, AdminDirectory admins, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.access = access;
@@ -69,6 +70,7 @@ public class SupplyFixing {
         this.documents = documents;
         this.lines = lines;
         this.batches = batches;
+        this.boxes = boxes;
         this.queue = queue;
         this.lock = lock;
         this.settings = settings;
@@ -80,8 +82,19 @@ public class SupplyFixing {
     }
 
     public SupplyMutation fix(long id, UUID key, Long version) {
+        return fix(id, key, version, false);
+    }
+
+    /** @param startBox the goods are already here: the count begins at once, «Пересчитать коробку» */
+    public SupplyMutation fix(long id, UUID key, Long version, boolean startBox) {
         try (DbLocks.Held held = lock.take()) {
-            return commands.run(id, new Command(key, version, "FIX", null), this::fix);
+            return commands.run(id, new Command(key, version, "FIX", startBox ? "BOX" : null), s -> {
+                Outcome o = fix(s);
+                if (startBox && s.getPhase() == Supply.Phase.FIXED) {
+                    boxes.open(s, null);
+                }
+                return o;
+            });
         }
     }
 

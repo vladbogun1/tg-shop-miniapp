@@ -178,6 +178,18 @@ public class Supply {
         reviewRev++;
     }
 
+    /** Goods of a box went into the accounting; {@code rest} — something is still expected. */
+    public void received(boolean rest) {
+        requireExpecting();
+        phase = rest ? Phase.PARTIAL : Phase.RECEIVED;
+    }
+
+    public void requireExpecting() {
+        if (phase != Phase.FIXED && phase != Phase.PARTIAL) {
+            throw new IllegalStateException("supply " + id + " in " + phase + " expects nothing");
+        }
+    }
+
     public boolean deleted() {
         return deletedAt != null;
     }

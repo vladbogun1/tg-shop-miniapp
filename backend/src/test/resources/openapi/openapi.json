@@ -19189,6 +19189,130 @@
         },
         "type" : "object"
       },
+      "SupplyBoxHead" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "no" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "postedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "putAside" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [
+              "COUNTING",
+              "POSTED",
+              "VOID",
+              "REVERSED",
+              "LEGACY"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "accepted",
+          "damaged",
+          "id",
+          "no",
+          "postedAt",
+          "putAside",
+          "receivedAt",
+          "state"
+        ],
+        "type" : "object"
+      },
+      "SupplyBoxRequest" : {
+        "properties" : {
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyBoxResult" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "no" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "postedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "postedBy" : {
+            "type" : "string"
+          },
+          "putAside" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyPutAside"
+            },
+            "type" : "array"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyPosted"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "enum" : [
+              "COUNTING",
+              "POSTED",
+              "VOID",
+              "REVERSED",
+              "LEGACY"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "no",
+          "postedAt",
+          "postedBy",
+          "putAside",
+          "receivedAt",
+          "rows",
+          "state"
+        ],
+        "type" : "object"
+      },
+      "SupplyBoxVoidRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyCandidate" : {
         "properties" : {
           "card" : {
@@ -19315,6 +19439,14 @@
         ],
         "type" : "object"
       },
+      "SupplyCompareRequest" : {
+        "properties" : {
+          "finishedBox" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyComparison" : {
         "properties" : {
           "differences" : {
@@ -19327,6 +19459,36 @@
         "required" : [
           "differences"
         ],
+        "type" : "object"
+      },
+      "SupplyCount" : {
+        "properties" : {
+          "again" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "marked" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplyCreateRequest" : {
@@ -19470,6 +19632,14 @@
           "type",
           "version"
         ],
+        "type" : "object"
+      },
+      "SupplyFixRequest" : {
+        "properties" : {
+          "startBox" : {
+            "type" : "boolean"
+          }
+        },
         "type" : "object"
       },
       "SupplyHistoryPage" : {
@@ -20021,6 +20191,95 @@
         ],
         "type" : "object"
       },
+      "SupplyPostRequest" : {
+        "properties" : {
+          "finishedBox" : {
+            "type" : "boolean"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyPosted" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "compareAtAfterMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "heldPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "heldQty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notified" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "priceAfterMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "priceBeforeMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "stockAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stockBefore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          },
+          "waiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "accepted",
+          "compareAtAfterMinor",
+          "damaged",
+          "goods",
+          "heldPeople",
+          "heldQty",
+          "notified",
+          "picture",
+          "priceAfterMinor",
+          "priceBeforeMinor",
+          "stockAfter",
+          "stockBefore",
+          "title",
+          "variant",
+          "waiting"
+        ],
+        "type" : "object"
+      },
       "SupplyPrice" : {
         "properties" : {
           "discountMinor" : {
@@ -20053,6 +20312,59 @@
         ],
         "type" : "object"
       },
+      "SupplyPriceChoice" : {
+        "properties" : {
+          "goods" : {
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "seen" : {
+            "type" : "string"
+          },
+          "way" : {
+            "enum" : [
+              "KEEP",
+              "SUGGESTED",
+              "MANUAL"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyPriceDecision" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "way" : {
+            "enum" : [
+              "KEEP",
+              "SUGGESTED",
+              "MANUAL"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "at",
+          "by",
+          "priceMinor",
+          "way"
+        ],
+        "type" : "object"
+      },
       "SupplyProof" : {
         "properties" : {
           "conflicts" : {
@@ -20079,6 +20391,59 @@
           "conflicts",
           "rule",
           "status"
+        ],
+        "type" : "object"
+      },
+      "SupplyPutAside" : {
+        "properties" : {
+          "again" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "enum" : [
+              "EXTRA",
+              "OTHER",
+              "UNKNOWN",
+              "DISPUTED"
+            ],
+            "type" : "string"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "again",
+          "damaged",
+          "goods",
+          "id",
+          "kind",
+          "picture",
+          "qty",
+          "title",
+          "variant"
         ],
         "type" : "object"
       },
@@ -20124,12 +20489,302 @@
         ],
         "type" : "object"
       },
+      "SupplyReceiptPreview" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "pricesLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "putAside" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recount" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyReceiptRow"
+            },
+            "type" : "array"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "waiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "accepted",
+          "expiresAt",
+          "pricesLeft",
+          "putAside",
+          "recount",
+          "rows",
+          "token",
+          "waiting"
+        ],
+        "type" : "object"
+      },
+      "SupplyReceiptPrice" : {
+        "properties" : {
+          "compareAtMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "decision" : {
+            "$ref" : "#/components/schemas/SupplyPriceDecision"
+          },
+          "fresh" : {
+            "type" : "boolean"
+          },
+          "holders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "seen" : {
+            "type" : "string"
+          },
+          "suggestedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "compareAtMinor",
+          "decision",
+          "fresh",
+          "holders",
+          "priceMinor",
+          "seen",
+          "suggestedMinor",
+          "unitMinor"
+        ],
+        "type" : "object"
+      },
+      "SupplyReceiptRow" : {
+        "properties" : {
+          "accepted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "free" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "heldPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "heldQty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notified" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/SupplyReceiptPrice"
+          },
+          "putAside" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "shown" : {
+            "type" : "boolean"
+          },
+          "state" : {
+            "enum" : [
+              "COUNT",
+              "RECOUNT",
+              "DISPUTED",
+              "READY"
+            ],
+            "type" : "string"
+          },
+          "stockAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stockBefore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          },
+          "waiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "accepted",
+          "counted",
+          "damaged",
+          "free",
+          "goods",
+          "heldPeople",
+          "heldQty",
+          "notified",
+          "picture",
+          "price",
+          "putAside",
+          "shown",
+          "state",
+          "stockAfter",
+          "stockBefore",
+          "title",
+          "variant",
+          "waiting"
+        ],
+        "type" : "object"
+      },
       "SupplyReopenRequest" : {
         "properties" : {
           "reason" : {
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SupplySheet" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "no" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplySheetRow"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "id",
+          "no",
+          "receivedAt",
+          "rows"
+        ],
+        "type" : "object"
+      },
+      "SupplySheetMark" : {
+        "properties" : {
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "words" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "counted",
+          "lineId",
+          "words"
+        ],
+        "type" : "object"
+      },
+      "SupplySheetRow" : {
+        "properties" : {
+          "again" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "marks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplySheetMark"
+            },
+            "type" : "array"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          },
+          "words" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "again",
+          "counted",
+          "damaged",
+          "goods",
+          "marks",
+          "picture",
+          "title",
+          "variant",
+          "words"
+        ],
         "type" : "object"
       },
       "SupplyShopCard" : {
@@ -20274,6 +20929,12 @@
             "type" : "array",
             "uniqueItems" : true
           },
+          "boxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyBoxHead"
+            },
+            "type" : "array"
+          },
           "cards" : {
             "items" : {
               "$ref" : "#/components/schemas/SupplyNewCard"
@@ -20381,6 +21042,7 @@
         "required" : [
           "batchId",
           "blockers",
+          "boxes",
           "cards",
           "createdAt",
           "deleted",
@@ -34533,6 +35195,514 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/boxes" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_open",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyBoxRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Open a box; when one is being counted, nothing changes — it is in the supply",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}" : {
+      "get" : {
+        "operationId" : "AdminSupplyReceivingController_sheet",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplySheet"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The blind list of a box that is being counted",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/compare" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_compare",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCompareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyReceiptPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What the receiving will do; changes nothing",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/count" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_count",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCount"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The number of one goods; without a number the row is not counted",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/post" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_post",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyPostRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Put the box on the shelf exactly as it was calculated",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/price" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_price",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyPriceChoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Agree to the retail price of one goods; the shop changes only with the receiving",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/result" : {
+      "get" : {
+        "operationId" : "AdminSupplyReceivingController_result",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyBoxResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What the box gave the shop and what was put aside",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/boxes/{box}/void" : {
+      "post" : {
+        "operationId" : "AdminSupplyReceivingController_giveUp",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyBoxVoidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Give up a box that is not received yet",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/candidates" : {
       "get" : {
         "operationId" : "AdminSupplyCatalogController_candidates",
@@ -34929,6 +36099,15 @@
             }
           }
         ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyFixRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {

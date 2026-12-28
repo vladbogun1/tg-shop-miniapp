@@ -45,7 +45,26 @@ public enum SupplyError implements ErrorCode {
     DUPLICATE_SUPPLIER,
     SUPPLIER_CHANGED,
     /** the new card is no longer among the cards of the supply */
-    CARD_GONE;
+    CARD_GONE,
+    /** everything ordered has come */
+    NO_EXPECTED_LINES,
+    /** the box is received or given up */
+    BOX_CLOSED,
+    /** some goods have no number, or must be counted once more; {@code goods} — which */
+    COUNT_INCOMPLETE,
+    /** nothing was found in the box */
+    EMPTY_BOX,
+    /** the shop is not what the person saw; {@code preview} — the new calculation */
+    PREVIEW_CHANGED,
+    /** the retail price of {@code goods} is not agreed to */
+    PRICE_CONFIRMATION_REQUIRED,
+    PRICE_CHANGED,
+    /** the number or the purchase of the goods is not the one the price was agreed for */
+    PRICE_BASIS_CHANGED,
+    /** variants of one card have one price */
+    PRODUCT_PRICE_CONFLICT,
+    /** the batch was received by the previous version of the shop */
+    RECEIVED_BEFORE;
 
     @Override
     public String code() {

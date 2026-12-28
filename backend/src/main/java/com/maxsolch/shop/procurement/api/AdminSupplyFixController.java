@@ -26,6 +26,10 @@ import static com.maxsolch.shop.procurement.api.AdminSuppliesController.VERSION;
 @SecurityRequirement(name = "bearer-jwt")
 public class AdminSupplyFixController {
 
+    /** @param startBox the goods are here: open a box at once */
+    public record SupplyFixRequest(boolean startBox) {
+    }
+
     public record SupplyReopenRequest(String reason) {
     }
 
@@ -38,8 +42,9 @@ public class AdminSupplyFixController {
     @PostMapping("/{id}/fix")
     @Operation(summary = "Fix the checked order: hidden cards for the new goods, the rest is expected; CATALOG_CHANGED in warnings — look again")
     public SupplyMutation fix(@PathVariable long id, @RequestHeader(value = KEY, required = false) UUID key,
-                              @RequestHeader(value = VERSION, required = false) Long version) {
-        return fixing.fix(id, key, version);
+                              @RequestHeader(value = VERSION, required = false) Long version,
+                              @RequestBody(required = false) SupplyFixRequest req) {
+        return fixing.fix(id, key, version, req != null && req.startBox());
     }
 
     @PostMapping("/{id}/reopen")

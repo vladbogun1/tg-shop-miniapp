@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyBoxHead;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCards;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
@@ -46,7 +47,8 @@ public final class SupplyViews {
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
-                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions, String batchId, String owner, boolean deleted,
+                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions,
+                             List<SupplyBoxHead> boxes, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
     }
 

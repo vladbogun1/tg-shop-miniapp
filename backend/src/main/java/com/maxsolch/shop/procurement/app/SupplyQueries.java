@@ -70,10 +70,11 @@ public class SupplyQueries {
     private final SupplyAccess access;
     private final AdminDirectory admins;
     private final SupplyCardValues newCards;
+    private final SupplyBoxes boxes;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
-                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyJson json) {
+                         SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -82,6 +83,7 @@ public class SupplyQueries {
         this.access = access;
         this.admins = admins;
         this.newCards = newCards;
+        this.boxes = boxes;
         this.json = json;
     }
 
@@ -109,7 +111,7 @@ public class SupplyQueries {
                 SupplyStep.of(s.getPhase(), d.blockers()), Set.copyOf(d.blockers()), sums(all, finance),
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
-                newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
+                newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), boxes.heads(id), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),
                 finance, s.getCreatedAt(), s.getUpdatedAt());
     }

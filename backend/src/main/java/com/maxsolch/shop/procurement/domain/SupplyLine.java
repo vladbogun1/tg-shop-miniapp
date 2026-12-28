@@ -183,6 +183,20 @@ public class SupplyLine {
         this.memoryKey = key;
     }
 
+    /** {@code units} of the line came, whole or broken. */
+    public void received(int units, Instant now) {
+        if (units < 1 || units > waiting()) {
+            throw new IllegalStateException("line " + id + ": " + units + " came, " + waiting() + " expected");
+        }
+        qtyReceived += units;
+        updatedAt = now;
+    }
+
+    /** Units the supplier still has to bring. */
+    public int waiting() {
+        return state != State.ACTIVE || qtyOrdered == null ? 0 : Math.max(0, qtyOrdered - qtyReceived - qtyReplaced - qtyClosed);
+    }
+
     public UUID product() {
         return UuidUtil.toUuid(productId);
     }

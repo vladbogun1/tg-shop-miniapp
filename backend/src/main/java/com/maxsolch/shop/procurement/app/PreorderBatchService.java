@@ -246,7 +246,7 @@ public class PreorderBatchService {
                 }
                 products.save(p);
                 i.setQtyArrived(arrived);
-                h = queue.handOut(p, v, b.getId(), mode, hold);
+                h = queue.handOut(p, v, b.getId(), mode, hold, true);
             }
             out.add(new ArriveLineResult(i.getId(), p.getTitle(), v == null ? null : v.getName(), arrived, stockAfter,
                     h.heldPeople(), h.heldQty(), h.notifiedPeople(), h.shortPeople(), h.freeAfter(),

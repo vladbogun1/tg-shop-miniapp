@@ -61,6 +61,19 @@ public class ProcurementCards {
     }
 
     /**
+     * The retail price a person agreed to when the goods came. The old price stays while it is above the new one. The caller holds the
+     * lock of the product and tells the site afterwards.
+     */
+    @Caching(evict = {@CacheEvict(value = "products", allEntries = true), @CacheEvict(value = "productById", allEntries = true)})
+    @Transactional
+    public void price(Product p, long minor) {
+        p.reprice(minor);
+        if (p.getCompareAtMinor() != null && p.getCompareAtMinor() <= minor) {
+            p.markDownFrom(null);
+        }
+    }
+
+    /**
      * The execution of this name, made when there is none. A product that was sold without variants and still has units cannot get
      * its first one by the way: nobody has said which variant those units are.
      */

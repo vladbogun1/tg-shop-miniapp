@@ -17,6 +17,9 @@ public interface PreorderBatchItemRepository extends JpaRepository<PreorderBatch
 
     List<PreorderBatchItem> findByProductIdOrderByIdAsc(byte[] productId);
 
+    /** The receipts of the lines of a supply. */
+    List<PreorderBatchItem> findBySupplyLineIdIn(Collection<Long> lineIds);
+
     /**
      * What the batches of the old screen that have no supply still bring. Each row is
      * {@code [productId, variantId, PreorderBatch]}, as in {@link SupplyLineRepository#expected}.

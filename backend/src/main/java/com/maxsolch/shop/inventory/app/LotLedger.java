@@ -97,6 +97,13 @@ public class LotLedger {
         return lots.save(lot);
     }
 
+    /** Units that came broken: a lot nothing can be sold from. */
+    public StockLot receiveBroken(byte[] productId, byte[] variantId, long batchItemId, int qty) {
+        StockLot lot = receive(productId, variantId, batchItemId, qty);
+        lot.setQtyLeft(0);
+        return lots.save(lot);
+    }
+
     /**
      * {@code qty} units on the shelf of {@code from} turn out to have come with a batch line: they move to that
      * line's lot (made when the line has none yet). The shelf total does not change.

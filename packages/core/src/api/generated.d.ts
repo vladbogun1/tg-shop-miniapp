@@ -4514,6 +4514,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/boxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a box; when one is being counted, nothing changes — it is in the supply */
+        post: operations["AdminSupplyReceivingController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The blind list of a box that is being counted */
+        get: operations["AdminSupplyReceivingController_sheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the receiving will do; changes nothing */
+        post: operations["AdminSupplyReceivingController_compare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The number of one goods; without a number the row is not counted */
+        post: operations["AdminSupplyReceivingController_count"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put the box on the shelf exactly as it was calculated */
+        post: operations["AdminSupplyReceivingController_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to the retail price of one goods; the shop changes only with the receiving */
+        post: operations["AdminSupplyReceivingController_price"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the box gave the shop and what was put aside */
+        get: operations["AdminSupplyReceivingController_result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/boxes/{box}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give up a box that is not received yet */
+        post: operations["AdminSupplyReceivingController_giveUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/candidates": {
         parameters: {
             query?: never;
@@ -12535,6 +12671,44 @@ export interface components {
             /** @enum {string} */
             action?: "DELETE" | "RESTORE";
         };
+        SupplyBoxHead: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: int32 */
+            damaged: number;
+            id: string;
+            /** Format: int32 */
+            no: number;
+            /** Format: date-time */
+            postedAt: string;
+            /** Format: int32 */
+            putAside: number;
+            /** Format: date-time */
+            receivedAt: string;
+            /** @enum {string} */
+            state: "COUNTING" | "POSTED" | "VOID" | "REVERSED" | "LEGACY";
+        };
+        SupplyBoxRequest: {
+            /** Format: date-time */
+            receivedAt?: string;
+        };
+        SupplyBoxResult: {
+            id: string;
+            /** Format: int32 */
+            no: number;
+            /** Format: date-time */
+            postedAt: string;
+            postedBy: string;
+            putAside: components["schemas"]["SupplyPutAside"][];
+            /** Format: date-time */
+            receivedAt: string;
+            rows: components["schemas"]["SupplyPosted"][];
+            /** @enum {string} */
+            state: "COUNTING" | "POSTED" | "VOID" | "REVERSED" | "LEGACY";
+        };
+        SupplyBoxVoidRequest: {
+            reason?: string;
+        };
         SupplyCandidate: {
             card: components["schemas"]["SupplyShopCard"];
             differences: string[];
@@ -12563,8 +12737,24 @@ export interface components {
             lineId: string;
             variant: string;
         };
+        SupplyCompareRequest: {
+            finishedBox?: boolean;
+        };
         SupplyComparison: {
             differences: components["schemas"]["SupplyDifference"][];
+        };
+        SupplyCount: {
+            /** Format: int32 */
+            again?: number;
+            /** Format: int32 */
+            counted?: number;
+            /** Format: int32 */
+            damaged?: number;
+            goods?: string;
+            marked?: {
+                [key: string]: number;
+            };
+            title?: string;
         };
         SupplyCreateRequest: {
             fileIds?: number[];
@@ -12592,6 +12782,9 @@ export interface components {
             type: string;
             /** Format: int64 */
             version: number;
+        };
+        SupplyFixRequest: {
+            startBox?: boolean;
         };
         SupplyHistoryPage: {
             items: components["schemas"]["SupplyEntry"][];
@@ -12721,6 +12914,38 @@ export interface components {
             variant: string;
             variantRu: string;
         };
+        SupplyPostRequest: {
+            finishedBox?: boolean;
+            token?: string;
+        };
+        SupplyPosted: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: int64 */
+            compareAtAfterMinor: number;
+            /** Format: int32 */
+            damaged: number;
+            goods: string;
+            /** Format: int32 */
+            heldPeople: number;
+            /** Format: int32 */
+            heldQty: number;
+            /** Format: int32 */
+            notified: number;
+            picture: string;
+            /** Format: int64 */
+            priceAfterMinor: number;
+            /** Format: int64 */
+            priceBeforeMinor: number;
+            /** Format: int32 */
+            stockAfter: number;
+            /** Format: int32 */
+            stockBefore: number;
+            title: string;
+            variant: string;
+            /** Format: int32 */
+            waiting: number;
+        };
         SupplyPrice: {
             /** Format: int64 */
             discountMinor: number;
@@ -12733,11 +12958,44 @@ export interface components {
             /** Format: int64 */
             unitMinor: number;
         };
+        SupplyPriceChoice: {
+            goods?: string;
+            /** Format: int64 */
+            priceMinor?: number;
+            seen?: string;
+            /** @enum {string} */
+            way?: "KEEP" | "SUGGESTED" | "MANUAL";
+        };
+        SupplyPriceDecision: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            /** Format: int64 */
+            priceMinor: number;
+            /** @enum {string} */
+            way: "KEEP" | "SUGGESTED" | "MANUAL";
+        };
         SupplyProof: {
             conflicts: string[];
             rule: string;
             /** @enum {string} */
             status: "PROVEN" | "MANUAL" | "UNCONFIRMED" | "QUESTION" | "BLOCKED";
+        };
+        SupplyPutAside: {
+            /** Format: int32 */
+            again: number;
+            /** Format: int32 */
+            damaged: number;
+            goods: string;
+            /** Format: int32 */
+            id: number;
+            /** @enum {string} */
+            kind: "EXTRA" | "OTHER" | "UNKNOWN" | "DISPUTED";
+            picture: string;
+            /** Format: int32 */
+            qty: number;
+            title: string;
+            variant: string;
         };
         SupplyReadState: {
             active: boolean;
@@ -12750,8 +13008,98 @@ export interface components {
             end: "FULL" | "PARTLY" | "STOPPED";
             why: string[];
         };
+        SupplyReceiptPreview: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int32 */
+            pricesLeft: number;
+            /** Format: int32 */
+            putAside: number;
+            recount: string[];
+            rows: components["schemas"]["SupplyReceiptRow"][];
+            token: string;
+            /** Format: int32 */
+            waiting: number;
+        };
+        SupplyReceiptPrice: {
+            /** Format: int64 */
+            compareAtMinor: number;
+            decision: components["schemas"]["SupplyPriceDecision"];
+            fresh: boolean;
+            /** Format: int32 */
+            holders: number;
+            /** Format: int64 */
+            priceMinor: number;
+            seen: string;
+            /** Format: int64 */
+            suggestedMinor: number;
+            /** Format: int64 */
+            unitMinor: number;
+        };
+        SupplyReceiptRow: {
+            /** Format: int32 */
+            accepted: number;
+            /** Format: int32 */
+            counted: number;
+            /** Format: int32 */
+            damaged: number;
+            /** Format: int32 */
+            free: number;
+            goods: string;
+            /** Format: int32 */
+            heldPeople: number;
+            /** Format: int32 */
+            heldQty: number;
+            /** Format: int32 */
+            notified: number;
+            picture: string;
+            price: components["schemas"]["SupplyReceiptPrice"];
+            /** Format: int32 */
+            putAside: number;
+            shown: boolean;
+            /** @enum {string} */
+            state: "COUNT" | "RECOUNT" | "DISPUTED" | "READY";
+            /** Format: int32 */
+            stockAfter: number;
+            /** Format: int32 */
+            stockBefore: number;
+            title: string;
+            variant: string;
+            /** Format: int32 */
+            waiting: number;
+        };
         SupplyReopenRequest: {
             reason?: string;
+        };
+        SupplySheet: {
+            id: string;
+            /** Format: int32 */
+            no: number;
+            /** Format: date-time */
+            receivedAt: string;
+            rows: components["schemas"]["SupplySheetRow"][];
+        };
+        SupplySheetMark: {
+            /** Format: int32 */
+            counted: number;
+            lineId: string;
+            words: string;
+        };
+        SupplySheetRow: {
+            /** Format: int32 */
+            again: number;
+            /** Format: int32 */
+            counted: number;
+            /** Format: int32 */
+            damaged: number;
+            goods: string;
+            marks: components["schemas"]["SupplySheetMark"][];
+            picture: string;
+            title: string;
+            variant: string;
+            words: string[];
         };
         SupplyShopCard: {
             active: boolean;
@@ -12791,6 +13139,7 @@ export interface components {
         SupplyView: {
             batchId: string;
             blockers: ("NO_LINES" | "QUESTIONS" | "UNCONFIRMED" | "MONEY" | "NO_RATE" | "NO_PRODUCT" | "DEFERRED")[];
+            boxes: components["schemas"]["SupplyBoxHead"][];
             cards: components["schemas"]["SupplyNewCard"][];
             /** Format: date-time */
             createdAt: string;
@@ -20509,6 +20858,228 @@ export interface operations {
             };
         };
     };
+    AdminSupplyReceivingController_open: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupplyBoxRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_sheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplySheet"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_compare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyReceiptPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_count: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCount"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_price: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPriceChoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyBoxResult"];
+                };
+            };
+        };
+    };
+    AdminSupplyReceivingController_giveUp: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyBoxVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSupplyCatalogController_candidates: {
         parameters: {
             query: {
@@ -20682,7 +21253,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupplyFixRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

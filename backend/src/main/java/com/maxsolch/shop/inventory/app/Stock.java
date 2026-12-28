@@ -142,6 +142,11 @@ public class Stock {
         }
     }
 
+    /** Broken units of a batch line: they are paid for and have a lot, but none of them is ever on the shelf. */
+    public void arriveBroken(Product product, ProductVariant variant, int units, long batchItemId) {
+        lots.receiveBroken(product.getId(), variant == null ? null : variant.getId(), batchItemId, units);
+    }
+
     // ------------------------------------------------------------------ units without a line
 
     /**
