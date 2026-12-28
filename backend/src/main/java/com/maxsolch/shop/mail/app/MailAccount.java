@@ -70,9 +70,9 @@ public class MailAccount {
     State state() {
         MailboxStore.Row row = store.find().orElse(null);
         if (row == null) {
-            return server.configured()
-                    ? new State(new Mailbox(server.getUsername().trim(), Mailbox.password(server.getPassword())), Source.SERVER, false)
-                    : new State(null, null, false);
+            String password = server.configured() ? Mailbox.password(server.getPassword()) : null;
+            return password == null ? new State(null, null, false)
+                    : new State(new Mailbox(server.getUsername().trim(), password), Source.SERVER, false);
         }
         try {
             byte[] password = box.open(row.sealedPassword(), owner(row.address()));

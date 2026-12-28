@@ -405,6 +405,10 @@ class GuestOrderIT extends AbstractMysqlIT {
         assertThat(paid.isPaid()).isTrue();
         assertThat(com.maxsolch.shop.order.domain.OrderMoney.onlinePaymentMissing(paid)).isFalse();
         assertThat(com.maxsolch.shop.order.domain.OrderMoney.codMinor(paid)).isEqualTo(20_000);
+        assertThat(admin(HttpMethod.POST, "/api/admin/orders/" + UuidUtil.toString(id) + "/guest/letter", null,
+                bearer(9_100_000_000_116L, "ADMIN")).getStatus()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select body_text from mail_outbox where ref_id = ? order by id desc limit 1", String.class, id))
+                .containsPattern("При отриманні на Новій пошті: 200").doesNotContain("Зараз онлайн");
         assertThat(statusOf(id)).isEqualTo("APPROVED");
     }
 

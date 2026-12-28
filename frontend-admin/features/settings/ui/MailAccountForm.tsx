@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { Input } from "@/components/ui/Input";
 import { useMailConnect } from "../queries";
 
+interface Props {
+  initialAddress: string;
+  onClose?: () => void;
+  /** Кнопка рядом с «Сохранить»: забыть ящик, пароль которого больше не читается. */
+  clearButton?: ReactNode;
+}
+
 /** Ящик и пароль приложения. Сервер проверяет вход сразу, поэтому опечатка не сохранится. */
-export function MailAccountForm({ initialAddress, onClose }: { initialAddress: string; onClose?: () => void }) {
+export function MailAccountForm({ initialAddress, onClose, clearButton }: Props) {
   const [address, setAddress] = useState(initialAddress);
   const [password, setPassword] = useState("");
   const connect = useMailConnect(() => {
@@ -56,6 +63,7 @@ export function MailAccountForm({ initialAddress, onClose }: { initialAddress: s
             Отмена
           </Button>
         )}
+        {clearButton}
       </div>
     </form>
   );

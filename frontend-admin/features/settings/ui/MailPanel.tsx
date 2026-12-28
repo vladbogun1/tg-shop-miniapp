@@ -35,7 +35,7 @@ function NotConnected({ broken, owner }: { broken: boolean; owner: boolean }) {
           ? "Сохранённый пароль на этом сервере не читается, письма не уходят. Впишите почту и пароль заново."
           : "Почта не подключена, поэтому «Заказ без входа» включить нельзя."}
       </p>
-      {owner ? <MailAccountForm initialAddress="" /> : <p className="text-[13px] text-[var(--text-muted)]">Подключить почту может только главный админ.</p>}
+      {owner ? <MailAccountForm initialAddress="" clearButton={broken ? <DisconnectButton /> : undefined} /> : <p className="text-[13px] text-[var(--text-muted)]">Подключить почту может только главный админ.</p>}
     </div>
   );
 }
@@ -77,7 +77,7 @@ function DisconnectButton() {
   const ask = async () => {
     const ok = await confirm({
       title: "Отключить почту?",
-      message: "Покупатели, которые заказали без Telegram, перестанут получать статусы, чеки и ссылки на заказ.",
+      message: "Покупатели, которые заказали без Telegram, перестанут получать статусы, чеки и ссылки на заказ (если на сервере не задана запасная почта).",
       confirmLabel: "Отключить",
       danger: true,
     });

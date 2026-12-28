@@ -99,6 +99,9 @@ public class GuestMail {
         long onDelivery = OrderMoney.codMinor(order) - now;
         if (now > 0 && onDelivery > 0) {
             t.append(messages.get(locale, "mail.guest.prepay", MoneyFormat.uah(now), MoneyFormat.uah(onDelivery))).append('\n');
+        } else if (onDelivery > 0 && (order.getStatus() == OrderStatus.NEW || order.getStatus() == OrderStatus.APPROVED)) {
+            // The link sent again after the prepayment.
+            t.append(messages.get(locale, "bot.paid.rest", MoneyFormat.uah(onDelivery))).append('\n');
         }
         t.append('\n');
         if (order.getStatus() == OrderStatus.NEW && !order.isPaid() && order.getPaymentDueAt() != null) {
