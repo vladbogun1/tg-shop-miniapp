@@ -1,0 +1,97 @@
+/**
+ * Website, a customer without Telegram: orders with an e-mail and a prepayment, pays (fake monobank), gets the letters
+ * (fake mail server) and opens the order from a letter in another browser with the last digits of the phone.
+ */
+import { request } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
+import { API_URL, SITE_URL } from "../env.js";
+import { login } from "../global-setup.js";
+import { letterTo } from "../lib/mailbox.js";
+import { FakeMono } from "../lib/mono.js";
+import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
+
+test.use({ baseURL: SITE_URL });
+
+/** The switch is on only here: the other specs pin the checkout that asks a visitor to sign in. */
+async function guestCheckout(on: boolean): Promise<void> {
+  const ctx = await request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${await login()}` } });
+  try {
+    if (on) {
+      const mail = await ctx.put("/api/admin/mail", { data: { address: "shop@example.test", password: "abcd efgh ijkl mnop" } });
+      expect(mail.status(), await mail.text()).toBe(200);
+    }
+    const saved = await ctx.put("/api/admin/settings", { data: { values: { "checkout.guestEnabled": on } } });
+    expect(saved.status(), await saved.text()).toBe(200);
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+test.beforeAll(() => guestCheckout(true));
+test.afterAll(() => guestCheckout(false));
+
+test("без входу: e-mail → передоплата → лист із залишком → замовлення з листа в іншому браузері", async ({ page, browser }, info) => {
+  const email = `guest-${info.project.name}-${Date.now()}@example.test`;
+  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
+
+  await addToCartFromProduct(page, "e2e-kepka");
+  await page.goto("/checkout");
+
+  await test.step("форма: e-mail обов'язковий, жодна оплата не вибрана наперед", async () => {
+    await expect(page.getByRole("heading", { name: "Замовлення без входу" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Промокод" })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: /Полная оплата онлайн/ })).not.toBeChecked();
+    await expect(page.getByRole("radio", { name: /Предоплата 100/ })).not.toBeChecked();
+    await fillCheckoutContactsAndBranch(page);
+    await page.getByRole("radio", { name: /Предоплата 100/ }).click();
+    await page.getByRole("button", { name: "Оформити замовлення" }).click();
+    await expect(page.getByText("Вкажіть e-mail, наприклад name@gmail.com")).toBeVisible();
+    await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+    await expect(page.getByText(/Оплата 100 ₴ — на наступному кроці, у вас буде 60 хв/)).toBeVisible();
+    await shot("checkout");
+    await page.getByRole("button", { name: "Оформити замовлення" }).click();
+  });
+
+  const orderUrl = /\/o\/([0-9a-f-]{36})/;
+  await expect(page).toHaveURL(orderUrl);
+  const id = orderUrl.exec(page.url())![1];
+  await expect(page.getByText("Очікує оплати").first()).toBeVisible();
+  await shot("order-new");
+
+  const placed = await letterTo(email, "Зараз онлайн");
+  expect(placed).toMatch(/Зараз онлайн: 100[^\n]*при отриманні на Новій пошті: 249/i);
+
+  await test.step("передоплата", async () => {
+    await page.getByRole("button", { name: /^Оплатити/ }).first().click();
+    const src = await page.getByRole("dialog").locator("iframe").getAttribute("src");
+    const mono = await FakeMono.create();
+    try {
+      expect(await mono.webhook(src!.split("/pay/")[1].split(/[?#]/)[0])).toBe(200);
+    } finally {
+      await mono.dispose();
+    }
+    const paid = await letterTo(email, /249[^\n]*₴/);
+    expect(paid).toContain("249");
+    await page.goto(`/o/${id}`);
+    await expect(page.getByText("249 ₴").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Оплатити/ })).toHaveCount(0);
+    // The chat of the order works by the guest's cookie, too.
+    await expect(page.getByText(/Підключення/)).toHaveCount(0);
+    await shot("order-prepaid");
+  });
+
+  await test.step("посилання з листа в іншому браузері", async () => {
+    const link = new RegExp(`${SITE_URL}/\\S*o/${id}#\\S+`).exec(placed)![0];
+    const other = await browser.newContext({ locale: "uk-UA" });
+    try {
+      const guest = await other.newPage();
+      await guest.goto(link);
+      await guest.getByRole("textbox", { name: "Останні 4 цифри телефону" }).fill("4567");
+      await guest.getByRole("button", { name: "Відкрити замовлення" }).click();
+      await expect(guest.getByText("E2E Кепка").first()).toBeVisible();
+      await expect(guest.getByText("249 ₴").first()).toBeVisible();
+    } finally {
+      await other.close();
+    }
+  });
+});

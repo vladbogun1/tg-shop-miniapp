@@ -38,6 +38,10 @@ export const FAKE_AI_URL = `http://localhost:${FAKE_AI_PORT}`;
 export const MINIAPP_URL = `http://localhost:${MINIAPP_PORT}`;
 export const SITE_URL = `http://localhost:${SITE_PORT}`;
 export const FAKE_MONO_URL = `http://localhost:${FAKE_MONO_PORT}`;
+/** The mail server stand-in (lib/fake-smtp.mjs): the letters are read over HTTP. */
+export const FAKE_SMTP_PORT = Number(env("E2E_FAKE_SMTP_PORT", "18193"));
+export const FAKE_SMTP_HTTP_PORT = Number(env("E2E_FAKE_SMTP_HTTP_PORT", "18192"));
+export const FAKE_SMTP_URL = `http://localhost:${FAKE_SMTP_HTTP_PORT}`;
 /** Copies of frontend / site that get built for the run (the real app dirs keep their own .next). */
 export const MINIAPP_BUILD_DIR = env("E2E_MINIAPP_DIR", path.join(REPO_ROOT, ".e2e-miniapp"));
 export const SITE_BUILD_DIR = env("E2E_SITE_DIR", path.join(REPO_ROOT, ".e2e-site"));
@@ -156,6 +160,9 @@ function customerBackendEnv() {
     ALLOW_UNSIGNED_INIT_DATA: "true",
     MONOBANK_TOKEN: "e2e-fake-monobank-token",
     MONOBANK_API_URL: FAKE_MONO_URL,
+    MAIL_HOST: "127.0.0.1",
+    MAIL_PORT: String(FAKE_SMTP_PORT),
+    MAIL_TLS: "false",
     WEBAPP_BASE_URL: MINIAPP_URL,
     SITE_BASE_URL: SITE_URL,
   };

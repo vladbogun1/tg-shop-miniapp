@@ -22,6 +22,9 @@ import {
   E2E_DIR,
   FAKE_MONO_PORT,
   FAKE_MONO_URL,
+  FAKE_SMTP_HTTP_PORT,
+  FAKE_SMTP_PORT,
+  FAKE_SMTP_URL,
   REPO_ROOT,
   backendEnv,
 } from "./env.js";
@@ -65,6 +68,14 @@ export default defineConfig({
       url: `${API_URL}/actuator/health/readiness`,
       env: backendEnv({ customer: true }),
       timeout: 180_000,
+      reuseExistingServer: !CI,
+    },
+    {
+      name: "fake-mail",
+      command: `node lib/fake-smtp.mjs`,
+      cwd: E2E_DIR,
+      url: `${FAKE_SMTP_URL}/__e2e/letters`,
+      env: { E2E_FAKE_SMTP_PORT: String(FAKE_SMTP_PORT), E2E_FAKE_SMTP_HTTP_PORT: String(FAKE_SMTP_HTTP_PORT) },
       reuseExistingServer: !CI,
     },
     {
