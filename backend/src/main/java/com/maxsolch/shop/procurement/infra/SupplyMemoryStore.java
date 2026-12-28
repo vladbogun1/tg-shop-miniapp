@@ -28,6 +28,9 @@ public class SupplyMemoryStore {
 
     private static final String LAST = "(SELECT MAX(r.id) FROM supply_events r WHERE r.memory_key = e.memory_key AND r.event_type = '" + REVOKED + "')";
 
+    /** What came in a box that was taken back proves nothing. */
+    private static final String STANDS = " AND NOT EXISTS (SELECT 1 FROM supply_boxes b WHERE b.id = e.box_id AND b.state = 'REVERSED')";
+
     private final JdbcTemplate jdbc;
 
     public SupplyMemoryStore(JdbcTemplate jdbc) {
@@ -37,7 +40,7 @@ public class SupplyMemoryStore {
     /** Observations nobody has revoked since. */
     public List<Mark> observed() {
         return jdbc.query("SELECT e.memory_key, e.after_data FROM supply_events e WHERE e.memory_key IS NOT NULL AND e.event_type = '" + OBSERVED
-                + "' AND e.id > COALESCE(" + LAST + ", 0) ORDER BY e.id", (rs, i) -> new Mark(rs.getBytes(1), rs.getString(2)));
+                + "' AND e.id > COALESCE(" + LAST + ", 0)" + STANDS + " ORDER BY e.id", (rs, i) -> new Mark(rs.getBytes(1), rs.getString(2)));
     }
 
     /** What people chose for words that were observed, after the last revocation of them. */
@@ -55,7 +58,7 @@ public class SupplyMemoryStore {
     /** There is something to revoke. */
     public boolean known(byte[] key) {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM supply_events e WHERE e.memory_key = ? AND e.event_type = '" + OBSERVED
-                + "' AND e.id > COALESCE(" + LAST + ", 0))", Boolean.class, (Object) key));
+                + "' AND e.id > COALESCE(" + LAST + ", 0)" + STANDS + ")", Boolean.class, (Object) key));
     }
 
     /** The live supplies that have a line with these words. */

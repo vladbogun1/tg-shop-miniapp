@@ -28,5 +28,8 @@ public interface StockLotRepository extends JpaRepository<StockLot, Long> {
 
     List<StockLot> findByBatchItemIdIn(Collection<Long> batchItemIds);
 
+    /** Something was split off one of these lots. */
+    boolean existsByFifoOriginIdIn(Collection<Long> lotIds);
+
     List<StockLot> findByQtyLeftGreaterThan(int qty);
 }

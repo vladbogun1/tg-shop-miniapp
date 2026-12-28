@@ -185,10 +185,40 @@ public class SupplyLine {
 
     /** {@code units} of the line came, whole or broken. */
     public void received(int units, Instant now) {
+        requireWaiting(units);
+        qtyReceived += units;
+        updatedAt = now;
+    }
+
+    /** Other goods were kept instead of {@code units} of the line. */
+    public void replaced(int units, Instant now) {
+        requireWaiting(units);
+        qtyReplaced += units;
+        updatedAt = now;
+    }
+
+    private void requireWaiting(int units) {
         if (units < 1 || units > waiting()) {
             throw new IllegalStateException("line " + id + ": " + units + " came, " + waiting() + " expected");
         }
-        qtyReceived += units;
+    }
+
+    /** Receipts of the line were taken back: the units are expected again. */
+    public void expectedAgain(int received, int replaced, Instant now) {
+        if (received < 0 || replaced < 0 || received > qtyReceived || replaced > qtyReplaced) {
+            throw new IllegalStateException("line " + id + ": " + received + "+" + replaced + " back of " + qtyReceived + "+" + qtyReplaced);
+        }
+        qtyReceived -= received;
+        qtyReplaced -= replaced;
+        updatedAt = now;
+    }
+
+    /** The purchase was entered by mistake. */
+    public void cancelled(Instant now) {
+        if (qtyReceived + qtyReplaced > 0) {
+            throw new IllegalStateException("line " + id + " has receipts");
+        }
+        state = State.CANCELLED;
         updatedAt = now;
     }
 

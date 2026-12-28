@@ -1,0 +1,129 @@
+package com.maxsolch.shop.procurement.app;
+
+import com.maxsolch.shop.catalog.app.ProcurementCards;
+import com.maxsolch.shop.catalog.app.Products;
+import com.maxsolch.shop.catalog.domain.Product;
+import com.maxsolch.shop.catalog.domain.ProductVariant;
+import com.maxsolch.shop.inventory.app.ReceivedUnits;
+import com.maxsolch.shop.inventory.app.ReceivedUnits.Received;
+import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
+import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyError;
+import com.maxsolch.shop.procurement.domain.SupplyLine;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
+import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Tag;
+import com.maxsolch.shop.procurement.domain.receiving.PriceTrail;
+import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
+import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
+import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/** The way back of {@link ReceiptShelf}: the units, their lots, the receipts, the counters of the lines and the prices — all or nothing. */
+@Component
+class ReceiptRemoval {
+
+    private final PreorderBatchRepository batches;
+    private final PreorderBatchItemRepository items;
+    private final SupplyLineRepository lines;
+    private final Products products;
+    private final ReceivedUnits shelf;
+    private final ProcurementCards cards;
+    private final ExtraPurchase purchases;
+    private final Clock clock;
+
+    ReceiptRemoval(PreorderBatchRepository batches, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, ReceivedUnits shelf,
+                   ProcurementCards cards, ExtraPurchase purchases, Clock clock) {
+        this.batches = batches;
+        this.items = items;
+        this.lines = lines;
+        this.products = products;
+        this.shelf = shelf;
+        this.cards = cards;
+        this.purchases = purchases;
+        this.clock = clock;
+    }
+
+    /**
+     * Within the transaction of the command, the supply is locked.
+     *
+     * @param bought lines that exist only because of these receipts
+     * @return whether every price is as it was; false — somebody has decided about one since, and it stays
+     */
+    boolean remove(Supply s, List<PreorderBatchItem> receipts, Collection<Long> bought, PriceTrail.Cut prices) {
+        batches.findForUpdate(s.getBatchId()).orElseThrow();
+        Map<String, List<PreorderBatchItem>> byCard = receipts.stream()
+                .collect(Collectors.groupingBy(i -> UuidUtil.toString(i.getProductId()), TreeMap::new, Collectors.toList()));
+        // every card is locked before anything is touched, in the order all receivings use
+        Map<String, Product> locked = byCard.keySet().stream().sorted().collect(Collectors.toMap(id -> id,
+                id -> products.findByIdForUpdate(UuidUtil.toBytes(UUID.fromString(id))).orElseThrow(() -> gone(id)), (a, b) -> a, TreeMap::new));
+        boolean asBefore = true;
+        for (Map.Entry<String, Product> e : locked.entrySet()) {
+            Product p = e.getValue();
+            takeOff(p, byCard.get(e.getKey()));
+            asBefore &= priceBack(p, prices);
+            products.save(p);
+        }
+        expectAgain(s, receipts, bought);
+        items.deleteAll(receipts);
+        return asBefore;
+    }
+
+    private void takeOff(Product p, List<PreorderBatchItem> receipts) {
+        Map<String, List<PreorderBatchItem>> byGoods = receipts.stream()
+                .collect(Collectors.groupingBy(i -> Known.key(UuidUtil.toUuid(i.getProductId()), i.getVariantId() == null ? null : UuidUtil.toUuid(i.getVariantId())),
+                        TreeMap::new, Collectors.toList()));
+        byGoods.forEach((goods, own) -> {
+            Choice c = BoxGoods.parse(goods);
+            ProductVariant v = c.variantId() == null ? null : p.variant(UuidUtil.toBytes(c.variantId()));
+            if (c.variantId() == null ? p.hasVariants() : v == null) {
+                throw gone(goods);
+            }
+            ReceivedUnits.Refusal no = shelf.takeBack(p, v, own.stream()
+                    .map(i -> new Received(i.getId(), i.getQtyArrived(), i.getReceiptKind() == PreorderBatchItem.Receipt.DAMAGED)).toList());
+            if (no != null) {
+                throw new DomainException.Conflict(no == ReceivedUnits.Refusal.HELD ? SupplyError.HOLD_CONFLICT : SupplyError.UNITS_USED)
+                        .withDetails(Map.of("goods", goods));
+            }
+        });
+    }
+
+    private boolean priceBack(Product p, PriceTrail.Cut prices) {
+        UUID id = UuidUtil.toUuid(p.getId());
+        Tag back = prices.back(id, new Tag(p.getPriceMinor(), p.getCompareAtMinor(), p.getPriceVersion()));
+        if (back == null) {
+            return !prices.changed(id);
+        }
+        cards.priceBack(p, back.priceMinor(), back.compareAtMinor());
+        return true;
+    }
+
+    private void expectAgain(Supply s, List<PreorderBatchItem> receipts, Collection<Long> bought) {
+        Instant now = clock.instant();
+        List<SupplyLine> all = lines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(s.getId());
+        Map<Long, List<PreorderBatchItem>> byLine = receipts.stream().collect(Collectors.groupingBy(PreorderBatchItem::getSupplyLineId));
+        all.stream().filter(l -> byLine.containsKey(l.getId())).sorted(Comparator.comparing(SupplyLine::getId)).forEach(l -> {
+            Map<Boolean, Integer> units = byLine.get(l.getId()).stream().collect(Collectors.partitioningBy(
+                    i -> i.getReceiptKind() == PreorderBatchItem.Receipt.REPLACEMENT, Collectors.summingInt(PreorderBatchItem::getQtyArrived)));
+            l.expectedAgain(units.get(false), units.get(true), now);
+        });
+        purchases.drop(all.stream().filter(l -> bought.contains(l.getId())).toList(), now);
+        s.received(all.stream().anyMatch(l -> l.waiting() > 0));
+    }
+
+    private static DomainException.Conflict gone(String goods) {
+        return new DomainException.Conflict(SupplyError.PRODUCT_GONE).withDetails(Map.of("goods", goods));
+    }
+}

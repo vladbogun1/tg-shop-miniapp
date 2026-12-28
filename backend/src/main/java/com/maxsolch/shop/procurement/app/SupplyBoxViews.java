@@ -86,7 +86,34 @@ public final class SupplyBoxViews {
                                int notified) {
     }
 
+    /**
+     * @param left        whole units nobody has decided about, {@code leftDamaged} — broken ones
+     * @param counted     false — the counts differ: how many there are comes first
+     */
     public record SupplyPutAside(int id, String goods, String title, String variant, String picture, Discrepancies.Kind kind, int qty, int damaged,
-                                 Integer again) {
+                                 Integer again, boolean counted, int left, int leftDamaged, List<SupplyDecision> decisions) {
+    }
+
+    /**
+     * @param goods      what it turned out to be; null — nothing went on the shelf
+     * @param priceMinor the retail price it left
+     */
+    public record SupplyDecision(int id, Discrepancies.Action action, int qty, int damaged, String goods, String title, String variant, Long priceMinor,
+                                 String note, String by, Instant at, boolean undone) {
+    }
+
+    /**
+     * What to do with a thing that was put aside.
+     *
+     * @param item       its number in the box
+     * @param qty        of a disputed thing that is counted — how many there really are
+     * @param goods      the card of a thing the box did not know
+     * @param lineId     the ordered line it is kept instead of
+     * @param unitMinor  the purchase of one bought besides the order, UAH
+     * @param extraMinor paid on top for all the replaced ones, UAH
+     * @param note       where the money is seen from, why it is free, what the supplier said
+     */
+    public record SupplyResolution(long box, int item, Discrepancies.Action action, int qty, Integer damaged, String goods, Long lineId, Long unitMinor,
+                                   Long extraMinor, String note) {
     }
 }

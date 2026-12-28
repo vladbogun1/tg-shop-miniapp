@@ -11,6 +11,7 @@ import com.maxsolch.shop.procurement.domain.BatchQueue.Standing;
 import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
+import com.maxsolch.shop.procurement.domain.RetailPrice;
 import com.maxsolch.shop.procurement.domain.SupplyBox;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
@@ -30,6 +31,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -52,6 +55,13 @@ class ReceiptCalculation {
      */
     record Position(Row row, Product product, ProductVariant variant, Tag tag, Long suggested, Long unit, String basis, Standing queue, HandOut handOut,
                     int stock) {
+
+        /** The purchase was a plan until its line got an id. */
+        Position of(long line) {
+            Row bought = new Row(row.goods(), row.state(), row.counted(), row.receipts().stream()
+                    .map(r -> new Receipt(line, r.unitFrom(), r.qty(), r.unitMinor(), r.damaged())).toList(), row.extra(), row.extraDamaged(), row.waiting());
+            return new Position(bought, product, variant, tag, suggested, unit, basis, queue, handOut, stock);
+        }
     }
 
     /** @param positions of the rows whose goods are in the catalogue, in the order products are locked */
@@ -88,7 +98,18 @@ class ReceiptCalculation {
         return new Calculated(plan, out, state(plan, out, box, batch, finished));
     }
 
-    private List<Expected> expected(List<SupplyLine> own) {
+    /**
+     * The same for goods of a box that were put aside.
+     *
+     * @param what the decision about them: the calculation is good only for it
+     */
+    Calculated of(Row r, String what, List<SupplyLine> own, SupplyBox box, PreorderBatch batch, boolean lock) {
+        ReceiptPlan plan = new ReceiptPlan(List.of(r), true);
+        List<Position> one = List.of(position(r, cards(List.of(r), lock), own, batch, lock));
+        return new Calculated(plan, one, what + "|" + state(plan, one, box, batch, true));
+    }
+
+    List<Expected> expected(List<SupplyLine> own) {
         Map<Long, List<Units>> taken = items.findBySupplyLineIdIn(own.stream().map(SupplyLine::getId).toList()).stream().filter(i -> !i.plan())
                 .collect(Collectors.groupingBy(PreorderBatchItem::getSupplyLineId,
                         Collectors.mapping(i -> new Units(i.getUnitFrom(), i.getQtyArrived()), Collectors.toList())));
@@ -122,15 +143,23 @@ class ReceiptCalculation {
             throw new DomainException.Conflict(SupplyError.PRODUCT_GONE).withDetails(Map.of("goods", r.goods()));
         }
         Tag tag = new Tag(p.getPriceMinor(), p.getCompareAtMinor(), p.getPriceVersion());
-        List<SupplyLine> paid = own.stream().filter(l -> c.productId().equals(l.product()) && l.getNetUahMinor() > 0).toList();
-        Long suggested = SupplyCardValues.suggested(paid);
         List<Receipt> whole = r.receipts().stream().filter(x -> !x.damaged()).toList();
+        Long suggested = suggested(c.productId(), own, whole);
         Long unit = whole.isEmpty() ? null : whole.stream().mapToLong(Receipt::unitMinor).max().getAsLong();
         int stock = Lines.stockOf(p, v);
         Standing standing = queue.standing(p.getId(), variantId, lock);
         HandOut h = r.accepted() == 0 || !onSale(p) ? new HandOut(0, 0, 0, 0, stock + r.accepted())
                 : queue.preview(p.getId(), variantId, stock + r.accepted(), batch.distributionEnum());
         return new Position(r, p, v, tag, suggested, unit, tag + "|" + suggested + "|" + whole, standing, h, stock);
+    }
+
+    /** By the dearest purchase of the card: its lines of the supply, and what came instead of other goods or besides the order. */
+    private static Long suggested(UUID product, List<SupplyLine> own, List<Receipt> whole) {
+        List<SupplyLine> paid = own.stream().filter(l -> product.equals(l.product()) && l.getNetUahMinor() > 0).toList();
+        Set<Long> ordered = paid.stream().map(SupplyLine::getId).collect(Collectors.toSet());
+        Long byLines = SupplyCardValues.suggested(paid);
+        OptionalLong others = whole.stream().filter(x -> x.unitMinor() > 0 && !ordered.contains(x.lineId())).mapToLong(x -> RetailPrice.suggested(x.unitMinor())).max();
+        return others.isEmpty() ? byLines : Long.valueOf(Math.max(others.getAsLong(), byLines == null ? 0 : byLines));
     }
 
     /** Goods nobody sees are kept for nobody and announced to nobody. */

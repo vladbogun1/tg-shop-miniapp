@@ -102,6 +102,25 @@ public class SupplyBox {
         this.discrepancies = discrepancies;
     }
 
+    /** What people decided about the things that were put aside. */
+    public void decided(String discrepancies) {
+        requirePosted();
+        this.discrepancies = discrepancies;
+    }
+
+    /** Everything it put on the shelf is off it again. */
+    public void takenBack(Instant now) {
+        requirePosted();
+        this.state = State.REVERSED;
+        this.reversedAt = now;
+    }
+
+    private void requirePosted() {
+        if (state != State.POSTED) {
+            throw new IllegalStateException("box " + id + " is " + state);
+        }
+    }
+
     public void givenUp() {
         requireCounting();
         this.state = State.VOID;

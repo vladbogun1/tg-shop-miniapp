@@ -180,6 +180,12 @@ public class SupplyDocument {
         }
     }
 
+    /** The purchase it stood for was entered by mistake. */
+    public void excluded(Instant now) {
+        state = State.EXCLUDED;
+        updatedAt = now;
+    }
+
     /** The supply is deleted, cancelled or merged — or back: its order numbers are free or taken again. */
     public void orderLive(boolean live) {
         this.orderLive = live;

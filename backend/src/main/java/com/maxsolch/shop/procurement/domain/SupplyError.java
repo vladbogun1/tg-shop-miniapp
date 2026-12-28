@@ -64,7 +64,15 @@ public enum SupplyError implements ErrorCode {
     /** variants of one card have one price */
     PRODUCT_PRICE_CONFLICT,
     /** the batch was received by the previous version of the shop */
-    RECEIVED_BEFORE;
+    RECEIVED_BEFORE,
+    /** what the thing cost or which ordered goods it replaces is not said */
+    SOURCE_MISSING,
+    /** nothing is left to decide about, or the decision was taken back */
+    ALREADY_RESOLVED,
+    /** some of the units were sold, written off or moved since */
+    UNITS_USED,
+    /** the units are kept for people in the queue */
+    HOLD_CONFLICT;
 
     @Override
     public String code() {

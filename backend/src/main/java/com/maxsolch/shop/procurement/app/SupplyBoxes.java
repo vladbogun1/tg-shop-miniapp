@@ -7,6 +7,7 @@ import com.maxsolch.shop.procurement.app.BoxGoods.Face;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyBoxHead;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyBoxResult;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyCount;
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyDecision;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPosted;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPutAside;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplySheet;
@@ -24,6 +25,7 @@ import com.maxsolch.shop.procurement.domain.receiving.BoxCounts;
 import com.maxsolch.shop.procurement.domain.receiving.BoxCounts.Counted;
 import com.maxsolch.shop.procurement.domain.receiving.BoxResult;
 import com.maxsolch.shop.procurement.domain.receiving.Discrepancies;
+import com.maxsolch.shop.procurement.domain.receiving.Discrepancies.Decision;
 import com.maxsolch.shop.procurement.infra.SupplyBoxRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
 import com.maxsolch.shop.procurement.infra.SupplyRepository;
@@ -36,8 +38,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -51,7 +55,6 @@ public class SupplyBoxes {
     private static final int UNITS_MAX = 9_999;
     private static final int TITLE_MAX = 255;
     private static final int KEY_MAX = 80;
-    private static final int REASON_MAX = 500;
 
     private final SupplyCommands commands;
     private final SupplyRepository supplies;
@@ -154,10 +157,7 @@ public class SupplyBoxes {
 
     /** The box was opened by mistake. Nothing of it was on the shelf yet. */
     public SupplyMutation giveUp(long id, long box, UUID key, Long version, String reason) {
-        String why = reason == null ? "" : reason.strip();
-        if (why.isEmpty() || why.length() > REASON_MAX) {
-            throw new DomainException.BadRequest(SupplyError.REASON_REQUIRED);
-        }
+        String why = SupplyReason.required(reason);
         return change(id, box, new Command(key, version, "BOX_VOID", List.of(box, why)), (s, b) -> {
             b.givenUp();
             return Outcome.of(SupplyChange.note(String.valueOf(b.getBoxNo()))).because(why);
@@ -176,6 +176,15 @@ public class SupplyBoxes {
     SupplyBox counting(long id, long box) {
         SupplyBox b = one(id, box);
         if (b.getState() != SupplyBox.State.COUNTING) {
+            throw new DomainException.Conflict(SupplyError.BOX_CLOSED).withDetails(Map.of("state", b.getState()));
+        }
+        return b;
+    }
+
+    /** A box that is on the shelf. */
+    SupplyBox posted(long id, long box) {
+        SupplyBox b = one(id, box);
+        if (b.getState() != SupplyBox.State.POSTED) {
             throw new DomainException.Conflict(SupplyError.BOX_CLOSED).withDetails(Map.of("state", b.getState()));
         }
         return b;
@@ -232,9 +241,9 @@ public class SupplyBoxes {
     public SupplyBoxResult result(long id, long box) {
         SupplyBox b = one(id, box);
         BoxResult done = result(b);
-        List<Discrepancies.Item> aside = json.read(b.getDiscrepancies(), Discrepancies.class).items();
-        Map<String, Face> faces = goods.faces(Stream.concat(done.goods().stream().map(BoxResult.Posted::goods), aside.stream().map(Discrepancies.Item::goods))
-                .toList());
+        Discrepancies aside = json.read(b.getDiscrepancies(), Discrepancies.class);
+        Map<String, Face> faces = goods.faces(Stream.of(done.goods().stream().map(BoxResult.Posted::goods), aside.items().stream().map(Discrepancies.Item::goods),
+                aside.decisions().stream().map(Decision::goods).filter(Objects::nonNull)).flatMap(Function.identity()).toList());
         return new SupplyBoxResult(String.valueOf(box), b.getBoxNo(), b.getState(), b.getReceivedAt(), b.getPostedAt(),
                 b.getPostedBy() == null ? null : admins.displayName(b.getPostedBy()).orElse(null),
                 done.goods().stream().map(p -> {
@@ -243,9 +252,17 @@ public class SupplyBoxes {
                             p.stockAfter(), p.before().priceMinor(), p.after().priceMinor(), p.after().compareAtMinor(), p.heldPeople(), p.heldQty(),
                             p.notified());
                 }).toList(),
-                aside.stream().map(i -> {
-                    Face f = faces.getOrDefault(i.goods(), new Face(i.title(), null, null));
-                    return new SupplyPutAside(i.id(), i.goods(), f.title(), f.variant(), f.picture(), i.kind(), i.qty(), i.damaged(), i.again());
+                aside.items().stream().map(i -> putAside(i, aside, faces)).toList());
+    }
+
+    private SupplyPutAside putAside(Discrepancies.Item i, Discrepancies all, Map<String, Face> faces) {
+        Face f = faces.getOrDefault(i.goods(), new Face(i.title(), null, null));
+        Discrepancies.Left left = all.left(i);
+        return new SupplyPutAside(i.id(), i.goods(), f.title(), f.variant(), f.picture(), i.kind(), i.qty(), i.damaged(), i.again(), all.counted(i),
+                left.whole(), left.damaged(), all.decisions().stream().filter(d -> d.item() == i.id()).map(d -> {
+                    Face g = d.goods() == null ? new Face(null, null, null) : faces.getOrDefault(d.goods(), new Face(null, null, null));
+                    return new SupplyDecision(d.id(), d.action(), d.qty(), d.damaged(), d.goods(), g.title(), g.variant(),
+                            d.after() == null ? null : Long.valueOf(d.after().priceMinor()), d.note(), admins.displayName(d.by()).orElse(null), d.at(), !d.live());
                 }).toList());
     }
 
@@ -254,7 +271,7 @@ public class SupplyBoxes {
             List<BoxResult.Posted> done = result(b).goods();
             return new SupplyBoxHead(String.valueOf(b.getId()), b.getBoxNo(), b.getState(), b.getReceivedAt(), b.getPostedAt(),
                     done.stream().mapToInt(BoxResult.Posted::accepted).sum(), done.stream().mapToInt(BoxResult.Posted::damaged).sum(),
-                    json.read(b.getDiscrepancies(), Discrepancies.class).items().size());
+                    b.getState() == SupplyBox.State.POSTED ? json.read(b.getDiscrepancies(), Discrepancies.class).open() : 0);
         }).toList();
     }
 

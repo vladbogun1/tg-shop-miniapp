@@ -19506,6 +19506,92 @@
         },
         "type" : "object"
       },
+      "SupplyDecision" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "COUNTED",
+              "ORDERED",
+              "REPLACEMENT",
+              "PAID",
+              "SAMPLE",
+              "WAIT_RIGHT",
+              "RETURN",
+              "ELSEWHERE"
+            ],
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "qty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "undone" : {
+            "type" : "boolean"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "action",
+          "at",
+          "by",
+          "damaged",
+          "goods",
+          "id",
+          "note",
+          "priceMinor",
+          "qty",
+          "title",
+          "undone",
+          "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplyDecisionUndoRequest" : {
+        "properties" : {
+          "box" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "decision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyDifference" : {
         "properties" : {
           "becomes" : {
@@ -20400,9 +20486,18 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "counted" : {
+            "type" : "boolean"
+          },
           "damaged" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "decisions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyDecision"
+            },
+            "type" : "array"
           },
           "goods" : {
             "type" : "string"
@@ -20420,6 +20515,14 @@
             ],
             "type" : "string"
           },
+          "left" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leftDamaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "picture" : {
             "type" : "string"
           },
@@ -20436,10 +20539,14 @@
         },
         "required" : [
           "again",
+          "counted",
           "damaged",
+          "decisions",
           "goods",
           "id",
           "kind",
+          "left",
+          "leftDamaged",
           "picture",
           "qty",
           "title",
@@ -20680,6 +20787,80 @@
         "type" : "object"
       },
       "SupplyReopenRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyResolution" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "COUNTED",
+              "ORDERED",
+              "REPLACEMENT",
+              "PAID",
+              "SAMPLE",
+              "WAIT_RIGHT",
+              "RETURN",
+              "ELSEWHERE"
+            ],
+            "type" : "string"
+          },
+          "box" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "damaged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "extraMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "goods" : {
+            "type" : "string"
+          },
+          "item" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyResolveRequest" : {
+        "properties" : {
+          "price" : {
+            "$ref" : "#/components/schemas/SupplyPriceChoice"
+          },
+          "resolution" : {
+            "$ref" : "#/components/schemas/SupplyResolution"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyReverseRequest" : {
         "properties" : {
           "reason" : {
             "type" : "string"
@@ -35629,6 +35810,80 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/boxes/{box}/reverse" : {
+      "post" : {
+        "operationId" : "AdminSupplyDiscrepanciesController_reverse",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "box",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyReverseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take a received box back while nothing has happened to its units; PRICE_STAYS in warnings as in undo",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/boxes/{box}/void" : {
       "post" : {
         "operationId" : "AdminSupplyReceivingController_giveUp",
@@ -35885,6 +36140,183 @@
           }
         ],
         "summary" : "Stop preparing the cards; what was ready before stays",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/discrepancies/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyDiscrepanciesController_preview",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyResolution"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyReceiptPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What a decision about a thing that was put aside will do; without a token — nothing goes on the shelf",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/discrepancies/resolve" : {
+      "post" : {
+        "operationId" : "AdminSupplyDiscrepanciesController_resolve",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyResolveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Decide about a thing that was put aside",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/discrepancies/undo" : {
+      "post" : {
+        "operationId" : "AdminSupplyDiscrepanciesController_undo",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyDecisionUndoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take one decision back; PRICE_STAYS in warnings — the retail price was decided about since",
         "tags" : [
           "Admin Supplies"
         ]

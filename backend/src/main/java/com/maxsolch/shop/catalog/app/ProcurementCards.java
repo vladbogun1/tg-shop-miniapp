@@ -73,6 +73,14 @@ public class ProcurementCards {
         }
     }
 
+    /** The price as it was before a receiving that is taken back; the lock and the site are the caller's, as in {@link #price}. */
+    @Caching(evict = {@CacheEvict(value = "products", allEntries = true), @CacheEvict(value = "productById", allEntries = true)})
+    @Transactional
+    public void priceBack(Product p, long minor, Long compareAtMinor) {
+        p.reprice(minor);
+        p.markDownFrom(compareAtMinor);
+    }
+
     /**
      * The execution of this name, made when there is none. A product that was sold without variants and still has units cannot get
      * its first one by the way: nobody has said which variant those units are.

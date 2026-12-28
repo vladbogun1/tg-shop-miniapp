@@ -46,7 +46,6 @@ import java.util.concurrent.ExecutorService;
 public class SupplyMemory {
 
     private static final String ACTOR = "system";
-    private static final int REASON_MAX = 500;
 
     /** @param supplies every live supply with the same words: what was chosen there is worth another look */
     public record MemoryRevocation(SupplyMutation supply, List<LinkedSupply> supplies) {
@@ -117,10 +116,7 @@ public class SupplyMemory {
 
     /** «Это не тот товар»: the link no longer chooses anything, and everything it might have chosen is named. */
     public MemoryRevocation revoke(long id, UUID key, Long version, long lineId, String reason) {
-        String why = reason == null ? "" : reason.strip();
-        if (why.isEmpty() || why.length() > REASON_MAX) {
-            throw new DomainException.BadRequest(SupplyError.REASON_REQUIRED);
-        }
+        String why = SupplyReason.required(reason);
         SupplyMutation done = commands.run(id, new Command(key, version, SupplyMemoryStore.REVOKED, lineId + "|" + why), s -> {
             access.requireChange(s);
             byte[] words = lineOf(id, lineId).getMemoryKey();

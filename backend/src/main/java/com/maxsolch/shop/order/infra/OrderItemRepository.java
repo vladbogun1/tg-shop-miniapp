@@ -27,4 +27,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     @Query("select it.order.id, sum(it.quantity) from OrderItem it "
             + "where it.order.id in :orderIds group by it.order.id")
     List<Object[]> itemCountsByOrder(@Param("orderIds") List<byte[]> orderIds);
+
+    /** Order lines whose units came from these stock lots. */
+    @Query("select count(l) from OrderItemLot l where l.lotId in :lotIds")
+    long takenFromLots(@Param("lotIds") java.util.Collection<Long> lotIds);
 }

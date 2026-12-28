@@ -178,9 +178,14 @@ public class Supply {
         reviewRev++;
     }
 
-    /** Goods of a box went into the accounting; {@code rest} — something is still expected. */
+    /**
+     * Goods went into the accounting or out of it again; {@code rest} — something is still expected. A box taken back leaves the supply
+     * PARTIAL even when it was the only one: its batch has arrived.
+     */
     public void received(boolean rest) {
-        requireExpecting();
+        if (phase != Phase.RECEIVED) {
+            requireExpecting();
+        }
         phase = rest ? Phase.PARTIAL : Phase.RECEIVED;
     }
 

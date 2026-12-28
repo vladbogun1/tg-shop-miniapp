@@ -39,7 +39,6 @@ import java.util.stream.Collectors;
 public class SupplyFixing {
 
     static final String CATALOG_CHANGED = "CATALOG_CHANGED";
-    private static final int REASON_MAX = 500;
 
     private final SupplyCommands commands;
     private final SupplyAccess access;
@@ -127,10 +126,7 @@ public class SupplyFixing {
 
     /** Back to the check: the cards made for the supply stay in the shop, hidden, and the lines stay on them. */
     public SupplyMutation reopen(long id, UUID key, Long version, String reason) {
-        String why = reason == null ? "" : reason.strip();
-        if (why.isEmpty() || why.length() > REASON_MAX) {
-            throw new DomainException.BadRequest(SupplyError.REASON_REQUIRED);
-        }
+        String why = SupplyReason.required(reason);
         return commands.run(id, new Command(key, version, "REOPEN", why), s -> {
             access.requireChange(s);
             SupplyDetails d = details(s);

@@ -4633,6 +4633,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/boxes/{box}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a received box back while nothing has happened to its units; PRICE_STAYS in warnings as in undo */
+        post: operations["AdminSupplyDiscrepanciesController_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/boxes/{box}/void": {
         parameters: {
             query?: never;
@@ -4695,6 +4712,57 @@ export interface paths {
         put?: never;
         /** Stop preparing the cards; what was ready before stays */
         post: operations["AdminSupplyCatalogController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/discrepancies/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a decision about a thing that was put aside will do; without a token — nothing goes on the shelf */
+        post: operations["AdminSupplyDiscrepanciesController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/discrepancies/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide about a thing that was put aside */
+        post: operations["AdminSupplyDiscrepanciesController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/discrepancies/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take one decision back; PRICE_STAYS in warnings — the retail price was decided about since */
+        post: operations["AdminSupplyDiscrepanciesController_undo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12760,6 +12828,33 @@ export interface components {
             fileIds?: number[];
             firstLine?: components["schemas"]["ProcurementSupplyEditsNewLine"];
         };
+        SupplyDecision: {
+            /** @enum {string} */
+            action: "COUNTED" | "ORDERED" | "REPLACEMENT" | "PAID" | "SAMPLE" | "WAIT_RIGHT" | "RETURN" | "ELSEWHERE";
+            /** Format: date-time */
+            at: string;
+            by: string;
+            /** Format: int32 */
+            damaged: number;
+            goods: string;
+            /** Format: int32 */
+            id: number;
+            note: string;
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: int32 */
+            qty: number;
+            title: string;
+            undone: boolean;
+            variant: string;
+        };
+        SupplyDecisionUndoRequest: {
+            /** Format: int64 */
+            box?: number;
+            /** Format: int32 */
+            decision?: number;
+            reason?: string;
+        };
         SupplyDifference: {
             becomes: string;
             /** @enum {string} */
@@ -12984,13 +13079,19 @@ export interface components {
         SupplyPutAside: {
             /** Format: int32 */
             again: number;
+            counted: boolean;
             /** Format: int32 */
             damaged: number;
+            decisions: components["schemas"]["SupplyDecision"][];
             goods: string;
             /** Format: int32 */
             id: number;
             /** @enum {string} */
             kind: "EXTRA" | "OTHER" | "UNKNOWN" | "DISPUTED";
+            /** Format: int32 */
+            left: number;
+            /** Format: int32 */
+            leftDamaged: number;
             picture: string;
             /** Format: int32 */
             qty: number;
@@ -13071,6 +13172,34 @@ export interface components {
             waiting: number;
         };
         SupplyReopenRequest: {
+            reason?: string;
+        };
+        SupplyResolution: {
+            /** @enum {string} */
+            action?: "COUNTED" | "ORDERED" | "REPLACEMENT" | "PAID" | "SAMPLE" | "WAIT_RIGHT" | "RETURN" | "ELSEWHERE";
+            /** Format: int64 */
+            box?: number;
+            /** Format: int32 */
+            damaged?: number;
+            /** Format: int64 */
+            extraMinor?: number;
+            goods?: string;
+            /** Format: int32 */
+            item?: number;
+            /** Format: int64 */
+            lineId?: number;
+            note?: string;
+            /** Format: int32 */
+            qty?: number;
+            /** Format: int64 */
+            unitMinor?: number;
+        };
+        SupplyResolveRequest: {
+            price?: components["schemas"]["SupplyPriceChoice"];
+            resolution?: components["schemas"]["SupplyResolution"];
+            token?: string;
+        };
+        SupplyReverseRequest: {
             reason?: string;
         };
         SupplySheet: {
@@ -21050,6 +21179,36 @@ export interface operations {
             };
         };
     };
+    AdminSupplyDiscrepanciesController_reverse: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                box: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSupplyReceivingController_giveUp: {
         parameters: {
             query?: never;
@@ -21149,6 +21308,90 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CardsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyDiscrepanciesController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyResolution"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyReceiptPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyDiscrepanciesController_resolve: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyDiscrepanciesController_undo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyDecisionUndoRequest"];
             };
         };
         responses: {

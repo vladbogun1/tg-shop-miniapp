@@ -123,6 +123,28 @@ public record ReceiptPlan(List<Row> rows, boolean complete) {
         return List.copyOf(out);
     }
 
+    /**
+     * Other goods come instead of {@code units} of a line: they take its lowest free numbers with their purchase.
+     *
+     * @param extraMinor paid on top for all of them
+     */
+    public static List<Receipt> instead(Expected e, int units, long extraMinor) {
+        if (units < 1 || units > e.remaining() || extraMinor < 0) {
+            throw new IllegalArgumentException(units + " instead of " + e.remaining() + ", " + extraMinor);
+        }
+        List<Receipt> plain = new ArrayList<>();
+        take(e, free(e), units, false, plain);
+        List<Receipt> out = new ArrayList<>();
+        int no = 1;
+        for (Receipt r : plain) {
+            for (ExactUnitCosts.Group g : ExactUnitCosts.groups(extraMinor, units, no, r.qty())) {
+                out.add(new Receipt(r.lineId(), r.unitFrom() + g.unitFrom() - no, g.qty(), r.unitMinor() + g.unitMinor(), false));
+            }
+            no += r.qty();
+        }
+        return List.copyOf(out);
+    }
+
     /** How many units each line gets: first by the marks, then in the order of the document. */
     private static Map<Expected, Integer> share(List<Expected> lines, Count c, int units) {
         Map<Expected, Integer> out = new LinkedHashMap<>();
