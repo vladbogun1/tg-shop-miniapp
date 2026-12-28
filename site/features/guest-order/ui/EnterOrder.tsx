@@ -40,7 +40,7 @@ export function EnterOrder({ id, token }: { id: string; token: string }) {
         hint={error ? (error instanceof ApiError ? error.message : t("guest.enter.failed")) : undefined}
         aria-invalid={!!error}
       />
-      <Button type="submit" variant="accent" size="lg" fullWidth loading={isPending} disabled={digits.length !== DIGITS}>
+      <Button type="submit" variant="accent" size="lg" fullWidth wrap loading={isPending} disabled={digits.length !== DIGITS}>
         {t("guest.enter.submit")}
       </Button>
     </form>
