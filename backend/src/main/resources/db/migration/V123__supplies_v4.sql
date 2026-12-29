@@ -118,6 +118,7 @@ CREATE TABLE supply_lines (
     qty_received      INT          NOT NULL DEFAULT 0,
     qty_replaced      INT          NOT NULL DEFAULT 0,
     qty_closed        INT          NOT NULL DEFAULT 0,       -- не ждём: отменено или закрыто как недостача
+    qty_grown         INT          NOT NULL DEFAULT 0,       -- сколько из заказанных добавлено исправлением «приехало больше»
     unit_fx_minor     BIGINT       NULL,
     gross_fx_minor    BIGINT       NULL,
     discount_fx_minor BIGINT       NOT NULL DEFAULT 0,
@@ -142,7 +143,7 @@ CREATE TABLE supply_lines (
     CONSTRAINT fk_line_doc FOREIGN KEY (document_id) REFERENCES supply_documents (id),
     CONSTRAINT fk_line_parent FOREIGN KEY (parent_id) REFERENCES supply_lines (id),
     CONSTRAINT ck_line_qty CHECK ((qty_ordered IS NULL OR qty_ordered > 0)
-        AND qty_received >= 0 AND qty_replaced >= 0 AND qty_closed >= 0),
+        AND qty_received >= 0 AND qty_replaced >= 0 AND qty_closed >= 0 AND qty_grown >= 0),
     CONSTRAINT ck_line_variant CHECK (variant_id IS NULL OR product_id IS NOT NULL),
     CONSTRAINT ck_line_weight CHECK (weight_g IS NULL OR weight_g > 0),
     CONSTRAINT ck_line_state CHECK (line_state IN

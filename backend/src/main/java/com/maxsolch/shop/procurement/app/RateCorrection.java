@@ -6,6 +6,7 @@ import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionK
 import com.maxsolch.shop.procurement.domain.BatchCost;
 import com.maxsolch.shop.procurement.domain.BatchExpense;
 import com.maxsolch.shop.procurement.domain.ExpenseShares.Spread;
+import com.maxsolch.shop.procurement.domain.OrderEvidence;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyError;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -79,7 +81,10 @@ class RateCorrection implements CorrectionStep {
                 .orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
     }
 
-    /** Units that have come cost the same whole number of kopecks each; until then the sum of the line is exact. */
+    /**
+     * Units that have come cost the same whole number of kopecks each, so the sum of the line may be off by half a kopeck a unit: the lots
+     * they were sold from are not divided for that. Until something has come the sum is exact.
+     */
     private void reprice(SupplyLine l, BigDecimal rate, boolean kept, Instant now) {
         long net = BatchCost.toUah(l.getNetFxMinor(), rate);
         List<PreorderBatchItem> came = kept ? List.of() : prices.of(List.of(l.getId()));
@@ -91,10 +96,14 @@ class RateCorrection implements CorrectionStep {
         l.repriced(l.getNetFxMinor(), net, now);
     }
 
+    /** Known by what is printed: a person may have spread the charge over other lines than those of the order. */
     private void charges(long batchId, SupplyDocument d, BigDecimal rate) {
+        List<byte[]> printed = d.getEvidence() == null ? List.of() : json.read(d.getEvidence(), OrderEvidence.class).amounts().stream()
+                .map(a -> SupplyCharges.key(d.getId(), a.key())).toList();
         List<BatchExpense> own = expenses.findByBatchIdOrderByIdAsc(batchId).stream()
-                .filter(e -> e.getSupplySourceKey() != null && e.getAllocationData() != null && d.getCurrency().equals(e.getCurrency())
-                        && d.getId().equals(json.read(e.getAllocationData(), Spread.class).document())).toList();
+                .filter(e -> e.getSupplySourceKey() != null && d.getCurrency().equals(e.getCurrency()))
+                .filter(e -> printed.stream().anyMatch(k -> Arrays.equals(k, e.getSupplySourceKey()))
+                        || e.getAllocationData() != null && d.getId().equals(json.read(e.getAllocationData(), Spread.class).document())).toList();
         own.forEach(e -> e.setFxRate(rate));
         expenses.saveAll(own);
     }

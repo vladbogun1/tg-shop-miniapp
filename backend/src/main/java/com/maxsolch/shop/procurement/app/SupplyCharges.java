@@ -67,8 +67,13 @@ class SupplyCharges {
         String text = a.text() == null ? "" : a.text().trim();
         e.setNote(text.isEmpty() ? null : text.substring(0, Math.min(NOTE_MOST, text.length())));
         e.setCreatedBy(by);
-        e.setSupplySourceKey(SupplyJson.sha256("charge|" + d.getId() + "|" + a.key()));
+        e.setSupplySourceKey(key(d.getId(), a.key()));
         e.setAllocationData(json.write(Spread.ofDocument(d.getId())));
         return e;
+    }
+
+    /** The charge {@code printed} on the order, whatever is done to its expense later. */
+    static byte[] key(long document, String printed) {
+        return SupplyJson.sha256("charge|" + document + "|" + printed);
     }
 }

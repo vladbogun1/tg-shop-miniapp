@@ -98,6 +98,9 @@ public class SupplyCorrections {
             if (d.what() == null) {
                 return Outcome.same();
             }
+            if (d.what().price() != null && c.price() == null) {
+                throw new DomainException.Conflict(SupplyError.PRICE_CONFIRMATION_REQUIRED).withDetails(Map.of("preview", shown(d)));
+            }
             if (!tokens.good(token, d.state())) {
                 throw new DomainException.Conflict(SupplyError.PREVIEW_CHANGED).withDetails(Map.of("preview", shown(d)));
             }

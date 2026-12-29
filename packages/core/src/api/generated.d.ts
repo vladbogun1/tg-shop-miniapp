@@ -14284,6 +14284,7 @@ export interface components {
             /** @enum {string} */
             kind?: "PRICE" | "RATE" | "QTY" | "GOODS";
             lineId?: string;
+            price?: components["schemas"]["SupplyPriceChoice"];
             rate?: string;
             reason?: string;
             sales?: components["schemas"]["SupplySoldGoods"][];
@@ -14296,6 +14297,7 @@ export interface components {
             became: string;
             /** Format: date-time */
             expires: string;
+            price: components["schemas"]["SupplyReceiptPrice"];
             /** Format: int64 */
             profitAfterMinor: number;
             /** Format: int64 */

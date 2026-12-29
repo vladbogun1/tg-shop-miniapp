@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyReceiptPrice;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrection;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
@@ -23,10 +24,11 @@ interface CorrectionStep {
      * @param lineId   null — not about one line
      * @param warnings  what a person has to look at besides it
      * @param forgotten the words of the supplier that do not mean these goods; null — nothing is said about them
+     * @param price     what has to be agreed to before units get on the shelf; null — none do
      */
-    record Righted(String about, Long lineId, String was, String became, List<String> warnings, byte[] forgotten) {
+    record Righted(String about, Long lineId, String was, String became, List<String> warnings, byte[] forgotten, SupplyReceiptPrice price) {
         Righted(String about, Long lineId, String was, String became, List<String> warnings) {
-            this(about, lineId, was, became, warnings, null);
+            this(about, lineId, was, became, warnings, null, null);
         }
     }
 

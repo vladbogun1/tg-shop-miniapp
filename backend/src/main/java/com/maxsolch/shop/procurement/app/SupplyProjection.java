@@ -8,6 +8,7 @@ import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyDetails.Tally;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyDocument.OrderHead;
+import com.maxsolch.shop.procurement.domain.PrintedLine;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
@@ -180,8 +181,8 @@ class SupplyProjection {
                 x = SupplyLine.of(row.getSupplyId(), row.getId(), l.key(), now);
             }
             x.reviewed(i + 1, l.skipped() ? SupplyLine.State.SKIPPED : SupplyLine.State.ACTIVE,
-                    new SupplyLine.Words(l.title(), l.titleRu(), l.variant(), l.variantRu()),
-                    new SupplyLine.Sums(l.qty(), l.unitMinor(), l.grossMinor(), m == null ? 0 : m.discountMinor(), m == null ? null : m.netMinor(),
+                    new PrintedLine.Words(l.title(), l.titleRu(), l.variant(), l.variantRu()),
+                    new PrintedLine.Sums(l.qty(), l.unitMinor(), l.grossMinor(), m == null ? 0 : m.discountMinor(), m == null ? null : m.netMinor(),
                             m == null ? null : m.netUahMinor()),
                     json.write(new LineBasis(1, l.places(), l.basis())),
                     json.write(new LineProof(1, l.proofs(), l.match().candidates().stream().map(LineProof.Card::of).toList(),

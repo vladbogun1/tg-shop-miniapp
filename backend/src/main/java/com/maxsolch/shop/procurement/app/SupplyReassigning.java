@@ -165,11 +165,13 @@ public class SupplyReassigning {
     }
 
     private void rebind(SupplyLine line, Supply to, List<PreorderBatchItem> came, Instant now) {
-        long document = carrier.document(line.getDocumentId(), to, List.of(line), now);
-        SupplyLine left = line.goesTo(to.getId(), document, now);
-        lines.saveAndFlush(line);                       // the place in the order is free before another row takes it
-        line.cameFrom(lines.save(left));
-        lines.save(line);
+        if (!carrier.home(line, to, now)) {
+            long document = carrier.document(line.getDocumentId(), to, List.of(line), now);
+            SupplyLine left = line.goesTo(to.getId(), document, now);
+            lines.saveAndFlush(line);                   // the place in the order is free before another row takes it
+            line.cameFrom(lines.save(left));
+            lines.save(line);
+        }
         came.forEach(i -> i.setBatchId(to.getBatchId()));
         items.saveAll(came);
         items.flush();

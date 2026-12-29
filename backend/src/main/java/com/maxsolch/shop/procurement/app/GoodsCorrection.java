@@ -135,7 +135,7 @@ class GoodsCorrection implements CorrectionStep {
             lines.save(l);
         }
         Map<String, Face> faces = names.faces(List.of(from, to));
-        return new Righted(SupplyCorrections.name(l), l.getId(), called(faces.get(from)), called(faces.get(to)), warnings, words);
+        return new Righted(SupplyCorrections.name(l), l.getId(), called(faces.get(from)), called(faces.get(to)), warnings, words, null);
     }
 
     /** The right goods are on the shelf: whoever waits for them is served, and a card that waited for them is shown. */

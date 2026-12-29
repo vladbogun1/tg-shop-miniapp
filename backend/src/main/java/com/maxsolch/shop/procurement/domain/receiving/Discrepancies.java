@@ -11,10 +11,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** What of a box was put aside and what people decided about it ({@code supply_boxes.discrepancies}). */
-public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> decisions) {
+/**
+ * What of a box was put aside and what people decided about it ({@code supply_boxes.discrepancies}).
+ *
+ * @param prices the prices agreed to when a correction put more units of the box on the shelf
+ */
+public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> decisions, List<LaterPrice> prices) {
 
-    public static final Discrepancies NONE = new Discrepancies(1, List.of(), List.of());
+    public static final Discrepancies NONE = new Discrepancies(1, List.of(), List.of(), List.of());
 
     /** EXTRA — more than ordered, OTHER — goods nobody ordered here, UNKNOWN — not in the catalogue, DISPUTED — two counts differ. */
     public enum Kind { EXTRA, OTHER, UNKNOWN, DISPUTED }
@@ -66,6 +70,9 @@ public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> 
         }
     }
 
+    public record LaterPrice(String goods, Tag before, Tag after, Instant at) {
+    }
+
     /** Whole and broken units nobody has decided about. */
     public record Left(int whole, int damaged) {
         public int all() {
@@ -76,6 +83,7 @@ public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> 
     public Discrepancies {
         items = items == null ? List.of() : List.copyOf(items);
         decisions = decisions == null ? List.of() : List.copyOf(decisions);
+        prices = prices == null ? List.of() : List.copyOf(prices);
     }
 
     /** @param ordered the goods of the order, received ones too */
@@ -91,7 +99,7 @@ public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> 
                 out.add(new Item(out.size() + 1, r.goods(), c.title(), kind, r.extra() + r.extraDamaged(), r.extraDamaged(), null));
             }
         }
-        return new Discrepancies(1, out, List.of());
+        return new Discrepancies(1, out, List.of(), List.of());
     }
 
     public Optional<Item> item(int id) {
@@ -141,12 +149,18 @@ public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> 
     public Discrepancies with(Decision d) {
         List<Decision> all = new ArrayList<>(decisions);
         all.add(d);
-        return new Discrepancies(schemaVersion, items, all);
+        return new Discrepancies(schemaVersion, items, all, prices);
+    }
+
+    public Discrepancies with(LaterPrice p) {
+        List<LaterPrice> all = new ArrayList<>(prices);
+        all.add(p);
+        return new Discrepancies(schemaVersion, items, decisions, all);
     }
 
     public Discrepancies undone(int decision, Instant now) {
         return new Discrepancies(schemaVersion, items, decisions.stream().map(d -> d.id() != decision ? d
                 : new Decision(d.id(), d.item(), d.action(), d.qty(), d.damaged(), d.goods(), d.lineId(), d.receipts(), d.before(), d.after(), d.note(), d.by(),
-                d.at(), now)).toList());
+                d.at(), now)).toList(), prices);
     }
 }

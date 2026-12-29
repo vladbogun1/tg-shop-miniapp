@@ -166,7 +166,7 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
         post(v, box, true);
         keep(v, paid(box, 1, 3, 30_000L, "чек"));
         long extra = jdbc.queryForObject("SELECT id FROM supply_lines WHERE supply_id = ? AND source_key LIKE 'extra-%'", Long.class, id(v));
-        SupplyCorrection c = new SupplyCorrection(SupplyCorrectionKind.GOODS, String.valueOf(extra), null, null, null, null, 1, null, Known.key(UUID.fromString(id(other)), null), null, "другой коврик");
+        SupplyCorrection c = new SupplyCorrection(SupplyCorrectionKind.GOODS, String.valueOf(extra), null, null, null, null, 1, null, Known.key(UUID.fromString(id(other)), null), null, "другой коврик", null);
         corrections.apply(id(v), key(), version(v), c, corrections.preview(id(v), c).token());
         assertThat(List.of(stockOf(pad), stockOf(other), receipts(v))).containsExactly(2, 1, 3);
 

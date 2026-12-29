@@ -137,8 +137,7 @@ class ReceiptPrices {
         Map<String, AgreedPrice> checks = of(b).goods();
         Map<String, BoxCounts.Counted> counts = json.read(b.getCounts(), BoxCounts.class).goods();
         Map<String, Face> faces = goods.faces(c.plan().rows().stream().map(Row::goods).toList());
-        Set<UUID> made = supplies.findById(supplyId).map(s -> json.read(s.getDetails(), SupplyDetails.class).cards().made().values().stream()
-                .map(m -> m.productId()).collect(Collectors.toSet())).orElse(Set.of());
+        Set<UUID> made = made(supplyId);
         boolean finance = access.finance();
         List<SupplyReceiptRow> rows = new ArrayList<>();
         for (Row r : c.plan().rows()) {
@@ -154,6 +153,16 @@ class ReceiptPrices {
         return new SupplyReceiptPreview(tokens.token(c.state(), expires), expires, List.of(), rows.stream().mapToInt(SupplyReceiptRow::accepted).sum(),
                 rows.stream().mapToInt(SupplyReceiptRow::putAside).sum(), rows.stream().mapToInt(SupplyReceiptRow::waiting).sum(),
                 (int) rows.stream().filter(r -> r.price() != null && r.price().decision() == null).count(), rows);
+    }
+
+    /** What is asked about goods that get on the shelf without the sheet of a box. */
+    SupplyReceiptPrice asked(long supplyId, Position p) {
+        return price(p, null, made(supplyId), access.finance());
+    }
+
+    private Set<UUID> made(long supplyId) {
+        return supplies.findById(supplyId).map(s -> json.read(s.getDetails(), SupplyDetails.class).cards().made().values().stream()
+                .map(m -> m.productId()).collect(Collectors.toSet())).orElse(Set.of());
     }
 
     private SupplyReceiptPrice price(Position p, AgreedPrice k, Set<UUID> made, boolean finance) {

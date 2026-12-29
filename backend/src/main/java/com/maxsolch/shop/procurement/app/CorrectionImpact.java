@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 @Component
 class CorrectionImpact {
 
-    static final SupplyCorrectionPreview NOTHING = new SupplyCorrectionPreview(null, null, null, null, List.of(), 0, 0, null, null, List.of(), List.of());
+    static final SupplyCorrectionPreview NOTHING = new SupplyCorrectionPreview(null, null, null, null, List.of(), 0, 0, null, null, List.of(), List.of(), null);
 
     record Seen(List<SupplyCostRow> goods, SupplySoldNow sales) {
         /** Of two supplies: an order may have units of both. */
@@ -56,7 +56,7 @@ class CorrectionImpact {
     SupplyCorrectionPreview between(Seen before, Seen after, Righted what, Instant expires) {
         return new SupplyCorrectionPreview(null, expires, what.was(), what.became(), rows(before.goods(), after.goods()),
                 after.sales().orders().stream().mapToInt(SupplyOrderSold::units).sum(), after.sales().reserved(), profit(before.sales()), profit(after.sales()),
-                sold(before.sales(), after.sales()), what.warnings());
+                sold(before.sales(), after.sales()), what.warnings(), what.price());
     }
 
     private static List<SupplyCorrectedRow> rows(List<SupplyCostRow> before, List<SupplyCostRow> after) {

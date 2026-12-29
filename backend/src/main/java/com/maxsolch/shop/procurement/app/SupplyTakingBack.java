@@ -134,7 +134,9 @@ public class SupplyTakingBack {
             Instant at = b.getPostedAt();
             json.read(b.getResult(), BoxResult.class).goods().stream().filter(p -> p.accepted() > 0)
                     .forEach(p -> out.add(new Step(b.getId(), 0, BoxGoods.parse(p.goods()).productId(), at, p.before(), p.after())));
-            json.read(b.getDiscrepancies(), Discrepancies.class).decisions().stream().filter(d -> d.live() && d.qty() > d.damaged() && d.after() != null)
+            Discrepancies later = json.read(b.getDiscrepancies(), Discrepancies.class);
+            later.prices().forEach(p -> out.add(new Step(b.getId(), 0, BoxGoods.parse(p.goods()).productId(), p.at(), p.before(), p.after())));
+            later.decisions().stream().filter(d -> d.live() && d.qty() > d.damaged() && d.after() != null)
                     .forEach(d -> out.add(new Step(b.getId(), d.id(), BoxGoods.parse(d.goods()).productId(), d.at(), d.before(), d.after())));
         }
         return PriceTrail.of(out);

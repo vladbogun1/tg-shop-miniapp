@@ -8,30 +8,25 @@ import com.maxsolch.shop.inventory.app.LotCorrections.Came;
 import com.maxsolch.shop.inventory.app.LotCorrections.TakenOff;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.app.LateUnits.Added;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
-import com.maxsolch.shop.procurement.domain.SupplyBox;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
-import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan;
-import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.Expected;
-import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.Receipt;
-import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.Row;
-import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.State;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
-import com.maxsolch.shop.procurement.infra.SupplyBoxRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * «Не то количество»: how many units of the line have really come. Fewer — those on the shelf that never came go off it and are expected
- * again; more — they are put next to the rest at the price of the rest. What is sold is not touched.
+ * again; more — see {@link LateUnits}. What is sold is not touched.
  */
 @Component
 class QuantityCorrection implements CorrectionStep {
@@ -41,27 +36,20 @@ class QuantityCorrection implements CorrectionStep {
     private final PurchasePrices prices;
     private final PreorderBatchItemRepository items;
     private final SupplyLineRepository lines;
-    private final SupplyBoxRepository boxes;
     private final Products products;
     private final LotCorrections lots;
-    private final ReceiptCalculation calculation;
-    private final ReceiptShelf shelf;
     private final ReceiptExpenses expenses;
-    private final SupplyAccess access;
+    private final LateUnits late;
 
-    QuantityCorrection(PurchasePrices prices, PreorderBatchItemRepository items, SupplyLineRepository lines, SupplyBoxRepository boxes, Products products,
-                       LotCorrections lots, ReceiptCalculation calculation, ReceiptShelf shelf, ReceiptExpenses expenses,
-                       SupplyAccess access) {
+    QuantityCorrection(PurchasePrices prices, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, LotCorrections lots,
+                       ReceiptExpenses expenses, LateUnits late) {
         this.prices = prices;
         this.items = items;
         this.lines = lines;
-        this.boxes = boxes;
         this.products = products;
         this.lots = lots;
-        this.calculation = calculation;
-        this.shelf = shelf;
         this.expenses = expenses;
-        this.access = access;
+        this.late = late;
     }
 
     @Override
@@ -92,9 +80,9 @@ class QuantityCorrection implements CorrectionStep {
         }
         expenses.spread(w.batch().getId(), w.own());                 // an expense of the old screen may be named for a receipt that is about to go
         prices.inHryvnias(w.batch(), w.own(), w.now());
-        List<String> warnings = units < was ? fewer(w, l, came, was - units) : more(w, l, came, units - was);
+        Added more = units < was ? new Added(fewer(w, l, came, was - units), null) : late.add(w, l, came, units - was);
         lines.saveAll(w.own());
-        return new Righted(SupplyCorrections.name(l), l.getId(), String.valueOf(was), String.valueOf(units), warnings);
+        return new Righted(SupplyCorrections.name(l), l.getId(), String.valueOf(was), String.valueOf(units), more.warnings(), null, more.price());
     }
 
     private List<String> fewer(Work w, SupplyLine l, List<PreorderBatchItem> came, int units) {
@@ -124,30 +112,9 @@ class QuantityCorrection implements CorrectionStep {
                 items.save(i);
             }
         }
-        l.expectedAgain(units, 0, w.now());
+        int gone = l.neverCame(units, w.now());
         w.supply().received(w.own().stream().anyMatch(x -> x.waiting() > 0));
-        return List.of("EXPECTED_AGAIN");
-    }
-
-    /** They came with the units of the line that came last. Above the order it is a purchase. */
-    private List<String> more(Work w, SupplyLine l, List<PreorderBatchItem> came, int units) {
-        List<String> warnings = new ArrayList<>();
-        int bought = units - l.waiting();
-        if (bought > 0) {
-            access.requireFinance();
-            l.grew(bought, w.now());
-            warnings.add("LINE_GROWS");
-        }
-        SupplyBox box = boxes.findById(came.stream().max(Comparator.comparing(PreorderBatchItem::getId)).orElseThrow().getSupplyBoxId()).orElseThrow();
-        Expected e = calculation.expected(w.own()).stream().filter(x -> x.lineId() == l.getId()).findFirst().orElseThrow();
-        List<Receipt> receipts = ReceiptPlan.more(e, units);
-        Row row = new Row(BoxGoods.key(l), State.READY, units, receipts, 0, 0, l.waiting() - units);
-        boolean kept = shelf.put(w.supply(), box, w.batch(), w.own(), calculation.of(row, "correction", w.own(), box, w.batch(), true).positions(), Map.of(),
-                PreorderBatchItem.Receipt.NORMAL, w.now()).goods().stream().anyMatch(g -> g.heldPeople() > 0);
-        if (kept) {
-            warnings.add("QUEUE_GETS");
-        }
-        return warnings;
+        return Stream.of(gone > 0 ? "LINE_SHRINKS" : null, gone < units ? "EXPECTED_AGAIN" : null).filter(Objects::nonNull).toList();
     }
 
     private static DomainException.Conflict gone(SupplyLine l) {

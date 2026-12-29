@@ -2,6 +2,9 @@ package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.procurement.domain.SupplyChange.SupplyCorrectedSale;
 
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPriceChoice;
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyReceiptPrice;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -31,9 +34,10 @@ public final class SupplyCorrectionViews {
      * @param instead    GOODS: what they really are
      * @param sales      GOODS: what the customers have really got, when more units are wrong than lie on the shelf
      * @param reason     always asked for when it is written down
+     * @param price      QTY, when more has come: what the units are sold for, by the price of the preview
      */
     public record SupplyCorrection(SupplyCorrectionKind kind, String lineId, String documentId, Long unitMinor, String currency, String rate, Integer units, String goods,
-                                   String instead, List<SupplySoldGoods> sales, String reason) {
+                                   String instead, List<SupplySoldGoods> sales, String reason, SupplyPriceChoice price) {
     }
 
     /** @param corrected true — the customer has got the goods they really were, false — another unit of the goods in the order */
@@ -48,17 +52,19 @@ public final class SupplyCorrectionViews {
      * @param rows     only what is different
      * @param reserved units taken by orders that are not sales yet
      * @param sales    the orders whose profit changes; the orders themselves do not
+     * @param price    units get on the shelf: the price has to be agreed to; null — nothing to ask
      */
     public record SupplyCorrectionPreview(String token, Instant expires, String was, String became, List<SupplyCorrectedRow> rows, int sold, int reserved,
-                                          Long profitBeforeMinor, Long profitAfterMinor, List<SupplyCorrectedSale> sales, List<String> warnings) {
+                                          Long profitBeforeMinor, Long profitAfterMinor, List<SupplyCorrectedSale> sales, List<String> warnings,
+                                          SupplyReceiptPrice price) {
         SupplyCorrectionPreview signed(String token) {
-            return new SupplyCorrectionPreview(token, expires, was, became, rows, sold, reserved, profitBeforeMinor, profitAfterMinor, sales, warnings);
+            return new SupplyCorrectionPreview(token, expires, was, became, rows, sold, reserved, profitBeforeMinor, profitAfterMinor, sales, warnings, price);
         }
 
         SupplyCorrectionPreview withoutMoney() {
             return new SupplyCorrectionPreview(token, expires, was, became, rows.stream().filter(r -> r.cameBefore() != r.cameAfter())
                     .map(r -> new SupplyCorrectedRow(r.lineId(), r.goods(), r.title(), r.variant(), r.picture(), r.cameBefore(), r.cameAfter(), null, null, null, null))
-                    .toList(), sold, reserved, null, null, List.of(), withoutPurchase(warnings));
+                    .toList(), sold, reserved, null, null, List.of(), withoutPurchase(warnings), price);
         }
     }
 

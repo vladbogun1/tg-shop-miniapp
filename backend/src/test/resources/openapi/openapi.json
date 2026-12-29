@@ -20489,6 +20489,9 @@
           "lineId" : {
             "type" : "string"
           },
+          "price" : {
+            "$ref" : "#/components/schemas/SupplyPriceChoice"
+          },
           "rate" : {
             "type" : "string"
           },
@@ -20520,6 +20523,9 @@
           "expires" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/SupplyReceiptPrice"
           },
           "profitAfterMinor" : {
             "format" : "int64",
@@ -20565,6 +20571,7 @@
         "required" : [
           "became",
           "expires",
+          "price",
           "profitAfterMinor",
           "profitBeforeMinor",
           "reserved",

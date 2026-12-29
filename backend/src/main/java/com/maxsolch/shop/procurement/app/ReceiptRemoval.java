@@ -152,7 +152,8 @@ class ReceiptRemoval {
         all.stream().filter(l -> byLine.containsKey(l.getId())).sorted(Comparator.comparing(SupplyLine::getId)).forEach(l -> {
             Map<Boolean, Integer> units = byLine.get(l.getId()).stream().collect(Collectors.partitioningBy(
                     i -> i.getReceiptKind() == PreorderBatchItem.Receipt.REPLACEMENT, Collectors.summingInt(PreorderBatchItem::getQtyArrived)));
-            l.expectedAgain(units.get(false), units.get(true), now);
+            l.expectedAgain(0, units.get(true), now);
+            l.neverCame(units.get(false), now);
         });
         List<SupplyLine> mistaken = all.stream().filter(l -> bought.contains(l.getId())).toList();
         if (mistaken.stream().anyMatch(l -> l.getQtyReceived() + l.getQtyReplaced() > 0)) {

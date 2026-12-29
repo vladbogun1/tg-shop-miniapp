@@ -1,6 +1,9 @@
 package com.maxsolch.shop.procurement.domain;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -17,6 +20,23 @@ public record SupplyClosing(int id, Map<Long, Integer> units, String reason, Lon
 
     public boolean live() {
         return undone == null;
+    }
+
+    /** {@code units} of the line have come after all: they are taken out of what was given up last. */
+    public static List<SupplyClosing> without(List<SupplyClosing> all, long line, int units, Instant now) {
+        List<SupplyClosing> out = new ArrayList<>(all);
+        int left = units;
+        for (int i = out.size() - 1; i >= 0 && left > 0; i--) {
+            SupplyClosing c = out.get(i);
+            int n = c.live() ? Math.min(left, c.units().getOrDefault(line, 0)) : 0;
+            if (n > 0) {
+                Map<Long, Integer> rest = new HashMap<>(c.units());
+                rest.computeIfPresent(line, (l, had) -> had == n ? null : Integer.valueOf(had - n));
+                out.set(i, rest.isEmpty() ? c.undone(now) : new SupplyClosing(c.id(), rest, c.reason(), c.by(), c.at(), null));
+                left -= n;
+            }
+        }
+        return out;
     }
 
     public SupplyClosing undone(Instant now) {

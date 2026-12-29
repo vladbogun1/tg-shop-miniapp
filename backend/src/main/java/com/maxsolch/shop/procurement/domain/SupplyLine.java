@@ -1,7 +1,9 @@
 package com.maxsolch.shop.procurement.domain;
 
-import com.maxsolch.shop.procurement.domain.evidence.LineParts;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.domain.PrintedLine.Sums;
+import com.maxsolch.shop.procurement.domain.PrintedLine.Words;
+import com.maxsolch.shop.procurement.domain.evidence.LineParts;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -55,7 +57,7 @@ public class SupplyLine {
     @Column(name = "legacy_item_id", updatable = false)
     private Long legacyItemId;
 
-    @Column(name = "source_key", nullable = false, updatable = false, length = 96)
+    @Column(name = "source_key", nullable = false, length = 96)
     private String sourceKey;
 
     @Column(name = "position_no", nullable = false)
@@ -90,6 +92,10 @@ public class SupplyLine {
 
     @Column(name = "qty_closed", nullable = false)
     private int qtyClosed;
+
+    /** Of the ordered ones: not on the paper, a correction has added them. */
+    @Column(name = "qty_grown", nullable = false)
+    private int qtyGrown;
 
     @Column(name = "unit_fx_minor")
     private Long unitFxMinor;
@@ -217,12 +223,26 @@ public class SupplyLine {
         originLineId = left.originLineId == null ? left.id : left.originLineId;
     }
 
-    /** The words of the document. */
-    public record Words(String title, String titleRu, String variant, String variantRu) {
+    /**
+     * It is with the goods it was bought with again: back in the order it is printed on, instead of what was left there.
+     *
+     * @param left has {@link #madeRoom}
+     */
+    public void comesHome(SupplyLine left, long supply, long document, String key, Instant now) {
+        movesTo(supply, now);
+        documentId = document;
+        sourceKey = key;
+        positionNo = left.positionNo;
+        parentId = left.parentId;
+        originLineId = left.originLineId;
     }
 
-    /** In the currency of the document and in UAH; anything may be unknown yet. */
-    public record Sums(Integer qty, Long unit, Long gross, long discount, Long net, Long netUah) {
+    /** What was left in the order goes where the line has been, as a note that it was there. */
+    public void madeRoom(SupplyLine line, Instant now) {
+        movesTo(line.supplyId, now);
+        documentId = line.documentId;
+        sourceKey = "left|" + id;
+        state = State.CANCELLED;
     }
 
     public void reviewed(int position, State state, Words w, Sums m, String facts, String proof, Instant now) {
@@ -320,6 +340,29 @@ public class SupplyLine {
         netFxMinor = netFxMinor == null ? null : (Long) (netFxMinor + netFxMinor / qtyOrdered * units);
         qtyOrdered += units;
         updatedAt = now;
+    }
+
+    /** More has come than was ordered: a correction says so, and another one may take it back. */
+    public void bought(int units, Instant now) {
+        grew(units, now);
+        qtyGrown += units;
+    }
+
+    /**
+     * {@code units} have not come after all. Those a correction had added were not bought then.
+     *
+     * @return how many of them are gone from the order
+     */
+    public int neverCame(int units, Instant now) {
+        expectedAgain(units, 0, now);
+        int gone = Math.min(units, qtyGrown);
+        if (gone > 0) {
+            netUahMinor -= netUahMinor / qtyOrdered * gone;
+            netFxMinor = netFxMinor == null ? null : (Long) (netFxMinor - netFxMinor / qtyOrdered * gone);
+            qtyOrdered -= gone;
+            qtyGrown -= gone;
+        }
+        return gone;
     }
 
     /** Something has happened to its units: it cannot be cut or moved whole any more. */

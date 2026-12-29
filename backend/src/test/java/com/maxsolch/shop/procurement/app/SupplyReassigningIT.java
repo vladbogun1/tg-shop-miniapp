@@ -121,6 +121,38 @@ class SupplyReassigningIT extends AbstractSupplyReceivingIT {
         assertThat(costs.view(id(b)).purchaseMinor()).isEqualTo(140_000);
     }
 
+    private String shares(SupplyView v) {
+        return jdbc.queryForObject("SELECT GROUP_CONCAT(manual_extra_minor ORDER BY id) FROM preorder_batch_items WHERE batch_id = ?", String.class, batch(v).get("id"));
+    }
+
+    @Test
+    void theLineComesBackToItsOrderWithItsCharges() {
+        Product mouse = shown(190_000);
+        Product pad = shown(190_000);
+        Product other = shown(190_000);
+        SupplyView a = expected(new Bought(id(mouse), 2, "700.00"), new Bought(id(pad), 2, "700.00"));
+        SupplyView b = expected(new Bought(id(other), 2, "700.00"));
+        receive(a, true, mouse, pad);
+        receive(b, true, other);
+        String order = "SELECT GROUP_CONCAT(CONCAT_WS(' ', id, document_id, source_key, position_no, line_state, IFNULL(parent_id, '-')) ORDER BY id) FROM supply_lines WHERE supply_id = ?";
+        String was = jdbc.queryForObject(order, String.class, id(a));
+        long document = jdbc.queryForObject("SELECT document_id FROM supply_lines WHERE id = ?", Long.class, line(a, mouse));
+        jdbc.update("INSERT INTO batch_expenses (batch_id, kind, amount_minor, currency, allocation_data) VALUES (?, 'DOMESTIC', 8000, 'UAH',"
+                + " JSON_OBJECT('schemaVersion', 1, 'method', 'BY_VALUE', 'lines', JSON_ARRAY(), 'weights', JSON_OBJECT(), 'document', ?))", batch(a).get("id"), document);
+
+        move(a, b, mouse);
+        assertThat(shares(a)).isEqualTo("8000");
+        move(b, a, mouse);
+        assertThat(shares(a)).isEqualTo("4000,4000");
+        assertThat(jdbc.queryForObject(order, String.class, id(a))).as("the order is as it was").isEqualTo(was);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM supply_documents WHERE supply_id = ? AND state <> 'EXCLUDED'", Integer.class, id(b))).isEqualTo(1);
+
+        move(a, b, mouse);                              // and once more
+        move(b, a, mouse);
+        assertThat(jdbc.queryForObject(order, String.class, id(a))).isEqualTo(was);
+        assertThat(shares(a)).isEqualTo("4000,4000");
+    }
+
     @Test
     void whatIsStillExpectedGoesWithIt() {
         Product mouse = shown(190_000);
