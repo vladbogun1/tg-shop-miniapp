@@ -3,14 +3,14 @@
 /**
  * Checkout — ONE page, two columns on desktop, stacked on phones (see CheckoutForm).
  *
- * This is the gate: a guest is sent to /login first (or orders right here, while the shop takes orders without
- * signing in — `useGuestOffer`), the empty cart gets its own screen, and after
+ * This is the gate: a guest is sent to /login first (or, while the shop takes orders without signing in —
+ * `useGuestOffer` — chooses between the two on CheckoutChoice), the empty cart gets its own screen, and after
  * the order is placed the browser is on its way to the order page (and the monobank payment form,
  * docs/MONOBANK-ACQUIRING.md) — show a spinner, not a frozen form.
  */
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePageRestore } from "@/features/payment";
 import { useI18n } from "@/i18n/context";
@@ -21,16 +21,34 @@ import { useHydrated } from "@/lib/hooks";
 import { useSession } from "@/features/auth";
 import { guestOrderPath, orderPath } from "@/lib/order-paths";
 import { useGuestOffer } from "../queries";
+import { checkoutLoginPath, choseGuestForm } from "../model/entry";
+import { CheckoutChoice } from "./CheckoutChoice";
 import { CheckoutForm } from "./CheckoutForm";
 
-export function CheckoutView() {
-  const { t, href } = useI18n();
-  const router = useRouter();
-  const session = useSession();
+/** The shop's terms for a visitor who has not signed in (null — none), or whether they have to sign in first. */
+function useGuestEntry(session: ReturnType<typeof useSession>) {
   // Only when the server said "not signed in": a failed check must not turn a customer into a guest.
   const offer = useGuestOffer(session.confirmedGuest);
   const guest = session.confirmedGuest && offer.data?.enabled ? offer.data : null;
   const toLogin = session.status === "guest" && !guest && !(session.confirmedGuest && offer.isPending);
+  return { guest, toLogin };
+}
+
+/** Back pressed while the order page was still loading: it only drops ?guest=1 and the checkout stays mounted. */
+function useBackToPlaced(orderId: string | null) {
+  const { href } = useI18n();
+  const router = useRouter();
+  useEffect(() => {
+    if (orderId) router.replace(href(guestOrderPath(orderId)));
+  }, [orderId, router, href]);
+}
+
+export function CheckoutView() {
+  const { t, href } = useI18n();
+  const router = useRouter();
+  const guestForm = choseGuestForm(useSearchParams());
+  const session = useSession();
+  const { guest, toLogin } = useGuestEntry(session);
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
   /** The order just placed, while the browser is on its way to its page (and the payment form). */
@@ -41,6 +59,8 @@ export function CheckoutView() {
   usePageRestore(() => {
     if (leavingFor) router.replace(href((guest ? guestOrderPath : orderPath)(leavingFor)));
   });
+
+  useBackToPlaced(guest && !guestForm ? leavingFor : null);
 
   // Funnel step "started checkout" — also for guests, who are sent to sign in from here: losing
   // people at the login wall is exactly what the funnel should show.
@@ -55,7 +75,7 @@ export function CheckoutView() {
   // Sent to sign in first and straight back here.
   useEffect(() => {
     if (toLogin) {
-      router.replace(href(`/login?next=${encodeURIComponent(href("/checkout"))}`));
+      router.replace(checkoutLoginPath(href));
     }
   }, [toLogin, router, href]);
 
@@ -92,6 +112,8 @@ export function CheckoutView() {
       </div>
     );
   }
+
+  if (guest && !guestForm) return <CheckoutChoice />;
 
   return <CheckoutForm guest={guest} onPlaced={setLeavingFor} />;
 }
