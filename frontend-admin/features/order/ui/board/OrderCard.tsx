@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * OrderCard — compact card for kanban columns / the mobile list.
+ * OrderCard — the card of the phone list and the phone table (the desktop board has KanbanCard).
  * Line 1: short id · "Сайт" · time · optional action slot (the mobile ⇄ used to sit ON the time).
  * Line 2: customer. Line 3: total · what was ordered (a strip of tiny photos in place of the old
  * «📦 3», so the card keeps its height) · delivery icon · unread. Line 4: payment state (with the
@@ -11,7 +11,6 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { Ban, Truck, Store, MessageCircle, Package2, Undo2, Repeat } from "lucide-react";
-import { payableMinor } from "@shop/core/orders";
 import { timeAgo } from "@shop/core/time";
 import { ShipmentStageBadge } from "@/features/delivery";
 import { PaymentBadge } from "@/features/payment";
@@ -20,7 +19,8 @@ import { Image } from "@/lib/image";
 import { money } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { AdminOrderCard, CardLine } from "../../api";
-import { DELIVERY_LABEL, returningMinor, shortId } from "../../model/status";
+import { cardView } from "../../model/card-view";
+import { DELIVERY_LABEL, shortId } from "../../model/status";
 import { AdBadge } from "./AdBadge";
 import { SourceBadge } from "./SourceBadge";
 
@@ -39,16 +39,9 @@ interface Props {
 const STRIP_MAX = 3;
 
 /** Tiny overlapping photos of what was ordered; the tooltip lists every line. */
-function LineStrip({ lines, units, returning }: { lines: CardLine[]; units: number; returning?: boolean }) {
+function LineStrip({ lines, units, tip, returning }: { lines: CardLine[]; units: number; tip: string; returning?: boolean }) {
   const shown = lines.slice(0, STRIP_MAX);
   const more = lines.length - shown.length;
-  const tip = lines
-    .map(
-      (l) =>
-        `${l.gift ? "🎁 " : ""}${l.title} ×${returning ? l.returning : l.quantity}` +
-        (!returning && (l.returned ?? 0) > 0 ? ` (возвращено ${l.returned})` : "")
-    )
-    .join("\n");
   return (
     <span className="flex min-w-0 items-center gap-1.5" title={tip}>
       <span className="flex shrink-0 items-center">
@@ -141,16 +134,6 @@ function StageChip({ order }: { order: AdminOrderCard }) {
   );
 }
 
-/** Подсказка на сумме: сколько едет назад или не выкуплено. */
-function amountTitle(order: AdminOrderCard, returning: boolean | undefined, backMinor: number): string | undefined {
-  const uncollected = order.uncollectedMinor ?? 0;
-  if (returning && backMinor > 0) {
-    return `Едет назад товара на ${money(backMinor, order.currency)} (заказ на ${money(order.totalMinor, order.currency)})`;
-  }
-  if (uncollected > 0) return `Заказ на ${money(order.totalMinor, order.currency)}, не выкуплено на почте ${money(uncollected, order.currency)}`;
-  return undefined;
-}
-
 function UnreadChip({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
@@ -162,13 +145,7 @@ function UnreadChip({ count }: { count: number }) {
 }
 
 export function OrderCard({ order, onClick, dragging, headerAction, returning }: Props) {
-  const allLines = order.lines ?? [];
-  const lines = returning ? allLines.filter((l) => l.returning > 0) : allLines;
-  const units = returning ? order.returningUnits ?? 0 : order.itemsCount;
-  // Partial pickup: the card shows what the customer actually pays, the tooltip — the full order.
-  // In «Едет назад» it is what is travelling back instead (the refused units, at the price paid).
-  const backMinor = returningMinor(order);
-  const amount = returning && backMinor > 0 ? backMinor : payableMinor(order);
+  const { lines, units, amountMinor, amountTitle, linesTitle } = cardView(order, returning);
   return (
     <div
       onClick={onClick}
@@ -190,11 +167,11 @@ export function OrderCard({ order, onClick, dragging, headerAction, returning }:
       </div>
 
       <div className="mt-1.5 flex items-center gap-2.5">
-        <span className="font-display tabular whitespace-nowrap text-[16px] font-bold text-[var(--ink)]" title={amountTitle(order, returning, backMinor)}>
-          {money(amount, order.currency)}
+        <span className="font-display tabular whitespace-nowrap text-[16px] font-bold text-[var(--ink)]" title={amountTitle}>
+          {money(amountMinor, order.currency)}
         </span>
         {lines.length > 0 ? (
-          <LineStrip lines={lines} units={units} returning={returning} />
+          <LineStrip lines={lines} units={units} tip={linesTitle} returning={returning} />
         ) : (
           <span className="flex items-center gap-1 text-[12px] text-[var(--text-muted)]" title="Единиц товара">
             <Package2 className="h-3.5 w-3.5" />

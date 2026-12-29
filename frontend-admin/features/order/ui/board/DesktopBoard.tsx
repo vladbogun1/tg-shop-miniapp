@@ -18,8 +18,8 @@ import type { AdminBoard, AdminOrderCard } from "../../api";
 import { canDrop, isClosedColumn } from "../../model/board";
 import { BOARD_ORDER, RETURNING } from "../../model/status";
 import { CardAction, MoveSheet, type MoveFor } from "./CardActions";
+import { KanbanCard } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
-import { OrderCard } from "./OrderCard";
 
 interface Props {
   board: AdminBoard;
@@ -63,7 +63,9 @@ export function DesktopBoard({ board, activeId, activeOrder, loadingMore, onMore
     >
       <div ref={boardRef} className="thin-scroll snap-x snap-proximity overflow-auto overscroll-contain rounded-[var(--r-lg)]">
         {/* min-h-full: the columns are as tall as the tallest one, so a short column is a drop zone to the bottom. */}
-        <div className="flex min-h-full min-w-min items-stretch gap-4 pb-1">
+        {/* No min-w-min here: it sizes the row by the longest unwrapped text, every column grows to its
+            maximum and the board scrolls sideways even where six columns fit. */}
+        <div className="flex min-h-full items-stretch gap-2 pb-1">
           {BOARD_ORDER.map((s) => (
             <KanbanColumn
               key={s}
@@ -83,8 +85,12 @@ export function DesktopBoard({ board, activeId, activeOrder, loadingMore, onMore
       </div>
       <DragOverlay>
         {activeOrder ? (
-          <div className="w-72">
-            <OrderCard order={activeOrder} dragging />
+          // dnd-kit gives the overlay the size of the picked card; the container adds the column's padding
+          // back, so the card tightens at the same column width as in place.
+          <div className="@container -mx-1.5">
+            <div className="px-1.5">
+              <KanbanCard order={activeOrder} dragging />
+            </div>
           </div>
         ) : null}
       </DragOverlay>

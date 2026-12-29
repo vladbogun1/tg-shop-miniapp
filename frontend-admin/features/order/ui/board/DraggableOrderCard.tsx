@@ -1,11 +1,11 @@
 "use client";
 
-/** DraggableOrderCard — wraps OrderCard with dnd-kit draggable. */
+/** DraggableOrderCard — wraps KanbanCard with dnd-kit draggable. */
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { ReactNode } from "react";
 import type { AdminOrderCard } from "../../api";
-import { OrderCard } from "./OrderCard";
+import { KanbanCard } from "./KanbanCard";
 
 interface Props {
   order: AdminOrderCard;
@@ -29,7 +29,7 @@ export function DraggableOrderCard({ order, onClick, headerAction }: Props) {
       // A finger on a card must still scroll the board; TouchSensor starts the drag after a 220 ms hold.
       className="touch-manipulation"
     >
-      <OrderCard order={order} onClick={onClick} dragging={isDragging} headerAction={headerAction} />
+      <KanbanCard order={order} onClick={onClick} dragging={isDragging} headerAction={headerAction} />
     </div>
   );
 }

@@ -6,8 +6,10 @@
  * total of the column (from the server — it used to add up only the loaded cards, at most 300 of
  * them). Closed columns load a short list with "Показать ещё". Highlights when a valid drag hovers;
  * dims when it can't land.
- * Width: the columns share the board (232–360px each, up to 420px on very wide screens); where six
- * do not fit, the board scrolls sideways and snaps to a column. The head is one sticky line and the
+ * Width: the columns share the board (154–360px each, up to 420px on very wide screens; from 232px on
+ * a touch screen, where cards carry a button); where six do not fit, the board scrolls sideways and
+ * snaps to a column. The column is a CSS container: under 245px its head and cards
+ * tighten, under 195px the total goes to its own line. The head is one sticky line and the
  * column has no scroll of its own (overflow-clip, not hidden: hidden would break the sticky head).
  * An empty «Едет назад» folds into a 44px rail and opens while a card that may land there is dragged.
  */
@@ -16,12 +18,12 @@ import { useDroppable } from "@dnd-kit/core";
 import { Inbox } from "lucide-react";
 import { Button } from "@shop/ui/admin-button";
 import { cn } from "@/lib/cn";
-import { money } from "@/lib/money";
+import { money, toMajor, toMinor } from "@/lib/money";
 import type { AdminOrderCard } from "../../api";
 import { columnTotal, returningTotals } from "../../model/board";
 import { BOARD_LABEL, BOARD_VAR, RETURNING, type BoardKey } from "../../model/status";
 import { DraggableOrderCard } from "./DraggableOrderCard";
-import { OrderCard } from "./OrderCard";
+import { KanbanCard } from "./KanbanCard";
 
 interface Props {
   status: BoardKey;
@@ -76,21 +78,24 @@ interface HeadProps {
 function Head({ status, orders, count, sum, accent, onMore, loadingMore }: HeadProps) {
   const back = returningTotals(orders);
   const returning = status === RETURNING;
+  const total = columnTotal(orders, sum);
   const shown = orders.length < count ? `Показано ${orders.length} из ${count}` : undefined;
   return (
     // The column is a named region (<section aria-label>), so screen readers and the e2e find it by its
     // status name. Sticky: it stays under the top bar while the
     // whole board scrolls (the board is the scroll container, columns do not scroll on their own).
     <header className="sticky top-0 z-10 shrink-0 border-b border-[var(--line)] bg-[var(--surface)]" style={{ boxShadow: `inset 0 2px 0 ${accent}` }}>
-      <div className="flex h-11 items-center gap-2 px-3 pt-0.5">
+      <div className="flex h-11 items-center gap-2 px-3 pt-0.5 @max-[245px]:gap-1.5 @max-[245px]:px-2 @max-[195px]:h-auto @max-[195px]:flex-wrap @max-[195px]:gap-y-1 @max-[195px]:py-2">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${tint(accent, 55)}` }} />
-        <span className="section-title truncate leading-none">{BOARD_LABEL[status]}</span>
+        <span title={BOARD_LABEL[status]} className="section-title truncate leading-none @max-[245px]:!text-[11.5px] @max-[245px]:!tracking-[.02em]">{BOARD_LABEL[status]}</span>
         <span className="count-badge shrink-0" style={{ background: tint(accent, 18), color: accent }}>
           {count}
         </span>
         {!returning && (
-          <span title={shown} className="tabular ml-auto min-w-0 truncate text-[12px] font-semibold text-[var(--text-muted)]">
-            {money(columnTotal(orders, sum), "UAH")}
+          <span title={money(total, "UAH")} className="tabular ml-auto min-w-0 truncate text-[12px] font-semibold text-[var(--text-muted)] @max-[245px]:text-[11px] @max-[195px]:ml-0 @max-[195px]:basis-full">
+            <span className="@max-[245px]:hidden">{money(total, "UAH")}</span>
+            {/* Narrow column: whole hryvnias, the kopecks are in the tooltip. */}
+            <span className="hidden @max-[245px]:inline">{money(toMinor(Math.round(toMajor(total))), "UAH")}</span>
           </span>
         )}
       </div>
@@ -104,7 +109,13 @@ function Head({ status, orders, count, sum, accent, onMore, loadingMore }: HeadP
           <span className="min-w-0 truncate">{shown}</span>
           {onMore && (
             <button type="button" onClick={onMore} disabled={loadingMore} className="hit shrink-0 font-semibold text-[var(--accent)] disabled:opacity-50">
-              {loadingMore ? "Загрузка…" : "Показать ещё"}
+              {loadingMore ? (
+                "Загрузка…"
+              ) : (
+                <>
+                  <span className="@max-[245px]:sr-only">Показать</span> ещё
+                </>
+              )}
             </button>
           )}
         </div>
@@ -133,7 +144,7 @@ export function KanbanColumn({ status, orders, count, sum, onCardClick, validTar
       ref={setNodeRef}
       aria-label={BOARD_LABEL[status]}
       className={cn(
-        "flex min-w-[232px] max-w-[360px] flex-1 basis-0 snap-start flex-col overflow-clip rounded-[var(--r-lg)] min-[2200px]:max-w-[420px] border border-[var(--line)] bg-[var(--bg-2)] transition-[opacity,border-color,box-shadow] duration-150",
+        "@container flex min-w-[154px] pointer-coarse:min-w-[232px] max-w-[360px] flex-1 basis-0 snap-start flex-col overflow-clip rounded-[var(--r-lg)] min-[2200px]:max-w-[420px] border border-[var(--line)] bg-[var(--bg-2)] transition-[opacity,border-color,box-shadow] duration-150",
         dim && "opacity-40",
         validTarget && dragActive && !lit && "border-[var(--line-strong)]"
       )}
@@ -142,7 +153,7 @@ export function KanbanColumn({ status, orders, count, sum, onCardClick, validTar
       <Head status={status} orders={orders} count={count} sum={sum} accent={accent} onMore={onMore} loadingMore={loadingMore} />
 
       {/* Grows with its cards; the board around the columns scrolls, not the column. */}
-      <div className="flex flex-1 flex-col gap-2 p-2.5">
+      <div className="flex flex-1 flex-col gap-1.5 p-1.5">
         {orders.length === 0 ? (
           <div className="font-display flex flex-col items-center gap-1.5 rounded-[var(--r-md)] border border-[var(--line)] px-3 py-8 text-center text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-faint)]">
             <Inbox className="h-5 w-5 opacity-60" />
@@ -151,7 +162,7 @@ export function KanbanColumn({ status, orders, count, sum, onCardClick, validTar
         ) : (
           orders.map((o) =>
             returning ? (
-              <OrderCard key={o.id} order={o} returning onClick={() => onCardClick(o.id)} headerAction={cardAction?.(o)} />
+              <KanbanCard key={o.id} order={o} returning onClick={() => onCardClick(o.id)} headerAction={cardAction?.(o)} />
             ) : (
               <DraggableOrderCard key={o.id} order={o} onClick={() => onCardClick(o.id)} headerAction={cardAction?.(o)} />
             )
