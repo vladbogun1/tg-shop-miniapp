@@ -5,11 +5,19 @@ import type { SupplyPlace } from "./types";
 
 const place = (left: number, top: number, right: number, bottom: number): SupplyPlace => ({ documentId: "1", fileId: "2", left, top, right, bottom });
 
-it("в окошке виден кусок строки с небольшим запасом", () => {
-  const c = cropOf(place(1060, 5060, 5940, 5940), { width: 1000, height: 2000 });
-  expect(c).not.toBeNull();
-  // 50 % ширины × 1000 против 10 % высоты × 2000
-  expect(c?.ratio).toBeCloseTo(500 / 200);
+it("на скрине телефона видна вся ширина и соседние строки: рамка модели неточная", () => {
+  const c = cropOf(place(3000, 5000, 5940, 5200), { width: 1000, height: 2000 });
+  expect(c?.width).toBeCloseTo(100);
+  expect(c?.left).toBeCloseTo(0);
+  expect(c?.ratio).toBeCloseTo(1 / 0.42);
+  // высокая строка показывается целиком
+  expect(cropOf(place(0, 2060, 10_000, 5940), { width: 1000, height: 2000 })?.ratio).toBeCloseTo(1000 / 800);
+});
+
+it("в таблице на весь экран виден только кусок строки: иначе не прочитать", () => {
+  const c = cropOf(place(1060, 5060, 5940, 5940), { width: 2000, height: 1000 });
+  // 50 % ширины × 2000 против 10 % высоты × 1000
+  expect(c?.ratio).toBeCloseTo(1000 / 100);
   expect(c?.width).toBeCloseTo(200);
   expect(c?.left).toBeCloseTo(-20);
   expect(c?.top).toBeCloseTo(-500);

@@ -139,9 +139,11 @@ public final class Reconcile {
         return x != null && x.equals(parse.apply(b));
     }
 
-    private static Row row(String key, String pageId, Block a, Block b, Block t, boolean disputed, OcrPage ocr, Abilities can) {
+    private static Row row(String key, String pageId, Block a, Block b, Block look, boolean disputed, OcrPage ocr, Abilities can) {
         Block main = a != null ? a : b;
-        Box box = main.box() != null || b == null ? main.box() : b.box();
+        Block t = useful(look, a, b) ? look : null;
+        // the second reader looks longer and draws the boxes better
+        Box box = b != null && b.box() != null ? b.box() : main.box();
         List<Word> here = ocr == null || box == null ? List.of() : ocr.words().stream()
                 .filter(w -> w.confidence() >= SURE && w.box().sameRow(box) >= 0.5).toList();
         Function<Function<Block, String>, Seen> read = f -> Seen.of(of(a, f), of(b, f), of(t, f));
@@ -153,6 +155,28 @@ public final class Reconcile {
                 number(read.apply(Block::amount), here, can, Printed::money), first(a, b, t, Block::currency),
                 first(a, b, t, Block::scope), included(a, b, t), main.cutTop() || (b != null && b.cutTop()),
                 main.cutBottom() || (b != null && b.cutBottom()), (a == null || b == null) && t == null, disputed, t != null);
+    }
+
+    /** A closer look that shows a cut row, or something neither reader saw there, is a look at the wrong place. */
+    private static boolean useful(Block t, Block a, Block b) {
+        if (t == null || (t.cutTop() || t.cutBottom()) && !cut(a) && !cut(b)) {
+            return false;
+        }
+        return a != null && a.kind() == t.kind() || b != null && b.kind() == t.kind();
+    }
+
+    private static boolean cut(Block b) {
+        return b != null && (b.cutTop() || b.cutBottom());
+    }
+
+    /** What the reader could not make out is no hole when it is a part of a row that was read: the shop itself shortens long names. */
+    private static boolean read(Reading.Unread u, List<Row> rows) {
+        String text = words(u.raw());
+        return !text.isEmpty() && rows.stream().anyMatch(r -> words(r.raw()).contains(text) || words(r.title().shown()).contains(text));
+    }
+
+    private static String words(String s) {
+        return Printed.text(s).replace("…", "");
     }
 
     /** Two names for one block of money are a doubt about what it is; the closer look settles it. */
@@ -209,7 +233,7 @@ public final class Reconcile {
     private static List<Hole> holes(String pageId, List<Row> rows, ReadPage b, OcrPage ocr, Abilities can) {
         List<Hole> out = new ArrayList<>();
         if (b != null) {
-            b.unread().forEach(u -> out.add(new Hole(pageId, u.box(), u.raw(), u.reason())));
+            b.unread().stream().filter(u -> !read(u, rows)).forEach(u -> out.add(new Hole(pageId, u.box(), u.raw(), u.reason())));
             long items = rows.stream().filter(Row::item).count();
             if (b.visibleItems() != null && b.visibleItems() > items) {
                 out.add(new Hole(pageId, null, b.visibleItems() + " / " + items, "ITEMS_NOT_READ"));

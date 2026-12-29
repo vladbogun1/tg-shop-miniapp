@@ -124,9 +124,9 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
                 looked, end);
     }
 
-    /** The task failed or its answer is of no use: once more, if that may help; a closer look is not repeated. */
+    /** The task failed or its answer is of no use: once more, if that may help. */
     public ReadingRound failed(Pass p, String why, boolean again) {
-        return again && p.attempt() < ATTEMPTS && p.kind() != Kind.T
+        return again && p.attempt() < ATTEMPTS
                 ? put(p, new Pass(p.kind(), p.no(), p.attempt() + 1, p.strips(), p.row(), null, State.WAITING, why))
                 : put(p, p.with(p.jobId(), State.FAILED, why));
     }

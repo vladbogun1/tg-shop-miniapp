@@ -22,10 +22,16 @@ import java.util.Set;
 record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name, Field asks, Proof productProof, Set<String> differs) {
 
     /** The tools that do not change from line to line. */
-    record Tools(VariantParser parser, CatalogMatcher matcher, List<ShopItem> offers, Map<String, Remembered> memory, Long supplier) {
+    record Tools(VariantParser parser, CatalogMatcher matcher, List<ShopItem> offers, Map<String, Remembered> memory, Map<String, Choice> answered,
+                 Long supplier) {
 
         Tools of(Long supplierId) {
-            return new Tools(parser, matcher, offers, memory, supplierId);
+            return new Tools(parser, matcher, offers, memory, answered, supplierId);
+        }
+
+        /** @param cards {@link LineIdentity#answered} */
+        Tools with(Map<String, Choice> cards) {
+            return new Tools(parser, matcher, offers, memory, cards, supplier);
         }
 
         Remembered known(String title, String variant) {
@@ -49,6 +55,10 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         if (Facts.UNKNOWN.equals(chosen)) {
             return new LineIdentity(facts, match, null, name, asks, Proof.of(Field.PRODUCT, Status.BLOCKED, null, "put-aside"), Set.of());
         }
+        Choice same = t.answered().get(words(r));
+        if (same != null && name.status() != Status.QUESTION && differs(facts, same.productId(), same.variantId(), t).isEmpty()) {
+            return new LineIdentity(facts, match, same, name, asks, Proof.of(Field.PRODUCT, Status.MANUAL, id(same), "same-words"), Set.of());
+        }
         if (known != null && known.verified() && differs(facts, known.productId(), known.variantId(), t).isEmpty()) {
             Choice c = new Choice(known.productId(), known.variantId(), false);
             return new LineIdentity(facts, match, c, name, asks, Proof.of(Field.PRODUCT, Status.PROVEN, id(c), "verified-memory"), Set.of());
@@ -58,6 +68,28 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
             return new LineIdentity(facts, match, c, name, asks, Proof.of(Field.PRODUCT, Status.PROVEN, id(c), "single-execution"), Set.of());
         }
         return new LineIdentity(facts, match, null, name, asks, Proof.of(Field.PRODUCT, Status.QUESTION, null, "choose"), Set.of());
+    }
+
+    /** What people chose in this very supply, by the words of the line: the same goods in the next order are not asked about again. */
+    static Map<String, Choice> answered(List<Row> rows, Facts said) {
+        Map<String, Choice> out = new java.util.HashMap<>();
+        Set<String> several = new java.util.HashSet<>();
+        for (Row r : rows) {
+            String chosen = said.get(r.key(), Field.PRODUCT, basis(r));
+            Choice c = chosen == null || Facts.UNKNOWN.equals(chosen) ? null : Choice.parse(chosen);
+            if (c != null && !c.fresh()) {
+                Choice other = out.put(words(r), c);
+                if (other != null && !other.equals(c)) {
+                    several.add(words(r));
+                }
+            }
+        }
+        out.keySet().removeAll(several);
+        return out;
+    }
+
+    private static String words(Row r) {
+        return ReviewInput.words(r.title().shown(), r.variant().shown());
     }
 
     static String basis(Row r) {

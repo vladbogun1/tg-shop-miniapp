@@ -54,6 +54,11 @@ record LineNumbers(Integer qty, Long unitMinor, Long grossMinor, Proof qtyProof,
         return new LineNumbers(qty, unitMinor, grossMinor, lift(qtyProof), lift(unitProof), printed);
     }
 
+    /** The price of one is another sum printed at the line; the total of the order is what proves it. */
+    LineNumbers paid(long unit) {
+        return new LineNumbers(qty, unit, Math.multiplyExact(unit, (long) qty), qtyProof, Proof.of(Field.UNIT, Status.UNCONFIRMED, unit, "paid-price"), agreed(qtyProof));
+    }
+
     static String basis(Field f, Row r) {
         return Fingerprint.of(f, r.qty(), r.unit(), r.total());
     }

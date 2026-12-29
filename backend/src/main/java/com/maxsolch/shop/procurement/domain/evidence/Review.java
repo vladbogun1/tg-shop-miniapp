@@ -34,15 +34,16 @@ public final class Review {
 
     public ReviewResult evaluate(ReviewInput in) {
         List<ReconciledPage> pages = laid(in.pages(), in.closer(), in.can());
-        List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts()), in);
-        LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory(), null);
+        LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory(), Map.of(), null);
+        List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts(), d -> new DocumentReview(d, in, tools).whole()), in);
+        LineIdentity.Tools knowing = tools.with(LineIdentity.answered(docs.stream().flatMap(d -> d.items().stream()).map(Stitch.Item::row).toList(), in.facts()));
         List<Document> out = new ArrayList<>();
         List<Question> questions = new ArrayList<>();
         for (Stitch.Document d : docs) {
             if (Question.SAME.equals(in.facts().get(d.key(), Field.SAME_ORDER, null))) {
                 continue;                   // bought once, uploaded twice
             }
-            DocumentReview r = new DocumentReview(d, in, tools);
+            DocumentReview r = new DocumentReview(d, in, knowing);
             out.add(r.run());
             questions.addAll(r.questions());
         }

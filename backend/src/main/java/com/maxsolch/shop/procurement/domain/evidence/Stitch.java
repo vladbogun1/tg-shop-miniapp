@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Makes documents out of pictures: several orders in one upload are told apart, the goods seen on two neighbouring
@@ -42,8 +43,20 @@ final class Stitch {
     private Stitch() {
     }
 
-    static List<Document> documents(List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts) {
-        List<List<Row>> parts = split(pages.stream().flatMap(p -> p.rows().stream()).toList());
+    /** @param whole the document is an order of its own: its goods meet its own total to the cent */
+    static List<Document> documents(List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts, Predicate<Document> whole) {
+        List<Row> rows = pages.stream().flatMap(p -> p.rows().stream()).toList();
+        List<List<Row>> byTotals = OrdersByTotal.split(rows);
+        if (byTotals.size() > 1) {
+            List<Document> orders = of(byTotals, pages, overlaps, facts);
+            if (orders.stream().allMatch(whole)) {
+                return orders;
+            }
+        }
+        return of(split(rows), pages, overlaps, facts);
+    }
+
+    private static List<Document> of(List<List<Row>> parts, List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts) {
         List<Document> out = new ArrayList<>();
         for (List<Row> part : parts) {
             Set<String> own = new LinkedHashSet<>(part.stream().map(Row::pageId).toList());
@@ -109,7 +122,7 @@ final class Stitch {
         return -1;
     }
 
-    private static long distinct(List<Row> rows, Kind k) {
+    static long distinct(List<Row> rows, Kind k) {
         return rows.stream().filter(r -> r.kind() == k).map(Stitch::name).filter(s -> !s.isEmpty()).distinct().count();
     }
 

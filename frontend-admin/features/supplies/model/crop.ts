@@ -6,6 +6,8 @@ const WHOLE = 10_000;
 const PERCENT = 100;
 /** Немного вокруг, чтобы строка не упиралась в край. */
 const AROUND = 60;
+/** Рамку модель ставит на глаз, поэтому на скрине телефона показываем всю ширину и не меньше такой доли её по высоте. */
+const LEAST_HEIGHT = 0.42;
 
 export interface Crop {
   /** Ширина окошка к высоте. */
@@ -19,13 +21,16 @@ export interface Crop {
 const clamp = (n: number) => Math.min(WHOLE, Math.max(0, n));
 
 export function cropOf(place: SupplyPlace, picture: { width: number; height: number }): Crop | null {
-  const left = clamp(place.left - AROUND);
-  const right = clamp(place.right + AROUND);
-  const top = clamp(place.top - AROUND);
-  const bottom = clamp(place.bottom + AROUND);
+  if (place.right <= place.left || place.bottom <= place.top || picture.width <= 0 || picture.height <= 0) return null;
+  const phone = picture.height > picture.width;
+  const left = phone ? 0 : clamp(place.left - AROUND);
+  const right = phone ? WHOLE : clamp(place.right + AROUND);
+  const least = phone ? (LEAST_HEIGHT * picture.width * WHOLE) / picture.height : 0;
+  const around = Math.max(AROUND, (least - (place.bottom - place.top)) / 2);
+  const top = clamp(place.top - around);
+  const bottom = clamp(place.bottom + around);
   const w = right - left;
   const h = bottom - top;
-  if (place.right <= place.left || place.bottom <= place.top || picture.width <= 0 || picture.height <= 0) return null;
   return {
     ratio: (w * picture.width) / (h * picture.height),
     width: (WHOLE / w) * PERCENT,

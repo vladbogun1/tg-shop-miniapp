@@ -330,12 +330,12 @@ class ReviewTest {
     void anAnswerAboutOtherPagesIsRefused() throws Exception {
         ObjectMapper json = new ObjectMapper();
         String good = "{\"pages\":[{\"pageId\":\"p1\",\"visibleItemCount\":1,\"blocks\":[{\"kind\":\"ITEM\",\"bbox\":[0,10,900,5],\"qty\":2}],\"unresolved\":[]}]}";
-        Block b = ReadingJson.parse(json.readTree(good), Set.of("p1")).pages().getFirst().blocks().getFirst();
+        Block b = ReadingJson.parse(json.readTree(good).get("pages"), Set.of("p1")).pages().getFirst().blocks().getFirst();
         assertThat(b.qty()).isEqualTo("2");
         assertThat(b.box()).isNull();
-        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good), Set.of("p2"))).isInstanceOf(ReadingJson.Unusable.class);
-        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good), Set.of("p1", "p2"))).isInstanceOf(ReadingJson.Unusable.class);
-        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good.replace("ITEM\"", "GIFT\"")), Set.of("p1"))).isInstanceOf(ReadingJson.Unusable.class);
+        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good).get("pages"), Set.of("p2"))).isInstanceOf(ReadingJson.Unusable.class);
+        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good).get("pages"), Set.of("p1", "p2"))).isInstanceOf(ReadingJson.Unusable.class);
+        assertThatThrownBy(() -> ReadingJson.parse(json.readTree(good.replace("ITEM\"", "GIFT\"")).get("pages"), Set.of("p1"))).isInstanceOf(ReadingJson.Unusable.class);
     }
 
     private static List<PageReadings> seam(String below) {

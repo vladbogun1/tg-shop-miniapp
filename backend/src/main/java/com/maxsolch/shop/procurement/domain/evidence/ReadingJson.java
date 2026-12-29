@@ -31,8 +31,8 @@ public final class ReadingJson {
     private ReadingJson() {
     }
 
-    public static Reading parse(JsonNode root, Set<String> asked) throws Unusable {
-        JsonNode pages = root == null ? null : root.get("pages");
+    /** @param pages the list of the pages; null — there is none in the answer */
+    public static Reading parse(JsonNode pages, Set<String> asked) throws Unusable {
         if (pages == null || !pages.isArray()) {
             throw new Unusable("no pages");
         }

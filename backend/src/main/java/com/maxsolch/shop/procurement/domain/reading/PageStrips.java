@@ -21,7 +21,7 @@ public final class PageStrips {
     private static final int WHOLE = 10_000;
     /** What the box of a row may miss: the AI draws it by eye. */
     private static final double MARGIN = 0.4;
-    private static final int LEAST = 400;
+    private static final int LEAST = 1400;
 
     /** A part of a picture; {@code top} and {@code bottom} in ten-thousandths of the turned height, always full width. */
     public record Strip(String pageId, long fileId, int turns, int top, int bottom) {

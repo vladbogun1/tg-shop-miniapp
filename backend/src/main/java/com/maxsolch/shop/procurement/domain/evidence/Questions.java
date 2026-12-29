@@ -80,11 +80,25 @@ final class Questions {
         } else {
             choices.add(new Choice(DocumentMoney.ORDER, "Ко всему заказу"));
             java.util.Set<String> seen = new java.util.HashSet<>();
-            lines.stream().filter(l -> !l.skipped() && seen.add(LineParts.whole(l.key()))).forEach(l -> choices.add(new Choice(LineParts.whole(l.key()), "К товару: " + (l.titleRu() == null ? l.title() : l.titleRu()))));
+            for (int i = 0; i < lines.size(); i++) {
+                ReviewResult.Line l = lines.get(i);
+                boolean fits = l.grossMinor() == null || l.grossMinor() >= a.amountMinor();
+                if (!l.skipped() && fits && seen.add(LineParts.whole(l.key()))) {
+                    choices.add(new Choice(LineParts.whole(l.key()), (i + 1) + "-й товар: " + label(l)));
+                }
+            }
         }
         choices.add(new Choice(DocumentMoney.INCLUDED, "Уже включена в цены"));
         return new Question(QuestionCode.Q10, a.key(), Field.BELONGS, "Не видно, учтена ли сумма " + money(String.valueOf(a.amountMinor())) + " в ценах товаров.",
                 "К чему относится эта сумма?", Answer.CHOICE, choices, List.of(a.place()), "От этого зависит себестоимость каждой штуки.", basis);
+    }
+
+    /** Names alone do not tell the lines apart: shops shorten them to the same words. */
+    private static String label(ReviewResult.Line l) {
+        String name = l.titleRu() == null ? l.title() : l.titleRu();
+        String option = l.variantRu() == null ? l.variant() : l.variantRu();
+        return java.util.stream.Stream.of(option, name, l.qty() == null ? null : l.qty() + " шт." + (l.unitMinor() == null ? "" : " по " + money(String.valueOf(l.unitMinor()))))
+                .filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(" · "));
     }
 
     static Question freight() {

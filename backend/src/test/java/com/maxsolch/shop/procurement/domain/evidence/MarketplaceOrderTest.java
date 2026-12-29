@@ -1,0 +1,162 @@
+package com.maxsolch.shop.procurement.domain.evidence;
+
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
+import com.maxsolch.shop.procurement.domain.evidence.OcrPage.Abilities;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Block;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Box;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.ReadPage;
+import com.maxsolch.shop.procurement.domain.evidence.Reading.Unread;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.PageReadings;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Document;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Line;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Two orders of one marketplace on two pictures, as the model really read them on 30.12.2026: no order number, shortened names,
+ * the old price and the price that was paid in one line. A person must not be asked a single question about money here.
+ */
+class MarketplaceOrderTest {
+
+    private static final Dictionary DICTIONARY = dictionary();
+    private static final Review REVIEW = new Review(DICTIONARY);
+    private static final VariantParser PARSER = new VariantParser(DICTIONARY);
+    private static final UUID BLACK = new UUID(0, 1);
+    private static final UUID WHITE = new UUID(0, 2);
+    private static final List<ShopItem> SHOP = List.of(new ShopItem(BLACK, null, PARSER.offer("Мышь ATK A9 Plus чёрная", null), false),
+            new ShopItem(WHITE, null, PARSER.offer("Мышь ATK A9 Plus белая", null), false));
+
+    private static final String MOUSE = "Бездротова ігрова миша ATK ...";
+    private final Map<String, Block> closer = new HashMap<>();
+    private Facts facts = Facts.NONE;
+
+    @Test
+    void twoOrdersWithTwoPricesInALineNeedNoAnswerAboutMoney() {
+        ReviewResult r = review(first(Kind.DISCOUNT), second(Kind.DISCOUNT));
+
+        assertThat(r.documents()).hasSize(2);
+        assertThat(r.documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);
+        assertThat(lines(r, 0)).extracting(Line::unitMinor).containsExactly(1837L, 5057L);
+        assertThat(lines(r, 0)).extracting(Line::qty).containsExactly(1, 2);
+        assertThat(lines(r, 1)).extracting(Line::unitMinor).containsExactly(1973L, 1905L);
+        assertThat(lines(r, 1)).extracting(Line::qty).containsExactly(2, 3);
+        assertThat(r.documents().stream().mapToLong(d -> d.lines().stream().mapToLong(Line::grossMinor).sum())).containsExactly(11951L, 9661L);
+        assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS, Field.UNIT, Field.QTY, Field.HOLE);
+    }
+
+    @Test
+    void theOldPriceMayBeNamedAsItIs() {
+        ReviewResult r = review(first(Kind.STRUCK_PRICE), second(Kind.UNKNOWN));
+        assertThat(r.documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);
+        assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS, Field.UNIT, Field.HOLE);
+    }
+
+    @Test
+    void aCloserLookAtACutTotalSpoilsNothing() {
+        closer.put("p60-a7", new Block(Kind.TOTAL, "110,51$", new Box(0, 900, 1000, 1000), null, null, null, null, null, null, null, null, null, "110,51$", "USD",
+                null, null, false, true));
+        assertThat(review(first(Kind.DISCOUNT), second(Kind.DISCOUNT)).documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);
+    }
+
+    @Test
+    void aPriceThatDoesNotMeetTheTotalIsNotTakenSilently() {
+        ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,99$", 200), inner(Kind.DISCOUNT, "18,37$", 260), sum(Kind.TOTAL, "40,00$", 700)), List.of());
+        ReviewResult r = review(p);
+        assertThat(r.documents().getFirst().money().total()).isNotEqualTo(InvoiceMoney.Total.EXACT);
+        assertThat(r.questions()).isNotEmpty();
+    }
+
+    @Test
+    void picturesThatDoNotAddUpApartStayOneOrder() {
+        ReadPage one = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "10,00$", 200), sum(Kind.TOTAL, "30,00$", 700)), List.of());
+        ReadPage two = new ReadPage("p61", 1, List.of(item(MOUSE, "Білий A9 PLUS", "x1", "25,00$", 200), sum(Kind.TOTAL, "35,00$", 700)), List.of());
+        assertThat(review(one, two).documents()).hasSize(1);
+    }
+
+    @Test
+    void theSameWordsAreAnsweredOnce() {
+        ReviewResult r = review(first(Kind.DISCOUNT), second(Kind.DISCOUNT));
+        Line black = lines(r, 0).getFirst();
+        facts = facts.with(black.key(), Field.PRODUCT, BLACK.toString(), black.basis().get(Field.PRODUCT));
+        r = review(first(Kind.DISCOUNT), second(Kind.DISCOUNT));
+        assertThat(lines(r, 1).getLast().product().productId()).isEqualTo(BLACK);
+        assertThat(lines(r, 1).getFirst().product()).satisfiesAnyOf(p -> assertThat(p).isNull(), p -> assertThat(p.productId()).isEqualTo(WHITE));
+    }
+
+    @Test
+    void answersTellLinesWithTheSameNameApart() {
+        ReadPage p = new ReadPage("p60", 2, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "20,00$", 200), item(MOUSE, "Білий A9 PLUS", "x2", "30,00$", 400),
+                sum(Kind.DISCOUNT, "25,00$", 600)), List.of());
+        List<String> labels = review(p).questions().stream().filter(q -> q.field() == Field.BELONGS).flatMap(q -> q.choices().stream()).map(Question.Choice::label).toList();
+        assertThat(labels).doesNotHaveDuplicates();
+        assertThat(labels).filteredOn(l -> l.contains("Білий")).singleElement().asString().contains("2 шт.").contains("30");
+        assertThat(labels).as("a discount bigger than the line is not of that line").noneMatch(l -> l.contains("Чорний"));
+    }
+
+    private static ReadPage first(Kind price) {
+        return new ReadPage("p60", 2, List.of(head("TEMU", 40), count("3", 90), item(MOUSE, "Чорний A9 PLUS", "x1", "22,99$", 200), inner(price, "18,37$", 260),
+                item("Миша з електромагнітнім мік...", "[білий]", "x2", "63,26$", 400), inner(price, "50,57$", 460), coupon(), sum(Kind.TOTAL, "119,51$", 800)), List.of(new Unread(new Box(300, 200, 900, 230), MOUSE, "CUT"), new Unread(new Box(300, 400, 900, 430), "Миша з електромагнітнім мік...", "CUT")));
+    }
+
+    private static ReadPage second(Kind price) {
+        return new ReadPage("p61", 2, List.of(head("TEMU", 40), count("5", 90), item(MOUSE, "Білий A9 PLUS", "x2", "23,82$", 200), inner(price, "19,73$", 260),
+                item(MOUSE, "Чорний A9 PLUS", "x3", "22,99$", 400), inner(price, "19,05$", 460), sum(Kind.TOTAL, "96,61$", 800)), List.of());
+    }
+
+    private static Block head(String name, int top) {
+        return new Block(Kind.SELLER, name, new Box(30, top, 400, top + 30), name, name, null, null, null, null, null, null, null, null, null, null, null, false, false);
+    }
+
+    private static Block count(String n, int top) {
+        return new Block(Kind.ITEM_COUNT, n, new Box(30, top, 400, top + 30), null, null, null, null, null, n, null, null, null, null, null, null, null, false, false);
+    }
+
+    private static Block item(String title, String variant, String qty, String unit, int top) {
+        return new Block(Kind.ITEM, title + " " + variant, new Box(30, top, 970, top + 150), title, null, variant, null, null, qty, null, unit, null, null, "USD", "item",
+                true, false, false);
+    }
+
+    private static Block inner(Kind kind, String amount, int top) {
+        return new Block(kind, amount, new Box(600, top, 900, top + 30), null, null, null, null, null, null, null, null, null, amount, "USD", "item", true, false, false);
+    }
+
+    private static Block coupon() {
+        return new Block(Kind.COUPON, "застосовано", new Box(30, 700, 900, 730), null, null, null, null, null, null, null, null, null, null, null, "order", true, false, false);
+    }
+
+    private static Block sum(Kind kind, String amount, int top) {
+        return new Block(kind, amount, new Box(600, top, 970, top + 40), null, null, null, null, null, null, null, null, null, amount, "USD", "order", null, false, false);
+    }
+
+    private ReviewResult review(ReadPage... pages) {
+        List<PageReadings> all = java.util.Arrays.stream(pages).map(p -> new PageReadings(p.pageId(), p, p, null)).toList();
+        return REVIEW.evaluate(new ReviewInput(all, closer, List.of(), List.of(), facts, Map.of("USD", new BigDecimal("45")), SHOP, Map.of(), Map.of("temu", 5L),
+                Map.of(), Set.of(), Abilities.NONE, LocalDate.of(2026, 12, 30)));
+    }
+
+    private static List<Line> lines(ReviewResult r, int document) {
+        Document d = r.documents().get(document);
+        return d.lines();
+    }
+
+    private static Dictionary dictionary() {
+        try (InputStream in = Dictionary.class.getResourceAsStream("/procurement/evidence/dictionary-1.txt")) {
+            return Dictionary.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

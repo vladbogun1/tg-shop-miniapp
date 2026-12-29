@@ -47,8 +47,13 @@ final class DocumentReview {
         return questions;
     }
 
+    /** The goods that were read meet the total printed under them: nothing is missing and nothing is from another order. */
+    boolean whole() {
+        Document d = run();
+        return d.money().total() == Total.EXACT && d.lines().stream().allMatch(l -> l.grossMinor() != null);
+    }
+
     Document run() {
-        boolean whole = doc.seams().isEmpty() & holes();
         doc.seams().forEach(s -> questions.add(Questions.repeat(s)));
         String currency = currency();
         BigDecimal rate = "UAH".equals(currency) ? BigDecimal.ONE : currency == null ? null : in.rates().get(currency);
@@ -60,15 +65,23 @@ final class DocumentReview {
                 skipped.add(i.key());
             }
         }
-        boolean complete = numbers.values().stream().allMatch(n -> n.grossMinor() != null);
-        List<Item> priced = doc.items().stream().filter(i -> !skipped.contains(i.key()) && numbers.get(i).grossMinor() != null).toList();
-        List<InvoiceMoney.Line> lines = new ArrayList<>();
-        for (int k = 0; k < priced.size(); k++) {
-            LineNumbers n = numbers.get(priced.get(k));
-            lines.add(new InvoiceMoney.Line(k, n.qty(), n.grossMinor()));
-        }
         Long total = total();
-        DocumentMoney money = DocumentMoney.of(doc.heads(), lines, priced.stream().map(Item::key).toList(), total, rate, in.facts());
+        Counted counted = counted(numbers, doc.heads(), skipped, total, rate);
+        Set<String> explained = Set.of();
+        PaidPrice paid = counted.money().invoice().total() == Total.EXACT && complete(numbers) ? null : PaidPrice.of(doc.items(), doc.heads(), numbers);
+        if (paid != null) {
+            Counted other = counted(paid.numbers(), paid.rest(doc.heads()), skipped, total, rate);
+            if (other.money().invoice().total() == Total.EXACT) {
+                counted = other;
+                numbers = paid.numbers();
+                explained = paid.inner();
+            }
+        }
+        boolean whole = holes(explained) && doc.seams().isEmpty();
+        List<Item> priced = counted.priced();
+        List<InvoiceMoney.Line> lines = counted.lines();
+        DocumentMoney money = counted.money();
+        boolean complete = complete(numbers);
         boolean printed = numbers.values().stream().allMatch(LineNumbers::printed);
         boolean adds = complete && printed && skipped.isEmpty() && (money.invoice().total() == Total.EXACT || subtotal(lines));
         List<Line> out = new ArrayList<>();
@@ -88,6 +101,24 @@ final class DocumentReview {
         return new Document(doc.key(), said(Field.SELLER, shown(Kind.SELLER)), supplier, said(Field.ORDER_NO, shown(Kind.ORDER_NO)),
                 date(said(Field.ORDERED_ON, shown(Kind.DATE))), currency, total, money.amounts(), out, LineParts.shared(money.invoice(), shares),
                 Map.copyOf(proofs), totalBasis());
+    }
+
+    /** @param priced the items that have money, in the order of {@code lines} */
+    private record Counted(List<Item> priced, List<InvoiceMoney.Line> lines, DocumentMoney money) {
+    }
+
+    private Counted counted(Map<Item, LineNumbers> numbers, List<Row> heads, Set<String> skipped, Long total, BigDecimal rate) {
+        List<Item> priced = doc.items().stream().filter(i -> !skipped.contains(i.key()) && numbers.get(i).grossMinor() != null).toList();
+        List<InvoiceMoney.Line> lines = new ArrayList<>();
+        for (int k = 0; k < priced.size(); k++) {
+            LineNumbers n = numbers.get(priced.get(k));
+            lines.add(new InvoiceMoney.Line(k, n.qty(), n.grossMinor()));
+        }
+        return new Counted(priced, lines, DocumentMoney.of(heads, lines, priced.stream().map(Item::key).toList(), total, rate, in.facts()));
+    }
+
+    private static boolean complete(Map<Item, LineNumbers> numbers) {
+        return numbers.values().stream().allMatch(n -> n.grossMinor() != null);
     }
 
     /** One line, or the parts a person divided it into. */
@@ -116,9 +147,14 @@ final class DocumentReview {
         return chosen != null ? Long.valueOf(chosen) : name == null ? null : in.sellers().get(ReviewInput.seller(name));
     }
 
-    private boolean holes() {
+    /** @param explained keys of the rows whose meaning became clear from the money */
+    private boolean holes(Set<String> explained) {
         boolean closed = true;
+        List<Row> clear = doc.heads().stream().filter(r -> explained.contains(r.key())).toList();
         for (ReconciledPage.Hole h : doc.holes()) {
+            if (clear.stream().anyMatch(r -> r.pageId().equals(h.pageId()) && r.box().equals(h.box()))) {
+                continue;
+            }
             String said = in.facts().get(h.key(), Field.HOLE, h.key());
             if (said == null) {
                 questions.add(Questions.hole(h));
