@@ -21,6 +21,8 @@ public interface PreorderBatchItemRepository extends JpaRepository<PreorderBatch
     List<PreorderBatchItem> findBySupplyBoxId(Long boxId);
 
     /** The receipts of the lines of a supply. */
+    List<PreorderBatchItem> findByPartOfIdIn(Collection<Long> receipts);
+
     List<PreorderBatchItem> findBySupplyLineIdIn(Collection<Long> lineIds);
 
     /**

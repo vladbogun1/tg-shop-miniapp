@@ -3,7 +3,7 @@
 -- Партии, расходы, списания и брони остаются в прежних таблицах; перенос старых поставок — V124.
 -- Только добавляет: старый бэкенд новых таблиц и колонок не видит.
 -- Откат: DROP новых таблиц (outbox, events, boxes, lines, documents, supplies) после снятия двух внешних ключей
--- preorder_batch_items, затем DROP добавленных колонок и DELETE FROM flyway_schema_history WHERE version IN ('114','115').
+-- preorder_batch_items, затем DROP добавленных колонок и DELETE FROM flyway_schema_history WHERE version IN ('123','124').
 
 -- Незавершённые черновики старого раздела сюда не переносятся: их надо принять или удалить до выкатки.
 -- Проверка стоит до первого DDL, поэтому при отказе схема остаётся прежней.
@@ -232,9 +232,11 @@ ALTER TABLE preorder_batch_items
     ADD COLUMN unit_from      INT          NULL,
     ADD COLUMN receipt_kind   VARCHAR(16)  NULL,             -- NORMAL/DAMAGED/REPLACEMENT/SURPLUS/LEGACY/LEGACY_PLAN
     ADD COLUMN physical_at    TIMESTAMP(6) NULL,             -- когда приехала эта коробка, а не первая
+    ADD COLUMN part_of_id     BIGINT NULL,                   -- приход, от которого отделены: часть его штук оказалась другим товаром
     ADD UNIQUE KEY uq_receipt_unit (supply_line_id, unit_from),
     ADD KEY ix_receipt_box (supply_box_id, id),
     ADD KEY ix_receipt_time (physical_at, id),
+    ADD KEY ix_receipt_part (part_of_id),
     ADD CONSTRAINT fk_receipt_line FOREIGN KEY (supply_line_id) REFERENCES supply_lines (id),
     ADD CONSTRAINT fk_receipt_box FOREIGN KEY (supply_box_id) REFERENCES supply_boxes (id);
 

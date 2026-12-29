@@ -107,7 +107,8 @@ public class SupplyCorrections {
             if (!c.kind().money()) {
                 site.allChanged();
             }
-            return Outcome.of(SupplyChange.corrected(told(c, d))).because(why).warning(d.what().warnings().toArray(String[]::new))
+            return Outcome.of(SupplyChange.corrected(told(c, d))).because(why)
+                    .warning((access.finance() ? d.what().warnings() : SupplyCorrectionViews.withoutPurchase(d.what().warnings())).toArray(String[]::new))
                     .marked(new Marks(d.what().lineId(), null, d.what().forgotten(), null));
         });
     }

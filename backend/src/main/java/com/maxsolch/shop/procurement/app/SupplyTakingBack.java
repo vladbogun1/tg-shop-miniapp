@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * «Отменить»: a received box, or one decision about a thing that was put aside, is taken back whole — while nothing has happened to
@@ -87,7 +88,7 @@ public class SupplyTakingBack {
                 throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
             }
             boolean asBefore = !d.action().shelves()
-                    || takeBack(s, items.findAllById(d.receipts()), List.of(d), trail(id).without(x -> x.boxId() == box && x.decision() == decision));
+                    || takeBack(s, receipts(d), List.of(d), trail(id).without(x -> x.boxId() == box && x.decision() == decision));
             b.decided(json.write(all.undone(decision, clock.instant())));
             return told(Outcome.of(SupplyChange.note(b.getBoxNo() + "/" + d.item() + " " + d.action())).because(why)
                     .marked(new Marks(d.lineId(), box, null, null)), asBefore);
@@ -137,5 +138,10 @@ public class SupplyTakingBack {
                     .forEach(d -> out.add(new Step(b.getId(), d.id(), BoxGoods.parse(d.goods()).productId(), d.at(), d.before(), d.after())));
         }
         return PriceTrail.of(out);
+    }
+
+    /** With the units that have turned out to be other goods since. */
+    private List<PreorderBatchItem> receipts(Decision d) {
+        return Stream.concat(items.findAllById(d.receipts()).stream(), items.findByPartOfIdIn(d.receipts()).stream()).toList();
     }
 }

@@ -42,6 +42,10 @@ import java.util.stream.Stream;
 @Component
 class GoodsCorrection implements CorrectionStep {
 
+    /** Units of the old screen have no numbers: they are in the order they were written down. */
+    private static final Comparator<PreorderBatchItem> LAST_FIRST = Comparator
+            .comparing(PreorderBatchItem::getUnitFrom, Comparator.nullsFirst(Comparator.<Integer>naturalOrder())).thenComparing(PreorderBatchItem::getId).reversed();
+
     private final PurchasePrices prices;
     private final PreorderBatchItemRepository items;
     private final SupplyLineRepository lines;
@@ -109,15 +113,15 @@ class GoodsCorrection implements CorrectionStep {
         }
         Side a = side(from);
         Side b = side(to);
-        expenses.spread(w.batch().getId(), w.own());                 // an expense of the old screen may be named for a receipt
-        PurchasePrices.number(all);
-        List<PreorderBatchItem> last = came.stream().sorted(Comparator.comparing(PreorderBatchItem::getUnitFrom).reversed()).toList();
+        List<PreorderBatchItem> last = came.stream().sorted(LAST_FIRST).toList();
         Plan plan = wrong.plan(a, last.stream().map(i -> new Came(i.getId(), i.getQtyArrived())).toList(), units, answers);
         requirePossible(plan, from);
         int moved = plan.units().values().stream().mapToInt(n -> n).sum();
         if (moved == 0) {
             return null;                                             // everything is sold, and the orders are a matter of their own
         }
+        expenses.spread(w.batch().getId(), w.own());                 // an expense of the old screen may be named for a receipt
+        PurchasePrices.number(all);
         last.stream().filter(i -> plan.units().containsKey(i.getId())).forEach(i -> move(i, b, plan.units().get(i.getId())));
         wrong.count(a, b, moved);
         products.save(a.product());
@@ -149,7 +153,7 @@ class GoodsCorrection implements CorrectionStep {
         }
         BigDecimal rate = BatchCost.rateOf(batch.getCurrency(), batch.getFxRate());
         if (rate != null && bought.getUnitPriceFx() != null && b.product().getPriceMinor() < BatchCost.toUah(bought.getUnitPriceFx(), rate)) {
-            warnings.add("PRICE_BELOW_PURCHASE");
+            warnings.add(SupplyCorrectionViews.BELOW_PURCHASE);
         }
         return warnings;
     }
@@ -165,16 +169,20 @@ class GoodsCorrection implements CorrectionStep {
     }
 
     private void move(PreorderBatchItem i, Side b, int units) {
-        if (units == i.getQtyArrived()) {
+        if (units == i.getQtyArrived() && wrong.whole(i.getId(), units)) {
             goodsOf(i, b);
             items.save(i);
             wrong.move(i.getId(), i.getId(), b, units);
             return;
         }
         int rest = i.getQtyArrived() - units;
+        int from = i.getUnitFrom() + rest;
         i.setQtyArrived(rest);
         i.setQtyOrdered(rest);
-        items.save(i);
+        if (rest == 0) {
+            i.setUnitFrom(null);                                     // it stays only for the units its old lot has besides
+        }
+        items.saveAndFlush(i);
         PreorderBatchItem part = new PreorderBatchItem();
         part.setBatchId(i.getBatchId());
         goodsOf(part, b);
@@ -185,7 +193,8 @@ class GoodsCorrection implements CorrectionStep {
         part.setManualExtraMinor(0L);
         part.setSupplyLineId(i.getSupplyLineId());
         part.setSupplyBoxId(i.getSupplyBoxId());
-        part.setUnitFrom(i.getUnitFrom() + rest);
+        part.setUnitFrom(from);
+        part.setPartOfId(i.getPartOfId() == null ? i.getId() : i.getPartOfId());
         part.setReceiptKind(i.getReceiptKind());
         part.setPhysicalAt(i.getPhysicalAt());
         wrong.move(i.getId(), items.save(part).getId(), b, units);

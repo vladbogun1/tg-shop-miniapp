@@ -74,7 +74,7 @@ public class WrongGoods {
      */
     public Plan plan(Side a, List<Came> came, int units, Map<UUID, Boolean> gotB) {
         List<StockLot> own = lots.findByBatchItemIdIn(came.stream().map(Came::batchItemId).toList());
-        int short0 = units - own.stream().mapToInt(StockLot::getQtyLeft).sum();
+        int short0 = units - onShelf(came, own).values().stream().mapToInt(n -> n).sum();
         int kept = 0;
         if (short0 > 0) {
             Settled s = settle(a, own, short0, gotB);
@@ -88,16 +88,35 @@ public class WrongGoods {
             return new Plan(Refusal.SHELF, a.stock(), Set.of(), Map.of());
         }
         int free = a.stock() - holds.heldForOthers(a.product().getId(), a.variantId(), null);
-        return free < moving ? new Plan(Refusal.HELD, Math.max(0, free), Set.of(), Map.of()) : new Plan(null, units, Set.of(), byItem(came, own, moving));
+        return free < moving ? new Plan(Refusal.HELD, Math.max(0, free), Set.of(), Map.of()) : possible(byItem(came, own, moving), units, moving);
+    }
+
+    private static Plan possible(Map<Long, Integer> byItem, int units, int moving) {
+        int there = byItem.values().stream().mapToInt(n -> n).sum();
+        return there < moving ? new Plan(Refusal.USED, units - moving + there, Set.of(), Map.of()) : new Plan(null, units, Set.of(), byItem);
+    }
+
+    /** What is still there of every receipt. A lot of the old shop may hold more than has come with it: the rest is not of the receipt. */
+    private static Map<Long, Integer> onShelf(List<Came> came, List<StockLot> own) {
+        Map<Long, Integer> out = new LinkedHashMap<>();
+        came.forEach(c -> out.put(c.batchItemId(),
+                Math.min(c.qty(), own.stream().filter(l -> l.getBatchItemId() == c.batchItemId()).mapToInt(StockLot::getQtyLeft).sum())));
+        return out;
+    }
+
+    /** Whether the receipt is nothing but these units, so that its lot may become other goods as it is. */
+    public boolean whole(long batchItemId, int units) {
+        List<StockLot> own = lots.findByBatchItemIdIn(List.of(batchItemId));
+        return own.stream().allMatch(l -> l.getQtyIn() == l.getQtyLeft()) && own.stream().mapToInt(StockLot::getQtyIn).sum() == units;
     }
 
     private static Map<Long, Integer> byItem(List<Came> came, List<StockLot> own, int units) {
         Map<Long, Integer> out = new LinkedHashMap<>();
         int left = units;
-        for (Came c : came) {
-            int n = Math.min(left, own.stream().filter(l -> l.getBatchItemId() == c.batchItemId()).mapToInt(StockLot::getQtyLeft).sum());
+        for (Map.Entry<Long, Integer> e : onShelf(came, own).entrySet()) {
+            int n = Math.min(left, e.getValue());
             if (n > 0) {
-                out.put(c.batchItemId(), n);
+                out.put(e.getKey(), n);
                 left -= n;
             }
         }

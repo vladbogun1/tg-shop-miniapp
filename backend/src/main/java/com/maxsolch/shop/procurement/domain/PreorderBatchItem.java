@@ -81,6 +81,10 @@ public class PreorderBatchItem {
     @Column(name = "physical_at")
     private Instant physicalAt;
 
+    /** The receipt these units were written down in before they turned out to be other goods. */
+    @Column(name = "part_of_id")
+    private Long partOfId;
+
     /** A plan carried over from the old screen: its goods arrive as receipts of their own. */
     public boolean plan() {
         return receiptKind == Receipt.LEGACY_PLAN;

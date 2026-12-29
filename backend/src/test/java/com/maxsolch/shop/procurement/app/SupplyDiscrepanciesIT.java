@@ -7,10 +7,13 @@ import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPriceChoice;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPutAside;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyReceiptPreview;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyResolution;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrection;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.Supply.Phase;
 import com.maxsolch.shop.procurement.domain.SupplyBox;
 import com.maxsolch.shop.procurement.domain.SupplyError;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
 import com.maxsolch.shop.procurement.domain.receiving.Discrepancies.Action;
 import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Way;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,8 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
     SupplyDiscrepancies discrepancies;
     @Autowired
     SupplyTakingBack takingBack;
+    @Autowired
+    SupplyCorrections corrections;
     @Autowired
     Checkout checkout;
 
@@ -146,6 +151,28 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
         assertThat(costOf(v)).as("with what was paid on top").isEqualTo(104_324);
         assertThat(priceOf(white)).isEqualTo(125_000);
         assertThat(aside(v, box, id(white)).decisions()).extracting(SupplyDecision::id, SupplyDecision::undone).containsExactly(tuple(1, true), tuple(2, false));
+    }
+
+    @Test
+    void aDecisionIsTakenBackWithTheUnitsThatTurnedOutToBeOtherGoods() {
+        Product mouse = shown(190_000);
+        Product pad = shown(80_000);
+        Product other = shown(80_000);
+        SupplyView v = expected(new Bought(id(mouse), 1, "500.00"));
+        long box = open(v);
+        count(v, box, id(mouse), 1, null, 0);
+        count(v, box, id(pad), 3, 3, 0);
+        agree(v, box, id(mouse), Way.KEEP, null);
+        post(v, box, true);
+        keep(v, paid(box, 1, 3, 30_000L, "чек"));
+        long extra = jdbc.queryForObject("SELECT id FROM supply_lines WHERE supply_id = ? AND source_key LIKE 'extra-%'", Long.class, id(v));
+        SupplyCorrection c = new SupplyCorrection(SupplyCorrectionKind.GOODS, String.valueOf(extra), null, null, null, null, 1, null, Known.key(UUID.fromString(id(other)), null), null, "другой коврик");
+        corrections.apply(id(v), key(), version(v), c, corrections.preview(id(v), c).token());
+        assertThat(List.of(stockOf(pad), stockOf(other), receipts(v))).containsExactly(2, 1, 3);
+
+        takingBack.decision(id(v), box, 1, key(), version(v), "не платили");
+        assertThat(List.of(stockOf(pad), lotsLeftOf(pad), stockOf(other), lotsLeftOf(other), receipts(v))).containsExactly(0, 0, 0, 0, 1);
+        assertThat(costOf(v)).isEqualTo(50_000);
     }
 
     @Test

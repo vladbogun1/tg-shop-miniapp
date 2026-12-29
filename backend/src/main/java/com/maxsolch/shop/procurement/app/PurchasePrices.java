@@ -75,17 +75,21 @@ class PurchasePrices {
      *
      * @param receipts of one line, in their order */
     static void number(List<PreorderBatchItem> receipts) {
-        if (receipts.stream().allMatch(i -> i.getUnitFrom() != null)) {
+        List<PreorderBatchItem> came = receipts.stream().filter(i -> i.getQtyArrived() != null && i.getQtyArrived() > 0).toList();
+        if (came.stream().allMatch(i -> i.getUnitFrom() != null)) {
             return;
         }
         int no = 1;
-        for (PreorderBatchItem i : receipts) {
+        for (PreorderBatchItem i : came) {
             i.setUnitFrom(no);
-            no += Math.max(1, i.getQtyArrived() == null ? 0 : i.getQtyArrived());
+            no += i.getQtyArrived();
         }
     }
 
     private static Long replacement(SupplyLine line, PreorderBatchItem i, long unitMinor) {
+        if (i.getUnitFrom() == null) {
+            return i.getUnitPriceFx();                               // all its units have become other goods
+        }
         long base = ExactUnitCosts.groups(line.getNetUahMinor(), line.getQtyOrdered(), i.getUnitFrom(), i.getQtyArrived()).getFirst().unitMinor();
         long unit = i.getUnitPriceFx() - base + unitMinor;
         if (unit < 0) {

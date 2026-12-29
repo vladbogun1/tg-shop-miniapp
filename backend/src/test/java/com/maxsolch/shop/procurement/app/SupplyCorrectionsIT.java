@@ -576,4 +576,68 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         agrees(black, 1);
         agrees(white, 1);
     }
+
+    @Test
+    void aPriceBelowThePurchaseIsToldOnlyToThoseWhoMaySeeThePurchase() {
+        Product black = shown(190_000);
+        Product cheap = shown(60_000);
+        SupplyView v = expected(new Bought(id(black), 3, "700.00"));
+        receive(v, black, 3, true);
+        SupplyCorrection c = goods(line(v), 1, cheap);
+        assertThat(corrections.preview(id(v), c).warnings()).containsExactly("PRICE_BELOW_PURCHASE");
+        as(OTHER);
+        SupplyCorrectionPreview p = corrections.preview(id(v), c);
+        assertThat(p.warnings()).isEmpty();
+        assertThat(corrections.apply(id(v), key(), version(v), c, p.token()).warnings()).isEmpty();
+    }
+
+    @Test
+    void aLotThatHoldsMoreThanHasComeGivesOnlyWhatHasCome() {
+        Product black = shown(190_000);
+        Product white = shown(190_000);
+        SupplyView v = expected(new Bought(id(black), 5, "700.00"));
+        receive(v, black, 5, true);
+        jdbc.update("UPDATE stock_lots SET qty_in = 7, qty_left = 7 WHERE product_id = ?", (Object) black.getId());
+        jdbc.update("UPDATE products SET stock = 7 WHERE id = ?", (Object) black.getId());
+        apply(v, goods(line(v), null, white));
+        agrees(black, 2);
+        agrees(white, 5);
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(350_000);
+        apply(v, price(line(v), 65_000, "UAH"));
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(325_000);
+    }
+
+    @Test
+    void theBoxGivesThePriceBackToGoodsThatWereNotInIt() {
+        Product black = shown(190_000);
+        Product white = shown(180_000);
+        SupplyView v = expected(new Bought(id(black), 2, "700.00"));
+        long box = open(v);
+        count(v, box, id(black), 2, null, 0);
+        agree(v, box, id(black), Way.MANUAL, 215_000L);
+        post(v, box, true);
+        apply(v, goods(line(v), null, white));
+        assertThat(priceOf(black)).isEqualTo(215_000);
+        takingBack.box(id(v), box, key(), version(v), "не та коробка");
+        assertThat(List.of(priceOf(black), priceOf(white))).containsExactly(190_000L, 180_000L);
+        agrees(black, 0);
+        agrees(white, 0);
+    }
+
+    @Test
+    void closedExpensesStayClosedWhenNothingIsCorrected() {
+        Product black = shown(190_000);
+        Product white = shown(190_000);
+        SupplyView v = expected(new Bought(id(black), 1, "700.00"));
+        receive(v, black, 1, true);
+        UUID sold = UuidUtil.toUuid(sell(black, 1, 9_841_010L, "+380674481010").getId());
+        SupplyCostCommand close = new SupplyCostCommand(SupplyCostAction.CLOSE, null, null, false, false, null);
+        costs.apply(id(v), key(), version(v), close, costs.preview(id(v), close).token());
+        long at = version(v);
+        SupplyCorrection c = goods(line(v), null, white, new SupplySoldGoods(sold, true));
+        SupplyCorrectionPreview p = corrections.preview(id(v), c);
+        corrections.apply(id(v), key(), at, c, p.token());
+        assertThat(version(v)).isEqualTo(at);
+        assertThat(batch(v)).containsEntry("costs_final", true);
+    }
 }

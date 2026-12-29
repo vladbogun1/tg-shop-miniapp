@@ -9,6 +9,8 @@ import java.util.UUID;
 /** «Исправить» goods that were ordered or have come already: what is wrong, and what putting it right changes. */
 public final class SupplyCorrectionViews {
 
+    static final String BELOW_PURCHASE = "PRICE_BELOW_PURCHASE";
+
     /** PRICE — «Не та закупка», RATE — «Не тот курс», QTY — «Не то количество», GOODS — «Не тот товар». */
     public enum SupplyCorrectionKind {
         PRICE, RATE, QTY, GOODS;
@@ -56,7 +58,7 @@ public final class SupplyCorrectionViews {
         SupplyCorrectionPreview withoutMoney() {
             return new SupplyCorrectionPreview(token, expires, was, became, rows.stream().filter(r -> r.cameBefore() != r.cameAfter())
                     .map(r -> new SupplyCorrectedRow(r.lineId(), r.goods(), r.title(), r.variant(), r.picture(), r.cameBefore(), r.cameAfter(), null, null, null, null))
-                    .toList(), sold, reserved, null, null, List.of(), warnings);
+                    .toList(), sold, reserved, null, null, List.of(), withoutPurchase(warnings));
         }
     }
 
@@ -67,6 +69,11 @@ public final class SupplyCorrectionViews {
      */
     public record SupplyCorrectedRow(String lineId, String goods, String title, String variant, String picture, int cameBefore, int cameAfter, Long purchaseBefore,
                                      Long purchaseAfter, Long unitBefore, Long unitAfter) {
+    }
+
+    /** Whoever sees that a price is below the purchase finds the purchase by trying prices. */
+    static List<String> withoutPurchase(List<String> warnings) {
+        return warnings.stream().filter(w -> !BELOW_PURCHASE.equals(w)).toList();
     }
 
     private SupplyCorrectionViews() {

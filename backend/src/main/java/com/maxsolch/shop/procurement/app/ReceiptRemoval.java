@@ -29,8 +29,11 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -79,19 +82,33 @@ class ReceiptRemoval {
         Map<String, List<PreorderBatchItem>> byCard = receipts.stream()
                 .collect(Collectors.groupingBy(i -> UuidUtil.toString(i.getProductId()), TreeMap::new, Collectors.toList()));
         // every card is locked before anything is touched, in the order all receivings use
-        Map<String, Product> locked = byCard.keySet().stream().sorted().collect(Collectors.toMap(id -> id,
-                id -> products.findByIdForUpdate(UuidUtil.toBytes(UUID.fromString(id))).orElseThrow(() -> gone(id)), (a, b) -> a, TreeMap::new));
+        Map<String, Product> locked = new TreeMap<>();
+        for (String id : cards(byCard.keySet(), prices)) {
+            Optional<Product> p = products.findByIdForUpdate(UuidUtil.toBytes(UUID.fromString(id)));
+            if (p.isPresent()) {
+                locked.put(id, p.get());
+            } else if (byCard.containsKey(id)) {
+                throw gone(id);
+            }
+        }
         Set<Long> together = receipts.stream().map(PreorderBatchItem::getId).collect(Collectors.toSet());
         boolean asBefore = true;
         for (Map.Entry<String, Product> e : locked.entrySet()) {
             Product p = e.getValue();
-            takeOff(p, byCard.get(e.getKey()), together);
+            takeOff(p, byCard.getOrDefault(e.getKey(), List.of()), together);
             asBefore &= priceBack(p, prices);
             products.save(p);
         }
         items.deleteAll(receipts);
         expectAgain(s, receipts, bought);
         return asBefore;
+    }
+
+    /** Also those whose units have turned out to be other goods since: their price was decided with these receipts too. */
+    private static SortedSet<String> cards(Set<String> received, PriceTrail.Cut prices) {
+        SortedSet<String> all = new TreeSet<>(received);
+        prices.gone().forEach(x -> all.add(x.productId().toString()));
+        return all;
     }
 
     private void takeOff(Product p, List<PreorderBatchItem> receipts, Set<Long> together) {
