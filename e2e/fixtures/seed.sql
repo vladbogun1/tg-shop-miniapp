@@ -18,7 +18,13 @@ DELETE FROM stock_lots;
 DELETE FROM batch_expense_files;
 DELETE FROM batch_expenses;
 DELETE FROM preorder_subscriptions;
+DELETE FROM notification_outbox;
+DELETE FROM supply_events;
 DELETE FROM preorder_batch_items;
+DELETE FROM supply_boxes;
+DELETE FROM supply_lines;
+DELETE FROM supply_documents;
+DELETE FROM supplies;
 DELETE FROM preorder_batches;
 DELETE FROM suppliers;
 DELETE FROM order_money_movements;
@@ -413,8 +419,8 @@ INSERT INTO order_items (order_id, product_id, title_snapshot, price_minor_snaps
   (UUID_TO_BIN('e2e00010-0000-4000-8000-000000000010'), UUID_TO_BIN('e2e0d001-0000-4000-8000-000000000003'), 'E2E Рюкзак городской', 129900, NULL, NULL, 1, FALSE, 0, 0),
   (UUID_TO_BIN('e2e00011-0000-4000-8000-000000000011'), UUID_TO_BIN('e2e0d001-0000-4000-8000-000000000002'), 'E2E Кепка', 34900, NULL, NULL, 1, FALSE, 0, 0);
 
--- ---------- «Поставки» (38-preorders): an out-of-stock product and a customer who queues for it ----------
--- The spec creates the batch, the queue entry and the order itself (customer calls go through a token
+-- ---------- «Поставки» (38-supplies): an out-of-stock product and a customer who queues for it ----------
+-- The spec creates the supply, the queue entry and the order itself (customer calls go through a token
 -- signed with the e2e JWT secret), so the rows below are only the starting point.
 INSERT INTO products (id, title, slug, description, price_minor, currency, stock, active, archived, card_status, unfinished, category_id) VALUES
   (UUID_TO_BIN('e2e0d001-0000-4000-8000-000000000009'), 'E2E Мышь Майя', 'e2e-mysh-maya',

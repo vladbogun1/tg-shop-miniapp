@@ -104,6 +104,10 @@ public interface PreorderSubscriptionRepository extends JpaRepository<PreorderSu
             + " order by s.createdAt asc, s.id asc")
     List<PreorderSubscription> findLiveByProduct(@Param("productId") byte[] productId);
 
+    /** Everybody who waits for anything, line by line — for the file of the whole demand. */
+    @Query("select s from PreorderSubscription s where " + LIVE + " order by s.productId, s.variantId, s.createdAt asc, s.id asc")
+    List<PreorderSubscription> findAllLive();
+
     /** Distinct people waiting per product (any variant): {@code [productId, people, units]}. */
     @Query("select s.productId, count(distinct s.userId), sum(s.qty) from PreorderSubscription s "
             + "where s.status in (com.maxsolch.shop.preorder.domain.PreorderSubscription.Status.WAITING, com.maxsolch.shop.preorder.domain.PreorderSubscription.Status.HELD) group by s.productId")

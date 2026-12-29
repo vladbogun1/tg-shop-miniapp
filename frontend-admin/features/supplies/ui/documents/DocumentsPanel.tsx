@@ -5,7 +5,7 @@ import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { Button } from "@shop/ui/admin-button";
-import { pictures } from "../../model/format";
+import { CURRENCIES, pictures } from "../../model/format";
 import type { SupplyField, SupplyOrder, SupplyPicture } from "../../model/types";
 import type { ValueKind } from "../../model/value";
 import { useDesk } from "../../queries/desk";
@@ -47,14 +47,6 @@ const FIELDS: { field: SupplyField; label: string; kind: ValueKind; finance?: bo
   { field: "ORDER_NO", label: "Номер заказа", kind: "text" },
   { field: "ORDERED_ON", label: "Дата заказа", kind: "date" },
   { field: "TOTAL", label: "К оплате", kind: "money", finance: true },
-];
-
-const CURRENCIES = [
-  { value: "CNY", label: "Юань ¥" },
-  { value: "USD", label: "Доллар $" },
-  { value: "EUR", label: "Евро €" },
-  { value: "PLN", label: "Злотый zł" },
-  { value: "UAH", label: "Гривна ₴" },
 ];
 
 function Document({ order, actions }: { order: SupplyOrder; actions: DocumentActions }) {

@@ -3708,8 +3708,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The waiting list of a product (or one variant) as CSV (UTF-8 with BOM, ';') */
-        get: operations["AdminPreorderController_productSubscribersCsv"];
+        /** The waiting list as CSV (UTF-8 with BOM, ';'): of a product, of one variant, or of everything wanted */
+        get: operations["AdminPreorderController_subscribersCsv"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20640,10 +20640,10 @@ export interface operations {
             };
         };
     };
-    AdminPreorderController_productSubscribersCsv: {
+    AdminPreorderController_subscribersCsv: {
         parameters: {
-            query: {
-                productId: string;
+            query?: {
+                productId?: string;
                 variantId?: string;
             };
             header?: never;

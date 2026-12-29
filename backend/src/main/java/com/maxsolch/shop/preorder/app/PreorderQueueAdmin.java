@@ -92,6 +92,12 @@ public class PreorderQueueAdmin {
         return toSubscribers(rows);
     }
 
+    /** Everybody who waits, whatever the goods. */
+    @Transactional(readOnly = true)
+    public List<SubscriberDto> allSubscribers() {
+        return toSubscribers(subs.findAllLive());
+    }
+
     /** The live queue of a product (all its variants). */
     @Transactional(readOnly = true)
     public List<SubscriberDto> subscribersOfProduct(String productId) {

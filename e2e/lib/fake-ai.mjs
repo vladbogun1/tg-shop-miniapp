@@ -8,29 +8,31 @@
  * new Russian description plus its translations, in a ```json block.
  *
  * A translation prompt (it has «Строки для перевода») is answered with uk/en for every id it asks about.
- * The supply match prompt (step 2) takes the first candidate of every line, or a new product without candidates.
+ * The readers of a supply (procurement/supply-read-*.txt) get the order ORDER below, whatever the picture is.
  *
  * What a test drives (control API, /__e2e/*, JSON):
- *   POST /__e2e/mode {mode: "normal"|"bad"|"error"|"research", matchMode?, delayMs?, description?, photos?}
- *        matchMode — the mode for the supply match prompt only (null — the same as mode);
+ *   POST /__e2e/mode {mode: "normal"|"bad"|"error"|"research", doubt?, delayMs?, description?, card?, photos?}
+ *        doubt — the readers of a supply disagree about one quantity, so the admin gets a question;
  *        normal — a good answer; bad — text without JSON (the job ends BAD_ANSWER); error — HTTP 500 (FAILED);
  *        research — the first turn asks for the «search» tool (the job writes the step «Ищу: …», then
  *        «Разбираю найденное»), the next turn is the good answer plus `photos`; delayMs then holds only that next
  *        turn, so the progress sheet is caught on the research stage;
  *        delayMs — the answer comes that much later (to catch the job while it runs);
  *        description — the text of the new description (default "E2E-ИИ: описание");
+ *        card — more fields of the card (a new product needs a title and a category);
  *        photos — links put into the answer's "photos" (research mode only).
- *   GET  /__e2e/requests — how many /v1/messages calls came, and the product ids found in them (a match call: its lines)
+ *   GET  /__e2e/requests — how many /v1/messages calls came, and the product ids found in them (a supply: its reader)
  *   POST /__e2e/reset — normal mode, no delay, forgets the requests
  */
 import http from "node:http";
 
 const port = Number(process.env.E2E_FAKE_AI_PORT || 18191);
 
-const state = { mode: "normal", matchMode: null, delayMs: 0, description: "E2E-ИИ: описание", photos: [], calls: [] };
+const START = { mode: "normal", doubt: false, delayMs: 0, description: "E2E-ИИ: описание", card: {}, photos: [] };
+const state = { ...START, calls: [] };
 
 function reset() {
-  Object.assign(state, { mode: "normal", matchMode: null, delayMs: 0, description: "E2E-ИИ: описание", photos: [], calls: [] });
+  Object.assign(state, START, { calls: [] });
 }
 
 function promptText(body) {
@@ -62,8 +64,8 @@ function translationAnswer(text) {
 }
 
 function answerFor(text) {
-  if (text.includes("помощник закупщика")) return supplyAnswer();
-  if (text.includes("не смог уверенно сопоставить")) return matchAnswer(text);
+  const reader = readerOf(text);
+  if (reader) return readingAnswer(text, reader);
   if (text.includes("Строки для перевода")) return translationAnswer(text);
   // Ключ товара — из блока «## Товары»: в инструкции промпта нового товара выше есть пример ("p0a1b2c3d"), он не наш.
   const products = text.slice(Math.max(0, text.indexOf("## Товары")));
@@ -74,47 +76,46 @@ function answerFor(text) {
     description: { ru: d, uk: `${d} (uk)`, en: `${d} (en)` },
     sources: ["https://example.com/spec"],
     notes: "e2e",
+    ...state.card,
   };
   return { id, text: "```json\n" + JSON.stringify({ [id ?? "p00000000"]: card }, null, 2) + "\n```" };
 }
 
-/** The supply prompt (Э6): a screenshot of an order with six lines; the sum of the lines equals the total. */
-function supplyAnswer() {
-  const lines = [
-    { text: "Коврик для мыши XL", qty: 1, unitPrice: 12.5 },
-    { text: "Кабель USB-C 1м", qty: 2, unitPrice: 3 },
-    { text: "Глайды для мыши", qty: 3, unitPrice: 2 },
-    { text: "Грипсы чёрные", qty: 1, unitPrice: 4.5 },
-    { text: "Кейкапы PBT", qty: 1, unitPrice: 18 },
-    { text: "Переключатели 70 шт", qty: 1, unitPrice: 21 },
-  ];
-  const total = lines.reduce((a, l) => a + l.qty * l.unitPrice, 0);
-  const doc = { supplier: "E2E Shop", currency: "CNY", total, lines };
-  return { id: "supply", text: "```json\n" + JSON.stringify(doc, null, 2) + "\n```" };
-}
-
 /**
- * The supply step 2 prompt: a line with a search hint takes the first hinted product (and its first variant, read from
- * the catalog block — the hint lists only key and title), a line without hints becomes a new product in the first
- * category of the list. Catalog groups are "### <category>" blocks too; they have no "L<n>:" and are skipped.
+ * What the pictures of an order say, whatever the picture is: three goods, of which the shop has the first (seed.sql),
+ * and a total equal to the sum of the lines. `state.doubt` makes the readers disagree about the second quantity.
  */
-function matchAnswer(text) {
-  const category = /^- ([a-z0-9-]+) — /m.exec(text)?.[1] ?? null;
-  const out = {};
-  for (const block of text.split(/^### /m).slice(1)) {
-    const id = /^(L\d+):/.exec(block)?.[1];
-    if (!id) continue;
-    const cand = /^- (p[0-9a-f]{8}) \| (.*)$/m.exec(block);
-    if (cand) {
-      const catalogLine = new RegExp(`^- ${cand[1]} \\| (.*)$`, "m").exec(text)?.[1] ?? "";
-      const variants = /варианты: ([^|]*)/.exec(catalogLine)?.[1];
-      out[id] = { product: cand[1], variant: variants ? variants.split(", ")[0].trim() : null, notes: null };
-    } else {
-      const title = block.split("\n")[0].replace(/^L\d+:\s*/, "");
-      out[id] = { new: { title: `E2E ${title}`, variant: null, brand: "E2E", category, source: null }, notes: "e2e: новый товар" };
-    }
-  }
-  return { id: "supply-match", lines: Object.keys(out), text: "```json\n" + JSON.stringify(out, null, 2) + "\n```" };
+const ORDER = [
+  { title: "E2E Мышь Майя", qty: "2", unitPrice: "50.00" },
+  { title: "E2E Кабель оплётка", qty: "3", unitPrice: "12.50" },
+  { title: "E2E Коврик туманность", qty: "1", unitPrice: "30.00" },
+];
+const ORDER_TOTAL = "167.50";
+const NOTHING = {
+  title: null, titleRu: null, variant: null, variantRu: null, sku: null, qty: null, setSize: null, unitPrice: null, lineTotal: null,
+  amount: null, currency: null, scope: null, included: null, cutTop: false, cutBottom: false,
+};
+
+/** The three readers of a supply: the first (A), the independent second (B) and the close-up (T) that settles their quarrel. */
+const READERS = [["Прочитай только", "T"], ["Ты извлекаешь", "A"], ["Выполни независимую", "B"]];
+const readerOf = (text) => READERS.find(([start]) => text.includes(start))?.[1] ?? null;
+
+function readingAnswer(text, reader) {
+  const seen = [
+    { kind: "SELLER", raw: "E2E Shop" },
+    { kind: "ORDER_NO", raw: "E2E-0001" },
+    ...ORDER.map((d, i) => {
+      const unsure = state.doubt && i === 1;
+      const qty = !unsure || reader === "A" ? d.qty : reader === "B" ? "1" : null;
+      return { kind: "ITEM", raw: `${d.title} ¥${d.unitPrice} ×${d.qty}`, title: d.title, titleRu: d.title, qty, unitPrice: d.unitPrice, currency: "CNY" };
+    }),
+    { kind: "TOTAL", raw: `¥${ORDER_TOTAL}`, amount: ORDER_TOTAL, currency: "CNY" },
+  ];
+  const band = Math.floor(1000 / seen.length);
+  const blocks = seen.map((b, i) => ({ ...NOTHING, ...b, bbox: [0, i * band, 1000, (i + 1) * band] }));
+  // The same order on every page: a repeated screenshot adds nothing.
+  const pages = [...text.matchAll(/^\d+\. (p[0-9a-z]+)$/gm)].map((m) => ({ pageId: m[1], visibleItemCount: ORDER.length, blocks, unresolved: [] }));
+  return { id: `supply-${reader}`, text: JSON.stringify({ pages }) };
 }
 
 function reply(res, status, obj) {
@@ -140,10 +141,11 @@ async function control(req, res, url) {
   if (req.method === "POST" && url.pathname === "/__e2e/mode") {
     const b = await readBody(req);
     if (b.mode) state.mode = b.mode;
-    if (b.matchMode !== undefined) state.matchMode = b.matchMode;
+    if (typeof b.doubt === "boolean") state.doubt = b.doubt;
     if (typeof b.delayMs === "number") state.delayMs = b.delayMs;
     if (typeof b.description === "string") state.description = b.description;
     if (Array.isArray(b.photos)) state.photos = b.photos;
+    if (b.card) state.card = b.card;
     return reply(res, 200, { ...state, calls: state.calls.length });
   }
   if (req.method === "GET" && url.pathname === "/__e2e/requests") return reply(res, 200, state.calls);
@@ -158,8 +160,8 @@ async function messages(req, res) {
   const body = await readBody(req);
   if (state.mode === "research") return research(body, res);
   const out = answerFor(promptText(body));
-  const mode = out.id === "supply-match" && state.matchMode ? state.matchMode : state.mode;
-  state.calls.push({ id: out.id, mode, ...(out.lines ? { lines: out.lines } : {}) });
+  const { mode } = state;
+  state.calls.push({ id: out.id, mode });
   if (state.delayMs > 0) await new Promise((r) => setTimeout(r, state.delayMs));
   if (mode === "error") return reply(res, 500, { error: { message: "e2e: model failed" } });
   const text = mode === "bad" ? "Не могу найти эту модель, ответ без данных." : out.text;

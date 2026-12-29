@@ -34,6 +34,8 @@ class SupplyPreorderIT extends AbstractSupplyReceivingIT {
     private static final SupplyPreorderTerms ON = new SupplyPreorderTerms(true, Distribution.QUEUE_HOLD, 48);
 
     @Autowired
+    com.maxsolch.shop.preorder.app.AdminPreorders everybody;
+    @Autowired
     private SupplyPreorder preorder;
     @Autowired
     private SupplyDelivery delivery;
@@ -127,6 +129,8 @@ class SupplyPreorderIT extends AbstractSupplyReceivingIT {
         post(v, box, true);
         assertThat(queue.waiting(id(v), null)).extracting(SubscriberDto::userId).containsExactly(first, second);
         assertThat(queue.waiting(id(v), 1L)).isEmpty();
+        assertThat(everybody.exportSubscribers(null, null)).as("файл «Что заказать»: все очереди сразу").extracting(SubscriberDto::userId).contains(first, second);
+        assertThat(everybody.exportSubscribers(id(mouse), null)).extracting(SubscriberDto::userId).containsExactly(first, second);
         assertThat(Arrays.asList(placeOf(first), placeOf(second))).containsExactly("HELD:1", "WAITING:0");
 
         refused(SupplyError.REASON_REQUIRED, () -> queue.remove(id(v), place(first), key(), version(v), " "));

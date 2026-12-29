@@ -12,6 +12,6 @@ class PreorderCsvTest {
     void emptyExportHasBomAndHeader() {
         String csv = PreorderCsv.build(List.of(), java.time.ZoneId.of("Europe/Kyiv"));
 
-        assertThat(csv).startsWith("﻿name;username;qty;status;source;createdAt;botBlocked");
+        assertThat(csv).startsWith("﻿product;variant;name;username;qty;status;source;createdAt;botBlocked");
     }
 }

@@ -34,9 +34,9 @@ public class AdminPreorders {
         return admin.subscribersOfProduct(productId, variantId);
     }
 
-    /** The waiting list for a file: the export of personal data is audited. */
-    public List<SubscriberDto> exportProductSubscribers(String productId, String variantId) {
-        List<SubscriberDto> rows = admin.subscribersOfProduct(productId, variantId);
+    /** The waiting list for a file, of one product or ({@code productId} is null) of all: the export of personal data is audited. */
+    public List<SubscriberDto> exportSubscribers(String productId, String variantId) {
+        List<SubscriberDto> rows = productId == null ? admin.allSubscribers() : admin.subscribersOfProduct(productId, variantId);
         audit.record("PREORDER_SUBSCRIBERS_EXPORT", "PRODUCT", productId, rows.size() + " чел., CSV");
         return rows;
     }

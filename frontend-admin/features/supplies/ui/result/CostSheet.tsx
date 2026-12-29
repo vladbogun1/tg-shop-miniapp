@@ -12,17 +12,11 @@ import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { toast } from "@shop/ui/toast";
 import { COST_KIND, COST_METHOD, costCommand, costLines, knownWeights, termsOf, type CostConsent, type CostDraft, type CostKind, type CostLine, type CostMethod } from "../../model/costs";
+import { CURRENCIES } from "../../model/format";
 import type { SupplyCostView } from "../../model/types";
 import { useCostActions, useCostPreview } from "../../queries/result";
 import { CostImpact } from "./CostImpact";
 
-const CURRENCIES = [
-  { value: "UAH", label: "₴ гривна" },
-  { value: "USD", label: "$ доллар" },
-  { value: "EUR", label: "€ евро" },
-  { value: "CNY", label: "¥ юань" },
-  { value: "PLN", label: "zł злотый" },
-];
 const KINDS = (Object.keys(COST_KIND) as CostKind[]).map((value) => ({ value, label: COST_KIND[value] }));
 const METHODS: readonly CostMethod[] = ["BY_QTY", "BY_VALUE", "BY_WEIGHT", "MANUAL"];
 const NOTE_MAX = 500;

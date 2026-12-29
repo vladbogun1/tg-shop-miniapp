@@ -21,6 +21,9 @@ export const cards = count("карточка", "карточки", "карточ
 
 const SIGN: Record<string, string> = { CNY: "¥", USD: "$", EUR: "€", PLN: "zł", UAH: "₴" };
 
+/** Валюты заказа и расходов: в каждом списке одинаково и в одном порядке. */
+export const CURRENCIES = Object.entries({ CNY: "юань", UAH: "гривна", USD: "доллар", EUR: "евро", PLN: "злотый" }).map(([value, name]) => ({ value, label: `${SIGN[value]} ${name}` }));
+
 export const currencySign = (currency: string | undefined) => (currency ? (SIGN[currency] ?? currency) : "");
 
 /** Сумма в валюте заказа; без валюты — просто число. */

@@ -95,7 +95,7 @@ test("остаток из списка: ничего не выбрано зар�
   const row = productRow(page, "E2E Термос");
   const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
   expect(before).toBeGreaterThan(0);
-  const sheet = dialog(page, "Исправить остаток");
+  const sheet = page.getByRole("dialog", { name: "Исправить остаток", exact: true });
   const fix = async (what: RegExp, units: string) => {
     await row.getByRole("button", { name: /^Остаток .*: исправить$/ }).click();
     await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(0);
@@ -119,7 +119,7 @@ test("на телефоне остаток исправляется той же 
   const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
 
   await row.getByRole("button", { name: /^Остаток .*: исправить$/ }).click();
-  const sheet = dialog(page, "Исправить остаток");
+  const sheet = page.getByRole("dialog", { name: "Исправить остаток", exact: true });
   await sheet.getByRole("button", { name: /^Не хватает/ }).click();
   await sheet.getByRole("button", { name: "1", exact: true }).click();
   await sheet.getByRole("button", { name: "Исправить", exact: true }).click();

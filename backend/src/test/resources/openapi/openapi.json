@@ -33578,12 +33578,12 @@
     },
     "/api/admin/preorders/subscribers.csv" : {
       "get" : {
-        "operationId" : "AdminPreorderController_productSubscribersCsv",
+        "operationId" : "AdminPreorderController_subscribersCsv",
         "parameters" : [
           {
             "in" : "query",
             "name" : "productId",
-            "required" : true,
+            "required" : false,
             "schema" : {
               "type" : "string"
             }
@@ -33615,7 +33615,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "The waiting list of a product (or one variant) as CSV (UTF-8 with BOM, ';')",
+        "summary" : "The waiting list as CSV (UTF-8 with BOM, ';'): of a product, of one variant, or of everything wanted",
         "tags" : [
           "Admin Preorders"
         ]

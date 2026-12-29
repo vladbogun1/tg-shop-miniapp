@@ -7,12 +7,11 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { REPO_ROOT } from "../env.js";
 import { checkLayout, heightFor, shotWidths } from "../lib/layout-qa";
-import { PREORDER } from "../lib/seed";
-import { dialog, expect, test } from "../lib/test";
+import { expect, test } from "../lib/test";
 
 const SHOTS = path.join(REPO_ROOT, "_shots");
 const WIDTHS = shotWidths([320, 360, 390, 768, 1024, 1280, 1440]);
-const PAGES = ["/", "/dispatch", "/support", "/users", "/products", "/promocodes", "/gift", "/metrics", "/preorders", "/cards", "/inbox", "/incidents", "/settings", "/settings/delivery", "/settings/payment"];
+const PAGES = ["/", "/dispatch", "/support", "/users", "/products", "/promocodes", "/gift", "/metrics", "/supplies", "/supplies/new", "/supplies?view=demand", "/supplies?view=suppliers", "/supplies?view=opening", "/cards", "/inbox", "/incidents", "/settings", "/settings/delivery", "/settings/payment"];
 
 test.skip(!process.env.AUDIT_SHOTS, "только по AUDIT_SHOTS=1");
 test.setTimeout(600_000);
@@ -58,26 +57,18 @@ test("«Поставки», страница поставки и «Подаро�
     if (u.pathname === "/api/admin/products" || (u.pathname === "/api/admin/cards/export" && !u.searchParams.has("ids"))) heavy.push(u.pathname + u.search);
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/preorders");
+  await page.goto("/supplies");
   await settle(page);
   expect(heavy, "список поставок").toEqual([]);
 
-  // Страница поставки: товары строк — запросом «по id» (значки и правка на месте), не всем каталогом.
-  const first = page.locator('a[href^="/preorders/"]').filter({ hasNotText: "Черновик" }).first();
+  // Страница поставки: товары строк приходят вместе с ней, каталог не выгружается.
+  const first = page.locator('main a[href^="/supplies/"]').first();
   if (await first.count()) {
     await first.click();
+    await page.waitForURL(/\/supplies\/\d+/);
     await settle(page);
     expect(heavy, "страница поставки").toEqual([]);
-    expect(byIds.length, "товары строк по id").toBeGreaterThan(0);
-    await expect(page.getByText(/^(на сайте|скрыт|в архиве)$/).first(), "чип состояния товара").toBeVisible();
-    const edit = page.getByRole("button", { name: "Редактировать товар" }).first();
-    if (await edit.count()) {
-      await edit.click();
-      await expect(page.getByRole("dialog").first(), "окно товара").toBeVisible();
-      await page.screenshot({ path: path.join(SHOTS, "audit-batch-edit-1440.png") });
-      expect(heavy, "окно товара на странице поставки").toEqual([]);
-      await page.keyboard.press("Escape");
-    }
+    await page.screenshot({ path: path.join(SHOTS, "audit-supply-1440.png"), fullPage: true });
   }
 
   // «Подарок»: поле товара-подарка и «!» в сводке берут один товар по id.
@@ -100,29 +91,6 @@ test("«Поставки», страница поставки и «Подаро�
   await expect(page.getByText(title, { exact: true }).first(), "товар в поле подарка").toBeVisible();
   expect(byIds.length, "поле подарка спросило товар по id").toBeGreaterThan(0);
   await page.screenshot({ path: path.join(SHOTS, "audit-gift-picked-1440.png"), fullPage: true });
-});
-
-test("едущая поставка на 320: «⋯» в одной строке с главной кнопкой", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/preorders");
-  await page.getByRole("button", { name: "Новая поставка" }).first().click();
-  const form = dialog(page, "Новая поставка");
-  await form.getByLabel("Название (для себя)").fill("Аудит: шапка на телефоне");
-  await form.getByRole("button", { name: "Добавить товар" }).click();
-  const pick = dialog(page, "Товар в поставку");
-  await pick.getByLabel("Поиск товара").fill(PREORDER.productTitle);
-  await pick.getByRole("button", { name: new RegExp(PREORDER.productTitle) }).click();
-  await form.getByLabel("Заказано, шт").fill("1");
-  await form.getByRole("button", { name: "Создать", exact: true }).click();
-  await expect(page).toHaveURL(/\/preorders\/\d+$/);
-
-  await page.setViewportSize({ width: 320, height: 812 });
-  await settle(page);
-  await page.screenshot({ path: path.join(SHOTS, "audit-batch-320.png"), fullPage: true });
-  const main = await page.getByRole("button", { name: /Приехала/ }).boundingBox();
-  const more = await page.getByRole("button", { name: "Ещё действия" }).boundingBox();
-  expect(main && more, "обе кнопки видны").toBeTruthy();
-  expect(Math.abs((main?.y ?? 0) - (more?.y ?? 0)), "«⋯» не уехал на отдельную строку").toBeLessThan(4);
 });
 
 test("липкие строки не заходят под шапку", async ({ page }) => {

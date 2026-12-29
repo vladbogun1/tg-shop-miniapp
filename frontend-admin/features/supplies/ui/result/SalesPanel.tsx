@@ -18,16 +18,20 @@ export function SalesPanel() {
   return (
     <QueryState isLoading={sales.isLoading} isError={sales.isError && !s} error={sales.error} refetch={() => void sales.refetch()} loadingLabel="Считаем продажи">
       {s &&
-        (s.sales.length === 0 ? (
+        (s.sales.length === 0 && s.reserved === 0 ? (
           <EmptyState icon={ReceiptText} title="Продаж из этой поставки пока нет" description="Здесь появятся выручка и прибыль по проданным товарам." />
         ) : (
           <div className="grid items-start gap-3 lg:grid-cols-[360px_1fr]">
             <Sum sales={s} />
-            <ul className="flex flex-col gap-2">
-              {s.sales.map((x) => (
-                <Sale key={`${x.orderId}-${x.lineId ?? ""}-${x.title}-${x.unitMinor ?? ""}`} sale={x} />
-              ))}
-            </ul>
+            {s.sales.length === 0 ? (
+              <EmptyState icon={ReceiptText} title="Ждём оплату" description="Товар из этой поставки уже заказали. Выручка и прибыль появятся после оплаты." />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {s.sales.map((x) => (
+                  <Sale key={`${x.orderId}-${x.lineId ?? ""}-${x.title}-${x.unitMinor ?? ""}`} sale={x} />
+                ))}
+              </ul>
+            )}
           </div>
         ))}
     </QueryState>

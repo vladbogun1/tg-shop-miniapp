@@ -45,7 +45,7 @@ test("остаток сдвинулся, пока шторка открыта: �
   const modal = dialog(page, "Редактировать товар");
   await modal.getByRole("button", { name: "Шаг 3: Цена и склад" }).click();
   await modal.getByRole("button", { name: "Исправить остаток" }).click();
-  const sheet = dialog(page, "Исправить остаток");
+  const sheet = page.getByRole("dialog", { name: "Исправить остаток", exact: true });
   await expect(sheet.getByText("сейчас 12 шт")).toBeVisible();
 
   // Meanwhile 3 scarves are sold.

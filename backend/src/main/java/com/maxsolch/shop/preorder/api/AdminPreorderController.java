@@ -50,10 +50,10 @@ public class AdminPreorderController {
     }
 
     @GetMapping(value = "/subscribers.csv", produces = "text/csv;charset=utf-8")
-    @Operation(summary = "The waiting list of a product (or one variant) as CSV (UTF-8 with BOM, ';')")
-    public ResponseEntity<byte[]> productSubscribersCsv(@RequestParam String productId,
-                                                        @RequestParam(required = false) String variantId) {
-        return csv(preorders.exportProductSubscribers(productId, variantId), "product-subscribers.csv");
+    @Operation(summary = "The waiting list as CSV (UTF-8 with BOM, ';'): of a product, of one variant, or of everything wanted")
+    public ResponseEntity<byte[]> subscribersCsv(@RequestParam(required = false) String productId,
+                                                 @RequestParam(required = false) String variantId) {
+        return csv(preorders.exportSubscribers(productId, variantId), "subscribers.csv");
     }
 
     @GetMapping("/metrics")

@@ -1,16 +1,15 @@
 /**
- * Снимки сопоставления поставки встроенным ИИ для проверки вёрстки глазами (`FIX6_SHOTS=1`, иначе пропускается — в CI
- * не идёт): блок «Помощь ИИ» после чтения скрина — итог «✓ ИИ решил строк», сбой модели с «Повторить тщательнее» и
- * ручной путь «Через ChatGPT вручную». На 7 ширинах (320…1440), в `_shots/fix6-*.png`, находки — в `qa-layout.jsonl`.
+ * Снимки «Поставок» для проверки вёрстки глазами (`FIX6_SHOTS=1`, иначе пропускается — в CI не идёт): загрузка скринов,
+ * сверка с открытыми вопросами, карточка вопроса, деньги, документы, сбой чтения, список и «Что заказать». На 7 ширинах
+ * (320…1440), в `_shots/fix6-*.png`, находки вёрстки — в `qa-layout.jsonl`.
  */
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { FAKE_AI_URL, REPO_ROOT } from "../env.js";
+import { REPO_ROOT } from "../env.js";
 import { checkLayout, heightFor, shotWidths } from "../lib/layout-qa";
-import type { Api } from "../lib/api";
-import { query } from "../lib/db";
 import { screenshotPng } from "../lib/png";
-import { dialog, expect, test } from "../lib/test";
+import { clearReading, fakeAi, readScreenshot, readingDone, settings, step } from "../lib/supplies";
+import { expect, test } from "../lib/test";
 
 const SHOTS = path.join(REPO_ROOT, "_shots");
 const WIDTHS = shotWidths([320, 360, 390, 768, 1024, 1280, 1440]);
@@ -19,68 +18,60 @@ test.skip(!process.env.FIX6_SHOTS, "только по FIX6_SHOTS=1");
 test.describe.configure({ mode: "serial" });
 test.setTimeout(300_000);
 
-async function fake(pathname: string, body?: unknown) {
-  await fetch(`${FAKE_AI_URL}/__e2e/${pathname}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
-}
-
-async function cleanup() {
-  await query("DELETE FROM ai_job_bodies WHERE job_id IN (SELECT id FROM ai_jobs WHERE feature IN ('SUPPLY_EXTRACT', 'SUPPLY_MATCH'))");
-  await query("DELETE FROM ai_jobs WHERE feature IN ('SUPPLY_EXTRACT', 'SUPPLY_MATCH')");
-  await query("DELETE FROM ai_files");
-}
-
-test.beforeEach(async ({ api }: { api: Api }) => {
-  await cleanup();
-  await fake("reset");
-  expect((await api.raw("put", "/api/admin/settings", { values: { "ai.feature.supply": true, "ai.dayLimitCents": null } })).status).toBe(200);
+test.beforeEach(async ({ api }) => {
+  await clearReading();
+  await fakeAi("reset");
+  await settings(api, { "ai.feature.supply": true, "ai.dayLimitCents": null });
 });
 
-test.afterAll(cleanup);
-
-async function readShot(page: Page) {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/preorders");
-  await page.getByRole("button", { name: "Из накладной (ИИ)" }).click();
-  await dialog(page, "Поставка с ИИ").getByRole("button", { name: "Разобрать вручную" }).click();
-  const modal = dialog(page, "Разбор накладной вручную");
-  await modal.getByTestId("supply-ai-file-input").setInputFiles({ name: "order.png", mimeType: "image/png", buffer: screenshotPng() });
-  const read = modal.getByRole("button", { name: "Прочитать с ИИ" });
-  await expect(read).toBeEnabled();
-  await read.click();
-  await expect(modal.getByText("Прочитано 6 из 6, сумма сошлась")).toBeVisible({ timeout: 60_000 });
-  return modal;
-}
+test.afterAll(clearReading);
 
 async function widths(page: Page, name: string) {
-  const help = page.getByTestId("supply-ai-help");
+  const scroll: string[] = [];
   for (const w of WIDTHS) {
     await page.setViewportSize({ width: w, height: heightFor(w) });
-    await help.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    await checkLayout(page, `fix6-${name}-${w}`);
+    await page.waitForTimeout(400);
+    const issues = await checkLayout(page, `fix6-${name}-${w}`);
+    if (issues.some((i) => i.kind === "page-scroll")) scroll.push(`${name} @${w}`);
     await page.screenshot({ path: path.join(SHOTS, `fix6-${name}-${w}.png`) });
   }
+  expect(scroll, "страница едет вбок").toEqual([]);
 }
 
-test("итог: ИИ решил строки", async ({ page }) => {
-  const modal = await readShot(page);
-  await expect(modal.getByText(/✓ ИИ решил строк/)).toBeVisible({ timeout: 60_000 });
-  await widths(page, "done");
+test("скрины выбраны: процент загрузки и готовность", async ({ page }) => {
+  await page.route("**/api/admin/ai/files", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto("/supplies/new");
+  await page.locator('input[type="file"]').first().setInputFiles(["1.png", "2.png"].map((name) => ({ name, mimeType: "image/png", buffer: screenshotPng() })));
+  await expect(step(page, "Загружаем скрины")).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, "fix6-uploading.png") });
+  await expect(step(page, /^Прочитать \d/)).toBeEnabled({ timeout: 30_000 });
+  await widths(page, "uploaded");
 });
 
-test("сбой модели: повтор и ручной путь", async ({ page }) => {
-  await fake("mode", { matchMode: "error" });
-  const modal = await readShot(page);
-  await expect(modal.getByRole("button", { name: /Повторить/ })).toBeVisible({ timeout: 60_000 });
+test("сверка: таблица, вопрос, деньги, документы, список", async ({ page }) => {
+  await fakeAi("mode", { doubt: true });
+  const id = await readScreenshot(page);
+  await readingDone(page);
+  await widths(page, "review");
+  // Главная кнопка на самом узком телефоне видна без прокрутки.
+  await page.setViewportSize({ width: 320, height: 812 });
+  await expect(step(page, /^Разобрать/)).toBeInViewport();
+  await step(page, /^Разобрать/).click();
+  await widths(page, "question");
+  for (const [name, at] of [["money", `/supplies/${id}?tab=money`], ["docs", `/supplies/${id}?tab=docs`], ["list", "/supplies"], ["demand", "/supplies?view=demand"], ["opening", "/supplies?view=opening"]] as const) {
+    await page.goto(at);
+    await page.waitForLoadState("networkidle").catch(() => undefined);
+    await widths(page, name);
+  }
+});
+
+test("чтение не удалось", async ({ page }) => {
+  await fakeAi("mode", { mode: "bad" });
+  await readScreenshot(page);
+  await expect(page.getByRole("button", { name: "Перечитать", exact: true })).toBeVisible({ timeout: 90_000 });
   await widths(page, "failed");
-});
-
-test("ручной путь открыт", async ({ page }) => {
-  await fake("mode", { matchMode: "bad" });
-  const modal = await readShot(page);
-  await expect(modal.getByText("Ответ ИИ не удалось прочитать.")).toBeVisible({ timeout: 60_000 });
-  const manual = modal.getByTestId("supply-ai-help").getByRole("button", { name: "Через ChatGPT вручную" });
-  await manual.click();
-  await expect(modal.getByTestId("supply-ai-help").getByRole("button", { name: /Скопировать промпт \(\d+\)/ })).toBeVisible();
-  await widths(page, "manual");
 });
