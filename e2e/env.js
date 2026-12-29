@@ -164,6 +164,9 @@ function customerBackendEnv() {
     MAIL_PORT: String(FAKE_SMTP_PORT),
     MAIL_TLS: "false",
     MAIL_RESEND_URL: FAKE_SMTP_URL,
+    // Letters wait for what may join them: minutes in production. A guest's page asks for new messages every 15 s.
+    GUEST_LETTERS_CHAT_PAUSE: "25s",
+    GUEST_LETTERS_PAYMENT_HOLD: "5s",
     WEBAPP_BASE_URL: MINIAPP_URL,
     SITE_BASE_URL: SITE_URL,
   };

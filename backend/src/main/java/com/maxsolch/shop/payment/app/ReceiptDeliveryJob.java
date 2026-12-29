@@ -188,7 +188,7 @@ public class ReceiptDeliveryJob {
         if (!store.claim(checkId, inv.getId(), inv.getOrderId(), kind, now)) {
             return true;
         }
-        ReceiptNotifier.Delivery result = notifications.send(order, pdf, kind, taxUrl);
+        ReceiptNotifier.Delivery result = notifications.send(order, inv, pdf, kind, taxUrl);
         switch (result) {
             case SENT -> {
                 store.finish(checkId, ReceiptDeliveryStore.SENT);

@@ -11676,6 +11676,9 @@
           },
           "problemText" : {
             "type" : "string"
+          },
+          "usage" : {
+            "$ref" : "#/components/schemas/UsedToday"
           }
         },
         "required" : [
@@ -11683,7 +11686,8 @@
           "from",
           "problem",
           "problemAt",
-          "problemText"
+          "problemText",
+          "usage"
         ],
         "type" : "object"
       },
@@ -25118,6 +25122,23 @@
         "required" : [
           "key",
           "url"
+        ],
+        "type" : "object"
+      },
+      "UsedToday" : {
+        "properties" : {
+          "limit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "used" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "limit",
+          "used"
         ],
         "type" : "object"
       },
@@ -45067,6 +45088,15 @@
             "schema" : {
               "type" : "string"
             }
+          },
+          {
+            "in" : "query",
+            "name" : "upTo",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
           }
         ],
         "responses" : {
@@ -45074,7 +45104,7 @@
             "description" : "No Content"
           }
         },
-        "summary" : "Mark the shop's messages as read",
+        "summary" : "Mark the shop's messages as read, up to the last one the page shows",
         "tags" : [
           "Guest orders"
         ]

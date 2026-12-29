@@ -5,6 +5,7 @@ import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.OrderGuest;
+import com.maxsolch.shop.order.domain.OrderMessage;
 import com.maxsolch.shop.order.infra.GuestOrderStore;
 import com.maxsolch.shop.order.infra.OrderGuestRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Who may see a guest order and where its letters go. Every {@code /api/guest/orders/{id}} endpoint goes through
@@ -38,18 +40,21 @@ public class GuestOrders {
     private final GuestLinks links;
     private final GuestMail mail;
     private final Mailer mailer;
+    private final GuestHeldLetters held;
     private final OrderOps ops;
     private final OrderOnlinePayments payments;
     private final Clock clock;
 
     GuestOrders(OrderRepository orders, OrderGuestRepository guests, GuestOrderStore store, GuestLinks links,
-                GuestMail mail, Mailer mailer, OrderOps ops, OrderOnlinePayments payments, Clock clock) {
+                GuestMail mail, Mailer mailer, GuestHeldLetters held, OrderOps ops, OrderOnlinePayments payments,
+                Clock clock) {
         this.orders = orders;
         this.guests = guests;
         this.store = store;
         this.links = links;
         this.mail = mail;
         this.mailer = mailer;
+        this.held = held;
         this.ops = ops;
         this.payments = payments;
         this.clock = clock;
@@ -152,8 +157,10 @@ public class GuestOrders {
 
     private OrderGuest sendNewLink(Order order, OrderGuest guest) {
         OrderGuest saved = guests.saveAndFlush(guest);
+        List<OrderMessage> answers = held.takeAnswers(order.getId());
         mailer.cancel(order.getId());
         mail.queueConfirmation(order, saved);
+        held.queue(order, answers);
         return saved;
     }
 

@@ -20,18 +20,24 @@ public class GuestLetterListener {
     private final GuestMail mail;
     private final OrderRepository orders;
     private final CustomerNews news;
+    private final GuestHeldLetters held;
 
-    GuestLetterListener(GuestMail mail, OrderRepository orders, CustomerNews news) {
+    GuestLetterListener(GuestMail mail, OrderRepository orders, CustomerNews news, GuestHeldLetters held) {
         this.mail = mail;
         this.orders = orders;
         this.news = news;
+        this.held = held;
     }
 
     @BeforeCommit
     public void on(OrderEvents.ForCustomer event) {
         try {
             if (mail.canReach(event.orderId())) {
-                orders.findWithItemsById(event.orderId()).ifPresent(order -> news.tell(order, event));
+                orders.findWithItemsById(event.orderId()).ifPresent(order -> {
+                    if (!held.take(order, event)) {
+                        news.tell(order, event);
+                    }
+                });
             }
         } catch (ConcurrencyFailureException e) {
             throw e; // the database may have undone the whole transaction: the publisher must not go on as if saved

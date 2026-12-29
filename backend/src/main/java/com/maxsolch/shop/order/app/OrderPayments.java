@@ -84,7 +84,7 @@ public class OrderPayments {
                 invoiceExtId);
         order.receiveOnline(amountMinor, ops.now());
         Order saved = orderRepository.save(order);
-        events.publish(new OrderEvents.PaymentReceived(saved.getId(), amountMinor));
+        events.publish(new OrderEvents.PaymentReceived(saved.getId(), amountMinor, invoiceExtId));
         return saved;
     }
 

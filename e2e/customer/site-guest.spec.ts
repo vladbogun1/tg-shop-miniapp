@@ -4,9 +4,10 @@
  */
 import { expect, test } from "./fixtures.js";
 import { SITE_URL } from "../env.js";
+import { Api } from "../lib/api.js";
 import { insertOrder, newBuyerId } from "../lib/customer.js";
 import { query } from "../lib/db.js";
-import { letterTo } from "../lib/mailbox.js";
+import { lettersWith, letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
 import { guestCheckout } from "./guest-helpers.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
@@ -56,6 +57,7 @@ test("номер проблемного покупця: без входу лиш
 });
 
 test("без входу: e-mail → передоплата → лист із залишком → замовлення з листа в іншому браузері", async ({ page, browser }, info) => {
+  test.setTimeout(180_000); // the letters of the chat wait for each other
   const email = `guest-${info.project.name}-${Date.now()}@example.test`;
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
 
@@ -95,7 +97,7 @@ test("без входу: e-mail → передоплата → лист із з�
     } finally {
       await mono.dispose();
     }
-    const paid = await letterTo(email, /249[^\n]*₴/);
+    const paid = await letterTo(email, "Оплату отримано");
     expect(paid).toContain("249");
     await page.goto(`/o/${id}`);
     await expect(page.getByText("249 ₴").first()).toBeVisible();
@@ -103,6 +105,31 @@ test("без входу: e-mail → передоплата → лист із з�
     // The chat of the order works by the guest's cookie, too.
     await expect(page.getByText(/Підключення/)).toHaveCount(0);
     await shot("order-prepaid");
+  });
+
+  await test.step("чат: кілька відповідей — один лист, прочитане на сторінці — без листа", async () => {
+    const waiting = () =>
+      query("SELECT id FROM mail_outbox WHERE ref_id = UUID_TO_BIN(?) AND kind = 'CHAT_REPLY' AND status = 'PENDING'", [id]);
+    const shop = await Api.create();
+    try {
+      // The page is open, but the chat is far below the screen: that is not reading.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator("#chat")).not.toBeInViewport({ ratio: 0.5 });
+      await shop.answerInChat(id, "Перша відповідь");
+      await shop.answerInChat(id, "Друга відповідь");
+      const letter = await letterTo(email, "Перша відповідь");
+      expect(letter).toContain("Друга відповідь");
+
+      await page.locator("#chat").scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.getElementById("chat")!.scrollIntoView({ block: "center" }));
+      await expect.poll(async () => (await shop.messages(id)).every((m) => m.senderType !== "ADMIN" || m.readAt)).toBe(true);
+      await shop.answerInChat(id, "Третя відповідь");
+      await expect(page.locator("#chat").getByText("Третя відповідь")).toBeVisible();
+      await expect.poll(async () => (await waiting()).length).toBe(0);
+      expect(await lettersWith(email, "Третя відповідь")).toBe(0);
+    } finally {
+      await shop.dispose();
+    }
   });
 
   await test.step("посилання з листа в іншому браузері", async () => {

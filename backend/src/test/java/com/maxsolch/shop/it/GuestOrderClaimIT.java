@@ -7,8 +7,10 @@ import com.maxsolch.shop.mail.app.Mailer;
 import com.maxsolch.shop.order.app.DeliveryAddressCheck;
 import com.maxsolch.shop.order.app.GuestLinks;
 import com.maxsolch.shop.order.app.GuestSettings;
+import com.maxsolch.shop.order.app.MessageService;
 import com.maxsolch.shop.order.app.OrderLifecycle;
 import com.maxsolch.shop.order.app.OrderPayments;
+import com.maxsolch.shop.order.app.SendMessageRequest;
 import com.maxsolch.shop.order.domain.NpServiceType;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderGuest;
@@ -52,6 +54,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -89,6 +92,8 @@ class GuestOrderClaimIT extends AbstractMysqlIT {
     OrderPayments payments;
     @Autowired
     OrderLifecycle lifecycle;
+    @Autowired
+    MessageService chat;
     @Autowired
     Mailer mailer;
 
@@ -396,8 +401,11 @@ class GuestOrderClaimIT extends AbstractMysqlIT {
     @Test
     void fromThenOnTheBotWritesAndTheMailIsSilent() throws Exception {
         Shop s = placePaid();
+        chat.postAdminMessage(s.key(), 1L, "Shop", new SendMessageRequest("Ще не надіслане", "TEXT", null, null, null, null));
+        verify(customerNotifier, never()).onAdminChatMessage(any(), any());
         assertThat(claim(s, me, s.cookie()).getStatus()).isEqualTo(204);
         verify(customerNotifier, times(1)).notifyCustomerClaimed(any());
+        verify(customerNotifier, times(1)).onAdminChatMessage(any(), eq("Ще не надіслане"));
         verify(sellerNotifier, times(1)).onStatusChanged(any());
         assertThat(jdbc.queryForObject("select count(*) from mail_outbox where ref_id = ? and status = 'PENDING'",
                 Integer.class, (Object) s.key())).as("the letters still waiting are dropped").isZero();

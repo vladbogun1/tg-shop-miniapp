@@ -34,8 +34,10 @@ public class ResendAccount {
      *
      * @param broken  the key does not open on this server: enter it again
      * @param problem why Resend did not take the last letter (QUOTA, KEY, DOMAIN, OTHER), null = it did
+     * @param usage   null = Resend has not named the number (no letter since it was connected, or a paid plan)
      */
-    public record View(String from, boolean broken, String problem, String problemText, Instant problemAt) {
+    public record View(String from, boolean broken, String problem, String problemText, Instant problemAt,
+                       ResendUsage.UsedToday usage) {
     }
 
     private final ResendStore store;
@@ -44,17 +46,19 @@ public class ResendAccount {
     private final AppProperties props;
     private final AdminAuditService audit;
     private final CurrentActor actor;
+    private final ResendUsage usage;
     private final Clock clock;
     private final SealedText box;
 
     public ResendAccount(ResendStore store, ResendClient client, MailAccount mailbox, AppProperties props,
-                         AdminAuditService audit, CurrentActor actor, Clock clock) {
+                         AdminAuditService audit, CurrentActor actor, ResendUsage usage, Clock clock) {
         this.store = store;
         this.client = client;
         this.mailbox = mailbox;
         this.props = props;
         this.audit = audit;
         this.actor = actor;
+        this.usage = usage;
         this.clock = clock;
         this.box = MailAccount.sealer(props);
     }
@@ -67,7 +71,8 @@ public class ResendAccount {
     /** Null while nothing is entered. */
     View view() {
         return store.find().map(r -> new View(r.address(), open(r) == null,
-                r.problem() == null ? null : r.problem().name(), r.problemText(), r.problemAt())).orElse(null);
+                r.problem() == null ? null : r.problem().name(), r.problemText(), r.problemAt(),
+                usage.today())).orElse(null);
     }
 
     /**
@@ -93,6 +98,7 @@ public class ResendAccount {
             throw refusal(answer);
         }
         store.save(address, box.seal(key.getBytes(StandardCharsets.UTF_8), owner(address)), actor.userId(), clock.instant());
+        usage.note(answer.usedToday());
         audit.record("MAIL_RESEND_SET", "SETTINGS", null, "Письма через Resend: " + address);
     }
 
@@ -104,6 +110,10 @@ public class ResendAccount {
 
     /** Remembers for the settings page how the last letter went. */
     void note(ResendClient.Answer answer) {
+        // A refusal without the number says nothing about it; a taken letter without it means there is no daily limit.
+        if (answer.usedToday() != null || answer.outcome() == ResendClient.Outcome.TAKEN) {
+            usage.note(answer.usedToday());
+        }
         if (answer.outcome() == ResendClient.Outcome.TAKEN) {
             store.works();
         } else {
