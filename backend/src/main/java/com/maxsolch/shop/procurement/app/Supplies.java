@@ -121,7 +121,7 @@ public class Supplies {
         });
     }
 
-    private Supply open(byte[] input, Supply.Phase phase) {
+    Supply open(byte[] input, Supply.Phase phase) {
         return supplies.save(Supply.open(actor.userId(), title(zone.today(clock)), input, phase, json.write(SupplyDetails.EMPTY),
                 clock.instant()));
     }

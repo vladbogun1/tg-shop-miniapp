@@ -16,6 +16,11 @@ final class Questions {
     private Questions() {
     }
 
+    /** Goods typed in by hand are on no picture: nothing there "could not be read". */
+    private static boolean typed(List<Place> places) {
+        return places.stream().allMatch(p -> p.pageId() == null);
+    }
+
     static Question repeat(Stitch.Seam s) {
         List<Place> places = java.util.stream.Stream.concat(s.above().stream(), s.below().stream()).map(r -> new Place(r.pageId(), r.box())).toList();
         int n = s.above().size();
@@ -43,13 +48,14 @@ final class Questions {
 
     static Question number(Field f, String key, List<Place> places, Proof p, String basis) {
         boolean qty = f == Field.QTY;
+        boolean typed = typed(places);
         String why = switch (p.rule()) {
             case "readings-differ" -> "Чтения разошлись: " + p.conflicts().stream().map(v -> qty ? v : money(v)).collect(Collectors.joining(" и ")) + ".";
             case "line-does-not-add" -> "Цена × количество не равно напечатанной сумме строки.";
             case "read-once" -> "Число увидело только одно чтение из двух.";
-            default -> qty ? "Количество не прочиталось." : "Цена не прочиталась.";
+            default -> (qty ? "Количество " : "Цена ") + (typed ? "ещё не " + (qty ? "вписано." : "вписана.") : qty ? "не прочиталось." : "не прочиталась.");
         };
-        return new Question(QuestionCode.Q8, key, f, why, qty ? "Сколько штук указано здесь?" : "Какая цена одной штуки указана здесь?",
+        return new Question(QuestionCode.Q8, key, f, why, (qty ? "Сколько штук" : "Какая цена одной штуки") + (typed ? "?" : qty ? " указано здесь?" : " указана здесь?"),
                 qty ? Answer.COUNT : Answer.MONEY, List.of(CANNOT), places,
                 qty ? "Столько штук мы будем ждать от поставщика." : "Из этой цены считается себестоимость.", basis);
     }
@@ -61,7 +67,7 @@ final class Questions {
     }
 
     static Question currency(String key, List<Place> places) {
-        return new Question(QuestionCode.Q8, key, Field.CURRENCY, "Знак валюты не прочитался.", "В какой валюте этот заказ?", Answer.CHOICE,
+        return new Question(QuestionCode.Q8, key, Field.CURRENCY, typed(places) ? "Валюта ещё не указана." : "Знак валюты не прочитался.", "В какой валюте этот заказ?", Answer.CHOICE,
                 List.of(new Choice("CNY", "¥ юани"), new Choice("USD", "$ доллары"), new Choice("EUR", "€ евро"), new Choice("PLN", "zł злотые"),
                         new Choice("UAH", "₴ гривны")), places, "По валюте берётся курс.", key);
     }

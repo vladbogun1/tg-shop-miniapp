@@ -5,6 +5,7 @@ import type { LineStep, OrderStep } from "../../model/order";
 import { useDesk } from "../../queries/desk";
 import { JoinSheet, ReopenSheet, TakeBackSheet } from "./BackSheets";
 import { CancelSheet } from "./CancelSheet";
+import { CopySheet } from "./CopySheet";
 import { MergeSheet } from "./MergeSheet";
 import { MoveSheet } from "./MoveSheet";
 import { PreorderSheet } from "./PreorderSheet";
@@ -30,6 +31,8 @@ export function OrderSheets({ sheet, onOpen, onClose }: { sheet: OrderSheet | nu
       return <MoveSheet line={null} onClose={onClose} />;
     case "MERGE":
       return <MergeSheet onClose={onClose} />;
+    case "COPY":
+      return <CopySheet onClose={onClose} />;
     case "CANCEL":
       return <CancelSheet lineIds={[]} onClose={onClose} />;
     case "REOPEN":

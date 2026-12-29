@@ -32,4 +32,5 @@ export const supplyKeys = {
   waiting: (fileId: number) => [...SUPPLIES, "waiting", fileId] as const,
   rate: (currency: string, date: string | null) => [...SUPPLIES, "rate", currency, date] as const,
   suppliers: () => [...SUPPLIES, "suppliers"] as const,
+  supplierBook: (archived: boolean) => [...SUPPLIES, "suppliers", "book", archived] as const,
 };

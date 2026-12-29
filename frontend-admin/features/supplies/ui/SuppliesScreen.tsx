@@ -1,7 +1,7 @@
 "use client";
 
 /** Все поставки: сверху то, что ждёт человека, ниже остальное по месяцам. */
-import { PackageSearch, Plus, Search } from "lucide-react";
+import { PackageSearch, Plus, Search, ShoppingCart, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -17,18 +17,28 @@ import { sections, type Section } from "../model/list";
 import type { SupplyGroup, SupplyPage } from "../model/types";
 import { useSuppliersQuery, useSupplyList } from "../queries/supplies";
 import { useUrlChoice, useUrlValue } from "../queries/use-url-param";
+import { DemandView } from "./list/DemandView";
+import { SuppliersView } from "./list/SuppliersView";
 import { COLUMNS, SupplyRow } from "./list/SupplyRow";
 
 const GROUPS: readonly SupplyGroup[] = ["ALL", "WAITING", "ON_THE_WAY", "RECEIVED", "OFF"];
+const VIEWS = ["list", "demand", "suppliers"] as const;
 const EVERY = "";
 const TYPING_PAUSE = 300;
 
 export function SuppliesScreen() {
   return (
     <Suspense fallback={null}>
-      <List />
+      <View />
     </Suspense>
   );
+}
+
+function View() {
+  const [view] = useUrlChoice("view", VIEWS);
+  if (view === "demand") return <DemandView />;
+  if (view === "suppliers") return <SuppliersView />;
+  return <List />;
 }
 
 function List() {
@@ -52,9 +62,17 @@ function List() {
         title="Поставки"
         subtitle="Заказы, приёмка и расходы магазина"
         actions={
-          <Button variant="accent" icon={<Plus className="h-4 w-4" />} onClick={() => router.push("/supplies/new")}>
-            Добавить поставку
-          </Button>
+          <>
+            <Button variant="accent" icon={<Plus className="h-4 w-4" />} onClick={() => router.push("/supplies/new")}>
+              Добавить поставку
+            </Button>
+            <Button icon={<ShoppingCart className="h-4 w-4" />} onClick={() => router.push("/supplies?view=demand")}>
+              Что заказать
+            </Button>
+            <Button icon={<Store className="h-4 w-4" />} onClick={() => router.push("/supplies?view=suppliers")}>
+              Поставщики
+            </Button>
+          </>
         }
       />
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">

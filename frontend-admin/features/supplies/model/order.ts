@@ -8,7 +8,7 @@ import type { Pair } from "./ledger";
 import { waitingOf } from "./shipment";
 import type { SupplyCard, SupplyPosition, SupplyPreorderTerms, SupplyShipment, SupplyView } from "./types";
 
-export type OrderStep = "TERM" | "PREORDER" | "MOVE" | "MERGE" | "REOPEN" | "CANCEL";
+export type OrderStep = "TERM" | "PREORDER" | "MOVE" | "MERGE" | "REOPEN" | "COPY" | "CANCEL";
 export type LineStep = "SPLIT" | "JOIN" | "MOVE" | "TAKE_BACK" | "CANCEL";
 
 export interface OrderMove {
@@ -50,9 +50,13 @@ export const leavesNothing = (view: SupplyView, moved: number) => view.phase ===
 const move = (step: OrderStep, label: string, refused: string | null = null): OrderMove => ({ step, label, refused });
 
 export function orderMoves(view: SupplyView): OrderMove[] {
-  if (view.deleted || !(expected(view) || drafted(view))) return [];
+  if (view.deleted || view.phase === "MERGED") return [];
+  const copy = view.phase !== "READING" && lines(view).length > 0 ? [move("COPY", "Создать копию")] : [];
+  if (!expected(view) && !drafted(view)) return copy;
   const terms = expected(view) ? [move("TERM", "Срок и перевозка"), move("PREORDER", "Предзаказ")] : [];
-  return view.mayEdit ? [...terms, ...changes(view)] : terms;
+  const own = view.mayEdit ? changes(view) : [];
+  // Отмена — последней, подальше от остального.
+  return [...terms, ...own.filter((m) => m.step !== "CANCEL"), ...copy, ...own.filter((m) => m.step === "CANCEL")];
 }
 
 /** Состав заказа меняет тот, кто его завёл, или «Финансы». */

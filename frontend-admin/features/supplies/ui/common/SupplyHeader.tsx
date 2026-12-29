@@ -33,7 +33,7 @@ export function SupplyHeader({ actions }: { actions?: ReactNode }) {
         Поставки
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 shrink grow basis-56">
           <h1 className="page-title text-[22px] leading-tight sm:text-[26px]">
             <EditableValue field="TITLE" target="" server={view.title} kind="text" label="Название поставки" empty={`Поставка ${view.id}`} />
           </h1>

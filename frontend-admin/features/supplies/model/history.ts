@@ -14,6 +14,7 @@ export interface Told {
 const TITLE: Record<string, string> = {
   IMPORTED: "Поставка перенесена из старого раздела",
   CREATE: "Поставка создана",
+  COPY: "Поставка создана как копия другой",
   ADD_PICTURES: "Добавлены скрины",
   ADD_LINE: "Добавлена позиция",
   READ: "Скрины прочитаны",

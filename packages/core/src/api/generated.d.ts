@@ -4856,6 +4856,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/goods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new draft with these goods of the shop; what they cost is asked in it */
+        post: operations["AdminSupplyStartController_goods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/resolve": {
         parameters: {
             query?: never;
@@ -5277,6 +5294,23 @@ export interface paths {
         put?: never;
         /** Stop preparing the cards; what was ready before stays */
         post: operations["AdminSupplyCatalogController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new draft with the supplier and the goods of this supply; the answer is about the new one */
+        post: operations["AdminSupplyStartController_copy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14704,6 +14738,9 @@ export interface components {
         SupplyFixRequest: {
             startBox?: boolean;
         };
+        SupplyGoodsRequest: {
+            goods?: components["schemas"]["SupplyWish"][];
+        };
         SupplyHistoryPage: {
             items: components["schemas"]["SupplyEntry"][];
             next: string;
@@ -15356,6 +15393,14 @@ export interface components {
             overdue: boolean;
             /** Format: date-time */
             since: string;
+        };
+        SupplyWish: {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: int32 */
+            qty?: number;
+            /** Format: uuid */
+            variantId?: string;
         };
         SupplyWord: {
             becomes: string;
@@ -23550,6 +23595,32 @@ export interface operations {
             };
         };
     };
+    AdminSupplyStartController_goods: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyGoodsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSuppliesController_resolve: {
         parameters: {
             query?: {
@@ -24271,6 +24342,30 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyStartController_copy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

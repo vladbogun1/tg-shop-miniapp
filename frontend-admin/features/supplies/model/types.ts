@@ -103,6 +103,9 @@ export type SupplyEntry = Omit<Nullable<Schemas["SupplyEntry"], "by" | "reason" 
 export type SupplyHistoryPage = { items: SupplyEntry[]; next: string | null };
 export type SupplyComparison = { differences: Nullable<Schemas["SupplyDifference"], "title" | "variant" | "field" | "was" | "becomes">[] };
 export type SupplierCard = Nullable<Schemas["SupplierCard"], "note">;
+export type SupplierEdit = Schemas["SupplierEdit"];
+/** Товар магазина и сколько его заказать. */
+export type SupplyWish = Required<Pick<Schemas["SupplyWish"], "productId" | "qty">> & Pick<Schemas["SupplyWish"], "variantId">;
 /** Картинка на сервере до создания поставки; у обычного файла `page` пуст. */
 export type SupplyFile = Nullable<Schemas["FileDto"], "page">;
 

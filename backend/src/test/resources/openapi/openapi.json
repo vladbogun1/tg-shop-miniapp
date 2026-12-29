@@ -21644,6 +21644,17 @@
         },
         "type" : "object"
       },
+      "SupplyGoodsRequest" : {
+        "properties" : {
+          "goods" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyWish"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyHistoryPage" : {
         "properties" : {
           "items" : {
@@ -23942,6 +23953,23 @@
           "overdue",
           "since"
         ],
+        "type" : "object"
+      },
+      "SupplyWish" : {
+        "properties" : {
+          "productId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "qty" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplyWord" : {
@@ -38836,6 +38864,53 @@
         ]
       }
     },
+    "/api/admin/supplies/goods" : {
+      "post" : {
+        "operationId" : "AdminSupplyStartController_goods",
+        "parameters" : [
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyGoodsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "A new draft with these goods of the shop; what they cost is asked in it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/resolve" : {
       "get" : {
         "operationId" : "AdminSuppliesController_resolve",
@@ -40409,6 +40484,52 @@
           }
         ],
         "summary" : "Stop preparing the cards; what was ready before stays",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/copy" : {
+      "post" : {
+        "operationId" : "AdminSupplyStartController_copy",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "A new draft with the supplier and the goods of this supply; the answer is about the new one",
         "tags" : [
           "Admin Supplies"
         ]

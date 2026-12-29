@@ -14,6 +14,7 @@ import type {
   NewLine,
   ReadingCommand,
   SupplierCard,
+  SupplierEdit,
   SupplyCandidate,
   SupplyBoxResult,
   SupplyCancelPreview,
@@ -46,6 +47,7 @@ import type {
   SupplySubscriber,
   SupplyTransportRequest,
   SupplyView,
+  SupplyWish,
 } from "./model/types";
 
 const BASE = "/api/admin/supplies";
@@ -76,9 +78,14 @@ export const suppliesApi = {
   /** Курс НБУ на день заказа; без дня — на сегодня. */
   rate: (id: string, currency: string, date: string | null) => apiGet<SupplyDayRate>(`${one(id)}/rate${query({ currency, date })}`),
   suppliers: () => apiGet<SupplierCard[]>(`${BASE}/suppliers`),
+  supplierBook: (archived: boolean) => apiGet<SupplierCard[]>(`${BASE}/suppliers${query({ archived: archived ? "true" : null })}`),
+  addSupplier: (body: { name: string; note?: string }, key: string) => apiPost<SupplierCard>(`${BASE}/suppliers`, body, { "Idempotency-Key": key }),
+  changeSupplier: (id: string, body: SupplierEdit, key: string) => apiPatch<SupplierCard>(`${BASE}/suppliers/${id}`, body, { "Idempotency-Key": key }),
   resolve: (from: { draftId?: string; batchId?: string }) => apiGet<{ id: string }>(`${BASE}/resolve${query(from)}`),
 
   create: (body: { fileIds: number[] } | { firstLine: NewLine }, key: string) => apiPost<SupplyMutation>(BASE, body, { "Idempotency-Key": key }),
+  createWithGoods: (goods: SupplyWish[], key: string) => apiPost<SupplyMutation>(`${BASE}/goods`, { goods }, { "Idempotency-Key": key }),
+  copy: (id: string, key: string) => apiPost<SupplyMutation>(`${one(id)}/copy`, undefined, { "Idempotency-Key": key }),
   edit: (id: string, body: { field: SupplyField; targetId: string | null; value: string; expected: string }, h: EditHead) =>
     apiPatch<SupplyMutation>(one(id), body, headers(h)),
   answer: (id: string, body: AnswerCommand, h: EditHead) => command(id, "answers", body, h),

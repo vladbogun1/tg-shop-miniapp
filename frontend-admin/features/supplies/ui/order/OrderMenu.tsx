@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Merge, PackageX, Pencil, Split, Undo2, Users } from "lucide-react";
+import { CalendarClock, Copy, Merge, PackageX, Pencil, Split, Undo2, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Button } from "@shop/ui/admin-button";
@@ -19,6 +19,7 @@ const ICON: Record<OrderStep, ReactNode> = {
   MOVE: <Split className="h-4 w-4" />,
   MERGE: <Merge className="h-4 w-4" />,
   REOPEN: <Pencil className="h-4 w-4" />,
+  COPY: <Copy className="h-4 w-4" />,
   CANCEL: <PackageX className="h-4 w-4" />,
 };
 
@@ -34,23 +35,30 @@ export const orderItems = (view: SupplyView, onOpen: (sheet: OrderSheet) => void
     onSelect: () => onOpen({ step }),
   }));
 
-/** Меню зафиксированной поставки. У отменённой действие одно — вернуть. */
+/** Меню зафиксированной поставки. У отменённой рядом с ним — «Вернуть». */
 export function OrderMenu({ onOpen }: { onOpen(sheet: OrderSheet): void }) {
   const { view } = useDesk();
+  const items = orderItems(view, onOpen);
+  const menu = items.length > 0 && <ActionMenu title={`Поставка №${view.id}`} items={items} trigger="header" label="Действия с поставкой" />;
+  if (view.phase !== "CANCELLED" || !view.mayEdit || emptied(view)) return menu;
+  return (
+    <div className="flex items-center gap-2">
+      <Restore />
+      {menu}
+    </div>
+  );
+}
+
+function Restore() {
   const { busy, restore } = useOrderActions();
   const confirm = useConfirm();
-  if (view.phase === "CANCELLED") {
-    if (!view.mayEdit || emptied(view)) return null;
-    const back = async () => {
-      const ok = await confirm({ title: "Вернуть поставку?", message: "Снова будем ждать этот товар. Остатки не изменятся. Покупатели, которых убрали из очереди, сами в неё не вернутся.", confirmLabel: "Вернуть" });
-      if (ok && (await restore(null))) toast.success("Поставка возвращена");
-    };
-    return (
-      <Button icon={<Undo2 className="h-4 w-4" />} loading={busy} onClick={() => void back()}>
-        Вернуть поставку
-      </Button>
-    );
-  }
-  const items = orderItems(view, onOpen);
-  return items.length > 0 ? <ActionMenu title={`Поставка №${view.id}`} items={items} trigger="header" label="Действия с поставкой" /> : null;
+  const back = async () => {
+    const ok = await confirm({ title: "Вернуть поставку?", message: "Снова будем ждать этот товар. Остатки не изменятся. Покупатели, которых убрали из очереди, сами в неё не вернутся.", confirmLabel: "Вернуть" });
+    if (ok && (await restore(null))) toast.success("Поставка возвращена");
+  };
+  return (
+    <Button icon={<Undo2 className="h-4 w-4" />} loading={busy} onClick={() => void back()}>
+      Вернуть поставку
+    </Button>
+  );
 }

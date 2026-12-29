@@ -13,14 +13,14 @@ const refused = (v: SupplyView, step: string) => orderMoves(v).find((m) => m.ste
 describe("действия с заказом", () => {
   it("пока ничего не пришло, можно всё", () => {
     const v = view([line("1"), line("2")]);
-    expect(steps(v)).toEqual(["TERM", "PREORDER", "MOVE", "MERGE", "REOPEN", "CANCEL"]);
+    expect(steps(v)).toEqual(["TERM", "PREORDER", "MOVE", "MERGE", "REOPEN", "COPY", "CANCEL"]);
     expect(orderMoves(v).every((m) => m.refused === null)).toBe(true);
     expect(orderMoves(v).at(-1)?.label).toBe("Отменить поставку");
   });
 
   it("после первого прихода отменяют только остальное", () => {
     const v = view([line("1", { received: 1 }), line("2")], { phase: "PARTIAL" });
-    expect(steps(v)).toEqual(["TERM", "PREORDER", "MOVE", "CANCEL"]);
+    expect(steps(v)).toEqual(["TERM", "PREORDER", "MOVE", "COPY", "CANCEL"]);
     expect(orderMoves(v).at(-1)?.label).toBe("Остальное не приедет");
   });
 
@@ -33,16 +33,18 @@ describe("действия с заказом", () => {
   });
 
   it("чужая поставка: срок и предзаказ — любому, состав — нет; объединение — «Финансы»", () => {
-    expect(steps(view([line("1")], { mayEdit: false }))).toEqual(["TERM", "PREORDER"]);
+    expect(steps(view([line("1")], { mayEdit: false }))).toEqual(["TERM", "PREORDER", "COPY"]);
     expect(steps(view([line("1")], { finance: false }))).not.toContain("MERGE");
-    expect(steps(view([line("1")], { phase: "RECEIVED" }))).toEqual([]);
+    expect(steps(view([line("1")], { phase: "RECEIVED" }))).toEqual(["COPY"]);
+    expect(steps(view([line("1")], { phase: "CANCELLED", mayEdit: false }))).toEqual(["COPY"]);
+    expect(steps(view([line("1")], { deleted: true }))).toEqual([]);
   });
 
   it("в черновике переносят только целый заказ, когда их несколько", () => {
     const order = (id: string) => ({ id, state: "REVIEW", positions: [line(id)] });
     expect(refused(view([line("1")], { phase: "REVIEW" }), "MOVE")).toContain("один заказ");
     const two = view([], { phase: "REVIEW", orders: [order("1"), order("2")] as never });
-    expect(steps(two)).toEqual(["MOVE", "MERGE"]);
+    expect(steps(two)).toEqual(["MOVE", "MERGE", "COPY"]);
     expect(refused(two, "MOVE")).toBeNull();
   });
 });
