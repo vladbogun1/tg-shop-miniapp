@@ -36824,6 +36824,15 @@
             "schema" : {
               "type" : "string"
             }
+          },
+          {
+            "in" : "query",
+            "name" : "upTo",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
           }
         ],
         "responses" : {
@@ -36831,7 +36840,7 @@
             "description" : "No Content"
           }
         },
-        "summary" : "Mark the shop's messages as read",
+        "summary" : "Mark the shop's messages as read, up to the last one the page shows",
         "tags" : [
           "Guest orders"
         ]

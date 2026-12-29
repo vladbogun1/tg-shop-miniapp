@@ -108,6 +108,6 @@ class MessageServiceTest {
     void markReadUsesTheClock() {
         service.markRead(orderId, com.maxsolch.shop.order.domain.SenderType.CUSTOMER);
 
-        verify(messageRepository).markRead(eq(orderId), eq(com.maxsolch.shop.order.domain.SenderType.CUSTOMER), eq(NOW));
+        verify(messageRepository).markRead(eq(orderId), eq(com.maxsolch.shop.order.domain.SenderType.CUSTOMER), eq(Long.MAX_VALUE), eq(NOW));
     }
 }

@@ -5892,7 +5892,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark the shop's messages as read */
+        /** Mark the shop's messages as read, up to the last one the page shows */
         post: operations["GuestOrderController_markRead"];
         delete?: never;
         options?: never;
@@ -22833,7 +22833,9 @@ export interface operations {
     };
     GuestOrderController_markRead: {
         parameters: {
-            query?: never;
+            query?: {
+                upTo?: number;
+            };
             header?: never;
             path: {
                 id: string;

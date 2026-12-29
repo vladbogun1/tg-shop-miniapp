@@ -2,6 +2,7 @@ package com.maxsolch.shop.it;
 
 import com.maxsolch.shop.mail.app.Mailer;
 import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.QueuedLetter;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
 import com.maxsolch.shop.order.app.AdminGuestOrder;
@@ -169,7 +170,7 @@ class GuestHeldLettersIT extends AbstractMysqlIT {
         paid();
         String key = (String) letters("PAYMENT_RECEIVED").getFirst().get("dedupe_key");
         Instant later = Instant.now().plusSeconds(400);
-        MailOutboxStore.QueuedLetter read = outbox.due(later, 1000).stream()
+        QueuedLetter read = outbox.due(later, 1000).stream()
                 .filter(l -> Arrays.equals(l.refId(), id)).findFirst().orElseThrow();
         mailer.hold(key, later.plusSeconds(600));
         assertThat(outbox.claim(read, later, Duration.ofMinutes(5))).isFalse();
