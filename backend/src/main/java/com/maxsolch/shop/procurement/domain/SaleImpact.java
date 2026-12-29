@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.domain;
 
+import java.util.List;
 import java.util.Map;
 
 /** What another cost of a batch does to its goods already sold. The orders and the profit belong to the finance module. */
@@ -15,4 +16,18 @@ public interface SaleImpact {
 
     /** @param unitCosts the new cost of a unit, by receipt; a receipt that is not here has none */
     Impact of(long batchId, Map<Long, Long> unitCosts);
+
+    /** Units of the batch in one order that is a sale. @param costMinor null — not known */
+    record SupplyOrderSold(String orderId, int units, long revenueMinor, Long costMinor) {
+        public Long profitMinor() {
+            return costMinor == null ? null : (Long) (revenueMinor - costMinor);
+        }
+    }
+
+    /** @param reserved taken by orders that are not sales yet */
+    record SupplySoldNow(int reserved, List<SupplyOrderSold> orders) {
+    }
+
+    /** By the costs written now; what the caller has changed must be flushed. */
+    SupplySoldNow now(long batchId);
 }

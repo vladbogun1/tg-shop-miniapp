@@ -136,7 +136,7 @@ public class SupplyCosts {
             batches.save(batch);
             s.costsClosed(closed);
             s.costsChanged();
-            return Outcome.of(new SupplyChange(1, said, null, null, told(c, b, plan, now))).because(why);
+            return Outcome.of(new SupplyChange(1, said, null, null, told(c, b, plan, now), null)).because(why);
         });
         papers.forEach(storage::deleteQuietly);
         return m;

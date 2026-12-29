@@ -154,7 +154,8 @@ record SupplyCostPlan(CostSheet before, CostSheet after, List<Spent> spent, int 
                 new Spread(s.schemaVersion(), s.method(), s.lines(), s.weights(), s.document(), base == null ? null : b.expenses().get(base).getId()), next.charge);
     }
 
-    private static BigDecimal rate(String currency, String text) {
+    /** null — UAH, or nothing was typed. */
+    static BigDecimal rate(String currency, String text) {
         if ("UAH".equals(currency) || text == null || text.isBlank()) {
             return null;
         }

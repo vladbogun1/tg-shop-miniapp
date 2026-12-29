@@ -13,8 +13,9 @@ import java.util.List;
  * @param lines lines typed by hand: added ({@code before} is null) or taken away
  * @param note  of a command that changes neither, what it did
  * @param costs what was done to the expenses; null — nothing. Such a change is not taken back, another one is made
+ * @param correction of what has been received already; null — none. It is not taken back either
  */
-public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines, String note, SupplyCostChange costs) {
+public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines, String note, SupplyCostChange costs, SupplyCorrected correction) {
 
     /**
      * Seen only with «Финансы».
@@ -24,6 +25,23 @@ public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines
      */
     public record SupplyCostChange(String action, BatchExpense.Kind kind, Long amountMinor, String currency, int units, int sold, Long profitBefore,
                                    Long profitAfter) {
+    }
+
+    /**
+     * Seen only with «Финансы».
+     *
+     * @param about        the goods or the order that was wrong
+     * @param was          and {@code became} — by the kind: kopecks of a unit, a rate
+     * @param units        whose cost it changed, {@code sold} — of the supply by then
+     * @param profitBefore of the sold ones; null — not known
+     * @param sales        those it changed
+     */
+    public record SupplyCorrected(String kind, String about, String was, String became, int units, int sold, Long profitBefore, Long profitAfter,
+                                  List<SupplyCorrectedSale> sales) {
+    }
+
+    /** Units of the supply in one order before and after a correction; the order itself and what was paid for it stay as they were. */
+    public record SupplyCorrectedSale(String orderId, int unitsBefore, int unitsAfter, Long profitBefore, Long profitAfter) {
     }
 
     /** @param scope the key of the line or of the order, «supply» or «rate:CNY» */
@@ -39,21 +57,25 @@ public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines
     }
 
     public static SupplyChange said(List<Said> said) {
-        return new SupplyChange(1, said, null, null, null);
+        return new SupplyChange(1, said, null, null, null, null);
     }
 
     public static SupplyChange note(String note) {
-        return new SupplyChange(1, null, null, note, null);
+        return new SupplyChange(1, null, null, note, null, null);
+    }
+
+    public static SupplyChange corrected(SupplyCorrected what) {
+        return new SupplyChange(1, null, null, null, null, what);
     }
 
     public boolean reversible() {
-        return costs == null && (!said.isEmpty() || !lines.isEmpty());
+        return costs == null && correction == null && (!said.isEmpty() || !lines.isEmpty());
     }
 
     /** The same change in the opposite direction. */
     public SupplyChange back() {
         return new SupplyChange(schemaVersion, said.stream().map(s -> new Said(s.scope, s.field, s.after, s.before)).toList(),
-                lines.stream().map(l -> new Typed(l.after, l.before)).toList(), note, null);
+                lines.stream().map(l -> new Typed(l.after, l.before)).toList(), note, null, null);
     }
 
     /** Tells what we pay. */

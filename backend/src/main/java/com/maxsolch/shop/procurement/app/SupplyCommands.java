@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
@@ -187,6 +188,14 @@ public class SupplyCommands {
         });
     }
 
+    /** What a command would do: done under the same locks and taken back. No version, no event and nothing after the transaction. */
+    public <T> T rehearse(long supplyId, Function<Supply, T> work) {
+        return unlocked(t -> {
+            t.setRollbackOnly();
+            return work.apply(supplies.lockById(supplyId).filter(s -> !s.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND)));
+        });
+    }
+
     /** The answer of this command when it was done before: asked first where the preparation is long. Null — it was not. */
     public SupplyMutation done(Command c, Long supplyId) {
         if (c.key() == null) {
@@ -238,7 +247,7 @@ public class SupplyCommands {
             return done;
         }
         try {
-            return unlocked(work);
+            return unlocked(t -> work.get());
         } catch (DataIntegrityViolationException e) {
             T winner = repeated(who, c, hash, answer);
             if (winner == null) {
@@ -249,10 +258,10 @@ public class SupplyCommands {
     }
 
     /** The database may pick this transaction as the victim of a deadlock: it left nothing behind and is simply begun again. */
-    private <T> T unlocked(Supplier<T> work) {
+    private <T> T unlocked(TransactionCallback<T> work) {
         for (int left = DEADLOCK_TRIES; ; left--) {
             try {
-                return tx.execute(t -> work.get());
+                return tx.execute(work);
             } catch (CannotAcquireLockException e) {
                 if (left <= 1) {
                     throw e;

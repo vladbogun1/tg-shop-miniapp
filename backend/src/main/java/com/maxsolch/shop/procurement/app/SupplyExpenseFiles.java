@@ -156,7 +156,7 @@ public class SupplyExpenseFiles {
 
     private static SupplyChange told(String action, BatchExpense e) {
         return new SupplyChange(1, null, null, null,
-                new SupplyCostChange(action, BatchExpense.Kind.valueOf(e.getKind()), e.getAmountMinor(), e.getCurrency(), 0, 0, null, null));
+                new SupplyCostChange(action, BatchExpense.Kind.valueOf(e.getKind()), e.getAmountMinor(), e.getCurrency(), 0, 0, null, null), null);
     }
 
     /** The end of a long name tells more: the extension is there. */

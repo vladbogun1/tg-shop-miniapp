@@ -2,6 +2,7 @@ package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyBoxHead;
 import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyChange.SupplyCorrected;
 import com.maxsolch.shop.procurement.domain.SupplyChange.SupplyCostChange;
 import com.maxsolch.shop.procurement.domain.SupplyCards;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
@@ -168,9 +169,10 @@ public final class SupplyViews {
     /**
      * @param reversible «Отменить» may be offered
      * @param costs      what was done to the expenses; null — nothing, or hidden
+     * @param correction of what was received; null — none, or hidden
      */
     public record SupplyEntry(String id, long version, String type, String by, Instant at, String reason, String note, List<SupplyWord> said,
-                              List<String> added, List<String> removed, boolean reversible, SupplyCostChange costs) {
+                              List<String> added, List<String> removed, boolean reversible, SupplyCostChange costs, SupplyCorrected correction) {
     }
 
     /** @param hidden the values tell what we pay */

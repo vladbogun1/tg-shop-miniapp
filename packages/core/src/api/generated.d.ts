@@ -5144,6 +5144,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct the purchase price of a line or the rate of an order */
+        post: operations["AdminSupplyCorrectionsController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/corrections/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a correction would change: the goods, their cost and the profit of the sales; nothing is written */
+        post: operations["AdminSupplyCorrectionsController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/costs": {
         parameters: {
             query?: never;
@@ -13733,6 +13767,83 @@ export interface components {
         SupplyComparison: {
             differences: components["schemas"]["SupplyDifference"][];
         };
+        SupplyCorrected: {
+            about: string;
+            became: string;
+            kind: string;
+            /** Format: int64 */
+            profitAfter: number;
+            /** Format: int64 */
+            profitBefore: number;
+            sales: components["schemas"]["SupplyCorrectedSale"][];
+            /** Format: int32 */
+            sold: number;
+            /** Format: int32 */
+            units: number;
+            was: string;
+        };
+        SupplyCorrectedRow: {
+            /** Format: int32 */
+            cameAfter: number;
+            /** Format: int32 */
+            cameBefore: number;
+            lineId: string;
+            picture: string;
+            /** Format: int64 */
+            purchaseAfter: number;
+            /** Format: int64 */
+            purchaseBefore: number;
+            title: string;
+            /** Format: int64 */
+            unitAfter: number;
+            /** Format: int64 */
+            unitBefore: number;
+            variant: string;
+        };
+        SupplyCorrectedSale: {
+            orderId: string;
+            /** Format: int64 */
+            profitAfter: number;
+            /** Format: int64 */
+            profitBefore: number;
+            /** Format: int32 */
+            unitsAfter: number;
+            /** Format: int32 */
+            unitsBefore: number;
+        };
+        SupplyCorrection: {
+            currency?: string;
+            documentId?: string;
+            /** @enum {string} */
+            kind?: "PRICE" | "RATE";
+            lineId?: string;
+            rate?: string;
+            reason?: string;
+            /** Format: int64 */
+            unitMinor?: number;
+        };
+        SupplyCorrectionPreview: {
+            became: string;
+            /** Format: date-time */
+            expires: string;
+            /** Format: int64 */
+            profitAfterMinor: number;
+            /** Format: int64 */
+            profitBeforeMinor: number;
+            /** Format: int32 */
+            reserved: number;
+            rows: components["schemas"]["SupplyCorrectedRow"][];
+            sales: components["schemas"]["SupplyCorrectedSale"][];
+            /** Format: int32 */
+            sold: number;
+            token: string;
+            warnings: string[];
+            was: string;
+        };
+        SupplyCorrectionRequest: {
+            correction?: components["schemas"]["SupplyCorrection"];
+            token?: string;
+        };
         SupplyCostChange: {
             action: string;
             /** Format: int64 */
@@ -13955,6 +14066,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             by: string;
+            correction: components["schemas"]["SupplyCorrected"];
             costs: components["schemas"]["SupplyCostChange"];
             id: string;
             note: string;
@@ -23229,6 +23341,61 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCorrectionsController_apply: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCorrectionsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCorrection"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCorrectionPreview"];
                 };
             };
         };

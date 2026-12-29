@@ -20072,6 +20072,247 @@
         ],
         "type" : "object"
       },
+      "SupplyCorrected" : {
+        "properties" : {
+          "about" : {
+            "type" : "string"
+          },
+          "became" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "profitAfter" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "profitBefore" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCorrectedSale"
+            },
+            "type" : "array"
+          },
+          "sold" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "was" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "about",
+          "became",
+          "kind",
+          "profitAfter",
+          "profitBefore",
+          "sales",
+          "sold",
+          "units",
+          "was"
+        ],
+        "type" : "object"
+      },
+      "SupplyCorrectedRow" : {
+        "properties" : {
+          "cameAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "cameBefore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "purchaseAfter" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "purchaseBefore" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitAfter" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unitBefore" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "cameAfter",
+          "cameBefore",
+          "lineId",
+          "picture",
+          "purchaseAfter",
+          "purchaseBefore",
+          "title",
+          "unitAfter",
+          "unitBefore",
+          "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplyCorrectedSale" : {
+        "properties" : {
+          "orderId" : {
+            "type" : "string"
+          },
+          "profitAfter" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "profitBefore" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unitsAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unitsBefore" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "orderId",
+          "profitAfter",
+          "profitBefore",
+          "unitsAfter",
+          "unitsBefore"
+        ],
+        "type" : "object"
+      },
+      "SupplyCorrection" : {
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "PRICE",
+              "RATE"
+            ],
+            "type" : "string"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "rate" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyCorrectionPreview" : {
+        "properties" : {
+          "became" : {
+            "type" : "string"
+          },
+          "expires" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "profitAfterMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "profitBeforeMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCorrectedRow"
+            },
+            "type" : "array"
+          },
+          "sales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCorrectedSale"
+            },
+            "type" : "array"
+          },
+          "sold" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "warnings" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "was" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "became",
+          "expires",
+          "profitAfterMinor",
+          "profitBeforeMinor",
+          "reserved",
+          "rows",
+          "sales",
+          "sold",
+          "token",
+          "warnings",
+          "was"
+        ],
+        "type" : "object"
+      },
+      "SupplyCorrectionRequest" : {
+        "properties" : {
+          "correction" : {
+            "$ref" : "#/components/schemas/SupplyCorrection"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyCostChange" : {
         "properties" : {
           "action" : {
@@ -20864,6 +21105,9 @@
           "by" : {
             "type" : "string"
           },
+          "correction" : {
+            "$ref" : "#/components/schemas/SupplyCorrected"
+          },
           "costs" : {
             "$ref" : "#/components/schemas/SupplyCostChange"
           },
@@ -20903,6 +21147,7 @@
           "added",
           "at",
           "by",
+          "correction",
           "costs",
           "id",
           "note",
@@ -39133,6 +39378,118 @@
           }
         ],
         "summary" : "Stop preparing the cards; what was ready before stays",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/corrections" : {
+      "post" : {
+        "operationId" : "AdminSupplyCorrectionsController_apply",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCorrectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Correct the purchase price of a line or the rate of an order",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/corrections/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyCorrectionsController_preview",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyCorrection"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyCorrectionPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What a correction would change: the goods, their cost and the profit of the sales; nothing is written",
         "tags" : [
           "Admin Supplies"
         ]

@@ -172,6 +172,14 @@ public class SupplyDocument {
         public static final OrderHead NONE = new OrderHead(null, null, null, true, null, null, null, null, null, null, null, null);
     }
 
+    /** A person typed another rate for an order that is fixed already. */
+    public void rated(BigDecimal rate, Instant now) {
+        fxRate = rate;
+        rateOn = null;
+        rateSource = "MANUAL";
+        updatedAt = now;
+    }
+
     /** Its order goes with another supply from now on. */
     public void movesTo(long supply, Instant now) {
         supplyId = supply;

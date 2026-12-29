@@ -224,6 +224,14 @@ class SupplyProjection {
                 json.write(d));
     }
 
+    /** The goods of a fixed supply were corrected: the lists show what they are now. */
+    void recount(Supply s, List<SupplyLine> own) {
+        SupplyDetails d = json.read(s.getDetails(), SupplyDetails.class);
+        boolean known = !own.isEmpty() && own.stream().allMatch(l -> l.getNetUahMinor() != null);
+        headline(s, d.reviewed(d.questions(), d.blockers(), new Tally(own.size(), own.stream().mapToInt(SupplyLine::getQtyOrdered).sum(), d.tally().looks(),
+                d.tally().fresh(), known ? (Long) own.stream().mapToLong(SupplyLine::getNetUahMinor).sum() : null)), null, s.getSupplierId());
+    }
+
     private static String value(SupplyDetails d, Field f) {
         Fact said = d.said().said(Facts.SUPPLY, f);
         return said == null ? null : said.value();

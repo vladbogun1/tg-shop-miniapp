@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -99,11 +100,20 @@ public class SupplySplitting {
             }
             List<SupplyLine> parts = lines.findByParentIdOrderById(whole.getId()).stream().filter(p -> p.getState() != SupplyLine.State.CANCELLED).toList();
             regrouping.requireFree(s, parts);
+            requireSamePrice(whole, parts);
             Instant now = clock.instant();
             parts.forEach(p -> p.cancelled(now));
             whole.wholeAgain(now);
             return Outcome.of(SupplyChange.note(String.valueOf(whole.getId())));
         });
+    }
+
+    /** The purchase of a part was corrected: the whole line would bring the old one back. */
+    static void requireSamePrice(SupplyLine whole, List<SupplyLine> parts) {
+        boolean known = parts.stream().allMatch(p -> p.getNetFxMinor() != null);
+        if (!Objects.equals(whole.getNetFxMinor(), known ? (Long) parts.stream().mapToLong(SupplyLine::getNetFxMinor).sum() : null)) {
+            throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
+        }
     }
 
     private List<Said> divide(SupplyDetails d, SupplyLine l, List<Integer> parts) {

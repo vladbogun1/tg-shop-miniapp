@@ -128,6 +128,9 @@ public class SupplyTransferring {
             }
             regrouping.requireFree(here, chosen);
             regrouping.requireReturn(home);
+            if (chosen.stream().anyMatch(l -> !samePrice(l, parents.get(l.getParentId())))) {
+                throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
+            }
             lockBatches(here, home);
             Instant now = clock.instant();
             chosen.forEach(l -> {
@@ -139,6 +142,11 @@ public class SupplyTransferring {
             site.allChanged();
             return joint(here, home, chosen, List.of());
         });
+    }
+
+    /** The price or the rate was corrected in one of the supplies only: the line at home still has the other one. */
+    private static boolean samePrice(SupplyLine here, SupplyLine home) {
+        return Objects.equals(here.getNetFxMinor(), home.getNetFxMinor()) && Objects.equals(here.getNetUahMinor(), home.getNetUahMinor());
     }
 
     private Joint joint(Supply from, Supply to, List<SupplyLine> chosen, List<String> warnings) {

@@ -274,6 +274,17 @@ public class SupplyLine {
         updatedAt = now;
     }
 
+    /**
+     * The purchase was written down wrong. What the paper says stays: the unit and the sum before the discount.
+     *
+     * @param netFx null — the new sum is not from the paper, another rate does not change it
+     */
+    public void repriced(Long netFx, long netUah, Instant now) {
+        netFxMinor = netFx;
+        netUahMinor = netUah;
+        updatedAt = now;
+    }
+
     /** Something has happened to its units: it cannot be cut or moved whole any more. */
     public boolean touched() {
         return qtyReceived + qtyReplaced + qtyClosed > 0;
