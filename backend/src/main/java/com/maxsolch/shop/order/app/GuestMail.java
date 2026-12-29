@@ -11,6 +11,7 @@ import com.maxsolch.shop.order.domain.OrderGuest;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.infra.OrderGuestRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.i18n.AppLocale;
@@ -36,6 +37,8 @@ import static com.maxsolch.shop.platform.util.Texts.escHtml;
 public class GuestMail {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    /** A postponed deadline is days away: the time alone would read as today. */
+    private static final DateTimeFormatter DAY_TIME = DateTimeFormatter.ofPattern("dd.MM HH:mm");
     private static final int MAX_SUBJECT = 120;
     private static final String CHAT_REPLY = "CHAT_REPLY";
 
@@ -107,7 +110,8 @@ public class GuestMail {
         t.append('\n');
         if (order.getStatus() == OrderStatus.NEW && !order.isPaid() && order.getPaymentDueAt() != null) {
             t.append(messages.get(locale, "mail.guest.payUntil",
-                    order.getPaymentDueAt().atZone(shopZone.zone()).format(TIME))).append('\n');
+                    order.getPaymentDueAt().atZone(shopZone.zone())
+                            .format(PaymentPostponement.active(order) ? DAY_TIME : TIME))).append('\n');
         }
         t.append(messages.get(locale, "mail.guest.howToOpen"));
         mailer.queue(UUID.randomUUID().toString(), "ORDER_LINK", order.getId(), guest.getEmail(),

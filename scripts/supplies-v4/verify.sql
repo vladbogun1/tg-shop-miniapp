@@ -1,4 +1,4 @@
--- После V127, только чтение. Первая выборка обязана быть пустой.
+-- После V130, только чтение. Первая выборка обязана быть пустой.
 SELECT 'поставка не перенесена' AS what, b.id AS id
 FROM preorder_batches b LEFT JOIN supplies s ON s.batch_id = b.id AND s.id = b.id WHERE s.id IS NULL
 UNION ALL
@@ -30,7 +30,7 @@ FROM supplies s LEFT JOIN supply_events e ON e.supply_id = s.id AND e.version = 
 UNION ALL
 SELECT 'лишнее уведомление', id FROM notification_outbox;
 
--- Отпечаток того, что перенос менять не вправе: сравнить с тем же запросом до V126.
+-- Отпечаток того, что перенос менять не вправе: сравнить с тем же запросом до V129.
 SELECT (SELECT CONCAT(COUNT(*), ':', SUM(CRC32(CONCAT_WS('|', id, HEX(product_id), HEX(variant_id), kind, batch_item_id,
                                                         qty_in, qty_left, unit_cost_minor)))) FROM stock_lots)        AS lots,
        (SELECT CONCAT(COUNT(*), ':', SUM(CRC32(CONCAT_WS('|', id, batch_id, HEX(product_id), HEX(variant_id), qty_ordered,

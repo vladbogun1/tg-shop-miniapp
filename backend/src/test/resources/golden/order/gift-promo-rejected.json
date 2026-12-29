@@ -404,6 +404,7 @@
     "itemHistory" : null,
     "admin" : {
       "guest" : false,
+      "paymentPostponed" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -437,6 +438,7 @@
     "paid" : false,
     "receivedMinor" : 0,
     "paymentDueAt" : "2026-10-03T10:00:00Z",
+    "paymentPostponed" : false,
     "amountDueMinor" : 182000,
     "source" : "WEB",
     "guest" : false,

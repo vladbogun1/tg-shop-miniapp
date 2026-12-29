@@ -22,6 +22,8 @@ export interface PaymentLike {
   uncollectedMinor?: number;
   amountDueMinor?: number;
   paymentDueAt?: string | null;
+  /** Админ отложил оплату: синий «Отложен» вместо «Ждёт оплаты». */
+  paymentPostponed?: boolean;
 }
 
 export function PaymentBadge({
@@ -52,7 +54,7 @@ export function PaymentBadge({
     );
   }
   if (state === "AWAITING") {
-    return <AwaitingBadge due={order.paymentDueAt as string} icon={icon} showTimeLeft={showTimeLeft} />;
+    return <AwaitingBadge due={order.paymentDueAt as string} postponed={!!order.paymentPostponed} icon={icon} showTimeLeft={showTimeLeft} />;
   }
   return (
     <Badge tone="neutral">
@@ -62,12 +64,12 @@ export function PaymentBadge({
   );
 }
 
-function AwaitingBadge({ due, icon, showTimeLeft }: { due: string; icon: boolean; showTimeLeft: boolean }) {
+function AwaitingBadge({ due, postponed, icon, showTimeLeft }: { due: string; postponed: boolean; icon: boolean; showTimeLeft: boolean }) {
   const overdue = isOverdue(due);
   return (
-    <Badge tone={overdue ? "danger" : "warn"}>
+    <Badge tone={overdue ? "danger" : postponed ? "info" : "warn"}>
       {icon && <Clock className="h-3 w-3" strokeWidth={3} />}
-      {PAYMENT_STATE_LABEL.AWAITING}
+      {postponed ? "Отложен" : PAYMENT_STATE_LABEL.AWAITING}
       {showTimeLeft && timeSuffix(due, overdue)}
     </Badge>
   );

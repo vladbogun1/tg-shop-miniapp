@@ -25,7 +25,7 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
     @Autowired
     private SupplyTakingBack takingBack;
 
-    /** As V127 leaves an order of the old screen: plan rows with prices in the currency of the batch. */
+    /** As V130 leaves an order of the old screen: plan rows with prices in the currency of the batch. */
     private SupplyView carriedOver(Product a, Product b) {
         SupplyView v = expected(new Bought(id(a), 3, "400.00"), new Bought(id(b), 1, "200.00"));
         long batch = batchId(v);

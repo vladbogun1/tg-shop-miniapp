@@ -267,6 +267,25 @@ class OrderLifecycleTest extends OrderScenarioTestBase {
     }
 
     @Test
+    void postponed_waitsUntilTheNewDeadline_thenExpiresWithTheRealNumberOfHours() {
+        Instant now = Instant.now();
+        Product p = simpleProduct(1, 1_000);
+        Order o = unpaidOrderWithOneItem(p, 2, now.minusSeconds(1));
+        OrderFixtures.set(o, "totalMinor", 2_000L); // the fixture line has no price, so adding it made the total 0
+        OrderFixtures.set(o, "createdAt", now.minus(java.time.Duration.ofHours(24)));
+        when(orderRepository.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
+        when(productRepository.findByIdForUpdate(p.getId())).thenReturn(Optional.of(p));
+
+        app.lifecycle().postponePayment(o.getId(), 3);
+
+        assertThat(app.lifecycle().expireUnpaid(o.getId(), now.plus(java.time.Duration.ofDays(2)))).isNull();
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.NEW);
+        Order expired = app.lifecycle().expireUnpaid(o.getId(), o.getPaymentDueAt().plusSeconds(1));
+        assertThat(expired.getStatus()).isEqualTo(OrderStatus.REJECTED);
+        assertThat(expired.getRejectReason()).contains("96");
+    }
+
+    @Test
     void expireUnpaid_skipsPaidNotYetDueLegacyAndMovedOnOrders() {
         Instant now = Instant.now();
         Product p = simpleProduct(1, 1_000);

@@ -13,6 +13,7 @@ import { headerLine } from "./header-line";
 
 const LINE_TONE = {
   warn: "text-[var(--warn)]",
+  info: "text-[var(--info)]",
   danger: "text-[var(--danger-ink)]",
   neutral: "text-[var(--text-muted)]",
 } as const;
@@ -42,7 +43,7 @@ export function DrawerHeader({ order, archived, tabs }: { order: AdminOrderDetai
         <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)] [&::-webkit-scrollbar]:hidden">
           {/* Phone: the status starts the second line, so the name in the first one is not cut to two letters. */}
           <StatusBadge status={order.status} className="shrink-0 sm:hidden" />
-          <PaymentBadge order={order} />
+          <PaymentBadge order={{ ...order, paymentPostponed: order.admin?.paymentPostponed }} />
           <SourceBadge source={order.source} guest={order.admin?.guest} />
           <AdBadge orderId={order.id} named />
           <ReturnBadge status={order.admin?.returnStatus} />

@@ -33,6 +33,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   CUSTOMER_UNFLAG: "Метка «проблемный» снята",
   ORDER_STATUS: "Статус заказа",
   ORDER_PAID: "Оплата заказа",
+  ORDER_POSTPONE: "Оплата отложена",
   ORDER_REFUND_ONLINE: "Возврат на карту",
   ORDER_DISCOUNT: "Скидка в заказе",
   ORDER_GIFT: "Подарок в заказ",

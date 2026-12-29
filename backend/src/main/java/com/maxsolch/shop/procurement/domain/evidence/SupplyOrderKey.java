@@ -9,7 +9,7 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 /**
- * The identity of a supplier's order: the supplier and the order number without its punctuation. V127 computes the same
+ * The identity of a supplier's order: the supplier and the order number without its punctuation. V130 computes the same
  * key in SQL for the imported documents, so an old order uploaded again is found — change both or none.
  */
 public final class SupplyOrderKey {

@@ -420,6 +420,18 @@ class InboxRulesTest {
                 marks, T).total()).isEqualTo(1);
     }
 
+    @Test
+    void postponedOrder_isNotStaleUntilItIsPaid() {
+        assertThat(InboxRules.isNewStale(newOnline(false), NOW, 24)).isTrue();
+        assertThat(InboxRules.isNewStale(newOnline(true), NOW, 24)).isFalse();
+    }
+
+    static InboxOrderRow newOnline(boolean postponed) {
+        return new InboxOrderRow(id(1), OrderStatus.NEW, "Оля", 100_000, 0, 10_000, 0, NOW.minus(Duration.ofDays(2)),
+                null, null, null, null, false, null, false, null, null, null, null, null,
+                NOW.plus(Duration.ofDays(5)), false, postponed);
+    }
+
     static InboxOrderRow approvedOnline(String id, long total, long prepayment, long received, Instant dueAt) {
         return new InboxOrderRow(id, OrderStatus.APPROVED, "Оля", total, received, prepayment, 0,
                 NOW.minus(Duration.ofDays(2)), NOW.minus(Duration.ofHours(1)), null, null, null,
