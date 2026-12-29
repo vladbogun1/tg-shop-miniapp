@@ -15,7 +15,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyAddress;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyHistoryPage;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPageView;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
-import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyGroup;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -76,10 +76,10 @@ public class AdminSuppliesController {
 
     @GetMapping
     @Operation(summary = "Supplies, the newest first")
-    public SupplyPageView list(@RequestParam(required = false) String q, @RequestParam(required = false) List<Supply.Phase> phase,
-                               @RequestParam(required = false) Long supplier, @RequestParam(defaultValue = "false") boolean deleted,
-                               @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limit) {
-        return list.page(new SupplyFilter(q, phase, supplier, deleted, cursor, limit));
+    public SupplyPageView list(@RequestParam(required = false) String q, @RequestParam(required = false) SupplyGroup group,
+                               @RequestParam(required = false) Long supplier, @RequestParam(required = false) String cursor,
+                               @RequestParam(required = false) Integer limit) {
+        return list.page(new SupplyFilter(q, group, supplier, cursor, limit));
     }
 
     @GetMapping("/resolve")

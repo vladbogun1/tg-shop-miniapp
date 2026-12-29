@@ -14191,6 +14191,8 @@ export interface components {
             doubts: string[];
         };
         SupplyCard: {
+            asks: components["schemas"]["SupplyWait"];
+            costs: components["schemas"]["SupplyCostMark"];
             /** Format: date-time */
             createdAt: string;
             deleted: boolean;
@@ -14200,6 +14202,12 @@ export interface components {
             owner: string;
             /** @enum {string} */
             phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
+            pictures: string[];
+            /** Format: int32 */
+            products: number;
+            /** Format: int32 */
+            questions: number;
+            shipment: components["schemas"]["SupplyShipment"];
             sums: components["schemas"]["SupplySums"];
             supplier: string;
             title: string;
@@ -14388,6 +14396,13 @@ export interface components {
             sold: number;
             /** Format: int32 */
             units: number;
+        };
+        SupplyCostMark: {
+            closed: boolean;
+            /** Format: date */
+            due: string;
+            /** @enum {string} */
+            freight: "UNKNOWN" | "INCLUDED" | "FREE" | "WAITING" | "INVOICED";
         };
         SupplyCostPreview: {
             belowZero: boolean;
@@ -14638,6 +14653,8 @@ export interface components {
         SupplyPageView: {
             items: components["schemas"]["SupplyCard"][];
             next: string;
+            tabs: components["schemas"]["SupplyTabs"];
+            waiting: components["schemas"]["SupplyCard"][];
         };
         SupplyPicture: {
             fileId: string;
@@ -15116,6 +15133,18 @@ export interface components {
             name?: string;
             note?: string;
         };
+        SupplyTabs: {
+            /** Format: int32 */
+            all: number;
+            /** Format: int32 */
+            off: number;
+            /** Format: int32 */
+            onTheWay: number;
+            /** Format: int32 */
+            received: number;
+            /** Format: int32 */
+            waiting: number;
+        };
         SupplyTransferRequest: {
             lineIds?: number[];
             /** Format: int64 */
@@ -15178,6 +15207,15 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+        };
+        SupplyWait: {
+            /** Format: int32 */
+            count: number;
+            /** @enum {string} */
+            kind: "UNFINISHED_COUNT" | "PUT_ASIDE" | "CHECK" | "LATE" | "FREIGHT_BILL";
+            overdue: boolean;
+            /** Format: date-time */
+            since: string;
         };
         SupplyWord: {
             becomes: string;
@@ -23292,9 +23330,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                phase?: ("READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED")[];
+                group?: "ALL" | "WAITING" | "ON_THE_WAY" | "RECEIVED" | "OFF";
                 supplier?: number;
-                deleted?: boolean;
                 cursor?: string;
                 limit?: number;
             };

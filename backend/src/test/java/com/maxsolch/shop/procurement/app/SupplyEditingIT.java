@@ -17,15 +17,19 @@ import com.maxsolch.shop.procurement.app.SupplyDocuments.ReadingCommand;
 import com.maxsolch.shop.procurement.app.SupplyEdits.EditCommand;
 import com.maxsolch.shop.procurement.app.SupplyEdits.NewLine;
 import com.maxsolch.shop.procurement.app.SupplyList.SupplyFilter;
+import com.maxsolch.shop.procurement.app.SupplyViews.SupplyCard;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyOrder;
+import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPageView;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPosition;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.NbuRates;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyError;
+import com.maxsolch.shop.procurement.domain.SupplyGroup;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
+import com.maxsolch.shop.procurement.domain.SupplyTask;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
@@ -357,14 +361,32 @@ class SupplyEditingIT extends AbstractMysqlIT {
         long id = Long.parseLong(v.id());
         SupplyMutation gone = supplies.delete(id, key(), v.version());
         refused(SupplyError.NOT_FOUND, () -> set(v, SupplyEdit.QTY, line(v).id(), "7", "2"));
-        assertThat(list.page(new SupplyFilter(null, null, null, false, null, null)).items()).noneMatch(c -> c.id().equals(v.id()));
-        assertThat(list.page(new SupplyFilter(null, null, null, true, null, null)).items()).anyMatch(c -> c.id().equals(v.id()));
+        assertThat(list.page(new SupplyFilter(null, null, null, null, null)).items()).noneMatch(c -> c.id().equals(v.id()));
+        assertThat(list.page(new SupplyFilter(null, SupplyGroup.OFF, null, null, null)).items()).anyMatch(c -> c.id().equals(v.id()));
 
         supplies.restore(id, key(), gone.version());
         SupplyView back = queries.one(id);
         assertThat(back.deleted()).isFalse();
         assertThat(back.orders()).usingRecursiveComparison().isEqualTo(v.orders());
-        assertThat(list.page(new SupplyFilter("SHARK X11", null, null, false, null, 100)).items()).anyMatch(c -> c.id().equals(v.id()));
+        assertThat(list.page(new SupplyFilter("SHARK X11", null, null, null, 100)).items()).anyMatch(c -> c.id().equals(v.id()));
+    }
+
+    @Test
+    void theListSaysWhatEachSupplyWaitsFor() {
+        SupplyView v = read(picture());
+        SupplyPageView first = list.page(new SupplyFilter(null, null, null, null, 1));
+        SupplyCard card = first.waiting().stream().filter(c -> c.id().equals(v.id())).findFirst().orElseThrow();
+        assertThat(card.asks().kind()).isEqualTo(SupplyTask.Kind.CHECK);
+        assertThat(card.questions()).isEqualTo(v.questions().size());
+        assertThat(card.products()).isPositive();
+        assertThat(card.pictures()).hasSizeLessThanOrEqualTo(3);
+        assertThat(card.shipment()).isNull();
+        assertThat(first.tabs().waiting()).isEqualTo(first.waiting().size());
+        assertThat(first.items()).hasSize(1);
+
+        assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.WAITING, null, null, null)).items()).extracting(SupplyCard::id).contains(v.id());
+        assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.ON_THE_WAY, null, null, null)).items()).isEmpty();
+        assertThat(list.page(new SupplyFilter(null, null, null, v.id(), 1)).tabs()).isNull();
     }
 
     @Test

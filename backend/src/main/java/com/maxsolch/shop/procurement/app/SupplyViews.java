@@ -17,6 +17,7 @@ import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney;
 import com.maxsolch.shop.procurement.domain.evidence.Proof;
 import com.maxsolch.shop.procurement.domain.evidence.Question;
 import com.maxsolch.shop.procurement.domain.evidence.QuestionCode;
+import com.maxsolch.shop.procurement.domain.SupplyTask;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Blocker;
 import com.maxsolch.shop.procurement.domain.reading.ReadingRound;
 
@@ -32,13 +33,38 @@ import java.util.Set;
  */
 public final class SupplyViews {
 
-    /** @param next the cursor of the next page; null — the end */
-    public record SupplyPageView(List<SupplyCard> items, String next) {
+    /**
+     * @param next    the cursor of the next page; null — the end
+     * @param waiting all that wait for the one who looks: with the beginning of the whole list only, the items have them too
+     * @param tabs    with the first page only
+     */
+    public record SupplyPageView(List<SupplyCard> items, String next, List<SupplyCard> waiting, SupplyTabs tabs) {
     }
 
-    /** One supply in the list. */
+    /** How many supplies each tab has, whatever is searched for. */
+    public record SupplyTabs(int all, int waiting, int onTheWay, int received, int off) {
+    }
+
+    /**
+     * One supply in the list.
+     *
+     * @param asks      what it waits for from the one who looks; null — nothing
+     * @param questions left in a draft
+     * @param pictures  of the first products, {@code products} — how many different ones there are
+     * @param shipment  null — not fixed yet
+     * @param costs     null — hidden
+     */
     public record SupplyCard(String id, Supply.Phase phase, Supply.Transport transport, String title, String supplier, SupplyStep nextAction,
-                             SupplySums sums, String owner, boolean deleted, Instant createdAt, Instant updatedAt) {
+                             SupplyWait asks, int questions, List<String> pictures, int products, SupplySums sums, SupplyShipment shipment,
+                             SupplyCostMark costs, String owner, boolean deleted, Instant createdAt, Instant updatedAt) {
+    }
+
+    /** @param count things put aside, or questions */
+    public record SupplyWait(SupplyTask.Kind kind, int count, Instant since, boolean overdue) {
+    }
+
+    /** @param due the bill of the delivery is waited for until then */
+    public record SupplyCostMark(Supply.Freight freight, LocalDate due, boolean closed) {
     }
 
     /** @param costUahMinor of the goods after the discounts, without the delivery; null — hidden or not known yet */

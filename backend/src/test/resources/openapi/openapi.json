@@ -20169,6 +20169,12 @@
       },
       "SupplyCard" : {
         "properties" : {
+          "asks" : {
+            "$ref" : "#/components/schemas/SupplyWait"
+          },
+          "costs" : {
+            "$ref" : "#/components/schemas/SupplyCostMark"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -20210,6 +20216,23 @@
             ],
             "type" : "string"
           },
+          "pictures" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "products" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "questions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "shipment" : {
+            "$ref" : "#/components/schemas/SupplyShipment"
+          },
           "sums" : {
             "$ref" : "#/components/schemas/SupplySums"
           },
@@ -20233,12 +20256,18 @@
           }
         },
         "required" : [
+          "asks",
+          "costs",
           "createdAt",
           "deleted",
           "id",
           "nextAction",
           "owner",
           "phase",
+          "pictures",
+          "products",
+          "questions",
+          "shipment",
           "sums",
           "supplier",
           "title",
@@ -20843,6 +20872,33 @@
           "reserved",
           "sold",
           "units"
+        ],
+        "type" : "object"
+      },
+      "SupplyCostMark" : {
+        "properties" : {
+          "closed" : {
+            "type" : "boolean"
+          },
+          "due" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "freight" : {
+            "enum" : [
+              "UNKNOWN",
+              "INCLUDED",
+              "FREE",
+              "WAITING",
+              "INVOICED"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "closed",
+          "due",
+          "freight"
         ],
         "type" : "object"
       },
@@ -21833,11 +21889,22 @@
           },
           "next" : {
             "type" : "string"
+          },
+          "tabs" : {
+            "$ref" : "#/components/schemas/SupplyTabs"
+          },
+          "waiting" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyCard"
+            },
+            "type" : "array"
           }
         },
         "required" : [
           "items",
-          "next"
+          "next",
+          "tabs",
+          "waiting"
         ],
         "type" : "object"
       },
@@ -23419,6 +23486,38 @@
         },
         "type" : "object"
       },
+      "SupplyTabs" : {
+        "properties" : {
+          "all" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "off" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "onTheWay" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "received" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "waiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "all",
+          "off",
+          "onTheWay",
+          "received",
+          "waiting"
+        ],
+        "type" : "object"
+      },
       "SupplyTransferRequest" : {
         "properties" : {
           "lineIds" : {
@@ -23664,6 +23763,38 @@
           "transport",
           "updatedAt",
           "version"
+        ],
+        "type" : "object"
+      },
+      "SupplyWait" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "enum" : [
+              "UNFINISHED_COUNT",
+              "PUT_ASIDE",
+              "CHECK",
+              "LATE",
+              "FREIGHT_BILL"
+            ],
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "since" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "count",
+          "kind",
+          "overdue",
+          "since"
         ],
         "type" : "object"
       },
@@ -38388,22 +38519,17 @@
           },
           {
             "in" : "query",
-            "name" : "phase",
+            "name" : "group",
             "required" : false,
             "schema" : {
-              "items" : {
-                "enum" : [
-                  "READING",
-                  "REVIEW",
-                  "FIXED",
-                  "PARTIAL",
-                  "RECEIVED",
-                  "CANCELLED",
-                  "MERGED"
-                ],
-                "type" : "string"
-              },
-              "type" : "array"
+              "enum" : [
+                "ALL",
+                "WAITING",
+                "ON_THE_WAY",
+                "RECEIVED",
+                "OFF"
+              ],
+              "type" : "string"
             }
           },
           {
@@ -38413,15 +38539,6 @@
             "schema" : {
               "format" : "int64",
               "type" : "integer"
-            }
-          },
-          {
-            "in" : "query",
-            "name" : "deleted",
-            "required" : false,
-            "schema" : {
-              "default" : false,
-              "type" : "boolean"
             }
           },
           {
