@@ -1,0 +1,125 @@
+package com.maxsolch.shop.mail.infra;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.ResendSender;
+import com.maxsolch.shop.mail.domain.ResendSender.Problem;
+import com.maxsolch.shop.platform.http.HttpClientSettings;
+import com.maxsolch.shop.platform.http.HttpClients;
+import com.maxsolch.shop.platform.http.ResilientHttp;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ConnectException;
+import java.net.URI;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Resend, {@code POST /emails} (resend.com/docs/api-reference). 5 s to connect, 15 s for the answer, one repeat: the
+ * {@code Idempotency-Key} makes it safe, Resend remembers a key for 24 hours.
+ */
+@Component
+public class ResendClient {
+
+    /** UNSURE = no clear answer: the letter may have been taken, or it is worth asking again a bit later. */
+    public enum Outcome { TAKEN, REFUSED, UNSURE }
+
+    /** @param problem null when taken */
+    public record Answer(Outcome outcome, Problem problem, String error) {
+    }
+
+    private static final Answer TAKEN = new Answer(Outcome.TAKEN, null, null);
+    private static final HttpClientSettings HTTP = HttpClientSettings.defaults("resend")
+            .withTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(15))
+            .withRetries(1, Duration.ofSeconds(1));
+
+    private final ResilientHttp http;
+    private final ObjectMapper mapper;
+    private final MailProperties props;
+
+    public ResendClient(MailProperties props, ObjectMapper mapper, HttpClients clients) {
+        this.http = clients.create(HTTP);
+        this.mapper = mapper;
+        this.props = props;
+    }
+
+    /**
+     * @param replyTo    where the customer's answer goes: the sender's address has no inbox
+     * @param attachment may be null
+     * @param key        the same letter = the same key
+     */
+    public Answer send(ResendSender from, String replyTo, Letter letter, Letter.Attachment attachment, String key) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(props.getResendUrl().replaceAll("/+$", "") + "/emails"))
+                    .header("Authorization", "Bearer " + from.key())
+                    .header("Content-Type", "application/json")
+                    .header("Idempotency-Key", key)
+                    .POST(HttpRequest.BodyPublishers.ofString(body(from, replyTo, letter, attachment), StandardCharsets.UTF_8))
+                    .build();
+            HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), true);
+            return r.statusCode() / 100 == 2 ? TAKEN : refusal(r.statusCode(), r.body());
+        } catch (ConnectException | HttpConnectTimeoutException e) {
+            return new Answer(Outcome.REFUSED, Problem.OTHER, "Resend is not reachable");
+        } catch (IOException e) {
+            return new Answer(Outcome.UNSURE, Problem.OTHER, "Resend did not answer: " + e.getClass().getSimpleName());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new Answer(Outcome.UNSURE, Problem.OTHER, "interrupted");
+        }
+    }
+
+    private String body(ResendSender from, String replyTo, Letter letter, Letter.Attachment attachment) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("from", props.getFromName() + " <" + from.address() + ">");
+        body.put("to", List.of(letter.to()));
+        body.put("reply_to", replyTo);
+        body.put("subject", letter.subject());
+        body.put("html", letter.html());
+        body.put("text", letter.text());
+        body.put("headers", Map.of("Auto-Submitted", "auto-generated"));
+        if (attachment != null) {
+            body.put("attachments", List.of(Map.of("filename", attachment.fileName(),
+                    "content", Base64.getEncoder().encodeToString(attachment.bytes()))));
+        }
+        try {
+            return mapper.writeValueAsString(body);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** {@code {"statusCode":401,"name":"validation_error","message":"API key is invalid"}} */
+    private Answer refusal(int status, String body) {
+        String name = "";
+        String message = "";
+        try {
+            JsonNode json = mapper.readTree(body == null ? "" : body);
+            name = json.path("name").asText("");
+            message = json.path("message").asText("");
+        } catch (IOException e) {
+            message = "not a JSON answer";
+        }
+        String error = ("Resend " + status + " " + name + ": " + message).replaceAll("\\s+", " ").trim();
+        if (name.endsWith("_quota_exceeded")) {
+            return new Answer(Outcome.REFUSED, Problem.QUOTA, error);
+        }
+        // 409: the same letter is being taken right now
+        if (status == 429 || status == 409 || status >= 500) {
+            return new Answer(Outcome.UNSURE, Problem.OTHER, error);
+        }
+        if (status == 401 || name.endsWith("_api_key")) {
+            return new Answer(Outcome.REFUSED, Problem.KEY, error);
+        }
+        return new Answer(Outcome.REFUSED, status == 403 ? Problem.DOMAIN : Problem.OTHER, error);
+    }
+}

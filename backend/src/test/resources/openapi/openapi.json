@@ -11230,6 +11230,9 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "resend" : {
+            "$ref" : "#/components/schemas/MailResendAccountView"
+          },
           "source" : {
             "type" : "string"
           },
@@ -11245,8 +11248,37 @@
           "from",
           "lastError",
           "lastSentAt",
+          "resend",
           "source",
           "waiting"
+        ],
+        "type" : "object"
+      },
+      "MailResendAccountView" : {
+        "properties" : {
+          "broken" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "problemAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "problemText" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "broken",
+          "from",
+          "problem",
+          "problemAt",
+          "problemText"
         ],
         "type" : "object"
       },
@@ -16694,6 +16726,19 @@
           "totalUnits",
           "totalValueMinor"
         ],
+        "type" : "object"
+      },
+      "ResendRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RestoreRequest" : {
@@ -26313,6 +26358,66 @@
         ]
       }
     },
+    "/api/admin/mail/resend" : {
+      "delete" : {
+        "operationId" : "AdminMailController_disconnectResend",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Forget the Resend key; letters go from the shop's mailbox",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminMailController_connectResend",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted",
+        "tags" : [
+          "Admin Mail"
+        ]
+      }
+    },
     "/api/admin/mail/test" : {
       "post" : {
         "operationId" : "AdminMailController_sendTestMail",
@@ -26342,7 +26447,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Send a test letter now (to = empty: to the shop's own mailbox) and return the server's answer",
+        "summary" : "Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer",
         "tags" : [
           "Admin Mail"
         ]

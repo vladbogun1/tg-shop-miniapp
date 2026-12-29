@@ -32,11 +32,15 @@ public class TestLetter {
             throw new DomainException.BadRequest(MailError.BAD_ADDRESS);
         }
         String site = props.getSite().getBaseUrl();
-        Mailer.Sent sent = mailer.sendNow(address, new LetterLayout.Content("ru", site, "Проверка почты ChiSetup",
-                "✅ <b>Почта магазина работает</b>\nТак выглядят письма покупателям, которые заказали без входа.",
-                "Открыть сайт", site, "Это тестовое письмо из админки ChiSetup."), null);
+        Mailer.Sent sent = mailer.check(address, content(site));
         audit.record("MAIL_TEST", "SETTINGS", null, sent.ok() ? "Тестовое письмо принято почтой"
                 : "Тестовое письмо не ушло: " + sent.error());
         return sent;
+    }
+
+    static LetterLayout.Content content(String site) {
+        return new LetterLayout.Content("ru", site, "Проверка почты ChiSetup",
+                "✅ <b>Почта магазина работает</b>\nТак выглядят письма покупателям, которые заказали без входа.",
+                "Открыть сайт", site, "Это тестовое письмо из админки ChiSetup.");
     }
 }

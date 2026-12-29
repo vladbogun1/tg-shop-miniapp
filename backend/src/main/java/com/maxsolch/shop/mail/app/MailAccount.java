@@ -59,7 +59,12 @@ public class MailAccount {
         this.audit = audit;
         this.actor = actor;
         this.clock = clock;
-        this.box = new SealedText(Hkdf.derive(Base64.getDecoder().decode(props.getSecurity().getJwtSecret()), SALT, INFO, 32));
+        this.box = sealer(props);
+    }
+
+    /** Encrypts what this module keeps in the database. */
+    static SealedText sealer(AppProperties props) {
+        return new SealedText(Hkdf.derive(Base64.getDecoder().decode(props.getSecurity().getJwtSecret()), SALT, INFO, 32));
     }
 
     /** Read on every call: a new mailbox works at once on every instance of the backend. */

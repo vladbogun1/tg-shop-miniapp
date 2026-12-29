@@ -2246,6 +2246,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/mail/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted */
+        put: operations["AdminMailController_connectResend"];
+        post?: never;
+        /** Forget the Resend key; letters go from the shop's mailbox */
+        delete: operations["AdminMailController_disconnectResend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/mail/test": {
         parameters: {
             query?: never;
@@ -2255,7 +2273,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test letter now (to = empty: to the shop's own mailbox) and return the server's answer */
+        /** Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer */
         post: operations["AdminMailController_sendTestMail"];
         delete?: never;
         options?: never;
@@ -10228,9 +10246,18 @@ export interface components {
             lastError: string;
             /** Format: date-time */
             lastSentAt: string;
+            resend: components["schemas"]["MailResendAccountView"];
             source: string;
             /** Format: int64 */
             waiting: number;
+        };
+        MailResendAccountView: {
+            broken: boolean;
+            from: string;
+            problem: string;
+            /** Format: date-time */
+            problemAt: string;
+            problemText: string;
         };
         MailboxRequest: {
             address?: string;
@@ -11824,6 +11851,10 @@ export interface components {
             totalUnits: number;
             /** Format: int64 */
             totalValueMinor: number;
+        };
+        ResendRequest: {
+            address?: string;
+            key?: string;
         };
         RestoreRequest: {
             entityId?: string;
@@ -16403,6 +16434,50 @@ export interface operations {
         };
     };
     AdminMailController_disconnectMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerStatus"];
+                };
+            };
+        };
+    };
+    AdminMailController_connectResend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailMailerStatus"];
+                };
+            };
+        };
+    };
+    AdminMailController_disconnectResend: {
         parameters: {
             query?: never;
             header?: never;

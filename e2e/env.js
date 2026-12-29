@@ -163,6 +163,7 @@ function customerBackendEnv() {
     MAIL_HOST: "127.0.0.1",
     MAIL_PORT: String(FAKE_SMTP_PORT),
     MAIL_TLS: "false",
+    MAIL_RESEND_URL: FAKE_SMTP_URL,
     WEBAPP_BASE_URL: MINIAPP_URL,
     SITE_BASE_URL: SITE_URL,
   };

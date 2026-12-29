@@ -2,9 +2,21 @@
 import { expect } from "@playwright/test";
 import { FAKE_SMTP_URL } from "../env.js";
 
-async function lettersTo(address: string): Promise<string[]> {
+async function taken(address: string): Promise<{ text: string; via: "smtp" | "resend" }[]> {
   const res = await fetch(`${FAKE_SMTP_URL}/__e2e/letters?to=${encodeURIComponent(address)}`);
-  return ((await res.json()) as { text: string }[]).map((l) => l.text);
+  return await res.json();
+}
+
+const lettersTo = async (address: string) => (await taken(address)).map((l) => l.text);
+
+/** How many letters to this address came each way. */
+export async function lettersVia(address: string, via: "smtp" | "resend"): Promise<number> {
+  return (await taken(address)).filter((l) => l.via === via).length;
+}
+
+/** Resend's stand-in: is its daily limit used up? */
+export async function resendQuota(state: "on" | "off"): Promise<void> {
+  await fetch(`${FAKE_SMTP_URL}/__e2e/resend?quota=${state}`, { method: "POST" });
 }
 
 /** Waits for a letter with this text (the backend sends the queue every 10 seconds) and returns the whole letter. */

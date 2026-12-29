@@ -16,12 +16,20 @@ export type SettingItem = Omit<Schemas["SettingItemDto"], "type" | "value" | "de
 export type SettingsGroup = Schemas["SettingsGroupDto"];
 export type SettingsResponse = { groups: SettingsGroup[]; items: SettingItem[] };
 /** Пустые поля сервер шлёт как null (в OpenAPI они без `| null`). */
-export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "source" | "lastError" | "lastSentAt"> & {
+export type ResendStatus = Omit<Schemas["MailResendAccountView"], "problem" | "problemText" | "problemAt"> & {
+  /** Почему Resend не взял последнее письмо; null — взял. */
+  problem: "QUOTA" | "KEY" | "DOMAIN" | "OTHER" | null;
+  problemText: string | null;
+  problemAt: string | null;
+};
+export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "source" | "lastError" | "lastSentAt" | "resend"> & {
   from: string | null;
   /** Откуда ящик: вписан в админке, задан на сервере (MAIL_*) или нигде. */
   source: "ADMIN" | "SERVER" | null;
   lastError: string | null;
   lastSentAt: string | null;
+  /** Основной путь писем; null — не подключён, письма идут с ящика магазина. */
+  resend: ResendStatus | null;
 };
 export type MailSent = Omit<Schemas["MailMailerSent"], "error"> & { error: string | null };
 export type SystemInfo = Schemas["SystemInfoDto"];
@@ -36,6 +44,9 @@ export const settingsApi = {
   /** Подключить ящик: сервер сначала входит в почту и сохраняет пароль, только если его приняли. */
   mailConnect: (body: { address: string; password: string }) => apiPut<MailStatus>("/api/admin/mail", body),
   mailDisconnect: () => apiDelete<MailStatus>("/api/admin/mail"),
+  /** Подключить Resend: сервер сначала отправляет через него письмо на ящик магазина. */
+  resendConnect: (body: { address: string; key: string }) => apiPut<MailStatus>("/api/admin/mail/resend", body),
+  resendDisconnect: () => apiDelete<MailStatus>("/api/admin/mail/resend"),
   /** Тестовое письмо на ящик магазина; ответ — что сказал почтовый сервер. */
   mailTest: () => apiPost<MailSent>("/api/admin/mail/test", {}),
   system: () => apiGet<SystemInfo>("/api/admin/settings/system"),

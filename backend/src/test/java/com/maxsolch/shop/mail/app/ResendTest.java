@@ -1,0 +1,216 @@
+package com.maxsolch.shop.mail.app;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.maxsolch.shop.audit.app.AdminAuditService;
+import com.maxsolch.shop.mail.domain.Letter;
+import com.maxsolch.shop.mail.domain.MailError;
+import com.maxsolch.shop.mail.domain.Mailbox;
+import com.maxsolch.shop.mail.domain.ResendSender;
+import com.maxsolch.shop.mail.domain.ResendSender.Problem;
+import com.maxsolch.shop.mail.infra.MailProperties;
+import com.maxsolch.shop.mail.infra.ResendClient;
+import com.maxsolch.shop.mail.infra.ResendStore;
+import com.maxsolch.shop.mail.infra.SmtpClient;
+import com.maxsolch.shop.platform.config.AppProperties;
+import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.http.HttpClients;
+import com.maxsolch.shop.platform.http.HttpClientsProperties;
+import com.maxsolch.shop.platform.web.CurrentActor;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Resend first, the mailbox for what it refuses; against a tiny HTTP server in place of Resend. */
+class ResendTest {
+
+    private static final Mailbox SHOP = new Mailbox("shop@gmail.com", "app-password");
+    private static final Letter LETTER = new Letter("a@b.com", "Тема", "<b>Привіт</b>", "Привіт");
+    private static final SmtpClient.Result FROM_MAILBOX = new SmtpClient.Result(true, false, null);
+
+    private final ObjectMapper json = new ObjectMapper();
+    private final ResendStore store = mock(ResendStore.class);
+    private final SmtpClient smtp = mock(SmtpClient.class);
+    private final MailAccount mailbox = mock(MailAccount.class);
+    private final AdminAuditService audit = mock(AdminAuditService.class);
+    private final List<String> keys = new ArrayList<>();
+    private final List<JsonNode> bodies = new ArrayList<>();
+    private String authorization;
+    private int status = 200;
+    private String answer = "{\"id\":\"1\"}";
+    private HttpServer server;
+    private ResendClient client;
+
+    @BeforeEach
+    void start() throws IOException {
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/emails", x -> {
+            authorization = x.getRequestHeaders().getFirst("Authorization");
+            keys.add(x.getRequestHeaders().getFirst("Idempotency-Key"));
+            bodies.add(json.readTree(x.getRequestBody()));
+            byte[] out = answer.getBytes(StandardCharsets.UTF_8);
+            x.sendResponseHeaders(status, out.length);
+            x.getResponseBody().write(out);
+            x.close();
+        });
+        server.start();
+        MailProperties props = new MailProperties();
+        props.setResendUrl("http://127.0.0.1:" + server.getAddress().getPort());
+        client = new ResendClient(props, json, new HttpClients(new HttpClientsProperties()));
+        when(mailbox.current()).thenReturn(Optional.of(SHOP));
+        when(store.find()).thenReturn(Optional.empty());
+        when(smtp.send(any(), any(), any())).thenReturn(FROM_MAILBOX);
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private ResendAccount account(int jwtFill) {
+        byte[] secret = new byte[48];
+        java.util.Arrays.fill(secret, (byte) jwtFill);
+        AppProperties props = new AppProperties();
+        props.getSecurity().setJwtSecret(Base64.getEncoder().encodeToString(secret));
+        props.getSite().setBaseUrl("https://shop.test");
+        return new ResendAccount(store, client, mailbox, props, audit, mock(CurrentActor.class), Clock.systemUTC());
+    }
+
+    /** Connects through the real code, so the stored key is a sealed one. */
+    private MailRoute connected() {
+        ResendAccount account = account(1);
+        account.connect(" Orders@Mail.Shop.test ", " re_secret ");
+        ArgumentCaptor<String> sealed = ArgumentCaptor.forClass(String.class);
+        verify(store).save(eq("orders@mail.shop.test"), sealed.capture(), anyLong(), any());
+        assertThat(sealed.getValue()).startsWith("v1:").doesNotContain("re_secret");
+        when(store.find()).thenReturn(Optional.of(
+                new ResendStore.Row("orders@mail.shop.test", sealed.getValue(), null, null, null)));
+        keys.clear();
+        bodies.clear();
+        return new MailRoute(account, client, smtp);
+    }
+
+    private void answers(int code, String name) {
+        status = code;
+        answer = "{\"statusCode\":" + code + ",\"name\":\"" + name + "\",\"message\":\"no\"}";
+    }
+
+    @Test
+    void theLetterGoesThroughResendWithTheReceipt() {
+        MailRoute route = connected();
+        assertThat(route.send(SHOP, "now", LETTER, new Letter.Attachment("чек.pdf", "application/pdf", new byte[]{1, 2, 3}), false).ok()).isTrue();
+
+        JsonNode body = bodies.getFirst();
+        assertThat(authorization).isEqualTo("Bearer re_secret");
+        assertThat(body.path("from").asText()).isEqualTo("ChiSetup <orders@mail.shop.test>");
+        assertThat(body.path("reply_to").asText()).isEqualTo("shop@gmail.com");
+        assertThat(body.path("to").get(0).asText()).isEqualTo("a@b.com");
+        assertThat(body.path("html").asText()).isEqualTo("<b>Привіт</b>");
+        assertThat(body.path("text").asText()).isEqualTo("Привіт");
+        assertThat(body.path("attachments").get(0).path("filename").asText()).isEqualTo("чек.pdf");
+        assertThat(body.path("attachments").get(0).path("content").asText()).isEqualTo("AQID");
+        verify(smtp, never()).send(any(), any(), any());
+        verify(store).works();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"429,daily_quota_exceeded,QUOTA", "429,monthly_quota_exceeded,QUOTA", "401,validation_error,KEY",
+            "403,suspended_api_key,KEY", "403,validation_error,DOMAIN", "422,validation_error,OTHER"})
+    void whatResendRefusesGoesFromTheMailboxAtOnce(int code, String name, Problem problem) {
+        MailRoute route = connected();
+        answers(code, name);
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+        verify(smtp).send(SHOP, LETTER, null);
+        verify(store).problem(eq(problem), contains(name), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"500,application_error", "503,service_unavailable", "429,rate_limit_exceeded", "409,concurrent_idempotent_requests"})
+    void anUnclearAnswerIsAskedAgainWithTheSameKeyAndOnlyThenTheMailbox(int code, String name) {
+        MailRoute route = connected();
+        answers(code, name);
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, true).ok()).isFalse();
+        verify(smtp, never()).send(any(), any(), any());
+
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, false)).isEqualTo(FROM_MAILBOX);
+        assertThat(keys).hasSizeGreaterThan(1).containsOnly(keys.getFirst());
+        verify(smtp).send(SHOP, LETTER, null);
+    }
+
+    @Test
+    void anotherEventIsAnotherLetter() {
+        MailRoute route = connected();
+        route.send(SHOP, "queue:1", LETTER, null, true);
+        route.send(SHOP, "queue:2", LETTER, null, true);
+        assertThat(keys).doesNotHaveDuplicates().hasSize(2);
+    }
+
+    @Test
+    void unreachableResendDoesNotHoldTheLetter() {
+        MailRoute route = connected();
+        server.stop(0);
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+    }
+
+    @Test
+    void theTestLetterDoesNotHideAProblemBehindTheMailbox() {
+        MailRoute route = connected();
+        answers(401, "validation_error");
+        assertThat(route.check(SHOP, LETTER).ok()).isFalse();
+        verify(smtp, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void theCheckLetterGoesToTheMailboxAndARefusedKeyIsNotSaved() {
+        ResendAccount account = account(1);
+        answers(401, "validation_error");
+        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_bad")).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_KEY_REFUSED);
+        assertThat(bodies.getFirst().path("to").get(0).asText()).isEqualTo("shop@gmail.com");
+        answers(403, "validation_error");
+        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_ok"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_DOMAIN);
+        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "ключ"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_KEY_REQUIRED);
+        verify(store, never()).save(any(), any(), anyLong(), any());
+    }
+
+    @Test
+    void onAnotherServerTheKeyDoesNotOpenAndLettersGoFromTheMailbox() {
+        connected();
+        ResendAccount copy = account(2);
+        assertThat(copy.view().broken()).isTrue();
+        assertThat(new MailRoute(copy, client, smtp).send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+        assertThat(bodies).isEmpty();
+    }
+
+    @Test
+    void theKeyIsNotPrinted() {
+        assertThat(new ResendSender("a@b.co", "re_secret").toString()).doesNotContain("re_secret");
+    }
+}

@@ -20,21 +20,21 @@ import java.time.Instant;
 @Component
 class MailJobs {
 
-    /** 5 letters of at most a minute each (every SMTP step has its own timeout) fit into the lock. */
+    /** 5 letters of at most a minute and a half each (every step has its own timeout) fit into the lock. */
     private static final int BATCH = 5;
     /** Longer than one attempt can take. */
     private static final Duration HOLD = Duration.ofMinutes(10);
     private static final Duration KEEP = Duration.ofDays(90);
 
     private final MailOutboxStore outbox;
-    private final SmtpClient smtp;
+    private final MailRoute route;
     private final MailAccount account;
     private final ActivityLog activity;
     private final Clock clock;
 
-    MailJobs(MailOutboxStore outbox, SmtpClient smtp, MailAccount account, ActivityLog activity, Clock clock) {
+    MailJobs(MailOutboxStore outbox, MailRoute route, MailAccount account, ActivityLog activity, Clock clock) {
         this.outbox = outbox;
-        this.smtp = smtp;
+        this.route = route;
         this.account = account;
         this.activity = activity;
         this.clock = clock;
@@ -57,7 +57,8 @@ class MailJobs {
         if (!outbox.claim(l, clock.instant(), HOLD)) {
             return;
         }
-        SmtpClient.Result result = smtp.send(from, l.letter(), null);
+        // Resend gets a second chance a minute later; after that the customer waits no more
+        SmtpClient.Result result = route.send(from, "queue:" + l.id(), l.letter(), null, l.attempts() == 0);
         Instant now = clock.instant();
         if (result.ok()) {
             outbox.sent(l.id(), now);

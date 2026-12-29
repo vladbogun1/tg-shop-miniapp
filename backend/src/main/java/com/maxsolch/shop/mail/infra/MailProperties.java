@@ -21,6 +21,8 @@ public class MailProperties {
     private boolean tls = true;
     private String username;
     private String password;
+    /** Resend's API; the key and the sender are entered in the admin panel. */
+    private String resendUrl = "https://api.resend.com";
     /** The name people see as the sender. */
     private String fromName = "ChiSetup";
 

@@ -3,7 +3,9 @@
  * Stand-in for the mail server (the customer and money suites point MAIL_HOST / MAIL_PORT here): takes every letter,
  * sends none. Lets in any mailbox whose password is not «wrong…».
  *
- *   GET /__e2e/letters?to=<address>  — the letters taken so far, in order: [{to, text}] (text = the plain part)
+ *   GET  /__e2e/letters?to=<address>  — the letters taken so far, in order: [{to, text, via}] (text = the plain part)
+ *   POST /emails                      — stand-in for Resend (MAIL_RESEND_URL): refuses a key «wrong…» and a sender on
+ *                                       «unverified…»; after POST /__e2e/resend?quota=on its daily limit is used up
  */
 import http from "node:http";
 import net from "node:net";
@@ -77,7 +79,7 @@ net
         buffer = buffer.slice(i + end.length);
         if (expects === "letter") {
           const text = plainText(piece.replace(/\r\n\.\./g, "\r\n."));
-          letters.push(...to.map((address) => ({ to: address, text })));
+          letters.push(...to.map((address) => ({ to: address, text, via: "smtp" })));
           to = [];
           expects = "command";
           say("250 taken");
@@ -95,10 +97,36 @@ net
   })
   .listen(smtpPort, "127.0.0.1");
 
+let quotaUsedUp = false;
+
+/** Resend's answers as the real API gave them (29.12.2026) and as its docs list them. */
+function resend(authorization, letter) {
+  if (authorization.startsWith("Bearer wrong")) return [401, { statusCode: 401, name: "validation_error", message: "API key is invalid" }];
+  if (letter.from.includes("@unverified")) {
+    return [403, { statusCode: 403, name: "validation_error", message: "The `unverified.test` domain is not verified. Please, add and verify your domain." }];
+  }
+  if (quotaUsedUp) return [429, { statusCode: 429, name: "daily_quota_exceeded", message: "You have exceeded your daily email sending quota." }];
+  letters.push(...letter.to.map((to) => ({ to, text: letter.text, via: "resend" })));
+  return [200, { id: String(letters.length) }];
+}
+
 http
-  .createServer((req, res) => {
-    const to = new URL(req.url, "http://localhost").searchParams.get("to");
-    res.setHeader("content-type", "application/json; charset=utf-8");
-    res.end(JSON.stringify(letters.filter((l) => !to || l.to === to)));
+  .createServer(async (req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const answer = (status, body) => {
+      res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(body));
+    };
+    if (req.method === "POST" && url.pathname === "/emails") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      return answer(...resend(req.headers.authorization ?? "", JSON.parse(Buffer.concat(chunks).toString("utf8"))));
+    }
+    if (req.method === "POST" && url.pathname === "/__e2e/resend") {
+      quotaUsedUp = url.searchParams.get("quota") === "on";
+      return answer(200, { quotaUsedUp });
+    }
+    const to = url.searchParams.get("to");
+    return answer(200, letters.filter((l) => !to || l.to === to));
   })
   .listen(httpPort, () => console.log(`fake smtp :${smtpPort}, letters at :${httpPort}`));

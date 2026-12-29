@@ -123,6 +123,8 @@ app:
     tls: ${MAIL_TLS:true}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_APP_PASSWORD:}
+    # The key of Resend is entered in the admin panel only; the address changes for a stand-in in the tests.
+    resend-url: ${MAIL_RESEND_URL:https://api.resend.com}
   telegram:
     bot-token: ${BOT_TOKEN:}
     bot-username: ${BOT_USERNAME:}

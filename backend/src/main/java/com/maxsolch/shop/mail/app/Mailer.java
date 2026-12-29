@@ -25,12 +25,13 @@ public class Mailer {
     /**
      * How the mailbox is doing, for the settings page.
      *
-     * @param from   the address letters come from, null while mail is not set up
+     * @param from   the shop's mailbox, null while mail is not set up
      * @param source ADMIN = entered in the panel, SERVER = from the server's environment, null = nowhere
      * @param broken entered in the panel, but the password does not open on this server: enter it again
+     * @param resend the way letters go first, null = not set up: they go from the mailbox
      */
     public record Status(boolean configured, String from, String source, boolean broken, long waiting, long failed,
-                         Instant lastSentAt, String lastError) {
+                         Instant lastSentAt, String lastError, ResendAccount.View resend) {
     }
 
     /** What the mail server said to a letter sent at once. */
@@ -40,14 +41,16 @@ public class Mailer {
     private static final Duration UNDELIVERED_FOR = Duration.ofDays(14);
 
     private final MailOutboxStore outbox;
-    private final SmtpClient smtp;
+    private final MailRoute route;
     private final MailAccount account;
+    private final ResendAccount resend;
     private final Clock clock;
 
-    public Mailer(MailOutboxStore outbox, SmtpClient smtp, MailAccount account, Clock clock) {
+    Mailer(MailOutboxStore outbox, MailRoute route, MailAccount account, ResendAccount resend, Clock clock) {
         this.outbox = outbox;
-        this.smtp = smtp;
+        this.route = route;
         this.account = account;
+        this.resend = resend;
         this.clock = clock;
     }
 
@@ -68,8 +71,19 @@ public class Mailer {
 
     /** Waits for the mail server's answer; for the caller that repeats by itself. Not inside a transaction. */
     public Sent sendNow(String to, LetterLayout.Content content, Letter.Attachment attachment) {
-        Mailbox from = account.current().orElseThrow(() -> new DomainException.Conflict(MailError.NOT_CONFIGURED));
-        SmtpClient.Result r = smtp.send(from, LetterLayout.letter(to, content), attachment);
+        return sent(route.send(mailbox(), "now", LetterLayout.letter(to, content), attachment, false));
+    }
+
+    /** A letter that shows whether the way letters go first works, without the spare one. */
+    Sent check(String to, LetterLayout.Content content) {
+        return sent(route.check(mailbox(), LetterLayout.letter(to, content)));
+    }
+
+    private Mailbox mailbox() {
+        return account.current().orElseThrow(() -> new DomainException.Conflict(MailError.NOT_CONFIGURED));
+    }
+
+    private static Sent sent(SmtpClient.Result r) {
         return new Sent(r.ok(), r.permanent(), r.error());
     }
 
@@ -101,6 +115,7 @@ public class Mailer {
         MailOutboxStore.Health h = outbox.health(clock.instant().minus(Duration.ofDays(7)));
         MailAccount.State s = account.state();
         return new Status(s.box() != null, s.box() == null ? null : s.box().address(),
-                s.source() == null ? null : s.source().name(), s.broken(), h.waiting(), h.failed(), h.lastSent(), h.lastError());
+                s.source() == null ? null : s.source().name(), s.broken(), h.waiting(), h.failed(), h.lastSent(), h.lastError(),
+                resend.view());
     }
 }

@@ -12,6 +12,7 @@ import { formatIsoOrNull } from "@/lib/format-iso";
 import type { MailStatus } from "../api";
 import { useMailDisconnect, useMailQuery, useMailTest } from "../queries";
 import { MailAccountForm } from "./MailAccountForm";
+import { ResendBlock } from "./ResendBlock";
 
 /** Почта магазина: без неё заказ без входа не включить — письмо для такого покупателя единственная связь. */
 export function MailPanel() {
@@ -46,7 +47,7 @@ function Connected({ s, owner }: { s: MailStatus; owner: boolean }) {
   return (
     <>
       <dl className="mb-4 grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
-        <Fact label="Отправитель">{s.from}</Fact>
+        <Fact label="Почта магазина">{s.from}</Fact>
         <Fact label="Последнее письмо">{formatIsoOrNull(s.lastSentAt) ?? "ещё не было"}</Fact>
         <Fact label="В очереди">{s.waiting}</Fact>
         <Fact label="Не дошло за 7 дней">{s.failed > 0 ? <Badge tone="danger">{s.failed}</Badge> : 0}</Fact>
@@ -67,6 +68,7 @@ function Connected({ s, owner }: { s: MailStatus; owner: boolean }) {
           {owner && s.source === "ADMIN" && <DisconnectButton />}
         </div>
       )}
+      <ResendBlock resend={s.resend} mailbox={s.from ?? ""} owner={owner} />
     </>
   );
 }

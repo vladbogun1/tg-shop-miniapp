@@ -73,6 +73,31 @@ export function useMailDisconnect() {
   });
 }
 
+export function useResendConnect(onDone: () => void) {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: (body: { address: string; key: string }) => settingsApi.resendConnect(body),
+    success: "Resend подключён, проверочное письмо отправлено на почту магазина",
+    errorFallback: "Не удалось подключить Resend",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+      onDone();
+    },
+  });
+}
+
+export function useResendDisconnect() {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: () => settingsApi.resendDisconnect(),
+    success: "Resend отключён",
+    errorFallback: "Не удалось отключить Resend",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+    },
+  });
+}
+
 /** Ответ 200 с ok:false — письмо не приняли; причину показываем как есть. */
 export function useMailTest() {
   return useApiMutation({
