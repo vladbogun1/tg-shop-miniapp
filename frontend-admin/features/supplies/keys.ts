@@ -8,6 +8,10 @@ export const supplyKeys = {
   lists: () => [...SUPPLIES, "list"] as const,
   list: (filter: { q: string; group: SupplyGroup; supplier: number | null }) => [...SUPPLIES, "list", filter] as const,
   one: (id: string) => [...SUPPLIES, "one", id] as const,
+  /** Всё про коробку лежит под ключом поставки: изменилась она — перечитывается и коробка. */
+  sheet: (id: string, box: string) => [...SUPPLIES, "one", id, "sheet", box] as const,
+  receipt: (id: string, box: string, finished: boolean) => [...SUPPLIES, "one", id, "receipt", box, finished] as const,
+  boxResult: (id: string, box: string) => [...SUPPLIES, "one", id, "result", box] as const,
   history: (id: string) => [...SUPPLIES, "history", id] as const,
   comparison: (id: string, documentId: string) => [...SUPPLIES, "comparison", id, documentId] as const,
   candidates: (id: string, lineId: string, q: string) => [...SUPPLIES, "candidates", id, lineId, q] as const,

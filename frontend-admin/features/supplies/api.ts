@@ -14,7 +14,9 @@ import type {
   ReadingCommand,
   SupplierCard,
   SupplyCandidate,
+  SupplyBoxResult,
   SupplyComparison,
+  SupplyCount,
   SupplyDayRate,
   SupplyField,
   SupplyFile,
@@ -22,6 +24,10 @@ import type {
   SupplyHistoryPage,
   SupplyMutation,
   SupplyPage,
+  SupplyPriceChoice,
+  SupplyReceiptPreview,
+  SupplySheet,
+  SupplyTransportRequest,
   SupplyView,
 } from "./model/types";
 
@@ -68,6 +74,18 @@ export const suppliesApi = {
   stopCards: (id: string, body: CardsCommand, h: EditHead) => command(id, "cards/stop", body, h),
   fix: (id: string, startBox: boolean, h: EditHead) => command(id, "fix", { startBox }, h),
   reopen: (id: string, reason: string, h: EditHead) => command(id, "reopen", { reason }, h),
+
+  transport: (id: string, body: SupplyTransportRequest, h: EditHead) => command(id, "transport", body, h),
+  /** Открыть коробку; `receivedAt` пусто — приехала сейчас. Если одна уже считается, останется она. */
+  openBox: (id: string, receivedAt: string | null, h: EditHead) => command(id, "boxes", { receivedAt }, h),
+  sheet: (id: string, box: string) => apiGet<SupplySheet>(`${one(id)}/boxes/${box}`),
+  boxResult: (id: string, box: string) => apiGet<SupplyBoxResult>(`${one(id)}/boxes/${box}/result`),
+  count: (id: string, box: string, body: SupplyCount, h: EditHead) => command(id, `boxes/${box}/count`, body, h),
+  /** Что сделает приход; ничего не меняет. `finished` — в коробке больше ничего нет. */
+  receipt: (id: string, box: string, finishedBox: boolean) => apiPost<SupplyReceiptPreview>(`${one(id)}/boxes/${box}/compare`, { finishedBox }),
+  price: (id: string, box: string, body: SupplyPriceChoice, h: EditHead) => command(id, `boxes/${box}/price`, body, h),
+  post: (id: string, box: string, body: { token: string; finishedBox: boolean }, h: EditHead) => command(id, `boxes/${box}/post`, body, h),
+  dropBox: (id: string, box: string, reason: string, h: EditHead) => command(id, `boxes/${box}/void`, { reason }, h),
 
   /** Один файл → его картинки (PDF даёт по картинке на страницу); `onProgress` — доля отправленного, 0…1. */
   upload: (file: File, onProgress?: (sent: number) => void) => uploadFile<SupplyFile[]>(FILES, file, onProgress),

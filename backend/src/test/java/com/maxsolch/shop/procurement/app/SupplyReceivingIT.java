@@ -31,6 +31,24 @@ import static org.mockito.Mockito.when;
 class SupplyReceivingIT extends AbstractSupplyReceivingIT {
 
     @Test
+    void aNumberOfAnotherAdminIsNotWrittenOver() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 3, "496.62"));
+        long box = open(v);
+        count(v, box, counted(id(mouse), 2, null, 1, ""));
+        as(OTHER);
+        assertThat(boxes.sheet(id(v), box)).satisfies(s -> assertThat(s.version()).isEqualTo(version(v)));
+        assertThat(catchThrowable(() -> count(v, box, counted(id(mouse), 3, null, 0, "")))).isInstanceOfSatisfying(DomainException.Conflict.class, e -> {
+            assertThat(e.errorCode()).isEqualTo(SupplyError.VALUE_CHANGED);
+            assertThat(e.getDetails()).containsEntry("current", "2;;1;;");
+        });
+        count(v, box, counted(id(mouse), 3, null, 0, "2;;1;;"));
+        assertThat(said(v, box, id(mouse))).isEqualTo("3;;0;;");
+        count(v, box, counted(id(mouse), null, null, 0, "3;;0;;"));
+        assertThat(said(v, box, id(mouse))).isEmpty();
+    }
+
+    @Test
     void anOrderComesInTwoBoxesAndEveryUnitHasItsOwnPurchase() {
         Product mouse = shown(190_000, 2);
         Product pad = shown(80_000);

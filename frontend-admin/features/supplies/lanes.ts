@@ -12,6 +12,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { onUnauthorized, sessionSubject } from "@/lib/session";
 import { suppliesApi } from "./api";
 import { supplyKeys } from "./keys";
+import { countCommand, countPlace } from "./model/count";
 import type { PendingEdit } from "./model/edit-queue";
 import { SupplyLane, type LaneState } from "./model/lane";
 
@@ -33,6 +34,10 @@ function laneOf(id: string, client: QueryClient): SupplyLane {
     // Полоса могла пережить выход: под чужим входом её правки не уходят, а ждут своего админа.
     sendEdit: async (e, head) => {
       if (sessionSubject() !== who) throw new ApiError("Вошёл другой админ", 401);
+      if (e.field === "COUNT") {
+        const { box, goods } = countPlace(e.target);
+        return suppliesApi.count(id, box, countCommand(goods, e.after, e.before), head);
+      }
       return suppliesApi.edit(id, { field: e.field, targetId: e.target || null, value: e.after, expected: e.before }, head);
     },
     newKey: commandKey,

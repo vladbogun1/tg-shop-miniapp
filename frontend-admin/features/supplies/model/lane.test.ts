@@ -135,6 +135,47 @@ describe("полоса команд поставки", () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 
+  it("повтор после обрыва — с прежним телом, даже если расчёт на экране уже другой", async () => {
+    const s = stand();
+    s.lane.saw(5);
+    const bodies: string[] = [];
+    let lostOnce = false;
+    const post = (token: string) => async () => {
+      bodies.push(token);
+      if (!lostOnce) {
+        lostOnce = true;
+        throw offline();
+      }
+      return ok(6);
+    };
+    await expect(s.lane.run("POST", "box", post("t1"))).rejects.toBeInstanceOf(ApiError);
+    await s.lane.run("POST", "box", post("t2"));
+    await s.lane.run("POST", "box", post("t3"));
+    expect(bodies).toEqual(["t1", "t1", "t3"]);
+  });
+
+  it("число пересчёта держится, пока не пришла ведомость с ним", async () => {
+    const s = stand();
+    s.lane.saw(5);
+    s.lane.edit("COUNT", "1|a", "3;;0;;", "");
+    await s.quiet();
+    s.lane.saw(6);
+    expect(s.lane.value("COUNT", "1|a", "")).toBe("3;;0;;");
+    s.lane.saw(6, "sheet");
+    expect(s.lane.value("COUNT", "1|a", "4;;0;;")).toBe("4;;0;;");
+  });
+
+  it("расчёт ждёт введённое и не идёт без связи", async () => {
+    const s = stand();
+    s.lane.saw(5);
+    s.lane.edit("COUNT", "1|a", "3;;0;;", "");
+    await s.lane.flush();
+    expect(s.sent).toHaveLength(1);
+    s.answers.push(offline(), offline());
+    s.lane.edit("COUNT", "1|a", "4;;0;;", "3;;0;;");
+    await expect(s.lane.flush()).rejects.toBeInstanceOf(PendingEditsError);
+  });
+
   it("устаревшая версия: повторяется только то, что можно", async () => {
     const s = stand();
     s.lane.saw(5);

@@ -1,13 +1,23 @@
 "use client";
 
 import { Button } from "@shop/ui/admin-button";
+import { counted, countPlace, countText } from "../../model/count";
 import { stuck, type PendingEdit } from "../../model/edit-queue";
 import { FIELD_LABEL, typedNumber } from "../../model/format";
+import type { Pair } from "../../model/ledger";
 import { useDesk } from "../../queries/desk";
 
 export const STUCK_ID = "stuck-edits";
 
+function nameOf(e: PendingEdit, pairs: readonly Pair[]): string {
+  if (e.field !== "COUNT") return FIELD_LABEL[e.field] ?? "Поле";
+  const card = pairs.find((p) => p.position.card?.value === countPlace(e.target).goods)?.position.card;
+  const title = card ? [card.title, card.variant].filter(Boolean).join(" · ") : counted(e.after || e.before)?.title;
+  return `Пересчёт${title ? ` «${title}»` : ""}`;
+}
+
 function said(e: PendingEdit, value: string): string {
+  if (e.field === "COUNT") return countText(value);
   if (value === "") return "пусто";
   return e.field === "PRODUCT" ? "другой товар" : typedNumber(value);
 }
@@ -22,7 +32,7 @@ export function StuckEdits() {
       {edits.map((e) => (
         <div key={e.id} role="alert" className="rounded-[var(--r-lg)] border border-[#77542A] bg-[#2A211A] p-4">
           <b className="block text-[14px]">
-            {FIELD_LABEL[e.field] ?? "Поле"}: {e.state === "conflict" ? "значение уже изменил другой админ" : (e.message ?? "не сохранилось")}
+            {nameOf(e, desk.pairs)}: {e.state === "conflict" ? "значение уже изменил другой админ" : (e.message ?? "не сохранилось")}
           </b>
           {e.state === "conflict" && (
             <dl className="mt-3 grid grid-cols-3 gap-3 text-[12px] text-[var(--text-muted)]">

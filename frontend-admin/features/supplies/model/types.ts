@@ -95,6 +95,28 @@ export type SupplierCard = Nullable<Schemas["SupplierCard"], "note">;
 /** Картинка на сервере до создания поставки; у обычного файла `page` пуст. */
 export type SupplyFile = Nullable<Schemas["FileDto"], "page">;
 
+export type SupplySheetMark = Nullable<Schemas["SupplySheetMark"], "counted">;
+export type SupplySheetRow = Omit<Nullable<Schemas["SupplySheetRow"], "title" | "variant" | "picture" | "counted" | "again">, "marks"> & { marks: SupplySheetMark[] };
+export type SupplySheet = Omit<Schemas["SupplySheet"], "rows"> & { rows: SupplySheetRow[] };
+export type SupplyCount = Nullable<Schemas["SupplyCount"], "title" | "counted" | "again">;
+export type SupplyTransportRequest = Schemas["SupplyTransportRequest"];
+
+export type SupplyPriceDecision = Nullable<Schemas["SupplyPriceDecision"], "way" | "by">;
+export type SupplyReceiptPrice = Omit<Nullable<Schemas["SupplyReceiptPrice"], "compareAtMinor" | "suggestedMinor" | "unitMinor">, "decision"> & {
+  decision: SupplyPriceDecision | null;
+};
+export type SupplyReceiptRow = Omit<Nullable<Schemas["SupplyReceiptRow"], "title" | "variant" | "picture" | "counted">, "price"> & { price: SupplyReceiptPrice | null };
+export type SupplyReceiptPreview = Omit<Nullable<Schemas["SupplyReceiptPreview"], "token" | "expiresAt">, "rows"> & { rows: SupplyReceiptRow[] };
+export type SupplyPriceChoice = Nullable<Schemas["SupplyPriceChoice"], "priceMinor">;
+
+export type SupplyPosted = Nullable<Schemas["SupplyPosted"], "title" | "variant" | "picture" | "compareAtAfterMinor">;
+export type SupplyDecision = Nullable<Schemas["SupplyDecision"], "goods" | "title" | "variant" | "priceMinor" | "note" | "by">;
+export type SupplyPutAside = Omit<Nullable<Schemas["SupplyPutAside"], "title" | "variant" | "picture" | "again">, "decisions"> & { decisions: SupplyDecision[] };
+export type SupplyBoxResult = Omit<Nullable<Schemas["SupplyBoxResult"], "postedAt" | "postedBy">, "rows" | "putAside"> & {
+  rows: SupplyPosted[];
+  putAside: SupplyPutAside[];
+};
+
 export type SupplyDayRate = Schemas["SupplyDayRate"];
 export type NewLine = Schemas["ProcurementSupplyEditsNewLine"];
 export type ReadingCommand = Schemas["ReadingCommand"];

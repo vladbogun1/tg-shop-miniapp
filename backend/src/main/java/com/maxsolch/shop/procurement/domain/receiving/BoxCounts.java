@@ -18,6 +18,12 @@ public record BoxCounts(int schemaVersion, Map<String, Counted> goods) {
         public Counted {
             marked = marked == null ? Map.of() : Map.copyOf(marked);
         }
+
+        /** The whole row in one string: a person says what they saw, and another number of somebody else is not lost. */
+        public String said() {
+            String marks = new java.util.TreeMap<>(marked).entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(java.util.stream.Collectors.joining(","));
+            return counted + ";" + (again == null ? "" : again) + ";" + damaged + ";" + marks + ";" + (title == null ? "" : title);
+        }
     }
 
     public BoxCounts {
@@ -26,6 +32,12 @@ public record BoxCounts(int schemaVersion, Map<String, Counted> goods) {
 
     public static boolean unknown(String goods) {
         return goods.startsWith(UNKNOWN);
+    }
+
+    /** Empty — not counted. */
+    public String said(String key) {
+        Counted c = goods.get(key);
+        return c == null ? "" : c.said();
     }
 
     /** Null takes the goods away. */

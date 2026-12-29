@@ -7,6 +7,9 @@
  */
 import type { SupplyField } from "./types";
 
+/** COUNT — строка пересчёта коробки: `target` — «коробка|товар», значение — вся строка сразу (`count.ts`). */
+export type EditField = SupplyField | "COUNT";
+
 export type EditState = "queued" | "sending" | "conflict" | "failed";
 
 /** С чем правка ушла на сервер: пока ответа нет, менять это нельзя. */
@@ -17,7 +20,7 @@ export interface EditHead {
 
 export interface PendingEdit {
   id: number;
-  field: SupplyField;
+  field: EditField;
   /** Документ, строка, карточка или валюта; пусто — сама поставка. */
   target: string;
   /** Значения в том виде, в котором их хранит сервер: иначе следующее сравнение не сойдётся. */
@@ -37,7 +40,7 @@ export type EditQueue = readonly PendingEdit[];
 /** Больше раз подряд за чужими правками не гонимся: показываем человеку. */
 const STALE_LIMIT = 4;
 
-const same = (a: { field: SupplyField; target: string }, b: { field: SupplyField; target: string }) =>
+const same = (a: { field: EditField; target: string }, b: { field: EditField; target: string }) =>
   a.field === b.field && a.target === b.target;
 
 const patch = (queue: EditQueue, id: number, change: Partial<PendingEdit>): EditQueue =>
@@ -48,7 +51,7 @@ const loose = (e: PendingEdit) => e.state === "queued" && e.head === null;
 
 export function enqueue(
   queue: EditQueue,
-  edit: { field: SupplyField; target: string; before: string; after: string },
+  edit: { field: EditField; target: string; before: string; after: string },
 ): EditQueue {
   const waiting = queue.find((e) => same(e, edit) && !(e.state === "sending" || (e.state === "queued" && e.head)));
   // Отказанную или спорную правку новая заменяет: «было» у неё то, что на самом деле стоит на сервере.
@@ -124,7 +127,7 @@ export function resolve(queue: EditQueue, id: number, mine: boolean): EditQueue 
 }
 
 /** Что показать в поле: последняя правка человека или то, что пришло с сервера. */
-export function shown(queue: EditQueue, field: SupplyField, target: string, server: string): string {
+export function shown(queue: EditQueue, field: EditField, target: string, server: string): string {
   for (let i = queue.length - 1; i >= 0; i--) {
     const e = queue[i];
     if (e.field === field && e.target === target) return e.after;
@@ -132,7 +135,7 @@ export function shown(queue: EditQueue, field: SupplyField, target: string, serv
   return server;
 }
 
-export function editOf(queue: EditQueue, field: SupplyField, target: string): PendingEdit | null {
+export function editOf(queue: EditQueue, field: EditField, target: string): PendingEdit | null {
   for (let i = queue.length - 1; i >= 0; i--) if (queue[i].field === field && queue[i].target === target) return queue[i];
   return null;
 }
@@ -143,7 +146,7 @@ export function stuck(queue: EditQueue): PendingEdit[] {
 }
 
 /** Деньги не сохраняются на устройстве: из очереди, пережившей закрытие вкладки, они выпадают. */
-const NOT_STORED: readonly SupplyField[] = ["UNIT", "TOTAL", "RATE", "CARD_PRICE"];
+const NOT_STORED: readonly EditField[] = ["UNIT", "TOTAL", "RATE", "CARD_PRICE"];
 
 export function storable(queue: EditQueue): PendingEdit[] {
   return queue.filter((e) => !NOT_STORED.includes(e.field)).map((e) => (e.state === "sending" ? { ...e, state: "queued" } : e));

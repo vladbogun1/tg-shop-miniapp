@@ -120,7 +120,12 @@ public class SupplyBoxes {
     public SupplyMutation count(long id, long box, UUID key, Long version, SupplyCount c) {
         return change(id, box, new Command(key, version, "BOX_COUNT", List.of(box, c)), (s, b) -> {
             BoxCounts before = json.read(b.getCounts(), BoxCounts.class);
-            BoxCounts now = before.with(goodsOf(c), c.counted() == null ? null : counted(c, own(s.getId())));
+            String goods = goodsOf(c);
+            String was = before.said(goods);
+            if (!was.equals(Objects.requireNonNullElse(c.expected(), ""))) {
+                throw new DomainException.Conflict(SupplyError.VALUE_CHANGED).withDetails(Map.of("current", was));
+            }
+            BoxCounts now = before.with(goods, c.counted() == null ? null : counted(c, own(s.getId())));
             if (now.equals(before)) {
                 return Outcome.same();
             }
@@ -217,7 +222,8 @@ public class SupplyBoxes {
     @Transactional(readOnly = true)
     public SupplySheet sheet(long id, long box) {
         SupplyBox b = counting(id, box);
-        Map<String, Counted> counts = json.read(b.getCounts(), BoxCounts.class).goods();
+        BoxCounts all = json.read(b.getCounts(), BoxCounts.class);
+        Map<String, Counted> counts = all.goods();
         Map<String, List<SupplyLine>> ordered = own(id).stream().collect(Collectors.groupingBy(BoxGoods::key, LinkedHashMap::new, Collectors.toList()));
         List<String> keys = Stream.concat(ordered.entrySet().stream().filter(e -> e.getValue().stream().anyMatch(l -> l.waiting() > 0))
                 .map(Map.Entry::getKey), counts.keySet().stream()).distinct().toList();
@@ -228,9 +234,9 @@ public class SupplyBoxes {
             List<SupplyLine> own = ordered.getOrDefault(k, List.of());
             Face f = faces.getOrDefault(k, new Face(c == null ? null : c.title(), null, null));
             rows.add(new SupplySheetRow(k, f.title(), f.variant(), f.picture(), own.stream().map(SupplyBoxes::words).distinct().toList(),
-                    c == null ? null : c.counted(), c == null ? null : c.again(), c == null ? 0 : c.damaged(), marks(own, c)));
+                    c == null ? null : c.counted(), c == null ? null : c.again(), c == null ? 0 : c.damaged(), marks(own, c), all.said(k)));
         }
-        return new SupplySheet(String.valueOf(box), b.getBoxNo(), b.getReceivedAt(), rows);
+        return new SupplySheet(String.valueOf(box), supplies.findById(id).orElseThrow().getVersion(), b.getBoxNo(), b.getReceivedAt(), rows);
     }
 
     private static List<SupplySheetMark> marks(List<SupplyLine> own, Counted c) {

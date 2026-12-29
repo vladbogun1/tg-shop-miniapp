@@ -9,10 +9,10 @@ import { holdReload } from "@shop/core/chunk-recovery";
 import { toast } from "@shop/ui/toast";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
-import type { EditHead } from "../model/edit-queue";
-import { PendingEditsError, saveState, valueIn, type LaneState, type SaveState } from "../model/lane";
+import type { EditField, EditHead } from "../model/edit-queue";
+import { PendingEditsError, saveState, valueIn, type LaneState, type SaveState, type Source } from "../model/lane";
 import { pairsOf, type Pair } from "../model/ledger";
-import type { SupplyField, SupplyMutation, SupplyView } from "../model/types";
+import type { SupplyMutation, SupplyView } from "../model/types";
 import { useLane } from "../lanes";
 
 /** `null` — не получилось, человеку уже сказано почему. */
@@ -32,9 +32,13 @@ export interface Desk {
   /** Действие ушло, но поставка с его итогом ещё не прочитана. */
   settling: boolean;
   act: Act;
-  value(field: SupplyField, target: string, server: string | undefined): string;
-  edit(field: SupplyField, target: string, value: string, server: string | undefined): void;
+  value(field: EditField, target: string, server: string | undefined): string;
+  edit(field: EditField, target: string, value: string, server: string | undefined): void;
   settle(editId: number, mine: boolean): void;
+  /** Прочитана ведомость коробки этой версии. */
+  saw(version: number, source: Source): void;
+  /** Дождаться сохранения введённого; не сохранилось — ошибка со словами для человека. */
+  flush(): Promise<void>;
   retry(): void;
   /** Черновик, который этот админ может менять. */
   editable: boolean;
@@ -98,6 +102,8 @@ export function useDeskOf(id: string, view: SupplyView | undefined): Desk | null
             value: (field, target, server) => valueIn(state, field, target, server ?? ""),
             edit: (field, target, value, server) => lane.edit(field, target, value, server ?? ""),
             settle: (editId, mine) => lane.settle(editId, mine),
+            saw: (seen, source) => lane.saw(seen, source),
+            flush: () => lane.flush(),
             retry: lane.kick,
             editable: view.mayEdit && !view.deleted && (view.phase === "REVIEW" || view.phase === "READING"),
           }

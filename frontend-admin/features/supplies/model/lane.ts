@@ -18,11 +18,12 @@ import {
   shown,
   storable,
   stuck,
+  type EditField,
   type EditHead,
   type EditQueue,
   type PendingEdit,
 } from "./edit-queue";
-import type { SupplyField, SupplyMutation } from "./types";
+import type { SupplyMutation } from "./types";
 
 export interface LaneDeps {
   sendEdit(edit: PendingEdit, head: EditHead): Promise<SupplyMutation>;
@@ -36,7 +37,7 @@ export interface LaneDeps {
 
 /** Сохранено, но в прочитанной поставке этого ещё нет: пока она не дошла, показываем сохранённое. */
 interface Settled {
-  field: SupplyField;
+  field: EditField;
   target: string;
   value: string;
   version: number;
@@ -59,6 +60,12 @@ export class PendingEditsError extends Error {
   }
 }
 
+/** Откуда пришли числа: пересчёт коробки читается отдельно от поставки. */
+export type Source = "supply" | "sheet";
+const sourceOf = (field: EditField): Source => (field === "COUNT" ? "sheet" : "supply");
+
+type Send = (head: EditHead) => Promise<{ version: number }>;
+
 const RETRY_MS = [2_000, 5_000, 15_000, 30_000];
 
 /** Ответа по существу не было: команда могла и пройти, поэтому повторяется с тем же ключом. */
@@ -72,8 +79,11 @@ export class SupplyLane {
   private version = 0;
   private busy: Promise<unknown> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
-  /** Действия, на которые не пришёл ответ: повтор той же кнопкой уйдёт с тем же ключом. */
-  private readonly unanswered = new Map<string, EditHead>();
+  /**
+   * Действия, на которые не пришёл ответ: повтор той же кнопкой уйдёт точно таким же — с тем же ключом и телом, даже
+   * если на экране успел появиться новый расчёт.
+   */
+  private readonly unanswered = new Map<string, { head: EditHead; send: Send }>();
   private failures = 0;
   private waiting = false;
 
@@ -88,20 +98,19 @@ export class SupplyLane {
 
   snapshot = (): LaneState => this.state;
 
-  /** Пришла поставка с сервера. */
-  saw(version: number): void {
+  /** Пришла поставка или ведомость пересчёта с сервера. */
+  saw(version: number, source: Source = "supply"): void {
     this.version = Math.max(this.version, version);
-    if (this.state.settled.some((s) => s.version <= version)) {
-      this.set({ settled: this.state.settled.filter((s) => s.version > version) });
-    }
+    const old = (s: Settled) => sourceOf(s.field) === source && s.version <= version;
+    if (this.state.settled.some(old)) this.set({ settled: this.state.settled.filter((s) => !old(s)) });
     if (this.state.queue.some((e) => e.state === "queued") && !this.waiting) this.kick();
   }
 
-  value(field: SupplyField, target: string, server: string): string {
+  value(field: EditField, target: string, server: string): string {
     return valueIn(this.state, field, target, server);
   }
 
-  edit(field: SupplyField, target: string, value: string, server: string): void {
+  edit(field: EditField, target: string, value: string, server: string): void {
     this.put(enqueue(this.state.queue, { field, target, before: this.value(field, target, server), after: value }));
     this.kick();
   }
@@ -116,8 +125,17 @@ export class SupplyLane {
     void this.alone(() => this.pump());
   };
 
+  /** Дождаться, пока всё введённое сохранится: перед расчётом, который сервер делает по сохранённому. */
+  flush(): Promise<void> {
+    return this.alone(async () => {
+      await this.pump();
+      if (this.state.queue.length > 0) throw new PendingEditsError(this.state.offline);
+    });
+  }
+
   /**
-   * Разовое действие. `again` — повторить один раз, если поставку успели изменить: только для действий, смысл которых
+   * Разовое действие. Повтор после обрыва узнаётся по `name` и `body`: то, что могло устареть само (подпись расчёта),
+   * в `body` не кладут. `again` — повторить один раз, если поставку успели изменить: только для действий, смысл которых
    * от этого не меняется.
    */
   run<T extends { version: number }>(name: string, body: unknown, send: (head: EditHead) => Promise<T>, again = false): Promise<T> {
@@ -134,16 +152,18 @@ export class SupplyLane {
   }
 
   private async act<T extends { version: number }>(sign: string, send: (head: EditHead) => Promise<T>, again: boolean): Promise<T> {
-    const head = this.unanswered.get(sign) ?? this.head();
+    const before = this.unanswered.get(sign);
+    const head = before?.head ?? this.head();
+    const same = (before?.send as typeof send | undefined) ?? send;
     this.unanswered.delete(sign);
     try {
-      const result = await send(head);
+      const result = await same(head);
       this.version = Math.max(this.version, result.version);
       this.deps.changed();
       return result;
     } catch (e) {
       if (noAnswer(e)) {
-        this.unanswered.set(sign, head);
+        this.unanswered.set(sign, { head, send: same });
         throw e;
       }
       this.deps.changed();
@@ -242,7 +262,7 @@ export class SupplyLane {
 }
 
 /** Что показать в поле: правка в пути, только что сохранённое или ответ сервера. */
-export function valueIn(state: LaneState, field: SupplyField, target: string, server: string): string {
+export function valueIn(state: LaneState, field: EditField, target: string, server: string): string {
   const saved = state.settled.find((s) => s.field === field && s.target === target);
   return shown(state.queue, field, target, saved ? saved.value : server);
 }

@@ -14602,6 +14602,7 @@ export interface components {
             counted?: number;
             /** Format: int32 */
             damaged?: number;
+            expected?: string;
             goods?: string;
             marked?: {
                 [key: string]: number;
@@ -15110,6 +15111,8 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
             rows: components["schemas"]["SupplySheetRow"][];
+            /** Format: int64 */
+            version: number;
         };
         SupplySheetMark: {
             /** Format: int32 */
@@ -15127,6 +15130,7 @@ export interface components {
             goods: string;
             marks: components["schemas"]["SupplySheetMark"][];
             picture: string;
+            said: string;
             title: string;
             variant: string;
             words: string[];

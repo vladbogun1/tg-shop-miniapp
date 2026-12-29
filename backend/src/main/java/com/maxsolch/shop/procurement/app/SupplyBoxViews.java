@@ -19,16 +19,21 @@ public final class SupplyBoxViews {
     public record SupplyBoxHead(String id, int no, SupplyBox.State state, Instant receivedAt, Instant postedAt, int accepted, int damaged, int putAside) {
     }
 
-    /** The blind list: nothing here tells how many are expected, what they cost or how many the shop has. */
-    public record SupplySheet(String id, int no, Instant receivedAt, List<SupplySheetRow> rows) {
+    /**
+     * The blind list: nothing here tells how many are expected, what they cost or how many the shop has.
+     *
+     * @param version of the supply these numbers are of
+     */
+    public record SupplySheet(String id, long version, int no, Instant receivedAt, List<SupplySheetRow> rows) {
     }
 
     /**
      * @param words what the supplier calls it
      * @param marks lines of the order bought at different prices: the units are told apart by the marks of the supplier
+     * @param said  the whole count in one string, goes back as {@code expected}; empty — not counted
      */
     public record SupplySheetRow(String goods, String title, String variant, String picture, List<String> words, Integer counted, Integer again,
-                                 int damaged, List<SupplySheetMark> marks) {
+                                 int damaged, List<SupplySheetMark> marks, String said) {
     }
 
     public record SupplySheetMark(String lineId, String words, Integer counted) {
@@ -39,8 +44,9 @@ public final class SupplyBoxViews {
      * @param again   the second count, only when it is asked for
      * @param marked  by the id of the line
      * @param title   of a thing that is not in the catalogue; its {@code goods} is «?» and any id
+     * @param expected what stood in the row: another number of another admin is not written over
      */
-    public record SupplyCount(String goods, String title, Integer counted, Integer again, Integer damaged, Map<Long, Integer> marked) {
+    public record SupplyCount(String goods, String title, Integer counted, Integer again, Integer damaged, Map<Long, Integer> marked, String expected) {
     }
 
     /**

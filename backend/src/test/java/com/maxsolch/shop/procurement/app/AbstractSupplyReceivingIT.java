@@ -131,7 +131,19 @@ abstract class AbstractSupplyReceivingIT extends AbstractMysqlIT {
     }
 
     protected void count(SupplyView v, long box, String goods, Integer counted, Integer again, int damaged) {
-        boxes.count(id(v), box, key(), version(v), new SupplyCount(goods, goods.startsWith("?") ? "Незнакомая вещь" : null, counted, again, damaged, null));
+        count(v, box, counted(goods, counted, again, damaged, said(v, box, goods)));
+    }
+
+    protected void count(SupplyView v, long box, SupplyCount c) {
+        boxes.count(id(v), box, key(), version(v), c);
+    }
+
+    protected static SupplyCount counted(String goods, Integer counted, Integer again, int damaged, String expected) {
+        return new SupplyCount(goods, goods.startsWith("?") ? "Незнакомая вещь" : null, counted, again, damaged, null, expected);
+    }
+
+    protected String said(SupplyView v, long box, String goods) {
+        return boxes.sheet(id(v), box).rows().stream().filter(r -> r.goods().equals(goods)).findFirst().map(r -> r.said()).orElse("");
     }
 
     protected void agree(SupplyView v, long box, String goods, Way way, Long price) {
