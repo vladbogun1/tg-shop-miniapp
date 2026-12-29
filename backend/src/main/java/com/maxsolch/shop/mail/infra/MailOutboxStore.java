@@ -81,12 +81,12 @@ public class MailOutboxStore {
 
     /**
      * Takes the letter for one attempt: it is not due again until {@code hold} passes, so a crash in the middle repeats
-     * it later. False when somebody else took it or it was cancelled meanwhile.
+     * it later. False when somebody else took it, or it was cancelled or put off meanwhile.
      */
     public boolean claim(QueuedLetter l, Instant now, Duration hold) {
         return jdbc.update("update mail_outbox set attempts = attempts + 1, next_attempt_at = ? "
-                        + "where id = ? and status = 'PENDING' and attempts = ?",
-                Timestamp.from(now.plus(hold)), l.id(), l.attempts()) == 1;
+                        + "where id = ? and status = 'PENDING' and attempts = ? and next_attempt_at <= ?",
+                Timestamp.from(now.plus(hold)), l.id(), l.attempts(), Timestamp.from(now)) == 1;
     }
 
     /** The body is wiped: it holds a personal link nobody needs here any more. */
@@ -114,7 +114,7 @@ public class MailOutboxStore {
         return jdbc.query("select status, last_error, coalesce(finished_at, created_at) from mail_outbox "
                         + "where ref_id = ? and not (" + UNTRIED + " and next_attempt_at > ?) order by id desc limit 1",
                 (rs, i) -> new State(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()),
-                refId, Timestamp.from(now))
+                refId, Timestamp.from(now.plusSeconds(1))) // the column keeps whole seconds, rounded up as well
                 .stream().findFirst();
     }
 

@@ -57,6 +57,7 @@ test("номер проблемного покупця: без входу лиш
 });
 
 test("без входу: e-mail → передоплата → лист із залишком → замовлення з листа в іншому браузері", async ({ page, browser }, info) => {
+  test.setTimeout(180_000); // the letters of the chat wait for each other
   const email = `guest-${info.project.name}-${Date.now()}@example.test`;
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
 

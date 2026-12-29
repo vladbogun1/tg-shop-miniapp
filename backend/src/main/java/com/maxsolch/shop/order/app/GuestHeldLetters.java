@@ -7,7 +7,6 @@ import com.maxsolch.shop.order.domain.OrderMessage;
 import com.maxsolch.shop.order.domain.SenderType;
 import com.maxsolch.shop.order.infra.GuestLetterProperties;
 import com.maxsolch.shop.order.infra.OrderMessageRepository;
-import com.maxsolch.shop.platform.i18n.ChatPreview;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
@@ -16,6 +15,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -68,28 +68,32 @@ public class GuestHeldLetters {
     private void answered(Order order) {
         byte[] id = order.getId();
         long last = chat.findFirstByOrderIdAndSenderTypeOrderByIdDesc(id, SenderType.ADMIN).orElseThrow().getId();
-        long first = mailer.waiting(id, GuestMail.CHAT_REPLY).filter(mailer::drop).map(GuestHeldLetters::firstOf).orElse(last);
-        List<OrderMessage> answers = chat.findByOrderIdAndSenderTypeAndIdBetweenOrderById(id, SenderType.ADMIN, first, last);
+        long first = takeBack(id).orElse(last);
+        queue(order, chat.findByOrderIdAndSenderTypeAndIdBetweenOrderById(id, SenderType.ADMIN, first, last));
+    }
+
+    /** The answers whose letter still waits; the letter is no more, so the caller passes them on some other way. */
+    List<OrderMessage> takeAnswers(byte[] orderId) {
+        return takeBack(orderId).map(first -> chat.findByOrderIdAndSenderTypeAndIdBetweenOrderById(
+                orderId, SenderType.ADMIN, first, Long.MAX_VALUE)).orElse(List.of());
+    }
+
+    /** One letter with these answers, to the guest's present address. */
+    void queue(Order order, List<OrderMessage> answers) {
+        if (answers.isEmpty()) {
+            return;
+        }
+        byte[] id = order.getId();
         Instant pause = clock.instant().plus(props.getChatPause());
         Instant limit = answers.getFirst().getCreatedAt().plus(props.getChatLimit());
-        mail.queue(id, GuestMail.CHAT_REPLY, "chat:" + UuidUtil.toString(id) + ":" + first + ":" + last,
+        mail.queue(id, GuestMail.CHAT_REPLY, "chat:" + UuidUtil.toString(id) + ":" + answers.getFirst().getId() + ":" + answers.getLast().getId(),
                 pause.isBefore(limit) ? pause : limit,
-                locale -> OrderNotes.chat(messages, locale, order, answers.stream().map(GuestHeldLetters::textOf).toList()));
+                locale -> OrderNotes.chat(messages, locale, order, answers.stream().map(MessageService::previewOf).toList()));
     }
 
-    private static long firstOf(String key) {
-        return Long.parseLong(key.split(":")[2]);
-    }
-
-    private static String textOf(OrderMessage m) {
-        if (m.getText() != null && !m.getText().isBlank()) {
-            return m.getText();
-        }
-        return switch (m.getType()) {
-            case PHOTO -> ChatPreview.PHOTO;
-            case FILE -> ChatPreview.FILE;
-            default -> "";
-        };
+    /** Drops the waiting letter with answers; the id of the first of them. */
+    private Optional<Long> takeBack(byte[] orderId) {
+        return mailer.waiting(orderId, GuestMail.CHAT_REPLY).filter(mailer::drop).map(key -> Long.parseLong(key.split(":")[2]));
     }
 
     /** The guest has seen the chat on the order's page: no letter about it. After the messages are marked read. */

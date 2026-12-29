@@ -80,8 +80,9 @@ public interface OrderMessageRepository extends JpaRepository<OrderMessage, Long
     // clear/flush so the persistence context does not keep serving pre-update copies of these rows.
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update OrderMessage m set m.readAt = :now "
-            + "where m.order.id = :orderId and m.senderType = :senderType and m.readAt is null")
+            + "where m.order.id = :orderId and m.senderType = :senderType and m.id <= :upTo and m.readAt is null")
     int markRead(@Param("orderId") byte[] orderId,
                  @Param("senderType") SenderType senderType,
+                 @Param("upTo") long upTo,
                  @Param("now") Instant now);
 }

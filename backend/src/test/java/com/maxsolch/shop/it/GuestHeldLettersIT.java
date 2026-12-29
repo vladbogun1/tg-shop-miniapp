@@ -4,14 +4,16 @@ import com.maxsolch.shop.mail.app.Mailer;
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
+import com.maxsolch.shop.order.app.AdminGuestOrder;
 import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.order.app.GuestHeldLetters;
 import com.maxsolch.shop.order.app.MessageService;
+import com.maxsolch.shop.order.app.OrderLookup;
 import com.maxsolch.shop.order.app.OrderPayments;
 import com.maxsolch.shop.order.app.SendMessageRequest;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.SenderType;
-import com.maxsolch.shop.order.infra.OrderRepository;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -21,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -48,9 +51,11 @@ class GuestHeldLettersIT extends AbstractMysqlIT {
     @Autowired
     OrderPayments payments;
     @Autowired
-    OrderRepository orders;
+    OrderLookup orders;
     @Autowired
     GuestHeldLetters held;
+    @Autowired
+    AdminGuestOrder adminGuest;
     @Autowired
     Mailer mailer;
     @Autowired
@@ -141,6 +146,45 @@ class GuestHeldLettersIT extends AbstractMysqlIT {
     }
 
     @Test
+    void anAnswerThePageHasNotShownYetIsStillSent() {
+        answer("Перша");
+        long shown = jdbc.queryForObject("select max(id) from order_messages where order_id = ?", Long.class, (Object) id);
+        answer("Друга");
+        chat.markRead(id, SenderType.ADMIN, shown);
+        held.chatRead(id);
+        assertThat(onlyLetter("CHAT_REPLY")).contains("Друга");
+    }
+
+    @Test
+    void anotherAddressGetsTheAnswerThatWaited() {
+        answer("Перша");
+        adminGuest.changeEmail(UuidUtil.toString(id), "right@example.test");
+        assertThat(onlyLetter("CHAT_REPLY")).contains("Перша");
+        assertThat(jdbc.queryForList("select recipient from mail_outbox where ref_id = ? and status = 'PENDING'",
+                String.class, (Object) id)).hasSize(2).containsOnly("right@example.test");
+    }
+
+    @Test
+    void aLetterPutOffAfterTheJobReadItIsNotTaken() {
+        paid();
+        String key = (String) letters("PAYMENT_RECEIVED").getFirst().get("dedupe_key");
+        Instant later = Instant.now().plusSeconds(400);
+        MailOutboxStore.QueuedLetter read = outbox.due(later, 1000).stream()
+                .filter(l -> Arrays.equals(l.refId(), id)).findFirst().orElseThrow();
+        mailer.hold(key, later.plusSeconds(600));
+        assertThat(outbox.claim(read, later, Duration.ofMinutes(5))).isFalse();
+    }
+
+    @Test
+    void aLetterToBeSentNowIsNotTakenForAHeldOne() {
+        String key = "now-" + UUID.randomUUID();
+        Instant now = Instant.parse("2027-01-05T12:00:00.600Z");
+        outbox.add(key, "TEST", id, new Letter("buyer@example.test", "s", "h", "t"), now, now);
+        assertThat(outbox.latest(id, now)).get().extracting("status").isEqualTo("PENDING");
+        mailer.drop(key);
+    }
+
+    @Test
     void theLetterOfOneOrderDoesNotTouchAnother() {
         answer("Перша");
         byte[] first = id;
@@ -154,7 +198,7 @@ class GuestHeldLettersIT extends AbstractMysqlIT {
 
     private Order paid() {
         tx.executeWithoutResult(t -> payments.recordOnlinePayment(id, 10_000, invoice));
-        return tx.execute(t -> orders.findWithItemsById(id).orElseThrow());
+        return orders.find(id).orElseThrow(); // as the receipts job does
     }
 
     private GuestHeldLetters.Receipt receipt(boolean sale) {

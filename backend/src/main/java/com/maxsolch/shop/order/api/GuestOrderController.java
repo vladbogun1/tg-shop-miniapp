@@ -159,10 +159,10 @@ public class GuestOrderController {
 
     @PostMapping("/{id}/messages/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Mark the shop's messages as read")
-    public void markRead(@PathVariable String id, HttpServletRequest request) {
+    @Operation(summary = "Mark the shop's messages as read, up to the last one the page shows")
+    public void markRead(@PathVariable String id, @RequestParam(required = false) Long upTo, HttpServletRequest request) {
         byte[] orderId = open(id, request).order().getId();
-        messageService.markRead(orderId, SenderType.ADMIN);
+        messageService.markRead(orderId, SenderType.ADMIN, upTo == null ? Long.MAX_VALUE : upTo);
         heldLetters.chatRead(orderId);
     }
 
