@@ -43,10 +43,18 @@ final class OrdersByTotal {
         return orders(out) ? out : List.of(rows);
     }
 
-    /** The same total twice is one order on two pictures. */
+    /** Goods on the pictures after a finished order, whose own total is on no picture: a person is asked about it. */
+    static boolean unfinished(Stitch.Document d) {
+        return !d.items().isEmpty() && d.heads().stream().noneMatch(r -> r.kind() == Kind.TOTAL);
+    }
+
+    /** The same total twice is one order on two pictures; only the last order may be without its total. */
     private static boolean orders(List<List<Row>> parts) {
         Set<Long> totals = new HashSet<>();
-        return parts.stream().allMatch(p -> p.stream().anyMatch(Row::item)
+        List<Row> last = parts.getLast();
+        boolean open = parts.size() > 1 && last.stream().noneMatch(r -> r.kind() == Kind.TOTAL) && last.stream().anyMatch(Row::item)
+                && !last.getFirst().pageId().equals(parts.get(parts.size() - 2).getLast().pageId());
+        return parts.stream().filter(p -> !open || p != last).allMatch(p -> p.stream().anyMatch(Row::item)
                 && p.stream().filter(r -> r.kind() == Kind.TOTAL).map(r -> r.amount().only(Printed::money)).allMatch(t -> t != null && totals.add(t))
                 && p.stream().anyMatch(r -> r.kind() == Kind.TOTAL));
     }

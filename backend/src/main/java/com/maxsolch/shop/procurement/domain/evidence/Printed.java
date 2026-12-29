@@ -19,6 +19,8 @@ public final class Printed {
             "-?\\s*(?:(?:" + CURRENCY + ")\\s*)?-?\\s*(\\d{1,3}(?:[, ]\\d{3})+|\\d+)(?:[.,](\\d{1,2}))?\\s*(?:" + CURRENCY + ")?");
     private static final Pattern COUNT = Pattern.compile(
             "(?:数量|кол-во|qty)?\\s*[:.]?\\s*[x×х*]?\\s*(\\d{1,5})\\s*(?:件|个|套|шт\\.?|pcs\\.?)?");
+    /** «… A...»: the first letter of a word the shop cut off; whether it is Latin or Cyrillic is not seen. */
+    private static final Pattern CUT_LETTER = Pattern.compile("(?<![\\p{L}\\d])\\p{L}\\.{2,}$");
     private static final Pattern TOKENS = Pattern.compile("[a-z]+|\\d+(?:[.,]\\d+)?");
 
     private Printed() {
@@ -70,7 +72,7 @@ public final class Printed {
     /** Latin words and numbers of a name: two readings with the same ones name the same model. */
     static Set<String> codes(String s) {
         Set<String> out = new TreeSet<>();
-        Matcher m = TOKENS.matcher(plain(s));
+        Matcher m = TOKENS.matcher(CUT_LETTER.matcher(plain(s)).replaceFirst(""));
         while (m.find()) {
             out.add(m.group());
         }

@@ -128,6 +128,26 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void goodsOfAnOrderWithoutItsHeadDoNotStickToTheOneBefore() {
+        ReadPage headless = new ReadPage("p61", 1, List.of(item(MOUSE, "Рожевий A9 PLUS", "x1", "20,11$", 200)), List.of());
+        ReadPage third = new ReadPage("p62", 1, List.of(number("PO-1", 40), item(MOUSE, "Зелений A9 PLUS", "x1", "6,25$", 200), sum(Kind.TOTAL, "5,31$", 700)), List.of());
+        ReadPage fourth = new ReadPage("p63", 1, List.of(number("PO-2", 40), item(MOUSE, "Синій A9 PLUS", "x1", "29,90$", 200), sum(Kind.SUBTOTAL, "29,90$", 700)), List.of());
+        ReviewResult r = review(named(first(Kind.STRUCK_PRICE), Kind.SUBTOTAL), headless, third, fourth);
+        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, null, 531L, 2990L);
+        assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 1, 1, 1);
+        assertThat(r.documents()).extracting(Document::orderNo).containsExactly(null, null, "PO-1", "PO-2");
+        assertThat(r.questions().stream().filter(q -> q.field() == Field.TOTAL)).extracting(Question::scope)
+                .containsExactlyInAnyOrder(r.documents().get(1).key(), r.documents().get(2).key());
+    }
+
+    @Test
+    void aSingleLetterLeftOfACutWordIsNotAModel() {
+        String name = "Ігрова механічна клавіатура ";
+        assertThat(Printed.codes(name + "A...")).isEqualTo(Printed.codes(name + "А…")).isEmpty();
+        assertThat(Printed.codes("Мышь ATK A9 ...")).containsExactlyInAnyOrder("atk", "a", "9");
+    }
+
+    @Test
     void theSameCutWordsAtAnotherPriceAreAskedAbout() {
         ReadPage p = new ReadPage("p60", 2, List.of(item(MOUSE, "A9 PLUS", "x1", "20,00$", 200), item(MOUSE, "A9 PLUS", "x1", "55,00$", 400),
                 sum(Kind.TOTAL, "75,00$", 700)), List.of());
@@ -214,6 +234,10 @@ class MarketplaceOrderTest {
 
     private static Block head(String name, int top) {
         return new Block(Kind.SELLER, name, new Box(30, top, 400, top + 30), name, name, null, null, null, null, null, null, null, null, null, null, null, false, false);
+    }
+
+    private static Block number(String no, int top) {
+        return new Block(Kind.ORDER_NO, no, new Box(30, top, 400, top + 30), null, null, null, null, null, null, null, null, null, no, null, "order", null, false, false);
     }
 
     private static Block count(String n, int top) {

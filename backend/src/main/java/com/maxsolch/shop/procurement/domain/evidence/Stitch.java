@@ -46,25 +46,36 @@ final class Stitch {
     /** @param whole the document is an order of its own: its goods meet its own total to the cent */
     static List<Document> documents(List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts, Predicate<Document> whole) {
         List<Row> rows = pages.stream().flatMap(p -> p.rows().stream()).toList();
-        List<Document> printed = of(split(rows), pages, overlaps, facts);
+        List<Document> out = new ArrayList<>();
+        for (List<Row> part : split(rows)) {
+            out.addAll(orders(part, p -> of(p, pages, out, overlaps, facts), whole));
+        }
+        return out;
+    }
+
+    /** The rows with one number, or without any: other ways to read them count only when the goods meet their own totals. */
+    private static List<Document> orders(List<Row> rows, Function<List<List<Row>>, List<Document>> made, Predicate<Document> whole) {
+        List<Document> printed = made.apply(List.of(rows));
         List<Row> named = OnlySum.asTotal(rows);
         List<List<List<Row>>> ways = new ArrayList<>(List.of(OrdersByTotal.split(rows)));
         if (!named.equals(rows)) {
             ways.add(OrdersByTotal.split(named));
-            ways.add(split(named));
+            ways.add(List.of(named));
         }
-        // other ways to read the same rows count only when every order meets its own total
-        return ways.stream().filter(w -> w.size() > 1 || w != ways.getFirst()).map(w -> of(w, pages, overlaps, facts))
-                .filter(d -> !d.isEmpty() && d.stream().allMatch(whole)).findFirst().orElse(printed);
+        boolean repeats = !printed.getFirst().seams().isEmpty();
+        return ways.stream().filter(w -> w.size() > 1 || w != ways.getFirst()).map(made)
+                .filter(d -> d.stream().allMatch(x -> whole.test(x) || !repeats && x != d.getFirst() && OrdersByTotal.unfinished(x)))
+                .findFirst().orElse(printed);
     }
 
-    private static List<Document> of(List<List<Row>> parts, List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts) {
+    private static List<Document> of(List<List<Row>> parts, List<ReconciledPage> pages, List<Document> before, List<ReviewInput.Overlap> overlaps,
+                                     Facts facts) {
         List<Document> out = new ArrayList<>();
         for (List<Row> part : parts) {
             Set<String> own = new LinkedHashSet<>(part.stream().map(Row::pageId).toList());
             List<Hole> holes = new ArrayList<>();
             // a picture shared by two orders keeps its holes with the first of them
-            pages.stream().filter(p -> own.contains(p.pageId()) && out.stream().noneMatch(d -> seenOn(d, p.pageId())))
+            pages.stream().filter(p -> own.contains(p.pageId()) && java.util.stream.Stream.concat(before.stream(), out.stream()).noneMatch(d -> seenOn(d, p.pageId())))
                     .forEach(p -> holes.addAll(p.holes()));
             out.add(document(part, new ArrayList<>(own), overlaps, facts, holes));
         }
@@ -83,7 +94,8 @@ final class Stitch {
             return rows.isEmpty() ? List.of() : List.of(rows);
         }
         int firstMark = indexOf(rows, mark);
-        boolean under = mark == Kind.ORDER_NO && rows.subList(0, firstMark).stream().anyMatch(Row::item);
+        boolean goodsFirst = mark == Kind.ORDER_NO && rows.subList(0, firstMark).stream().anyMatch(Row::item);
+        boolean under = goodsFirst && !above(rows);
         List<List<Row>> out = new ArrayList<>();
         List<Row> now = new ArrayList<>();
         String current = null;
@@ -91,7 +103,7 @@ final class Stitch {
         for (Row r : rows) {
             String value = r.kind() == mark ? name(r) : null;
             boolean next = under ? closed && (r.item() || r.kind() == Kind.SELLER)
-                    : value != null && current != null && !value.equals(current);
+                    : value != null && (current == null ? goodsFirst : !value.equals(current));
             if (next) {
                 List<Row> carried = under ? List.of() : tail(now);
                 now.subList(now.size() - carried.size(), now.size()).clear();
@@ -107,6 +119,15 @@ final class Stitch {
         }
         out.add(now);
         return out;
+    }
+
+    /** Every number is printed over the goods of its own picture; the goods before the first of them are of an order whose number is not seen. */
+    private static boolean above(List<Row> rows) {
+        return rows.stream().filter(r -> r.kind() == Kind.ORDER_NO).allMatch(mark -> {
+            List<Row> page = rows.stream().filter(r -> r.pageId().equals(mark.pageId())).toList();
+            int at = page.indexOf(mark);
+            return page.subList(0, at).stream().noneMatch(Row::item) && page.subList(at, page.size()).stream().anyMatch(Row::item);
+        });
     }
 
     /** The shop name printed right above the next order number belongs to the next order. */
