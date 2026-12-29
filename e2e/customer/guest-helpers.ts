@@ -2,6 +2,7 @@
 import { expect, request, type Page } from "@playwright/test";
 import { API_URL } from "../env.js";
 import { login } from "../global-setup.js";
+import { query } from "../lib/db.js";
 import { letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
@@ -23,6 +24,8 @@ export async function guestCheckout(on: boolean): Promise<void> {
 
 /** Places an order with the 100 ₴ prepayment and stays on its page; returns the order id. */
 export async function placeGuestOrder(page: Page, email: string): Promise<string> {
+  // The seed has ten caps for the whole run: the one ordered here is added first, so the other specs keep theirs.
+  await query("UPDATE products SET stock = stock + 1 WHERE slug = ?", ["e2e-kepka"]);
   await addToCartFromProduct(page, "e2e-kepka");
   await page.goto("/checkout");
   await fillCheckoutContactsAndBranch(page);
