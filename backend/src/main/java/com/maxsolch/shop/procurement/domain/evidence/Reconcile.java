@@ -269,7 +269,7 @@ public final class Reconcile {
     private static List<Hole> holes(String pageId, List<Row> rows, ReadPage b, OcrPage ocr, Abilities can) {
         List<Hole> out = new ArrayList<>();
         if (b != null) {
-            b.unread().stream().filter(u -> !read(u, rows)).forEach(u -> out.add(new Hole(pageId, u.box(), u.raw(), u.reason())));
+            b.unread().stream().filter(u -> !read(u, rows)).forEach(u -> out.add(new Hole(pageId, u.box(), u.raw(), Adverts.below(u, rows) ? Adverts.BELOW : u.reason())));
             long items = rows.stream().filter(Row::item).count();
             if (b.visibleItems() != null && b.visibleItems() > items) {
                 out.add(new Hole(pageId, null, b.visibleItems() + " / " + items, "ITEMS_NOT_READ"));

@@ -79,7 +79,7 @@ final class DocumentReview {
         }
         if (counted.money().invoice().total() == Total.EXACT && complete(numbers)) {
             explained = explained(explained, counted.money());
-            explained.addAll(Adverts.under(doc, numbers.values().stream().mapToInt(LineNumbers::qty).sum()));
+            explained.addAll(Adverts.under(doc, pieces(numbers, skipped)));
         }
         boolean whole = holes(explained) && doc.seams().isEmpty();
         List<Item> priced = counted.priced();
@@ -112,7 +112,7 @@ final class DocumentReview {
     }
 
     private Counted counted(Map<Item, LineNumbers> numbers, List<Row> heads, Set<String> skipped, Long total, BigDecimal rate) {
-        List<Item> priced = doc.items().stream().filter(i -> !skipped.contains(i.key()) && numbers.get(i).grossMinor() != null).toList();
+        List<Item> priced = doc.items().stream().filter(i -> !skipped.contains(i.key()) && numbers.get(i).grossMinor() != null && numbers.get(i).qty() != null).toList();
         List<InvoiceMoney.Line> lines = new ArrayList<>();
         for (int k = 0; k < priced.size(); k++) {
             LineNumbers n = numbers.get(priced.get(k));
@@ -120,6 +120,12 @@ final class DocumentReview {
         }
         return new Counted(priced, lines, DocumentMoney.of(heads, lines, priced.stream().map(Item::key).toList(), total, rate, in.facts(),
                 LinePlace.owners(doc.items(), heads)));
+    }
+
+    /** 0 — the quantity of some line is not known. */
+    private static int pieces(Map<Item, LineNumbers> numbers, Set<String> skipped) {
+        List<LineNumbers> bought = numbers.entrySet().stream().filter(e -> !skipped.contains(e.getKey().key())).map(Map.Entry::getValue).toList();
+        return bought.stream().anyMatch(n -> n.qty() == null) ? 0 : bought.stream().mapToInt(LineNumbers::qty).sum();
     }
 
     private static boolean complete(Map<Item, LineNumbers> numbers) {

@@ -189,6 +189,29 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void anUnreadPlaceOfTheNextOrderIsNoAdvert() {
+        Unread place = new Unread(new Box(30, 900, 970, 990), "Мишка", "POSSIBLE_ITEM");
+        List<Block> order = List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "10,00$", 200), new Block(Kind.TOTAL, "Сума 1 товару: 10,00$", new Box(30, 400, 970, 440),
+                null, null, null, null, null, null, null, null, null, "10,00$", "USD", "order", null, false, false));
+        assertThat(review(new ReadPage("p60", null, order, List.of(place))).questions()).extracting(Question::field).doesNotContain(Field.HOLE);
+        for (Block next : List.of(number("PO-2", 500), head("TEMU", 500), count("2 товари", 500), item(MOUSE, "Білий A9 PLUS", "x1", "20,00$", 600))) {
+            List<Block> blocks = new ArrayList<>(order);
+            blocks.add(next);
+            assertThat(review(new ReadPage("p60", null, blocks, List.of(place))).questions()).extracting(Question::field).contains(Field.HOLE);
+        }
+    }
+
+    @Test
+    void aLineWithoutAQuantityIsAskedAbout() {
+        Block line = new Block(Kind.ITEM, MOUSE, new Box(30, 200, 970, 350), MOUSE, null, "Чорний A9 PLUS", null, null, null, null, null, "10,00$", null, "USD", "item", null, false, false);
+        ReadPage p = new ReadPage("p60", 2, List.of(line, item(MOUSE, "Білий A9 PLUS", "x1", "20,00$", 400), sum(Kind.TOTAL, "20,00$", 700)), List.of());
+        ReviewResult r = review(p);
+        assertThat(r.questions()).extracting(Question::field).contains(Field.QTY);
+        facts = facts.with(lines(r, 0).getFirst().key(), Field.STATE, "SKIP", null);
+        assertThat(lines(review(p), 0)).hasSize(2);
+    }
+
+    @Test
     void aNameThatTookInTheVariantAndALookAtTheNeighbourSpoilNothing() {
         List<Block> a = List.of(item("2 набори (40 шт.) PTFE мале...", "чорний", "x1", "1,55$", 400), item("Кабель ATTACK SHARK C01 ULT... E", null, "x1", "4,70$", 600), sum(Kind.TOTAL, "6,25$", 900));
         List<Block> b = List.of(a.get(0), item("Кабель ATTACK SHARK C01 ULT…", "E", "x1", "4,70$", 600), a.get(2));

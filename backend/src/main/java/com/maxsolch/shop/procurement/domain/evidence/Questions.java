@@ -37,7 +37,7 @@ final class Questions {
             case "ITEMS_NOT_READ" -> "На скрине видно больше товаров, чем прочитано (" + h.raw() + ").";
             case "POSSIBLE_AMOUNT" -> "Здесь есть сумма, которая ни к чему не отнесена.";
             case "POSSIBLE_QUANTITY" -> "Здесь может быть количество.";
-            case "POSSIBLE_ITEM" -> "Здесь может быть ещё один товар.";
+            case "POSSIBLE_ITEM", Adverts.BELOW -> "Здесь может быть ещё один товар.";
             default -> "Этот участок не удалось прочитать.";
         };
         return new Question(QuestionCode.Q3, h.key(), Field.HOLE, why, "Что находится в этом месте?", Answer.CHOICE,

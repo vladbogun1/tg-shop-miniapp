@@ -20,6 +20,10 @@ import java.util.stream.Collectors;
 final class Adverts {
 
     private static final Set<Kind> SAYS = EnumSet.of(Kind.ITEM_COUNT, Kind.TOTAL, Kind.SUBTOTAL);
+    private static final Set<Kind> SUMS = EnumSet.of(Kind.TOTAL, Kind.SUBTOTAL);
+    private static final Set<Kind> ORDER = EnumSet.of(Kind.SELLER, Kind.ORDER_NO, Kind.DATE, Kind.ITEM_COUNT, Kind.ITEM);
+    /** The reason of a place that may be an advert. */
+    static final String BELOW = "BELOW_TOTAL";
     private static final Pattern PIECES = Pattern.compile("(\\d{1,4})\\s*(?:товар|шт|件|items?\\b|pcs)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private Adverts() {
@@ -30,7 +34,7 @@ final class Adverts {
         if (!printed(doc.heads()).equals(Set.of(pieces))) {
             return Set.of();
         }
-        return doc.holes().stream().filter(h -> "POSSIBLE_ITEM".equals(h.reason()) && Printed.currency(h.raw()) == null && below(h, doc))
+        return doc.holes().stream().filter(h -> BELOW.equals(h.reason()) && Printed.currency(h.raw()) == null)
                 .map(Hole::key).collect(Collectors.toSet());
     }
 
@@ -45,11 +49,14 @@ final class Adverts {
         return out;
     }
 
-    /** Under the total of its own picture, where no goods of the order are. */
-    private static boolean below(Hole h, Stitch.Document doc) {
-        List<Row> totals = doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL && r.pageId().equals(h.pageId())).toList();
-        return h.box() != null && !totals.isEmpty() && totals.stream().allMatch(t -> t.box() != null && h.box().top() >= t.box().bottom())
-                && doc.items().stream().flatMap(i -> i.rows().stream()).filter(r -> r.pageId().equals(h.pageId()))
-                .allMatch(r -> r.box() != null && r.box().bottom() <= h.box().top());
+    /** Whether the place is under the only sum of the whole picture and nothing there says that another order begins. */
+    static boolean below(Reading.Unread u, List<Row> page) {
+        List<Row> sums = page.stream().filter(r -> SUMS.contains(r.kind())).toList();
+        if (!"POSSIBLE_ITEM".equals(u.reason()) || u.box() == null || sums.size() != 1 || sums.getFirst().box() == null) {
+            return false;
+        }
+        Reading.Box sum = sums.getFirst().box();
+        return u.box().top() >= sum.bottom()
+                && page.stream().filter(r -> ORDER.contains(r.kind())).allMatch(r -> r.box() != null && r.box().bottom() <= sum.bottom());
     }
 }
