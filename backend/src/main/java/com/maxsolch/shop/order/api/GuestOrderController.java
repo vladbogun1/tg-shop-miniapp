@@ -6,6 +6,7 @@ import com.maxsolch.shop.media.app.UploadValidator;
 import com.maxsolch.shop.order.app.CustomerOrderActions;
 import com.maxsolch.shop.order.app.GuestCheckout;
 import com.maxsolch.shop.order.app.GuestContactDto;
+import com.maxsolch.shop.order.app.GuestHeldLetters;
 import com.maxsolch.shop.order.app.GuestLinks;
 import com.maxsolch.shop.order.app.GuestOrders;
 import com.maxsolch.shop.order.app.MessageDto;
@@ -69,19 +70,21 @@ public class GuestOrderController {
     private final GuestOrders guestOrders;
     private final OrderQueryService orderQueryService;
     private final MessageService messageService;
+    private final GuestHeldLetters heldLetters;
     private final CustomerOrderActions orderActions;
     private final ImageStorageService imageStorageService;
     private final UploadValidator uploadValidator;
     private final WebCookies cookies;
 
     public GuestOrderController(GuestCheckout checkout, GuestOrders guestOrders, OrderQueryService orderQueryService,
-                                MessageService messageService, CustomerOrderActions orderActions,
+                                MessageService messageService, GuestHeldLetters heldLetters, CustomerOrderActions orderActions,
                                 ImageStorageService imageStorageService, UploadValidator uploadValidator,
                                 WebCookies cookies) {
         this.checkout = checkout;
         this.guestOrders = guestOrders;
         this.orderQueryService = orderQueryService;
         this.messageService = messageService;
+        this.heldLetters = heldLetters;
         this.orderActions = orderActions;
         this.imageStorageService = imageStorageService;
         this.uploadValidator = uploadValidator;
@@ -156,9 +159,11 @@ public class GuestOrderController {
 
     @PostMapping("/{id}/messages/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Mark the shop's messages as read")
-    public void markRead(@PathVariable String id, HttpServletRequest request) {
-        messageService.markRead(open(id, request).order().getId(), SenderType.ADMIN);
+    @Operation(summary = "Mark the shop's messages as read, up to the last one the page shows")
+    public void markRead(@PathVariable String id, @RequestParam(required = false) Long upTo, HttpServletRequest request) {
+        byte[] orderId = open(id, request).order().getId();
+        messageService.markRead(orderId, SenderType.ADMIN, upTo == null ? Long.MAX_VALUE : upTo);
+        heldLetters.chatRead(orderId);
     }
 
     @PostMapping("/{id}/uploads")

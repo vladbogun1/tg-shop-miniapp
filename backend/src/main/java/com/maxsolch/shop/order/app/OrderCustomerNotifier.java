@@ -1,14 +1,12 @@
 package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.platform.time.ShopZone;
-import com.maxsolch.shop.notification.app.ChatQuote;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
-import com.maxsolch.shop.platform.i18n.ChatPreview;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.settings.app.SettingsService;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.function.Function;
 
@@ -275,12 +274,8 @@ public class OrderCustomerNotifier {
 
     /** Admin posted a chat message (its text, or the placeholder of a photo/file) → DM with a deep-link to the chat. */
     public void onAdminChatMessage(Order order, String message) {
-        send("onAdminChatMessage", "CHAT_REPLY", order, locale -> {
-            String text = messages.get(locale, "bot.newMessage", shortId(order)) + "\n"
-                    + ChatQuote.html(ChatPreview.localize(message, locale, messages))
-                    + messages.get(locale, "bot.newMessage.cta");
-            return new CustomerNote(text, chatButton(order, locale));
-        });
+        send("onAdminChatMessage", "CHAT_REPLY", order, locale -> new CustomerNote(
+                OrderNotes.chat(messages, locale, order, Collections.singletonList(message)), chatButton(order, locale)));
     }
 
     /** Left to pay on a paid order (V80): an added item, or the rest of a part payment ({@code partlyPaid}). */
@@ -299,18 +294,8 @@ public class OrderCustomerNotifier {
 
     /** Money arrived online (monobank) → DM the customer that the payment went through. */
     public void onPaymentReceived(Order order, long amountMinor) {
-        String cur = nz(order.getCurrency());
-        // A guest has only this letter to learn from what is left to pay after a prepayment.
-        long rest = order.isGuest() && OrderMoney.amountDueMinor(order) == 0 ? OrderMoney.codMinor(order) : 0;
-        // A top-up of an order that had been paid before: nothing left to check, it is paid in full.
-        boolean topUp = rest == 0 && order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
-        send("onPaymentReceived (customer)", "PAYMENT_RECEIVED", order, locale -> {
-            String text = messages.get(locale, "bot.paid.title") + "\n"
-                    + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                    + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + " " + cur)
-                    + (rest > 0 ? "\n" + messages.get(locale, "bot.paid.rest", money(rest) + " " + cur) : "");
-            return new CustomerNote(text, orderButton(order, locale));
-        });
+        send("onPaymentReceived (customer)", "PAYMENT_RECEIVED", order, locale -> new CustomerNote(
+                OrderNotes.paid(messages, locale, order, amountMinor), orderButton(order, locale)));
     }
 
     /** The admin answered the customer's cancellation request → DM the customer in their language. */

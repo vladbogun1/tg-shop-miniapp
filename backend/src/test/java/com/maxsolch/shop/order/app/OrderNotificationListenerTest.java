@@ -92,7 +92,7 @@ class OrderNotificationListenerTest {
         verify(notifications).syncDispatchCard(guest);
 
         GuestMail mail = mock(GuestMail.class);
-        GuestLetterListener letters = new GuestLetterListener(mail, orders, new CustomerNews(customer));
+        GuestLetterListener letters = new GuestLetterListener(mail, orders, new CustomerNews(customer), mock(GuestHeldLetters.class));
         letters.on(event); // not a guest's order, or no mailbox
         verify(customer, never()).notifyCustomerStatus(any());
         when(mail.canReach(ID)).thenReturn(true);
@@ -107,7 +107,7 @@ class OrderNotificationListenerTest {
         when(mail.canReach(ID)).thenReturn(true);
         org.mockito.Mockito.doThrow(new IllegalStateException("text")).when(customer).notifyCustomerStatus(guest);
 
-        new GuestLetterListener(mail, orders, new CustomerNews(customer)).on(new OrderEvents.StatusChanged(ID));
+        new GuestLetterListener(mail, orders, new CustomerNews(customer), mock(GuestHeldLetters.class)).on(new OrderEvents.StatusChanged(ID));
 
         verify(customer).notifyCustomerStatus(guest);
     }

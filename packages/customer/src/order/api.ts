@@ -20,7 +20,8 @@ export interface OrderApi {
    */
   messages(id: string, before?: number): Promise<Message[]>;
   sendMessage(id: string, body: SendMessageRequest): Promise<Message>;
-  markRead(id: string): Promise<void>;
+  /** `upTo` — id последнего показанного сообщения: более новые остаются непрочитанными (заказ без входа). */
+  markRead(id: string, upTo?: number): Promise<void>;
   uploadAttachment(file: File): Promise<{ url: string }>;
   /**
    * Платёжная страница monobank на то, что нужно оплатить сейчас. Живая страница переиспользуется: повторный
@@ -61,7 +62,7 @@ export function createOrderApi(
     get: (id) => get<OrderDetail>(base(id)),
     messages: (id, before) => get<Message[]>(`${base(id)}/messages${before ? `?before=${before}` : ""}`),
     sendMessage: (id, body) => post<Message>(`${base(id)}/messages`, body),
-    markRead: (id) => post<void>(`${base(id)}/messages/read`),
+    markRead: (id, upTo) => post<void>(`${base(id)}/messages/read${upTo ? `?upTo=${upTo}` : ""}`),
     uploadAttachment: (file) => authed(() => http.upload<{ url: string }>(paths.uploads, file)),
     startPayment: (id, locale, display) =>
       post<PaymentStart>(

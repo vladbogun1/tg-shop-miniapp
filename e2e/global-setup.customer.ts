@@ -7,7 +7,7 @@
 import { request } from "@playwright/test";
 import { API_URL } from "./env.js";
 import fs from "node:fs";
-import { AUTH_DIR } from "./lib/api.js";
+import { AUTH_DIR, TOKEN_FILE } from "./lib/api.js";
 import { login, seed } from "./global-setup.js";
 import { PRODUCT } from "./lib/seed.js";
 
@@ -18,6 +18,7 @@ export default async function globalSetup(): Promise<void> {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   await seed(["customer-seed.sql"]);
   const token = await login();
+  fs.writeFileSync(TOKEN_FILE, JSON.stringify({ token }));
   const ctx = await request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
   try {
     const res = await ctx.put("/api/admin/settings", { data: { values: SETTINGS } });

@@ -98,6 +98,8 @@ net
   .listen(smtpPort, "127.0.0.1");
 
 let quotaUsedUp = false;
+/** Resend names it in a header of every answer on the free plan. */
+let usedToday = 0;
 
 /** Resend's answers as the real API gave them (29.12.2026) and as its docs list them. */
 function resend(authorization, letter) {
@@ -107,14 +109,15 @@ function resend(authorization, letter) {
   }
   if (quotaUsedUp) return [429, { statusCode: 429, name: "daily_quota_exceeded", message: "You have exceeded your daily email sending quota." }];
   letters.push(...letter.to.map((to) => ({ to, text: letter.text, via: "resend" })));
-  return [200, { id: String(letters.length) }];
+  usedToday += letter.to.length;
+  return [200, { id: String(letters.length) }, { "x-resend-daily-quota": String(usedToday) }];
 }
 
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
-    const answer = (status, body) => {
-      res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+    const answer = (status, body, headers) => {
+      res.writeHead(status, { "content-type": "application/json; charset=utf-8", ...headers });
       res.end(JSON.stringify(body));
     };
     if (req.method === "POST" && url.pathname === "/emails") {
@@ -123,7 +126,8 @@ http
       return answer(...resend(req.headers.authorization ?? "", JSON.parse(Buffer.concat(chunks).toString("utf8"))));
     }
     if (req.method === "POST" && url.pathname === "/__e2e/resend") {
-      quotaUsedUp = url.searchParams.get("quota") === "on";
+      if (url.searchParams.has("quota")) quotaUsedUp = url.searchParams.get("quota") === "on";
+      if (url.searchParams.has("used")) usedToday = Number(url.searchParams.get("used"));
       return answer(200, { quotaUsedUp });
     }
     const to = url.searchParams.get("to");

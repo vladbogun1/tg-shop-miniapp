@@ -1,5 +1,5 @@
 /** Настройки → «Заказ без входа»: the main admin connects the shop's mailbox (fake mail server), then turns the orders on. */
-import { letterTo, lettersVia, resendQuota } from "../lib/mailbox";
+import { letterTo, lettersVia, resendQuota, resendUsed } from "../lib/mailbox";
 import { dialog, expect, test, toast } from "./fixtures";
 
 test("почта магазина: неверный пароль не сохраняется, верный подключает, тестовое письмо уходит, отключение", async ({ page, api }, info) => {
@@ -33,6 +33,7 @@ test("почта магазина: неверный пароль не сохра
 test("Resend: неверный ключ не сохраняется, письма идут через него, при исчерпанном лимите админка это показывает", async ({ page, api }, info) => {
   const shop = "resend-shop@example.test";
   await resendQuota("off");
+  await resendUsed(62);
   expect((await api.raw("put", "/api/admin/mail", { address: shop, password: "abcdefghijklmnop" })).status).toBe(200);
   await api.raw("delete", "/api/admin/mail/resend");
   await page.goto("/settings/guest");
@@ -56,11 +57,18 @@ test("Resend: неверный ключ не сохраняется, письм�
   await save.click();
   await expect(page.getByText("Работает", { exact: true })).toBeVisible();
   expect(await lettersVia(shop, "resend")).toBe(1);
+  await expect(page.getByText("Сегодня отправлено 63 из 100 писем")).toBeVisible();
+  await expect(page.getByText(/Лимит близко/)).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("resend-connected.png"), fullPage: true });
+  await resendUsed(83);
+  await page.getByRole("button", { name: "Отправить тестовое письмо" }).click();
+  await expect(page.getByText(/Лимит близко, осталось 16\./)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("resend-near.png"), fullPage: true });
 
   await resendQuota("on");
   await page.getByRole("button", { name: "Отправить тестовое письмо" }).click();
   await expect(page.getByText("Лимит исчерпан", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Лимит близко/)).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("resend-quota.png"), fullPage: true });
   const close = page.getByRole("button", { name: "Закрыть уведомление" });
   await expect(async () => {

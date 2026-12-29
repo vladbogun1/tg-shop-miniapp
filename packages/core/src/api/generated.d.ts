@@ -5892,7 +5892,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark the shop's messages as read */
+        /** Mark the shop's messages as read, up to the last one the page shows */
         post: operations["GuestOrderController_markRead"];
         delete?: never;
         options?: never;
@@ -10750,6 +10750,7 @@ export interface components {
             /** Format: date-time */
             problemAt: string;
             problemText: string;
+            usage: components["schemas"]["UsedToday"];
         };
         MailboxRequest: {
             address?: string;
@@ -13454,6 +13455,12 @@ export interface components {
         UploadResponse: {
             key: string;
             url: string;
+        };
+        UsedToday: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            used: number;
         };
         UserCardDto: {
             botBlocked: boolean;
@@ -22826,7 +22833,9 @@ export interface operations {
     };
     GuestOrderController_markRead: {
         parameters: {
-            query?: never;
+            query?: {
+                upTo?: number;
+            };
             header?: never;
             path: {
                 id: string;

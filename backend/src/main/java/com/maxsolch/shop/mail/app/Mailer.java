@@ -66,7 +66,28 @@ public class Mailer {
      * @return whether the letter is in the queue now because of this call
      */
     public boolean queue(String key, String kind, byte[] refId, String to, LetterLayout.Content content) {
-        return enabled() && outbox.add(key, kind, refId, LetterLayout.letter(to, content), clock.instant());
+        return queue(key, kind, refId, to, content, null);
+    }
+
+    /** The same, but the letter waits until {@code sendAt} (null = no) and can be taken back before that ({@link #drop}). */
+    public boolean queue(String key, String kind, byte[] refId, String to, LetterLayout.Content content, Instant sendAt) {
+        Instant now = clock.instant();
+        return enabled() && outbox.add(key, kind, refId, LetterLayout.letter(to, content), sendAt == null ? now : sendAt, now);
+    }
+
+    /** The key of the newest letter of this kind about {@code refId} that nobody has tried to send yet. */
+    public Optional<String> waiting(byte[] refId, String kind) {
+        return outbox.untried(refId, kind);
+    }
+
+    /** Sends a waiting letter at another moment. False = it is not waiting: sent, being sent or never queued. */
+    public boolean hold(String key, Instant sendAt) {
+        return outbox.hold(key, sendAt);
+    }
+
+    /** Takes a waiting letter back as if it had never been written. False as in {@link #hold}. */
+    public boolean drop(String key) {
+        return outbox.drop(key);
     }
 
     /** Waits for the mail server's answer; for the caller that repeats by itself. Not inside a transaction. */
@@ -96,9 +117,9 @@ public class Mailer {
     public record LetterState(String status, Instant at) {
     }
 
-    /** The newest letter about {@code refId}. */
+    /** The newest letter about {@code refId}, except those held for later. */
     public Optional<LetterState> latest(byte[] refId) {
-        return outbox.latest(refId).map(s -> new LetterState(s.status(), s.at()));
+        return outbox.latest(refId, clock.instant()).map(s -> new LetterState(s.status(), s.at()));
     }
 
     /** A letter that did not reach anybody: the customer still knows nothing. */

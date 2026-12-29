@@ -1,9 +1,11 @@
 package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.mail.app.Mailer;
+import com.maxsolch.shop.order.app.GuestHeldLetters;
 import com.maxsolch.shop.order.app.GuestMail;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.Order;
+import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.domain.ReceiptKind;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.journal.app.ActivityLog;
@@ -32,11 +34,13 @@ public class ReceiptNotifier {
     private final Messages messages;
     private final CustomerBot customerBot;
     private final GuestMail mail;
+    private final GuestHeldLetters letters;
 
-    public ReceiptNotifier(Messages messages, CustomerBot customerBot, GuestMail mail) {
+    public ReceiptNotifier(Messages messages, CustomerBot customerBot, GuestMail mail, GuestHeldLetters letters) {
         this.messages = messages;
         this.customerBot = customerBot;
         this.mail = mail;
+        this.letters = letters;
     }
 
     /** A bot token is configured: worth preparing receipts at all. */
@@ -49,10 +53,11 @@ public class ReceiptNotifier {
         return mail.enabled();
     }
 
-    private Delivery sendLetter(Order order, byte[] pdf, ReceiptKind kind, String taxUrl) {
+    private Delivery sendLetter(Order order, PaymentInvoice inv, byte[] pdf, ReceiptKind kind, String taxUrl) {
         String shortId = UuidUtil.toString(order.getId()).substring(0, 8);
-        Mailer.Sent sent = mail.sendReceipt(order, caption(GuestMail.localeOf(order), kind, shortId, taxUrl),
-                kind.fileName(shortId), pdf);
+        Mailer.Sent sent = letters.sendReceipt(order, new GuestHeldLetters.Receipt(inv.getExternalId(), inv.getAmountMinor(),
+                kind != ReceiptKind.FISCAL_RETURN, caption(GuestMail.localeOf(order), kind, shortId, taxUrl),
+                kind.fileName(shortId), pdf));
         return sent.ok() ? Delivery.SENT : sent.badAddress() ? Delivery.BLOCKED : Delivery.FAILED;
     }
 
@@ -66,10 +71,12 @@ public class ReceiptNotifier {
     /**
      * A payment receipt (fiscal check of a sale / refund, or the bank receipt) as a PDF document in the customer's
      * DMs, with the tax-service link and the «open order» button.
+     *
+     * @param inv the payment it belongs to
      */
-    public Delivery send(Order order, byte[] pdf, ReceiptKind kind, String taxUrl) {
+    public Delivery send(Order order, PaymentInvoice inv, byte[] pdf, ReceiptKind kind, String taxUrl) {
         if (order.isGuest() && pdf != null && pdf.length > 0) {
-            return sendLetter(order, pdf, kind, taxUrl);
+            return sendLetter(order, inv, pdf, kind, taxUrl);
         }
         if (!customerBot.canReach(order.getTgUserId()) || pdf == null || pdf.length == 0) {
             return Delivery.FAILED;
