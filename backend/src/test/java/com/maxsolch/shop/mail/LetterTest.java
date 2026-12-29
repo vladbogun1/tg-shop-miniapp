@@ -35,7 +35,7 @@ class LetterTest {
                 "Відкрити", "https://shop.test/o/1#t&x", "ChiSetup"));
 
         assertThat(l.html()).contains("<b>Готово</b><br>", "Замовлення &lt;1&gt;",
-                "href=\"https://shop.test/o/1#t&amp;x\"", "https://shop.test/logo.png").doesNotContain("<code>");
+                "href=\"https://shop.test/o/1#t&amp;x\"").doesNotContain("<code>", "<img");
         assertThat(l.text()).startsWith("✅ Готово\nТТН: 204 A & B\nВідстежити: https://np.test/204")
                 .contains("Відкрити:\nhttps://shop.test/o/1#t&x").doesNotContain("<");
     }

@@ -3,8 +3,9 @@ package com.maxsolch.shop.mail.domain;
 import com.maxsolch.shop.platform.util.Texts;
 
 /**
- * The look of every letter of the shop: a dark header with the logo, the text on a white card, one orange button, the
- * footer. Tables and inline styles only: mail programs drop everything else.
+ * The look of every letter of the shop: a dark header with the name, the text on a white card, one orange button, the
+ * footer. Tables and inline styles only: mail programs drop everything else. No pictures: a remote one is hidden until
+ * the reader allows it (an empty square) and adds to the spam score.
  */
 public final class LetterLayout {
 
@@ -40,8 +41,7 @@ public final class LetterLayout {
                 + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;\">"
                 + "<tr><td style=\"background:#0e0e10;border-radius:16px 16px 0 0;padding:20px 28px;\">"
                 + "<a href=\"" + site + "\" style=\"text-decoration:none;color:#ffffff;" + FONT
-                + "font-size:22px;font-weight:bold;\"><img src=\"" + site + "/logo.png\" width=\"36\" height=\"36\" alt=\"\" "
-                + "style=\"vertical-align:middle;border:0;margin-right:10px;\">Chi<span style=\"color:#ff6600;\">Setup</span></a>"
+                + "font-size:22px;font-weight:bold;\">Chi<span style=\"color:#ff6600;\">Setup</span></a>"
                 + "</td></tr><tr><td style=\"background:#ffffff;border-radius:0 0 16px 16px;padding:28px;" + FONT
                 + "font-size:16px;line-height:1.55;color:#1a1a1a;\">" + body(c.html()) + button(c) + "</td></tr>"
                 + "<tr><td style=\"padding:18px 28px;" + FONT + "font-size:13px;line-height:1.5;color:#6b6b73;\">"

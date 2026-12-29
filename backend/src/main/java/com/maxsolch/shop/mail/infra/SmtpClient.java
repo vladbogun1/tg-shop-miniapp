@@ -2,6 +2,7 @@ package com.maxsolch.shop.mail.infra;
 
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.Mailbox;
+import com.maxsolch.shop.platform.config.AppProperties;
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.SendFailedException;
@@ -16,8 +17,10 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 import java.io.UnsupportedEncodingException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import java.util.UUID;
 
 /** Hands one letter to the mail server; every step has a timeout. Never called inside a database transaction. */
 @Slf4j
@@ -38,9 +41,16 @@ public class SmtpClient {
     public enum SignIn { OK, REFUSED, UNREACHABLE }
 
     private final MailProperties props;
+    /**
+     * The site's domain: how we introduce ourselves to the mail server and sign the letter's id. By default the
+     * library takes the name of the container, and an id without a real domain looks like spam. Null = not known.
+     */
+    private final String domain;
 
-    public SmtpClient(MailProperties props) {
+    public SmtpClient(MailProperties props, AppProperties app) {
         this.props = props;
+        String site = app.getSite().getBaseUrl();
+        this.domain = site == null || site.isBlank() ? null : URI.create(site.trim()).getHost();
     }
 
     /** Does the server let this mailbox in? Sends nothing. */
@@ -82,6 +92,9 @@ public class SmtpClient {
         p.setProperty("mail.smtp.connectiontimeout", TIMEOUT_MS);
         p.setProperty("mail.smtp.timeout", TIMEOUT_MS);
         p.setProperty("mail.smtp.writetimeout", TIMEOUT_MS);
+        if (domain != null) {
+            p.setProperty("mail.smtp.localhost", domain);
+        }
         return sender;
     }
 
@@ -95,6 +108,9 @@ public class SmtpClient {
         h.setText(letter.text(), letter.html());
         // Not a newsletter: no auto-replies to it, please
         message.setHeader("Auto-Submitted", "auto-generated");
+        if (domain != null) {
+            message.setHeader("Message-ID", "<" + UUID.randomUUID() + "@" + domain + ">");
+        }
         if (attachment != null) {
             h.addAttachment(attachment.fileName(), new ByteArrayResource(attachment.bytes()), attachment.contentType());
         }
