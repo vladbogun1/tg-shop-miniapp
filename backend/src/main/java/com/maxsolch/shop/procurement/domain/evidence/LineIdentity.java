@@ -45,7 +45,8 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         }
 
         Remembered known(String title, String variant) {
-            return supplier == null ? null : memory.get(MemoryRule.hex(supplier, title, variant));
+            String key = MemoryRule.hex(supplier, title, variant);
+            return supplier == null || key == null ? null : memory.get(key);
         }
     }
 

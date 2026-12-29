@@ -38,6 +38,7 @@ public final class Review {
         ReviewInput printed = in.unanswered();
         List<Stitch.Document> docs = withManual(Stitch.documents(pages.stream().map(ReconciledPage::withoutNames).toList(), in.overlaps(), in.facts(),
                 d -> new DocumentReview(d, printed, tools).whole() || new DocumentReview(d, in, tools).whole()), in);
+        docs = withNamed(docs, pages, in.facts());
         LineIdentity.Tools knowing = tools.with(LineIdentity.answered(docs.stream().flatMap(d -> d.items().stream()).map(Stitch.Item::row).toList(), in.facts()));
         List<Document> out = new ArrayList<>();
         List<Question> questions = new ArrayList<>();
@@ -104,6 +105,22 @@ public final class Review {
                 .filter(m -> docs.stream().noneMatch(d -> d.key().equals(m.documentKey()))).map(Review::typed).toList();
         if (!alone.isEmpty()) {
             out.add(new Stitch.Document("manual", List.of(), alone, List.of(), List.of()));
+        }
+        return out;
+    }
+
+    /** «Ещё товар» about an unread place is a line of that order: its number, price and card are asked about like of any other. */
+    private static List<Stitch.Document> withNamed(List<Stitch.Document> docs, List<ReconciledPage> pages, Facts facts) {
+        Map<String, Row> names = new java.util.HashMap<>();
+        pages.stream().flatMap(p -> p.rows().stream()).filter(Row::nameOnly).forEach(r -> names.put(r.place().key(), r));
+        List<Stitch.Document> out = new ArrayList<>();
+        for (Stitch.Document d : docs) {
+            Map<String, Row> more = new java.util.LinkedHashMap<>();
+            d.holes().stream().filter(h -> "ITEM".equals(facts.get(h.key(), Field.HOLE, h.key())))
+                    .forEach(h -> more.put(h.key(), names.getOrDefault(h.key(), h.line())));
+            List<Stitch.Item> items = new ArrayList<>(d.items());
+            more.values().forEach(r -> items.add(new Stitch.Item(r.key(), List.of(r))));
+            out.add(new Stitch.Document(d.key(), d.heads(), items, d.seams(), d.holes()));
         }
         return out;
     }

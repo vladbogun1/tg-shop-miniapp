@@ -18,7 +18,7 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
             return this;
         }
         List<Hole> asked = new java.util.ArrayList<>(holes);
-        names.forEach(r -> asked.add(new Hole(pageId, r.box(), r.raw(), "POSSIBLE_ITEM")));
+        names.forEach(r -> asked.add(r.place()));
         return new ReconciledPage(pageId, rows.stream().filter(r -> !names.contains(r)).toList(), asked);
     }
 
@@ -47,6 +47,10 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
                     && variant.empty() && sku.empty() && qty.empty() && unit.empty() && total.empty();
         }
 
+        Hole place() {
+            return new Hole(pageId, box, raw, "POSSIBLE_ITEM");
+        }
+
         /** What decides the money or the goods is read differently: worth one closer look. */
         boolean unsure() {
             return one || disputed || qty.conflict(Printed::count) || unit.conflict(Printed::money) || total.conflict(Printed::money)
@@ -57,6 +61,13 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
 
     /** A place where something of the document may be and nobody read it. */
     public record Hole(String pageId, Reading.Box box, String raw, String reason) {
+
+        /** The line a person said is there: nothing of it is read, so everything is asked about. */
+        Row line() {
+            Seen none = Seen.NOTHING;
+            return new Row(key(), pageId, Reading.Kind.ITEM, box, raw, none, null, none, null, none, none, none, none, none, none, null, null, null,
+                    false, false, true, false, true);
+        }
 
         String key() {
             return Fingerprint.of(pageId, box, Objects.toString(raw, "")).substring(0, 12);

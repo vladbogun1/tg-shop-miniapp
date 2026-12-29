@@ -214,6 +214,22 @@ class MarketplaceOrderTest {
         assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 2);
         assertThat(r.questions()).filteredOn(q -> q.field() == Field.HOLE).hasSize(1);
         assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.QTY, Field.UNIT, Field.TOTAL);
+        Question hole = r.questions().stream().filter(q -> q.field() == Field.HOLE).findFirst().orElseThrow();
+        facts = facts.with(hole.scope(), Field.HOLE, "ITEM", hole.basis());
+        ReviewResult more = reviewed(List.of(new PageReadings("p60", one, one, null), new PageReadings("p61", two, new ReadPage("p61", 3, seen, List.of()), null)));
+        assertThat(more.documents()).extracting(d -> d.lines().size()).containsExactly(2, 3);
+        assertThat(lines(more, 1).getLast().title()).startsWith("Бездротова");
+        assertThat(more.questions()).extracting(Question::field).contains(Field.QTY, Field.UNIT).doesNotContain(Field.HOLE);
+    }
+
+    @Test
+    void oneMoreGoodsInAnUnreadPlaceIsALineToFillIn() {
+        ReadPage p = new ReadPage("p60", null, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "10,00$", 200)), List.of(new Unread(new Box(30, 500, 970, 600), null, "POSSIBLE_ITEM")));
+        Question hole = review(p).questions().stream().filter(q -> q.field() == Field.HOLE).findFirst().orElseThrow();
+        facts = facts.with(hole.scope(), Field.HOLE, "ITEM", hole.basis());
+        Line more = lines(review(p), 0).getLast();
+        assertThat(lines(review(p), 0)).hasSize(2);
+        assertThat(review(p).questions()).filteredOn(q -> more.key().equals(q.scope())).extracting(Question::field).contains(Field.QTY, Field.UNIT, Field.MODEL);
     }
 
     @Test
