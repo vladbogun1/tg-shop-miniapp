@@ -13307,6 +13307,7 @@ export interface components {
             closing?: number;
         };
         SupplyCandidate: {
+            before: boolean;
             card: components["schemas"]["SupplyShopCard"];
             differences: string[];
             doubts: string[];

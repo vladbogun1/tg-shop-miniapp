@@ -315,6 +315,22 @@ class SupplyCardsIT extends AbstractMysqlIT {
         assertThat(candidates.named(" ")).isEmpty();
     }
 
+    @Test
+    void whatWasChosenForTheSameWordsBeforeComesFirstAndIsOnlyAHint() {
+        String cut = "Клавіатура cut" + (System.nanoTime() % 100_000) + " ...";
+        UUID white = made("QX61 " + System.nanoTime() % 100_000 + " белая");
+        jdbc.update("INSERT INTO suppliers (name) VALUES (?)", cut);
+        jdbc.update("INSERT INTO supplier_aliases (supplier_id, source_key, product_id) SELECT id, ?, UUID_TO_BIN(?) FROM suppliers WHERE name = ?",
+                cut.toLowerCase() + " | білий", white.toString(), cut);
+        SupplyView v = queries.one(Long.parseLong(supplies.byHand(key(), new NewLine(null, cut, "[Білий]", "1", null, null)).id()));
+
+        assertThat(line(v).card()).as("nothing is chosen for the person").isNull();
+        assertThat(candidates.search(Long.parseLong(v.id()), Long.parseLong(line(v).id()), "").getFirst()).satisfies(c -> {
+            assertThat(c.before()).isTrue();
+            assertThat(c.card().productId()).isEqualTo(white.toString());
+        });
+    }
+
     private UUID made(String title) {
         try (DbLocks.Held held = cardLock.take()) {
             return cards.create(new NewCard(title, null, null, null, 0));

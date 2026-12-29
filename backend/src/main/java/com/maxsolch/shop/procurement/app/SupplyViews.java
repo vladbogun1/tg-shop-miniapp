@@ -153,8 +153,9 @@ public final class SupplyViews {
     /**
      * @param differences what the order says and the card contradicts; empty — nothing
      * @param doubts      words only one of them has
+     * @param before      it was chosen for the same words in a former order
      */
-    public record SupplyCandidate(SupplyShopCard card, Set<String> differences, Set<String> doubts) {
+    public record SupplyCandidate(SupplyShopCard card, Set<String> differences, Set<String> doubts, boolean before) {
     }
 
     /**

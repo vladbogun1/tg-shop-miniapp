@@ -62,7 +62,7 @@ export function CandidateList({ supplyId, lineId, chosen, busy, onPick }: Props)
 
 /** `plain` — товар просто ищут, сравнивать его не с чем. */
 export function Candidate({ candidate, chosen, busy, onPick, plain }: { candidate: SupplyCandidate; chosen: boolean; busy: boolean; onPick(value: string): void; plain?: boolean }) {
-  const { card, differences, doubts } = candidate;
+  const { card, differences, doubts, before } = candidate;
   return (
     <li className={cn("rounded-[var(--r-lg)] border border-[var(--line)] bg-[var(--surface-2)]", chosen && "border-[var(--ok)]")}>
       <button type="button" disabled={busy} onClick={() => onPick(card.value)} className="focusable flex w-full items-center gap-3 rounded-[var(--r-lg)] p-2.5 text-left hover:bg-[var(--surface-hover)] disabled:opacity-60">
@@ -70,6 +70,7 @@ export function Candidate({ candidate, chosen, busy, onPick, plain }: { candidat
         <span className="min-w-0 flex-1">
           <b className="block break-words text-[14px] font-semibold leading-snug">{card.title}</b>
           {card.variant && <span className="block text-[13px] text-[var(--text-muted)]">{card.variant}</span>}
+          {before && <span className="mt-1 block text-[12px] font-semibold leading-snug text-[#54D98A]">В прошлый раз выбирали этот товар</span>}
           {!plain && <Words differences={differences} doubts={doubts} open={missingText(card)} />}
         </span>
         <span className="shrink-0 text-right text-[12px] text-[var(--text-muted)]">

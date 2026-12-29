@@ -18099,6 +18099,9 @@
       },
       "SupplyCandidate" : {
         "properties" : {
+          "before" : {
+            "type" : "boolean"
+          },
           "card" : {
             "$ref" : "#/components/schemas/SupplyShopCard"
           },
@@ -18118,6 +18121,7 @@
           }
         },
         "required" : [
+          "before",
           "card",
           "differences",
           "doubts"

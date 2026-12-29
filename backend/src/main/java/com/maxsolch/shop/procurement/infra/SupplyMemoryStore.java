@@ -59,6 +59,21 @@ public class SupplyMemoryStore {
                 (rs, i) -> new ChosenFor(rs.getBytes(1), new Chosen(UuidUtil.toUuid(rs.getBytes(2)), UuidUtil.toUuid(rs.getBytes(3)))));
     }
 
+    /** @param title the former section kept the name and the variant in one string, then {@code variant} is null */
+    public record Before(String title, String variant, Chosen card) {
+    }
+
+    /** What these words of any supplier were last taken for, the former section included. A hint for a person: some of it was a mistake. */
+    public List<Before> before() {
+        return jdbc.query("""
+                SELECT source_key, NULL, product_id, variant_id, updated_at AS at FROM supplier_aliases
+                UNION ALL
+                SELECT l.title_original, COALESCE(l.variant_original, ''), l.product_id, l.variant_id, l.created_at FROM supply_lines l JOIN supplies s ON s.id = l.supply_id
+                WHERE l.match_state = 'CHOSEN' AND l.line_state = 'ACTIVE' AND l.product_id IS NOT NULL AND l.title_original IS NOT NULL
+                  AND s.deleted_at IS NULL AND s.phase NOT IN ('CANCELLED', 'MERGED')
+                ORDER BY at DESC""", (rs, i) -> new Before(rs.getString(1), rs.getString(2), new Chosen(UuidUtil.toUuid(rs.getBytes(3)), UuidUtil.toUuid(rs.getBytes(4)))));
+    }
+
     /** There is something to revoke. */
     public boolean known(byte[] key) {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM supply_events e WHERE e.memory_key = ? AND e.event_type = '" + OBSERVED
