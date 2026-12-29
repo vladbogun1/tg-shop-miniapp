@@ -145,6 +145,11 @@ class CatalogMatcherTest {
     }
 
     @Test
+    void aDifferenceIsSaidInWords() {
+        assertThat(matcher.differences(parser.line("CM02 灰色", null), parser.offer("CM02 белый", null))).containsExactly("цвет (серый / белый)");
+    }
+
+    @Test
     void anotherColourAndAnotherSurfaceAreThrownOut() {
         assertThat(match("ATK A9 Plus 白色", null, "ATK A9 Plus чёрная").outcome()).isEqualTo(Outcome.NONE);
         assertThat(match("Origin 细面 黑色", null, "Origin 粗面 чёрный").outcome()).isEqualTo(Outcome.NONE);

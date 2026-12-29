@@ -106,8 +106,11 @@ final class Questions {
     }
 
     static Question contradiction(ReviewResult.Line l, Collection<String> differs, String basis) {
-        return new Question(QuestionCode.Q7, l.key(), Field.PRODUCT_REASON, "Выбранная карточка и заказ расходятся: " + String.join(", ", differs) + ".",
-                "Почему это всё-таки тот же товар?", Answer.TEXT, List.of(), l.places(), "Ответ останется в истории поставки.", basis);
+        boolean fresh = l.product().fresh();
+        String said = String.join(", ", differs) + ".";
+        String why = fresh ? said.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + said.substring(1) : "Выбранная карточка и заказ расходятся: " + said;
+        return new Question(QuestionCode.Q7, l.key(), Field.PRODUCT_REASON, why,
+                !fresh ? "Почему это всё-таки тот же товар?" : l.product().productId() == null ? "Почему нужна ещё одна карточка?" : "Почему это новый вариант той же карточки?", Answer.TEXT, List.of(), l.places(), "Ответ останется в истории поставки.", basis);
     }
 
     static Question price(ReviewResult.Line l, PriceGuard.Decision d, String basis) {

@@ -35,8 +35,10 @@ public final class Dictionary {
     private final Set<String> modelWords;
     private final Map<Feature, Set<Set<String>>> alike;
     private final List<Phrase> kinds;
+    private final Map<String, String> colors;
 
-    private Dictionary(List<Phrase> phrases, List<Phrase> kinds, Set<String> modelWords, Map<Feature, Set<Set<String>>> alike) {
+    private Dictionary(List<Phrase> phrases, List<Phrase> kinds, Set<String> modelWords, Map<Feature, Set<Set<String>>> alike, Map<String, String> colors) {
+        this.colors = colors;
         this.phrases = phrases;
         this.kinds = kinds;
         this.modelWords = modelWords;
@@ -48,6 +50,7 @@ public final class Dictionary {
         List<Phrase> kinds = new ArrayList<>();
         Set<String> modelWords = new HashSet<>();
         Map<Feature, Set<Set<String>>> alike = new HashMap<>();
+        Map<String, String> colors = new HashMap<>();
         for (String raw : lines) {
             String line = raw.strip();
             if (line.isEmpty() || line.startsWith("#")) {
@@ -63,6 +66,9 @@ public final class Dictionary {
                 throw new IllegalArgumentException("dictionary line without '=': " + line);
             }
             String[] head = line.substring(0, eq).strip().split("\\s+");
+            if (head[0].equals(Feature.COLOR.name())) {
+                colors.putIfAbsent(head[1], line.substring(eq + 1).split("\\|")[0].strip());
+            }
             for (String written : line.substring(eq + 1).split("\\|")) {
                 String text = normal(written);
                 if ("model".equals(head[0])) {
@@ -74,7 +80,7 @@ public final class Dictionary {
         }
         phrases.sort(Comparator.comparingInt(Phrase::length).reversed());      // «extra soft» before «soft»
         kinds.sort(Comparator.comparingInt(Phrase::length).reversed());        // «mouse pad» before «mouse»
-        return new Dictionary(List.copyOf(phrases), List.copyOf(kinds), Set.copyOf(modelWords), Map.copyOf(alike));
+        return new Dictionary(List.copyOf(phrases), List.copyOf(kinds), Set.copyOf(modelWords), Map.copyOf(alike), Map.copyOf(colors));
     }
 
     List<Phrase> phrases() {
@@ -93,6 +99,29 @@ public final class Dictionary {
             }
         }
         return out;
+    }
+
+    /** A value as a person says it: «серый», not GREY. */
+    String word(Feature f, String value) {
+        return f != Feature.COLOR ? NewCards.word(f, value)
+                : java.util.Arrays.stream(value.split("\\+")).map(c -> colors.getOrDefault(c, c)).collect(java.util.stream.Collectors.joining(" + "));
+    }
+
+    /** The part of an option that names the colour, in its own words: «чёрный» of «чёрный / Soft»; null — none. */
+    String color(String option) {
+        for (String part : option.split("[,/;|·]")) {
+            String text = normal(part);
+            java.util.regex.Matcher m = first(text, true);
+            if (m != null) {
+                return first(m.replaceFirst(" "), false) == null ? part.strip() : m.group();
+            }
+        }
+        return null;
+    }
+
+    private java.util.regex.Matcher first(String text, boolean color) {
+        return phrases.stream().filter(p -> p.feature() != null && (p.feature() == Feature.COLOR) == color).map(p -> p.pattern().matcher(text))
+                .filter(java.util.regex.Matcher::find).findFirst().orElse(null);
     }
 
     boolean changesTheModel(String word) {

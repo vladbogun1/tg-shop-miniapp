@@ -31,7 +31,7 @@ final class NewCards {
     }
 
     /** @param known keys of the cards somebody has already worked on: a card keeps its key while one of its lines has it */
-    static List<CardGroup> of(List<Line> all, Facts said, Set<String> known) {
+    static List<CardGroup> of(List<Line> all, Facts said, Set<String> known, Dictionary words) {
         Map<String, Line> fresh = new LinkedHashMap<>();
         all.stream().filter(l -> !l.skipped() && l.product() != null && l.product().fresh()).forEach(l -> fresh.put(l.key(), l));
         Map<String, List<Line>> together = new LinkedHashMap<>();
@@ -43,13 +43,23 @@ final class NewCards {
             Line first = lines.getFirst();
             String key = keys(lines).filter(k -> known.contains(k) && !taken.contains(k)).findFirst().orElse(first.key());
             taken.add(key);
-            String title = Objects.requireNonNullElse(first.titleRu() == null ? first.title() : first.titleRu(), "").strip();
-            if (!titles.add(title.toLowerCase(java.util.Locale.ROOT))) {
-                title = (title + " " + option(first)).strip();
-            }
+            String name = Objects.requireNonNullElse(first.titleRu() == null ? first.title() : first.titleRu(), "").strip();
+            // Another colour is another card here, so the colour is a part of its name.
+            String color = words.color(name) == null ? words.color(option(first)) : null;
+            String title = color == null ? name : (name + " " + color).strip();
+            title = free(title, (name + " " + option(first)).strip(), titles);
             out.add(new CardGroup(key, first.product().productId(), title, members(lines, said, first.product().productId() != null)));
         }
         return List.copyOf(out);
+    }
+
+    /** Two cards a person has parted must be told from each other: by the option in full, and when that is the same too — by a number. */
+    private static String free(String title, String full, Set<String> taken) {
+        String out = title;
+        for (int n = 1; !taken.add(out.toLowerCase(java.util.Locale.ROOT)); n++) {
+            out = n == 1 ? full : title + " (" + n + ")";
+        }
+        return out;
     }
 
     /** The work done on the card of a line stays with its first part when the line is divided. */
@@ -99,7 +109,7 @@ final class NewCards {
     }
 
     /** As the variants of the shop are called. */
-    private static String word(Feature f, String value) {
+    static String word(Feature f, String value) {
         return switch (f) {
             case BASE -> value.equals("XSOFT") ? "XSoft" : value.charAt(0) + value.substring(1).toLowerCase(java.util.Locale.ROOT);
             case PACKAGING -> Map.of("TUBE", "Тубус", "ENVELOPE", "Конверт", "STANDARD", "Обычная упаковка").getOrDefault(value, value);

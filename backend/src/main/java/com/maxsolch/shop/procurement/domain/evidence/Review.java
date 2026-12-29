@@ -24,8 +24,10 @@ public final class Review {
 
     private final VariantParser parser;
     private final CatalogMatcher matcher;
+    private final Dictionary dictionary;
 
     public Review(Dictionary dictionary) {
+        this.dictionary = dictionary;
         this.parser = new VariantParser(dictionary);
         this.matcher = new CatalogMatcher(dictionary);
     }
@@ -51,7 +53,7 @@ public final class Review {
         java.util.Set<String> known = new java.util.HashSet<>(in.cards());
         known.addAll(in.facts().cards());
         return new ReviewResult(List.copyOf(out), ordered(questions), closer(pages, in.closer()), blockers(out, questions),
-                NewCards.of(out.stream().flatMap(d -> d.lines().stream()).toList(), in.facts(), known));
+                NewCards.of(out.stream().flatMap(d -> d.lines().stream()).toList(), in.facts(), known, dictionary));
     }
 
     /** First what the document is made of, then the goods, then the money, then the delivery. */

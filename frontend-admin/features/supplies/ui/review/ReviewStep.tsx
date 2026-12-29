@@ -99,7 +99,7 @@ function Sheets({ sheet, onClose, onOriginal }: { sheet: Sheet | null; onClose()
 }
 
 function Lines({ pairs, onlyAsks, actions, onAll }: { pairs: Pair[]; onlyAsks: boolean; actions: PairActions; onAll: () => void }) {
-  const { view } = useDesk();
+  const { view, editable } = useDesk();
   const common = commonAsks(view, pairs);
   if (onlyAsks && common.length === 0 && pairs.every((p) => p.state !== "asked")) {
     return (
@@ -112,12 +112,12 @@ function Lines({ pairs, onlyAsks, actions, onAll }: { pairs: Pair[]; onlyAsks: b
   return (
     <div className="flex flex-col gap-2.5">
       {common.map((q) => (
-        <button key={q.id} type="button" onClick={() => actions.onAsk(q.id)} className="focusable panel flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left hover:bg-[var(--surface-hover)]">
+        <button key={q.id} type="button" disabled={!editable || q.hidden} onClick={() => actions.onAsk(q.id)} className="focusable panel flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left enabled:hover:bg-[var(--surface-hover)]">
           <span className="min-w-0">
             <b className="block text-[14px] leading-snug">{q.hidden ? "Вопрос о закупочных ценах" : q.prompt}</b>
             <span className="text-[13px] text-[#F6B84B]">{q.hidden ? "Ответит админ с правом «Финансы»" : q.reason}</span>
           </span>
-          {!q.hidden && <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-hi)]">Ответить</span>}
+          {editable && !q.hidden && <span className="shrink-0 text-[13px] font-semibold text-[var(--accent-hi)]">Ответить</span>}
         </button>
       ))}
       <PairLedger pairs={onlyAsks ? pairs.filter((p) => p.state === "asked") : pairs} actions={actions} onlyTodo={onlyAsks} />

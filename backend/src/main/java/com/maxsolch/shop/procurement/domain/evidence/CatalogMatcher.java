@@ -130,7 +130,7 @@ public final class CatalogMatcher {
             String a = line.feature(f);
             String b = offer.feature(f);
             if (a != null && b != null && !a.equals(b) && !dictionary.alike(f, a, b)) {
-                out.add(LineIdentity.label(f) + " (" + a + " / " + b + ")");
+                out.add(LineIdentity.label(f) + " (" + dictionary.word(f, a) + " / " + dictionary.word(f, b) + ")");
             }
         }
         return out;

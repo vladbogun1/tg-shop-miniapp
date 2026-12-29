@@ -200,6 +200,13 @@ class ReviewTest {
         assertThat(lines(evaluate(List.of(same("p1", page("p1", upper)), same("p2", page("p2", another, total("¥398.00"))))))).hasSize(2);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"订单编号 9000000000000000101 复制, 9000000000000000101", "Order No. TB-123/45, TB-123/45",
+            "№ 111-A, 111-A", "订单号:1234 5678 9012, 1234 5678 9012", "без номера, без номера"})
+    void theLabelIsNotAPartOfTheOrderNumber(String printed, String number) {
+        assertThat(SupplyOrderKey.number(printed)).isEqualTo(number);
+    }
+
     private static Block boxed(Block b, int top, int bottom) {
         return new Block(b.kind(), b.raw(), new Reading.Box(0, top, 1000, bottom), b.title(), b.titleRu(), b.variant(), b.variantRu(), b.sku(), b.qty(),
                 b.setSize(), b.unitPrice(), b.lineTotal(), b.amount(), b.currency(), b.scope(), b.included(), b.cutTop(), b.cutBottom());

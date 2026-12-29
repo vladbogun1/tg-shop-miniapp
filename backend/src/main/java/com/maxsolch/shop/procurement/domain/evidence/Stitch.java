@@ -114,7 +114,8 @@ final class Stitch {
     }
 
     static String name(Row r) {
-        String s = Printed.text(r.amount().shown() != null ? r.amount().shown() : r.raw());
+        String shown = r.amount().shown() != null ? r.amount().shown() : r.raw();
+        String s = Printed.text(r.kind() == Kind.ORDER_NO ? SupplyOrderKey.number(shown) : shown);
         return r.kind() == Kind.ORDER_NO ? s.replaceAll("[^0-9a-z]", "") : s;
     }
 

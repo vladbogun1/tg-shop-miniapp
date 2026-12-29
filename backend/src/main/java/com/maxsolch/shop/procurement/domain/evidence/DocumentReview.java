@@ -282,7 +282,7 @@ final class DocumentReview {
 
     private String shown(Kind k) {
         return doc.heads().stream().filter(r -> r.kind() == k).map(r -> r.amount().shown() != null ? r.amount().shown() : r.raw())
-                .filter(Objects::nonNull).findFirst().orElse(null);
+                .filter(Objects::nonNull).findFirst().map(s -> k == Kind.ORDER_NO ? SupplyOrderKey.number(s) : s).orElse(null);
     }
 
     private String said(Field f, String read) {

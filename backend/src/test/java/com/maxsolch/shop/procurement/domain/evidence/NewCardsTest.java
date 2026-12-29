@@ -146,6 +146,14 @@ class NewCardsTest {
     }
 
     @Test
+    void theColourIsAPartOfTheNameUnlessTheNameSaysIt() {
+        fresh("a", "QX3C7A4F", "Black / Soft");
+        fresh("b", "QX3C7A4F white", "White");
+
+        assertThat(cards()).extracting(ReviewResult.CardGroup::title).containsExactly("QX3C7A4F Black", "QX3C7A4F white");
+    }
+
+    @Test
     void aNewCardForGoodsTheShopHasNeedsAReasonEvenWhenAVagueCardFitsToo() {
         offer(null, "QX3C7A4F Black", null);
         shop.add(new ShopItem(new UUID(0, 2), null, PARSER.offer("Товар 1802967f", null), false));
