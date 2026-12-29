@@ -77,9 +77,9 @@ function Swap({ onClick }: { onClick: () => void }) {
 /** Цена продажи. У товара, который уже есть, поставка её не меняет — только показывает. */
 function Retail({ pair }: { pair: Pair }) {
   const { card } = pair.position;
-  if (card) return <span className="tabular">{money(card.priceMinor)}</span>;
+  if (card) return card.priceMinor > 0 ? <span className="tabular">{money(card.priceMinor)}</span> : <span className="text-[14px] text-[var(--text-muted)]">Цена при приёмке</span>;
   if (!pair.fresh) return <span className="text-[var(--text-muted)]">—</span>;
-  return <EditableValue field="CARD_PRICE" target={pair.fresh.key} server={pair.fresh.values.CARD_PRICE} kind="money" sign="₴" label="Цена продажи" empty="Цена" className="tabular" />;
+  return <EditableValue field="CARD_PRICE" target={pair.fresh.key} server={pair.fresh.values.CARD_PRICE} kind="money" sign="₴" label="Цена продажи" empty={pair.fresh.suggestedMinor === null ? "Цена при приёмке" : `≈ ${money(pair.fresh.suggestedMinor)}`} className="tabular" />;
 }
 
 function useMenu(pair: Pair, actions: PairActions): MenuItem[] {

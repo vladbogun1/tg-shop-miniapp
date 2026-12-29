@@ -368,6 +368,23 @@ class SupplyFixingIT extends AbstractMysqlIT {
     }
 
     @Test
+    void aNameTheShopAlreadyHasIsNotGivenToANewCard() {
+        SupplyView first = ready(model());
+        fixing.fix(id(first), key(), first.version());
+        String taken = jdbc.queryForObject("SELECT title FROM products WHERE id = UUID_TO_BIN(?)", String.class, productsOf(first).getFirst());
+
+        SupplyView v = ready(model());
+        SupplyView named = set(v, SupplyEdit.CARD_TITLE, v.cards().getFirst().key(), taken, v.cards().getFirst().values().get(SupplyEdit.CARD_TITLE));
+        assertThat(named.cards().getFirst().sameTitle()).isTrue();
+        refused(SupplyError.SAME_TITLE, () -> fixing.fix(id(named), key(), named.version()));
+        assertThat(phase(named)).isEqualTo("REVIEW");
+
+        SupplyView other = set(named, SupplyEdit.CARD_TITLE, named.cards().getFirst().key(), taken + " II", taken);
+        fixing.fix(id(other), key(), other.version());
+        assertThat(phase(other)).isEqualTo("FIXED");
+    }
+
+    @Test
     void anUploadedPictureIsPutIntoTheCardAsItIs() {
         String own = "products/" + UUID.randomUUID() + "/front.png";
         SupplyView v = ready(model());

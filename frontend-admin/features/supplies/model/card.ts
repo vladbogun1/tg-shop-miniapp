@@ -17,7 +17,6 @@ export const PART_OF: Partial<Record<SupplyField, Part>> = {
 export const FIELD_LABEL_CARD: Partial<Record<SupplyField, string>> = {
   CARD_TITLE: "название",
   CARD_CATEGORY: "категория",
-  CARD_PRICE: "цена",
   CARD_PHOTOS: "фото",
   CARD_SPECS: "обязательные характеристики",
 };
@@ -47,6 +46,9 @@ export function addPhoto(list: readonly string[], typed: string): string[] | str
   if (list.length >= MAX_PHOTOS) return `Не больше ${MAX_PHOTOS} фото`;
   return [...list, link];
 }
+
+/** Чего не хватает карточке сейчас. Цены здесь нет: её подтверждают при приёмке. */
+export const lacks = (card: Pick<SupplyNewCard, "missing">) => card.missing.filter((f) => f !== "CARD_PRICE");
 
 /** ИИ занят карточкой: ждёт очереди или уже заполняет. */
 export const preparing = (card: Pick<SupplyNewCard, "state">) => card.state === "WAITING" || card.state === "WORKING";

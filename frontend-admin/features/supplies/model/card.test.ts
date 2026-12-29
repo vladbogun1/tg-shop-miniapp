@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPhoto, MAX_PHOTOS, photosOf, preparing, specsOf } from "./card";
+import { addPhoto, lacks, MAX_PHOTOS, photosOf, preparing, specsOf } from "./card";
 
 describe("карточка нового товара", () => {
   it("берёт только ссылку, один раз и не больше предела", () => {
@@ -16,6 +16,11 @@ describe("карточка нового товара", () => {
     expect(specsOf("{")).toEqual({});
     expect(specsOf("[1]")).toEqual({});
     expect(specsOf('{"dpi":26000}')).toEqual({ dpi: 26000 });
+  });
+
+  it("цену не требует: её спросят при приёмке", () => {
+    expect(lacks({ missing: ["CARD_PRICE"] })).toEqual([]);
+    expect(lacks({ missing: ["CARD_PRICE", "CARD_PHOTOS"] })).toEqual(["CARD_PHOTOS"]);
   });
 
   it("очередь к ИИ — тоже работа", () => {

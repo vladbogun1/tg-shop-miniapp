@@ -135,6 +135,11 @@ function Next({ onSheet, onTab }: { onSheet(s: Sheet): void; onTab(t: Tab): void
     return <ActionBar action="Показать правки" note="Есть правки, которые не сохранились" onAction={() => document.getElementById(STUCK_ID)?.scrollIntoView({ block: "center" })} />;
   }
   const step = view.nextAction;
+  // Две карточки с одним названием сервер не создаст, поэтому сначала ведём к названию.
+  const twin = step === "FIX" ? view.cards.find((c) => c.sameTitle) : undefined;
+  if (twin) {
+    return <ActionBar action="Уточнить название" note="Так уже называется другая карточка" onAction={() => onSheet({ kind: "card", key: twin.key })} />;
+  }
   const text = stepText(step, n);
   const show = (state: Pair["state"]) => {
     onTab("all");

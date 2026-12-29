@@ -7,7 +7,7 @@
 import { Check, ChevronRight, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { preparing } from "../../model/card";
+import { lacks, preparing } from "../../model/card";
 import { headText, whyText, type Pair } from "../../model/ledger";
 import { useDesk } from "../../queries/desk";
 import type { PairActions } from "./pair-actions";
@@ -60,7 +60,8 @@ function freshText(pair: Pair): string {
   if (!card) return "Точно такого у нас нет";
   if (preparing(card)) return "ИИ готовит карточку";
   if (card.state === "FAILED") return "Карточка не подготовилась";
-  return card.missing.length === 0 ? "Карточка готова" : "Точно такого у нас нет. Нужна новая карточка";
+  if (card.sameTitle) return "Название уже занято другой карточкой";
+  return lacks(card).length === 0 ? "Карточка готова" : "Точно такого у нас нет. Нужна новая карточка";
 }
 
 function TodoButton({ children, onClick, done }: { children: ReactNode; onClick: () => void; done?: boolean }) {

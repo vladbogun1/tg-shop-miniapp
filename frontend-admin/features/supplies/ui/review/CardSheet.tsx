@@ -13,7 +13,7 @@ import { Button } from "@shop/ui/admin-button";
 import { useConfirm } from "@shop/ui/confirm";
 import { Modal } from "@shop/ui/overlay";
 import { useStateFrom } from "@shop/ui/use-state-from";
-import { FIELD_LABEL_CARD, preparing, specsOf } from "../../model/card";
+import { FIELD_LABEL_CARD, lacks, preparing, specsOf } from "../../model/card";
 import { whyReading } from "../../model/format";
 import type { SupplyField, SupplyNewCard } from "../../model/types";
 import { useDesk } from "../../queries/desk";
@@ -80,9 +80,9 @@ function Fields({ card, onOurs }: { card: SupplyNewCard; onOurs: () => void }) {
       <div>
         <span className="field-label">Цена продажи</span>
         <div className="font-display text-[20px] font-bold">
-          <EditableValue field="CARD_PRICE" target={card.key} server={card.values.CARD_PRICE} kind="money" sign="₴" label="Цена продажи" empty="Не указана" />
+          <EditableValue field="CARD_PRICE" target={card.key} server={card.values.CARD_PRICE} kind="money" sign="₴" label="Цена продажи" empty="Решим при приёмке" />
         </div>
-        {card.suggestedMinor !== null && <span className="text-[12px] text-[var(--text-muted)]">По расчёту {money(card.suggestedMinor)}: закупка × курс × 2. Подтвердите её при приёмке</span>}
+        {card.suggestedMinor !== null && <span className="text-[12px] text-[var(--text-muted)]">По расчёту {money(card.suggestedMinor)}: закупка × курс × 2</span>}
       </div>
       <fieldset disabled={locked} className="flex flex-col gap-4">
         <Place value={value} edit={edit} />
@@ -136,8 +136,8 @@ function Filling({ card }: { card: SupplyNewCard }) {
 function Warnings({ card }: { card: SupplyNewCard }) {
   const lines = [
     card.otherGoods && "Вы поменяли раздел или бренд, поэтому ответ ИИ не подходит. Заполните карточку заново",
-    card.sameTitle && "Товар с таким названием уже есть. Уточните название или выберите его из магазина",
-    card.missing.length > 0 && `Не хватает: ${card.missing.map((f) => FIELD_LABEL_CARD[f] ?? f).join(", ")}`,
+    card.sameTitle && "Так уже называется другая карточка. Уточните название или выберите товар из магазина",
+    lacks(card).length > 0 && `Не хватает: ${lacks(card).map((f) => FIELD_LABEL_CARD[f] ?? f).join(", ")}`,
     card.notes,
   ].filter(Boolean);
   if (lines.length === 0) return null;
@@ -174,7 +174,8 @@ function Specs({ category, json, onSave }: { category: string; json: string; onS
   const saved = useMemo(() => specsOf(json), [json]);
   const [specs, setSpecs] = useStateFrom(json, () => saved);
   if (category === "") return <p className="text-[13px] text-[var(--text-muted)]">Характеристики появятся, когда выберете категорию.</p>;
-  if (!attrs.data || !groups.data) return null;
+  // У раздела без характеристик показывать нечего.
+  if (!attrs.data?.length || !groups.data) return null;
   return (
     <div
       // Характеристик много: сохраняем, когда человек вышел из поля, а не на каждую букву.
