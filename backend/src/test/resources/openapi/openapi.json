@@ -23213,6 +23213,30 @@
         },
         "type" : "object"
       },
+      "SupplyRestart" : {
+        "properties" : {
+          "former" : {
+            "type" : "boolean"
+          },
+          "pictured" : {
+            "type" : "boolean"
+          },
+          "said" : {
+            "type" : "boolean"
+          },
+          "typed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "former",
+          "pictured",
+          "said",
+          "typed"
+        ],
+        "type" : "object"
+      },
       "SupplyReverseRequest" : {
         "properties" : {
           "reason" : {
@@ -24113,6 +24137,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "restart" : {
+            "$ref" : "#/components/schemas/SupplyRestart"
+          },
           "shipment" : {
             "$ref" : "#/components/schemas/SupplyShipment"
           },
@@ -24162,6 +24189,7 @@
           "questions",
           "rates",
           "readRev",
+          "restart",
           "shipment",
           "sums",
           "title",
@@ -42752,6 +42780,116 @@
           }
         ],
         "summary" : "Take a fixed order back to the check while nothing stands on it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/restart" : {
+      "post" : {
+        "operationId" : "AdminSupplyRestartController_restart",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take away every answer, edit and line typed by hand; what was read from the pictures stays",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/restart/undo" : {
+      "post" : {
+        "operationId" : "AdminSupplyRestartController_back",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Bring back the check that was before the last restart, instead of the present one",
         "tags" : [
           "Admin Supplies"
         ]

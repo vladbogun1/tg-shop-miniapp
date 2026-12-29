@@ -1,11 +1,8 @@
 "use client";
 
 /** Сверка заказа: слева что купили, справа что это в магазине, внизу одно следующее действие. */
-import { ImagePlus, PencilLine, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Tabs } from "@/components/ui/Tabs";
-import { useConfirm } from "@shop/ui/confirm";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { suppliesApi } from "../../api";
@@ -23,13 +20,13 @@ import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import { ReadingNotes } from "../documents/ReadingNotes";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
-import { orderItems } from "../order/OrderMenu";
 import { OrderNotes } from "../order/OrderNotes";
 import { OrderSheets, type OrderSheet } from "../order/OrderSheets";
 import { CardSheet } from "./CardSheet";
 import { MoneyPanel } from "./MoneyPanel";
 import { ProductSheet } from "./ProductSheet";
 import { QuestionSheet } from "./QuestionSheet";
+import { ReviewMenu } from "./ReviewMenu";
 import { ReviewSummary } from "./ReviewSummary";
 
 const TABS = ["all", "asks", "docs", "money"] as const;
@@ -62,7 +59,7 @@ export function ReviewStep() {
 
   return (
     <>
-      <SupplyHeader actions={<Menu onPictures={documents.onAddPictures} onLine={() => documents.onAddLine(null)} onOrder={setOrder} />} />
+      <SupplyHeader actions={<ReviewMenu onPictures={documents.onAddPictures} onLine={() => documents.onAddLine(null)} onOrder={setOrder} />} />
       <StuckEdits />
       <ReadingNotes />
       <ReviewSummary />
@@ -201,30 +198,4 @@ function financeOnly(step: string, { view, pairs }: ReturnType<typeof useDesk>):
   if (step === "ANSWER") return view.questions.every((q) => q.hidden) ? stopped : null;
   if (step === "LOOK") return pairs.some((p) => p.state === "look") ? null : stopped;
   return null;
-}
-
-function Menu({ onPictures, onLine, onOrder }: { onPictures: () => void; onLine: () => void; onOrder: (sheet: OrderSheet) => void }) {
-  const desk = useDesk();
-  const confirm = useConfirm();
-  const { view, editable } = desk;
-  const bin = (action: "DELETE" | "RESTORE") => desk.act("bin", { action }, (head) => suppliesApi.bin(view.id, action, head), action === "RESTORE");
-  const remove = async () => {
-    const ok = await confirm({ title: "Удалить поставку?", message: "Остатки не изменятся. Вернуть её можно в течение 30 дней.", confirmLabel: "Удалить", danger: true });
-    if (ok && (await bin("DELETE"))) toast.info("Поставка удалена. Её можно восстановить");
-  };
-  if (view.deleted) {
-    return view.mayEdit ? (
-      <Button icon={<Undo2 className="h-4 w-4" />} loading={desk.lane.acting !== null} onClick={() => void bin("RESTORE")}>
-        Восстановить
-      </Button>
-    ) : null;
-  }
-  if (!editable) return null;
-  const items: MenuItem[] = [
-    { key: "pictures", label: "Добавить скрины", icon: <ImagePlus className="h-4 w-4" />, onSelect: onPictures },
-    { key: "line", label: "Вписать товар", icon: <PencilLine className="h-4 w-4" />, onSelect: onLine },
-    ...orderItems(view, onOrder),
-    { key: "delete", label: "Удалить поставку", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void remove() },
-  ];
-  return <ActionMenu title={`Поставка №${view.id}`} items={items} trigger="header" label="Действия с поставкой" />;
 }

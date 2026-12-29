@@ -179,6 +179,7 @@ export type ServerErrorCode =
   | "NOT_PAYABLE"
   | "NOT_RECEIVED"
   | "NO_EXPECTED_LINES"
+  | "NO_FORMER_CHECK"
   | "NO_ITEMS"
   | "NO_PASSWORD_LOGIN"
   | "NO_PENDING_REQUEST"

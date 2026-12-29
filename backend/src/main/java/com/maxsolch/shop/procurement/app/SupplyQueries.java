@@ -78,11 +78,12 @@ public class SupplyQueries {
     private final PreorderBatchRepository batches;
     private final SupplyTies ties;
     private final SupplyNext next;
+    private final SupplyRestarts restarts;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
                          SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes,
-                         PreorderBatchRepository batches, SupplyTies ties, SupplyNext next, SupplyJson json) {
+                         PreorderBatchRepository batches, SupplyTies ties, SupplyNext next, SupplyRestarts restarts, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -95,6 +96,7 @@ public class SupplyQueries {
         this.batches = batches;
         this.ties = ties;
         this.next = next;
+        this.restarts = restarts;
         this.json = json;
     }
 
@@ -126,7 +128,7 @@ public class SupplyQueries {
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
                 newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(),
-                d.said().aside().stream().anyMatch(a -> finance || !a.field().money()), heads,
+                d.said().aside().stream().anyMatch(a -> finance || !a.field().money()), restarts.of(s, d, docs, finance), heads,
                 batch == null ? null : SupplyDelivery.known(d, batch), SupplyPreorder.terms(s, batch), closings(d), text(s.getMergedInto()),
                 d.merges().stream().filter(SupplyMerge::live).map(m -> text(m.supply())).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),

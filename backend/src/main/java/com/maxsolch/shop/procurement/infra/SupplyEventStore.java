@@ -6,6 +6,8 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,6 +60,14 @@ public class SupplyEventStore {
 
     public Optional<Row> one(long supplyId, long eventId) {
         return jdbc.query(ROWS + "WHERE id = ? AND supply_id = ?", ROW, eventId, supplyId).stream().findFirst();
+    }
+
+    /** The last event of one of these kinds. */
+    public Optional<Row> last(long supplyId, List<String> types) {
+        List<Object> args = new ArrayList<>(types);
+        args.addFirst(supplyId);
+        return jdbc.query(ROWS + "WHERE supply_id = ? AND event_type IN (" + String.join(", ", Collections.nCopies(types.size(), "?"))
+                + ") ORDER BY id DESC LIMIT 1", ROW, args.toArray()).stream().findFirst();
     }
 
     /** What happened after this version, the newest first. */

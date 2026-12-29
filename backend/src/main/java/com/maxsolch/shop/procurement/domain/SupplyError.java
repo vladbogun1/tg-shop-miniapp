@@ -119,7 +119,9 @@ public enum SupplyError implements ErrorCode {
     /** none of it has come: it is received with a box */
     NOT_RECEIVED,
     /** The old stock is not what its author saw any more. */
-    LOT_CHANGED;
+    LOT_CHANGED,
+    /** the check was never begun anew, or the order has been fixed or regrouped since */
+    NO_FORMER_CHECK;
 
     @Override
     public String code() {

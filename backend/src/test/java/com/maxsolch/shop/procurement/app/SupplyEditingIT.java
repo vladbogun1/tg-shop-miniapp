@@ -24,6 +24,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyCard;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyOrder;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPageView;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPosition;
+import com.maxsolch.shop.procurement.app.SupplyViews.SupplyRestart;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.NbuRates;
 import com.maxsolch.shop.procurement.domain.Supply;
@@ -76,6 +77,8 @@ class SupplyEditingIT extends AbstractMysqlIT {
     Supplies supplies;
     @Autowired
     SupplyEdits edits;
+    @Autowired
+    SupplyRestarting restarting;
     @Autowired
     SupplyDocuments documents;
     @Autowired
@@ -451,5 +454,81 @@ class SupplyEditingIT extends AbstractMysqlIT {
         SupplyView after = queries.one(id);
         assertThat(line(after).qty()).isEqualTo(4);
         assertThat(after.orders().getFirst().reading().compare()).isFalse();
+    }
+
+    @Test
+    void aCheckBegunAnewForgetsEverythingSaidAndTheFormerOneCanBeBroughtBack() {
+        SupplyView v = read(picture());
+        as(FINANCE);
+        long id = Long.parseLong(v.id());
+        set(v, SupplyEdit.TITLE, null, "Mice of December", v.title());
+        set(queries.one(id), SupplyEdit.QTY, line(v).id(), "7", "2");
+        set(queries.one(id), SupplyEdit.UNIT, line(v).id(), "90.50", "123.45");
+        edits.addLine(id, key(), queries.one(id).version(), new NewLine(null, "Mouse pad", null, "1", null, null));
+        SupplyView before = queries.one(id);
+        assertThat(before.restart()).isEqualTo(new SupplyRestart(true, true, 1, false));
+
+        restarting.restart(id, key(), before.version());
+        SupplyView clean = queries.one(id);
+        assertThat(clean.title()).isEqualTo("Mice of December");
+        assertThat(positions(clean)).singleElement().satisfies(l -> {
+            assertThat(l.qty()).isEqualTo(2);
+            assertThat(l.price().unitMinor()).isEqualTo(12345);
+        });
+        assertThat(clean.restart()).isEqualTo(new SupplyRestart(true, false, 0, true));
+
+        // what was said meanwhile gives way to the former check as a whole
+        set(clean, SupplyEdit.QTY, line(clean).id(), "4", "2");
+        restarting.back(id, key(), queries.one(id).version());
+        SupplyView again = queries.one(id);
+        assertThat(positions(again)).hasSize(2);
+        assertThat(line(again).qty()).isEqualTo(7);
+        assertThat(line(again).price().unitMinor()).isEqualTo(9050);
+        assertThat(again.restart().former()).isFalse();
+        refused(SupplyError.NO_FORMER_CHECK, () -> restarting.back(id, key(), again.version()));
+    }
+
+    @Test
+    void whoDoesNotSeeWhatWePayNeitherTakesItAwayNorBringsItBack() {
+        SupplyView mine = read(picture());
+        long id = Long.parseLong(mine.id());
+        as(FINANCE);
+        set(queries.one(id), SupplyEdit.UNIT, line(mine).id(), "90.50", "123.45");
+        as(OWNER);
+        set(queries.one(id), SupplyEdit.QTY, line(mine).id(), "7", "2");
+        restarting.restart(id, key(), queries.one(id).version());
+        assertThat(line(queries.one(id)).qty()).isEqualTo(2);
+        assertThat(queries.one(id).restart()).isEqualTo(new SupplyRestart(true, false, 0, true));
+
+        as(FINANCE);
+        assertThat(line(queries.one(id)).price().unitMinor()).isEqualTo(9050);
+        restarting.back(id, key(), queries.one(id).version());
+        assertThat(line(queries.one(id)).qty()).isEqualTo(7);
+        assertThat(line(queries.one(id)).price().unitMinor()).isEqualTo(9050);
+        restarting.restart(id, key(), queries.one(id).version());
+        assertThat(line(queries.one(id)).price().unitMinor()).isEqualTo(12345);
+
+        as(OWNER);
+        SupplyView theirs = queries.one(id);
+        assertThat(theirs.restart().former()).isFalse();
+        refused(SupplyError.NO_FORMER_CHECK, () -> restarting.back(id, key(), theirs.version()));
+    }
+
+    @Test
+    void aCheckIsNotBegunAnewWithoutPictures() {
+        SupplyView typed = byHand("Mouse R");
+        assertThat(typed.restart().pictured()).isFalse();
+        refused(SupplyError.NOTHING_TO_READ, () -> restarting.restart(Long.parseLong(typed.id()), key(), typed.version()));
+
+        // pictures left out stay left out: there is nothing else here
+        SupplyView v = read(picture());
+        set(v, SupplyEdit.UPLOAD, v.orders().getFirst().id(), "SKIP", "");
+        SupplyView skipped = queries.one(Long.parseLong(v.id()));
+        assertThat(skipped.restart().pictured()).isFalse();
+        refused(SupplyError.NOTHING_TO_READ, () -> restarting.restart(Long.parseLong(v.id()), key(), skipped.version()));
+    }
+
+    private static List<SupplyPosition> positions(SupplyView v) {
+        return v.orders().stream().map(SupplyOrder::positions).flatMap(List::stream).toList();
     }
 }

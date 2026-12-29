@@ -97,6 +97,10 @@ export const suppliesApi = {
   answer: (id: string, body: AnswerCommand, h: EditHead) => command(id, "answers", body, h),
   /** Снова спросить отложенное («Не могу определить»). */
   askAgain: (id: string, h: EditHead) => command(id, "answers/again", undefined, h),
+  /** Снять все ответы, правки и вписанные строки; прочитанное со скринов остаётся. */
+  restart: (id: string, h: EditHead) => command(id, "restart", undefined, h),
+  /** Вернуть сверку, которая была до «Начать заново». */
+  formerCheck: (id: string, h: EditHead) => command(id, "restart/undo", undefined, h),
   undo: (id: string, eventId: string, h: EditHead) => command(id, "undo", { eventId: Number(eventId) }, h),
   bin: (id: string, action: "DELETE" | "RESTORE", h: EditHead) => command(id, "archive", { action }, h),
   addDocuments: (id: string, fileIds: number[], h: EditHead) => command(id, "documents", { fileIds }, h),

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { CenterSpinner } from "@/components/ui/Spinner";
 import { QUERY_PRESETS } from "@shop/core/query";
 import { Button } from "@shop/ui/admin-button";
+import { useConfirm } from "@shop/ui/confirm";
 import { Modal } from "@shop/ui/overlay";
 import { suppliesApi } from "../../api";
 import { supplyKeys } from "../../keys";
@@ -21,6 +22,20 @@ export function useReading() {
     return desk.act(`read:${action}`, body, (head) => suppliesApi.read(desk.view.id, body, head), action !== "APPLY");
   };
 }
+
+/** Перечитать документы, спросив один раз. Прежние числа действуют, пока человек не выберет новые. */
+export function useReread() {
+  const read = useReading();
+  const confirm = useConfirm();
+  return async (documents: string[]) => {
+    const ok = await confirm({ title: "Перечитать скрины?", message: "Исправленное вами останется. Если новое чтение даст другие числа, сначала покажем, что изменилось.", confirmLabel: "Перечитать" });
+    if (!ok) return;
+    for (const id of documents) if (!(await read("START", id))) return;
+  };
+}
+
+/** Можно ли читать документ снова: в нём есть скрины, он входит в заказ и сейчас не читается. */
+export const rereadable = (o: SupplyOrder) => o.pictures.length > 0 && o.fields.UPLOAD !== "SKIP" && !o.reading?.active;
 
 /** Что сейчас с чтением документов: идёт, прервалось или принесло другие числа. Когда всё прочитано, молчит. */
 export function ReadingNotes() {

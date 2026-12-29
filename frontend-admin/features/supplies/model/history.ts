@@ -24,6 +24,8 @@ const TITLE: Record<string, string> = {
   ANSWER: "Ответ на вопрос",
   ASK_AGAIN: "Отложенные вопросы заданы снова",
   UNDO: "Изменение отменено",
+  RESTART: "Сверку начали заново",
+  RESTART_BACK: "Вернули прошлую версию сверки",
   RATE: "Подставлен курс",
   CARDS: "Запущено заполнение карточек",
   CARDS_STOP: "Заполнение карточек остановлено",
@@ -159,6 +161,9 @@ function noteText(e: SupplyEntry): string | null {
   return null;
 }
 
+/** Снятое разом: перечислять каждый ответ незачем, важны вписанные товары. */
+const WHOLE = new Set(["RESTART", "RESTART_BACK"]);
+
 const SHELF_TEXT: Record<string, string> = { SHOW: "Показан на сайте", HIDE: "Скрыт с сайта", LATER: "Покажем после прихода", KEEP_HIDDEN: "Оставлен скрытым", UNDECIDED: "Решение о показе снято" };
 
 export function tell(e: SupplyEntry): Told {
@@ -168,7 +173,7 @@ export function tell(e: SupplyEntry): Told {
     ...(e.costs ? costLines(e.costs) : []),
     ...(e.correction ? correctionLines(e.correction) : []),
     // Один и тот же ответ может лечь на несколько строк заказа.
-    ...new Set(e.said.map(wordText)),
+    ...(WHOLE.has(e.type) ? [] : new Set(e.said.map(wordText))),
     ...e.added.filter((x) => !e.removed.includes(x)).map((x) => `Добавлено: ${x}`),
     ...e.removed.filter((x) => !e.added.includes(x)).map((x) => `Убрано: ${x}`),
     ...(e.reason ? [`Причина: ${e.reason}`] : []),

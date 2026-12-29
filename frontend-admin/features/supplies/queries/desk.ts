@@ -4,7 +4,7 @@
  * «Рабочее место» одной поставки: прочитанная поставка, полоса её команд и единый способ что-то сделать. Экран и его
  * шторки берут всё отсюда, чтобы ключи, версии и ошибки не разъезжались по компонентам.
  */
-import { errorMessage, hasErrorCode } from "@shop/core/errors";
+import { ApiError, errorMessage, hasErrorCode } from "@shop/core/errors";
 import { holdReload } from "@shop/core/chunk-recovery";
 import { toast } from "@shop/ui/toast";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -57,9 +57,15 @@ export function useDesk(): Desk {
   return desk;
 }
 
+/** Имени нет, когда поставку изменил не человек: дочитались скрины, заполнились карточки. */
+function conflictText(e: unknown): string {
+  const by = e instanceof ApiError ? String(e.details.changedBy ?? "") : "";
+  return `${by ? `Поставку только что изменили: ${by}` : "Поставка только что обновилась"}. Посмотрите, что поменялось, и повторите`;
+}
+
 export function explain(e: unknown): string {
   if (e instanceof PendingEditsError) return e.message;
-  if (hasErrorCode(e, "VERSION_CONFLICT")) return "Поставку только что изменил другой админ. Посмотрите, что поменялось, и повторите";
+  if (hasErrorCode(e, "VERSION_CONFLICT")) return conflictText(e);
   return errorMessage(e, undefined, "Не получилось. Проверьте связь и повторите");
 }
 

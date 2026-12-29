@@ -60,7 +60,7 @@ export type SupplyNewCard = Omit<
 export type SupplyAsk = Nullable<Schemas["SupplyAsk"], "field" | "reason" | "prompt" | "consequence">;
 
 export type SupplyView = Omit<
-  Nullable<Schemas["SupplyView"], "mergedInto" | "batchId" | "owner" | "preorder">,
+  Nullable<Schemas["SupplyView"], "mergedInto" | "batchId" | "owner" | "preorder" | "restart">,
   "sums" | "orders" | "cards" | "questions" | "shipment" | "fields" | "rates" | "closings"
 > & {
   closings: SupplyClosed[];

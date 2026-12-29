@@ -5,7 +5,6 @@ import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { Button } from "@shop/ui/admin-button";
-import { useConfirm } from "@shop/ui/confirm";
 import { pictures } from "../../model/format";
 import type { SupplyField, SupplyOrder, SupplyPicture } from "../../model/types";
 import type { ValueKind } from "../../model/value";
@@ -13,7 +12,7 @@ import { useDesk } from "../../queries/desk";
 import { useOriginal, useSuppliersQuery } from "../../queries/supplies";
 import { EditableValue } from "../ledger/EditableValue";
 import type { OriginalAt } from "./OriginalViewer";
-import { useReading } from "./ReadingNotes";
+import { rereadable, useReread } from "./ReadingNotes";
 
 export interface DocumentActions {
   onOriginal(at: OriginalAt): void;
@@ -132,18 +131,13 @@ function CurrencyChoice({ order }: { order: SupplyOrder }) {
 
 function useDocumentMenu(order: SupplyOrder, actions: DocumentActions): MenuItem[] {
   const desk = useDesk();
-  const read = useReading();
-  const confirm = useConfirm();
+  const reread = useReread();
   if (!desk.editable) return [];
   const upload = (value: string) => desk.edit("UPLOAD", order.id, value, order.fields.UPLOAD);
   if (order.fields.UPLOAD === "SKIP") return [{ key: "back", label: "Вернуть в заказ", icon: <Undo2 className="h-4 w-4" />, onSelect: () => upload("") }];
   const items: MenuItem[] = [{ key: "line", label: "Вписать товар в этот заказ", icon: <PencilLine className="h-4 w-4" />, onSelect: () => actions.onAddLine(order.id) }];
   if (order.pictures.length === 0) return items;
-  const again = async () => {
-    const ok = await confirm({ title: "Перечитать скрины?", message: "Исправленное вами останется. Если новое чтение даст другие числа, сначала покажем, что изменилось.", confirmLabel: "Перечитать" });
-    if (ok) await read("START", order.id);
-  };
-  if (!order.reading?.active) items.push({ key: "read", label: "Перечитать", icon: <RotateCw className="h-4 w-4" />, onSelect: () => void again() });
+  if (rereadable(order)) items.push({ key: "read", label: "Перечитать", icon: <RotateCw className="h-4 w-4" />, onSelect: () => void reread([order.id]) });
   items.push({ key: "skip", label: "Убрать эти скрины из заказа", hint: "Можно вернуть", icon: <X className="h-4 w-4" />, danger: true, onSelect: () => upload("SKIP") });
   return items;
 }

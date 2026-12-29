@@ -5879,6 +5879,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take away every answer, edit and line typed by hand; what was read from the pictures stays */
+        post: operations["AdminSupplyRestartController_restart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/restart/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring back the check that was before the last restart, instead of the present one */
+        post: operations["AdminSupplyRestartController_back"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/sales": {
         parameters: {
             query?: never;
@@ -15241,6 +15275,13 @@ export interface components {
             resolution?: components["schemas"]["SupplyResolution"];
             token?: string;
         };
+        SupplyRestart: {
+            former: boolean;
+            pictured: boolean;
+            said: boolean;
+            /** Format: int32 */
+            typed: number;
+        };
         SupplyReverseRequest: {
             reason?: string;
         };
@@ -15499,6 +15540,7 @@ export interface components {
             };
             /** Format: int64 */
             readRev: number;
+            restart: components["schemas"]["SupplyRestart"];
             shipment: components["schemas"]["SupplyShipment"];
             sums: components["schemas"]["SupplySums"];
             title: string;
@@ -25407,6 +25449,56 @@ export interface operations {
                 "application/json": components["schemas"]["SupplyReopenRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyRestartController_restart: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyRestartController_back: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

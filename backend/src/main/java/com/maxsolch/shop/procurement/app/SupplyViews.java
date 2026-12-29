@@ -78,14 +78,23 @@ public final class SupplyViews {
      * @param aside   some questions were put aside and may be asked again
      * @param shipment how it travels, {@code preorder} — may it be ordered; null — not fixed yet
      * @param closings what was given up, the undone ones too
+     * @param restart  of the check of a draft; null — the check is over
      * @param mergedInto the supply its orders are in now; {@code merged} — supplies whose orders are here, the last one can be taken out
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
-                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions, boolean aside,
+                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions, boolean aside, SupplyRestart restart,
                              List<SupplyBoxHead> boxes, SupplyShipment shipment, SupplyPreorderTerms preorder, List<SupplyClosed> closings, String mergedInto,
                              List<String> merged, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
+    }
+
+    /**
+     * @param pictured there are pictures to begin anew from
+     * @param said     there is something to take away, {@code typed} — lines typed by hand among it
+     * @param former   the check that was before the last beginning can be brought back
+     */
+    public record SupplyRestart(boolean pictured, boolean said, int typed, boolean former) {
     }
 
     /** @param units by the number of the line, {@code lost} — their money was not given back */
