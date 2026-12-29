@@ -2,13 +2,13 @@
 
 /**
  * KanbanCard — the dense card of the desktop board: three lines, so six columns fit a laptop screen.
- * Line 1: customer · time · optional action. Line 2: total · photos · unread and marks (site, ad,
+ * Line 1: customer · time · optional action. Line 2: total · photos · unread and marks (site or guest, ad,
  * exchange, delivery) as icons. Line 3: payment, return and parcel chips in short words + the order id.
  * What is shortened is in the tooltips. The column is a CSS container: under 245px the id and the word
  * «Аванс» go. The phone and the table keep the roomier OrderCard.
  */
 import type { CSSProperties, ReactNode } from "react";
-import { Ban, Check, Clock, Globe, Megaphone, MessageCircle, Repeat, Store, Truck, Undo2, Wallet } from "lucide-react";
+import { Ban, Check, Clock, Globe, Mail, Megaphone, MessageCircle, Repeat, Store, Truck, Undo2, Wallet } from "lucide-react";
 import { formatShortDateTime, timeAgo } from "@shop/core/time";
 import { stageTone } from "@/features/delivery";
 import { isOverdue, timeLeft } from "@/features/payment";
@@ -142,8 +142,8 @@ function Marks({ order }: { order: AdminOrderCard }) {
         </Chip>
       )}
       {order.source === "WEB" && (
-        <Mark label="Заказ с сайта" className="text-[var(--info)]">
-          <Globe className={MARK} />
+        <Mark label={order.guest ? "Гость: заказ с сайта без входа" : "Заказ с сайта"} className={order.guest ? "text-[var(--warn)]" : "text-[var(--info)]"}>
+          {order.guest ? <Mail className={MARK} /> : <Globe className={MARK} />}
         </Mark>
       )}
       {ad && (
