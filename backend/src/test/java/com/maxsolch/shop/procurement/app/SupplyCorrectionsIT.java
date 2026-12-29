@@ -612,7 +612,7 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         Product mouse = shown(190_000);
         SupplyView v = expected(new Bought(id(mouse), 5, "700.00"));
         receive(v, mouse, 3, false);
-        cancelling.cancel(id(v), key(), version(v), List.of(), null, "не отправит", cancelling.preview(id(v), List.of()).token());
+        cancelling.cancel(id(v), key(), version(v), List.of(), null, false, "не отправит", cancelling.preview(id(v), List.of()).token());
         assertThat(counters(v)).isEqualTo("5 3 2 0 350000");
 
         as(OTHER);

@@ -14291,6 +14291,7 @@ export interface components {
         };
         SupplyCancelRequest: {
             lineIds?: number[];
+            lost?: boolean;
             /** @enum {string} */
             queue?: "KEEP" | "CLOSE";
             reason?: string;
@@ -14355,6 +14356,7 @@ export interface components {
             by: string;
             /** Format: int32 */
             id: number;
+            lost: boolean;
             reason: string;
             undone: boolean;
             units: {
@@ -14620,6 +14622,8 @@ export interface components {
             /** Format: int64 */
             roundingMinor: number;
             rows: components["schemas"]["SupplyCostRow"][];
+            /** Format: int64 */
+            unreturnedMinor: number;
         };
         SupplyCount: {
             /** Format: int32 */

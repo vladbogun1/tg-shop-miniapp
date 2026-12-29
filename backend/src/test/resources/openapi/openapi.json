@@ -20180,6 +20180,9 @@
             },
             "type" : "array"
           },
+          "lost" : {
+            "type" : "boolean"
+          },
           "queue" : {
             "enum" : [
               "KEEP",
@@ -20419,6 +20422,9 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "lost" : {
+            "type" : "boolean"
+          },
           "reason" : {
             "type" : "string"
           },
@@ -20437,6 +20443,7 @@
           "at",
           "by",
           "id",
+          "lost",
           "reason",
           "undone",
           "units"
@@ -21314,6 +21321,10 @@
               "$ref" : "#/components/schemas/SupplyCostRow"
             },
             "type" : "array"
+          },
+          "unreturnedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "required" : [
@@ -21329,7 +21340,8 @@
           "purchaseMinor",
           "revision",
           "roundingMinor",
-          "rows"
+          "rows",
+          "unreturnedMinor"
         ],
         "type" : "object"
       },

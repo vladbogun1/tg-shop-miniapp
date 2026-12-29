@@ -208,14 +208,14 @@ class SupplyReassigningIT extends AbstractSupplyReceivingIT {
         SupplyView b = expected(new Bought(id(other), 2, "700.00"));
         receive(a, false, mouse, pad);
         receive(b, true, other);
-        cancelling.cancel(id(a), key(), version(a), List.of(), null, "не отправит", cancelling.preview(id(a), List.of()).token());
+        cancelling.cancel(id(a), key(), version(a), List.of(), null, false, "не отправит", cancelling.preview(id(a), List.of()).token());
         move(a, b, mouse);
         came(b, mouse, 3);
         move(b, a, mouse);
         cancelling.restore(id(a), key(), version(a), 1);
         assertThat(closed(a, mouse)).isEqualTo("4 3 0");
 
-        cancelling.cancel(id(a), key(), version(a), List.of(), null, "не отправит", cancelling.preview(id(a), List.of()).token());
+        cancelling.cancel(id(a), key(), version(a), List.of(), null, false, "не отправит", cancelling.preview(id(a), List.of()).token());
         move(a, b, mouse);
         came(b, mouse, 4);
         move(b, a, mouse);

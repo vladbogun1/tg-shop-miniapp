@@ -80,9 +80,10 @@ public class SupplyCancelling {
         return givingUp.preview(s, givingUp.of(s, lineIds, false));
     }
 
-    public SupplyMutation cancel(long id, UUID key, Long version, List<Long> lineIds, SupplyQueueAction action, String reason, String token) {
+    /** @param lost the supplier keeps the money for the goods that will not come; asked only when a part of the supply stays */
+    public SupplyMutation cancel(long id, UUID key, Long version, List<Long> lineIds, SupplyQueueAction action, boolean lost, String reason, String token) {
         String why = SupplyReason.required(reason);
-        return commands.run(id, new Command(key, version, "CANCEL", Arrays.asList(lineIds, action, why, token)), s -> {
+        return commands.run(id, new Command(key, version, "CANCEL", Arrays.asList(lineIds, action, lost, why, token)), s -> {
             access.requireChange(s);
             if (!s.getPhase().expected()) {
                 throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
@@ -93,12 +94,15 @@ public class SupplyCancelling {
             givingUp.requireSeen(s, loss, token, action);
             Instant now = clock.instant();
             boolean paid = loss.whole() && store.paid(b.getId());
+            if (loss.whole() && lost) {
+                throw new DomainException.BadRequest(SupplyError.VALIDATION);
+            }
             if (loss.whole()) {
                 documents.lockOf(id).forEach(d -> d.orderLive(false));
                 store.cancel(b.getId(), why, now);
                 s.cancelled();
             } else {
-                close(s, loss.lines(), why, now);
+                close(s, loss.lines(), lost, why, now);
             }
             givingUp.tell(loss, action, now);
             site.allChanged();
@@ -111,10 +115,11 @@ public class SupplyCancelling {
         return String.valueOf(lines.stream().mapToInt(SupplyLine::getQtyClosed).sum());
     }
 
-    private void close(Supply s, List<SupplyLine> lines, String why, Instant now) {
+    private void close(Supply s, List<SupplyLine> lines, boolean lost, String why, Instant now) {
         SupplyDetails d = details(s);
         List<SupplyClosing> all = new ArrayList<>(d.closings());
-        all.add(new SupplyClosing(all.size() + 1, lines.stream().collect(Collectors.toMap(SupplyLine::getId, SupplyLine::waiting)), why, actor.userId(), now, null));
+        all.add(new SupplyClosing(all.size() + 1, lines.stream().collect(Collectors.toMap(SupplyLine::getId, SupplyLine::waiting)), why, actor.userId(), now, null,
+                lost));
         lines.forEach(l -> l.closed(l.waiting(), now));
         s.remembers(json.write(d.closings(all)));
         regrouping.settle(s);

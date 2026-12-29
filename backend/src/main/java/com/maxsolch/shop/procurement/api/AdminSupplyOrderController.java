@@ -40,7 +40,7 @@ public class AdminSupplyOrderController {
     public record SupplyCancelLook(List<Long> lineIds) {
     }
 
-    public record SupplyCancelRequest(List<Long> lineIds, SupplyQueueAction queue, String reason, String token) {
+    public record SupplyCancelRequest(List<Long> lineIds, SupplyQueueAction queue, boolean lost, String reason, String token) {
     }
 
     /** @param closing the number of the closing; null — the whole supply was cancelled */
@@ -72,7 +72,7 @@ public class AdminSupplyOrderController {
     @Operation(summary = "Give up the order or the lines that will not come; EXPENSES_STAY in warnings — the delivery was already paid for")
     public SupplyMutation cancel(@PathVariable long id, @RequestHeader(value = KEY, required = false) UUID key,
                                  @RequestHeader(value = VERSION, required = false) Long version, @RequestBody SupplyCancelRequest req) {
-        return cancelling.cancel(id, key, version, all(req.lineIds()), req.queue(), req.reason(), req.token());
+        return cancelling.cancel(id, key, version, all(req.lineIds()), req.queue(), req.lost(), req.reason(), req.token());
     }
 
     @PostMapping("/cancel/undo")

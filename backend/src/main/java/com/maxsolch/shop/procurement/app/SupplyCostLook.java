@@ -24,6 +24,8 @@ import com.maxsolch.shop.procurement.domain.SaleImpact.Impact;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCostGap;
+import com.maxsolch.shop.procurement.domain.SupplyClosing;
+import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.infra.BatchExpenseFileRepository;
 import org.springframework.stereotype.Component;
@@ -72,7 +74,8 @@ class SupplyCostLook {
         List<SupplyCostExpense> all = IntStream.range(0, b.expenses().size())
                 .mapToObj(i -> expense(b.expenses().get(i), p.spent().get(i), sheet.laid().get(i), papers)).toList();
         return new SupplyCostView(s.getCostRev(), b.batch().getCurrency(), s.getFreightState(), s.getFreightDue(), s.isFreightClosed(), gaps.of(s, b, p.spent(), sheet),
-                sheet.purchaseMinor(), sheet.extraMinor() + sheet.leftMinor(), sheet.lostMinor(), sheet.leftMinor(), sheet.roundingMinor(), all, rows(b, p, own));
+                sheet.purchaseMinor(), sheet.extraMinor() + sheet.leftMinor(), sheet.lostMinor(),
+                SupplyClosing.lostMinor(json.read(s.getDetails(), SupplyDetails.class).closings(), own), sheet.leftMinor(), sheet.roundingMinor(), all, rows(b, p, own));
     }
 
     SupplyCostPreview preview(Supply s, Basis b, List<SupplyLine> own, SupplyCostPlan p, SupplyCostCommand c) {
@@ -104,11 +107,11 @@ class SupplyCostLook {
         return new SupplyCostImpact(units, i.sold(), i.reserved(), i.profitBefore(), i.profitAfter());
     }
 
-    /** One row for a line of the order, whatever boxes and groups of equal price it came in. */
     /** One row of the page: units of a line that are the same goods. */
     private record Place(long lineId, String goods) {
     }
 
+    /** One row for a line of the order, whatever boxes and groups of equal price it came in. */
     private List<SupplyCostRow> rows(Basis b, SupplyCostPlan p, List<SupplyLine> own) {
         Map<Long, SupplyLine> lines = own.stream().collect(Collectors.toMap(SupplyLine::getId, l -> l));
         Map<Long, String> came = b.receipts().stream().collect(Collectors.toMap(PreorderBatchItem::getId, BoxGoods::key));

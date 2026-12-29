@@ -88,8 +88,8 @@ public final class SupplyViews {
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {
     }
 
-    /** @param units by the number of the line */
-    public record SupplyClosed(int id, Map<String, Integer> units, String reason, String by, Instant at, boolean undone) {
+    /** @param units by the number of the line, {@code lost} — their money was not given back */
+    public record SupplyClosed(int id, Map<String, Integer> units, String reason, String by, Instant at, boolean undone, boolean lost) {
     }
 
     /** One order of a supplier, or pictures nothing was found on. */

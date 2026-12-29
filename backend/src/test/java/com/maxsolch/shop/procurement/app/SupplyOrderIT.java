@@ -29,13 +29,15 @@ class SupplyOrderIT extends AbstractSupplyReceivingIT {
     private SupplyDelivery delivery;
     @Autowired
     private SupplyCancelling cancelling;
+    @Autowired
+    private SupplyCosts costs;
 
     private List<Long> line(SupplyView v, Product p) {
         return jdbc.queryForList("SELECT id FROM supply_lines WHERE supply_id = ? AND product_id = ?", Long.class, id(v), p.getId());
     }
 
     private void cancel(SupplyView v, List<Long> lines, SupplyQueueAction queue) {
-        cancelling.cancel(id(v), key(), version(v), lines, queue, "поставщик не отправил", cancelling.preview(id(v), lines).token());
+        cancelling.cancel(id(v), key(), version(v), lines, queue, false, "поставщик не отправил", cancelling.preview(id(v), lines).token());
     }
 
     private void receive(SupplyView v, Product p, int qty) {
@@ -85,9 +87,9 @@ class SupplyOrderIT extends AbstractSupplyReceivingIT {
         SupplyCancelPreview seen = cancelling.preview(id(v), line(v, pad));
         assertThat(seen.whole()).isFalse();
         assertThat(seen.people()).isEqualTo(1);
-        refused(SupplyError.QUEUE_CHOICE_REQUIRED, () -> cancelling.cancel(id(v), key(), version(v), line(v, pad), null, "нет", seen.token()));
+        refused(SupplyError.QUEUE_CHOICE_REQUIRED, () -> cancelling.cancel(id(v), key(), version(v), line(v, pad), null, false, "нет", seen.token()));
         waiting(pad);
-        refused(SupplyError.PREVIEW_CHANGED, () -> cancelling.cancel(id(v), key(), version(v), line(v, pad), SupplyQueueAction.CLOSE, "нет", seen.token()));
+        refused(SupplyError.PREVIEW_CHANGED, () -> cancelling.cancel(id(v), key(), version(v), line(v, pad), SupplyQueueAction.CLOSE, false, "нет", seen.token()));
         cancel(v, line(v, pad), SupplyQueueAction.CLOSE);
 
         assertThat(phase(v)).isEqualTo(Supply.Phase.FIXED);
@@ -122,6 +124,30 @@ class SupplyOrderIT extends AbstractSupplyReceivingIT {
     }
 
     @Test
+    void whatTheSupplierDidNotGiveBackIsALossOfTheSupplyAndNotOfItsGoods() {
+        Product mouse = shown(15_000);
+        SupplyView v = expected(new Bought(id(mouse), 3, "100.00"));
+        jdbc.update("UPDATE supply_lines SET net_uah_minor = 10000 WHERE supply_id = ?", id(v));
+        receive(v, mouse, 1);
+        String token = cancelling.preview(id(v), List.of()).token();
+        cancelling.cancel(id(v), key(), version(v), List.of(), null, true, "пропала в дороге", token);
+
+        assertThat(costs.view(id(v)).purchaseMinor() + costs.view(id(v)).unreturnedMinor()).isEqualTo(10_000);
+        assertThat(costs.view(id(v)).unreturnedMinor()).isEqualTo(6_666);
+        assertThat(queries.one(id(v)).closings()).singleElement().matches(SupplyViews.SupplyClosed::lost);
+
+        cancelling.restore(id(v), key(), version(v), 1);
+        assertThat(costs.view(id(v)).unreturnedMinor()).isZero();
+    }
+
+    @Test
+    void aSupplyCancelledWholeHasNoLoss() {
+        SupplyView v = expected(new Bought(id(shown(15_000)), 1, "100.00"));
+        String token = cancelling.preview(id(v), List.of()).token();
+        refused(SupplyError.VALIDATION, () -> cancelling.cancel(id(v), key(), version(v), List.of(), null, true, "нет", token));
+    }
+
+    @Test
     void aWholeOrderIsCancelledOnceAndExpectedAgain() {
         Product mouse = shown(190_000);
         SupplyView v = expected(new Bought(id(mouse), 2, "400.00"));
@@ -133,8 +159,8 @@ class SupplyOrderIT extends AbstractSupplyReceivingIT {
         UUID k = key();
         long at = version(v);
         String token = cancelling.preview(id(v), List.of()).token();
-        SupplyMutation done = cancelling.cancel(id(v), k, at, List.of(), SupplyQueueAction.KEEP, "отказались", token);
-        assertThat(cancelling.cancel(id(v), k, at, List.of(), SupplyQueueAction.KEEP, "отказались", token)).isEqualTo(done);
+        SupplyMutation done = cancelling.cancel(id(v), k, at, List.of(), SupplyQueueAction.KEEP, false, "отказались", token);
+        assertThat(cancelling.cancel(id(v), k, at, List.of(), SupplyQueueAction.KEEP, false, "отказались", token)).isEqualTo(done);
         assertThat(phase(v)).isEqualTo(Supply.Phase.CANCELLED);
         assertThat(batch(v)).containsEntry("status", "CANCELLED");
         assertThat(placeOf(user)).isEqualTo("WAITING:0");

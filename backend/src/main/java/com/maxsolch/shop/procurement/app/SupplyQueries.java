@@ -136,7 +136,7 @@ public class SupplyQueries {
     private List<SupplyClosed> closings(SupplyDetails d) {
         return d.closings().stream().map(c -> new SupplyClosed(c.id(),
                 c.units().entrySet().stream().collect(Collectors.toMap(e -> String.valueOf(e.getKey()), Map.Entry::getValue)), c.reason(),
-                c.by() == null ? null : admins.displayName(c.by()).orElse(null), c.at(), !c.live())).toList();
+                c.by() == null ? null : admins.displayName(c.by()).orElse(null), c.at(), !c.live(), c.lost())).toList();
     }
 
     static SupplySums sums(List<SupplyLine> all, boolean finance) {
