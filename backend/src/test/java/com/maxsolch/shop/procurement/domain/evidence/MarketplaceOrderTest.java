@@ -58,6 +58,13 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void aNameCutBeforeItsModelIsNotCalledAbsentFromTheShop() {
+        String key = lines(review(first(Kind.DISCOUNT)), 0).getLast().key();
+        assertThat(review(first(Kind.DISCOUNT)).questions()).filteredOn(q -> q.field() == Field.PRODUCT && key.equals(q.scope())).singleElement()
+                .satisfies(q -> assertThat(q.reason()).contains("обрезано").doesNotContain("магазине нет"));
+    }
+
+    @Test
     void theOldPriceMayBeNamedAsItIs() {
         ReviewResult r = review(first(Kind.STRUCK_PRICE), second(Kind.UNKNOWN));
         assertThat(r.documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);

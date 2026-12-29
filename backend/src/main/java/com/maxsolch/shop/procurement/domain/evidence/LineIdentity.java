@@ -188,7 +188,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
 
     String why() {
         if (match.outcome() == Outcome.NONE) {
-            return match.near().isEmpty() ? "Такого товара в магазине нет." : "Точно такой карточки нет, есть похожие.";
+            return cut() ? "Название на скрине обрезано, модель не видна. Выберите карточку сами." : match.near().isEmpty() ? "Такого товара в магазине нет." : "Точно такой карточки нет, есть похожие.";
         }
         if (match.outcome() == Outcome.EXACT) {
             return "Название прочитано по-разному.";
@@ -204,6 +204,12 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         String card = labels(first, first::silent);
         return first.missing().isEmpty() ? "В названиях есть отличия." : !order.isEmpty() ? "В заказе не указано: " + order + "."
                 : !card.isEmpty() ? "В карточке не указано: " + card + "." : "Проверьте: " + labels(first, f -> true) + ".";
+    }
+
+    /** The shop itself shortened the name before its model: nothing can be said about the catalogue. */
+    private boolean cut() {
+        String title = name.value() == null ? "" : name.value().strip();
+        return (title.endsWith("…") || title.endsWith("...")) && Printed.codes(title).isEmpty();
     }
 
     private static String labels(Candidate c, java.util.function.Predicate<Feature> which) {
