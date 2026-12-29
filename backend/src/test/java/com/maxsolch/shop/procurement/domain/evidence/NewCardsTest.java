@@ -145,6 +145,17 @@ class NewCardsTest {
         assertThat(lines()).allSatisfy(l -> assertThat(l.proofs().get(Field.PRODUCT).status()).isEqualTo(Proof.Status.BLOCKED));
     }
 
+    @Test
+    void aNewCardForGoodsTheShopHasNeedsAReasonEvenWhenAVagueCardFitsToo() {
+        offer(null, "QX3C7A4F Black", null);
+        shop.add(new ShopItem(new UUID(0, 2), null, PARSER.offer("Товар 1802967f", null), false));
+        fresh("a", "QX3C7A4F", "Black");
+
+        Line l = lines().getFirst();
+        assertThat(l.match().candidates()).hasSize(2);
+        assertThat(l.proofs().get(Field.PRODUCT).status()).isEqualTo(Proof.Status.BLOCKED);
+    }
+
     private void fresh(String key, String title, String variant) {
         line(key, title, variant, "NEW");
     }

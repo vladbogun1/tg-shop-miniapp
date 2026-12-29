@@ -48,6 +48,11 @@ public final class CatalogMatcher {
         public ShopItem exact() {
             return outcome == Outcome.EXACT ? candidates.getFirst().offer() : null;
         }
+
+        /** The shop has this very execution, though a vaguer card may stand next to it. @param product null — of any card */
+        boolean has(UUID product) {
+            return candidates.stream().anyMatch(c -> c.exact() && !c.offer().archived() && (product == null || c.offer().productId().equals(product)));
+        }
     }
 
     private final Dictionary dictionary;

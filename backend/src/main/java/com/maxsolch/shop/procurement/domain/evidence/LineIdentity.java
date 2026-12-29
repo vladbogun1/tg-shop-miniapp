@@ -70,7 +70,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
     }
 
     private static LineIdentity chosen(ParsedVariant facts, Match match, Choice c, Proof name, Field asks, String reason, Tools t) {
-        Set<String> differs = c.fresh() && c.productId() != null ? variantDiffers(facts, match, c.productId(), t) : c.fresh() ? match.outcome() == Outcome.EXACT ? Set.of("такая карточка в магазине уже есть") : Set.of()
+        Set<String> differs = c.fresh() && c.productId() != null ? variantDiffers(facts, match, c.productId(), t) : c.fresh() ? match.has(null) ? Set.of("такая карточка в магазине уже есть") : Set.of()
                 : differs(facts, c.productId(), c.variantId(), t);
         Status s = differs.isEmpty() || reason != null ? Status.MANUAL : Status.BLOCKED;
         return new LineIdentity(facts, match, c, name, asks, new Proof(Field.PRODUCT, s, id(c), reason == null ? "chosen" : "chosen-with-reason", List.copyOf(differs)), differs);
@@ -78,7 +78,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
 
     /** A variant to be added: there is none like it yet, and the card itself is the same thing. */
     private static Set<String> variantDiffers(ParsedVariant facts, Match match, java.util.UUID product, Tools t) {
-        if (match.outcome() == Outcome.EXACT && match.exact().productId().equals(product)) {
+        if (match.has(product)) {
             return Set.of("такой вариант уже есть");
         }
         return t.offers().stream().filter(o -> o.productId().equals(product)).map(o -> t.matcher().familyDifferences(facts, o.facts()))
