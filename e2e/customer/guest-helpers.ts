@@ -22,12 +22,19 @@ export async function guestCheckout(on: boolean): Promise<void> {
   }
 }
 
+/** The checkout asks first: sign in or go on without it. */
+export async function openGuestForm(page: Page): Promise<void> {
+  await page.goto("/checkout");
+  await page.getByRole("link", { name: "Продовжити без входу" }).click();
+  await expect(page).toHaveURL(/\/checkout\?guest=1$/);
+}
+
 /** Places an order with the 100 ₴ prepayment and stays on its page; returns the order id. */
 export async function placeGuestOrder(page: Page, email: string): Promise<string> {
   // The seed has ten caps for the whole run: the one ordered here is added first, so the other specs keep theirs.
   await query("UPDATE products SET stock = stock + 1 WHERE slug = ?", ["e2e-kepka"]);
   await addToCartFromProduct(page, "e2e-kepka");
-  await page.goto("/checkout");
+  await openGuestForm(page);
   await fillCheckoutContactsAndBranch(page);
   await page.getByRole("radio", { name: /Предоплата 100/ }).click();
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);

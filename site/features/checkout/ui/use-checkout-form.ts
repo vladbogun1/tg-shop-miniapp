@@ -29,6 +29,7 @@ import { api } from "@/lib/api";
 import { guestOrderPath, orderPath } from "@/lib/order-paths";
 import { webPlatform } from "@/lib/platform";
 import { cartAfterOrder, flushCart, useCart, useCartSubtotal, useCartValidation } from "@/features/cart";
+import { checkoutLoginPath } from "../model/entry";
 import { keepFormDraft } from "../model/form-draft";
 import { guestTabs, overGuestLimit } from "../model/guest-rules";
 import { firstInvalidSection } from "../model/sections";
@@ -115,7 +116,7 @@ export function useCheckoutForm(guest: GuestOffer | null, onPlaced: (orderId: st
   /** Off to sign in and back here: the cart is merged by the sign-in, the typed fields wait in this tab. */
   function signIn() {
     keepFormDraft({ phone, comment, delivery: d.draft });
-    router.push(href(`/login?next=${encodeURIComponent(href("/checkout"))}`));
+    router.push(checkoutLoginPath(href));
   }
 
   function submit() {

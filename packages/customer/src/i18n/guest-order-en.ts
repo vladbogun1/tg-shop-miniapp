@@ -2,8 +2,17 @@
 import type { guestOrderRu } from "./guest-order-ru";
 
 export const guestOrderEn: Record<keyof typeof guestOrderRu, string> = {
-  "guest.notice.title": "Ordering without signing in",
-  "guest.notice.text": "Fill in the form — we'll e-mail you the status, the receipt and a link to the order. Delivery to a Nova Poshta branch or parcel locker, payment online: in full or a prepayment.",
+  "guest.choice.title": "How would you like to order?",
+  "guest.choice.telegram.title": "Sign in with Telegram",
+  "guest.choice.telegram.1": "Updates and receipts come to the bot",
+  "guest.choice.telegram.2": "Gifts, promo codes and bonuses",
+  "guest.choice.telegram.3": "Pickup, courier or Nova Poshta",
+  "guest.choice.telegram.button": "Sign in",
+  "guest.choice.guest.title": "Without signing in",
+  "guest.choice.guest.1": "Status and receipt by e-mail",
+  "guest.choice.guest.2": "Nova Poshta branch or parcel locker",
+  "guest.choice.guest.3": "Pay online: in full or a prepayment",
+  "guest.choice.guest.button": "Continue without signing in",
   "guest.notice.login": "Have Telegram? Sign in to get updates in the bot, plus gifts, promo codes, pickup and courier delivery.",
   "guest.notice.loginButton": "Sign in with Telegram",
   "guest.email.label": "E-mail",

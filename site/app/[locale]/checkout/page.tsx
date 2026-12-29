@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CheckoutView } from "@/features/checkout";
 import { checkoutTextsOf } from "@/features/checkout/server/texts";
 import { guestTextsOf } from "@/features/guest-order/server/texts";
@@ -22,7 +23,10 @@ export default async function CheckoutPage({ params }: { params: LocaleParams })
   return (
     <CheckoutTextsProvider texts={checkoutTextsOf(locale)}>
       <GuestTextsProvider texts={guestTextsOf(locale)}>
-        <CheckoutView />
+        {/* useSearchParams (?guest=1) needs a Suspense boundary on a statically rendered page. */}
+        <Suspense fallback={<div className="min-h-dvh" />}>
+          <CheckoutView />
+        </Suspense>
       </GuestTextsProvider>
     </CheckoutTextsProvider>
   );
