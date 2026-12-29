@@ -1,6 +1,5 @@
 "use client";
 
-import { errorMessage } from "@shop/core/errors";
 import { QUERY_PRESETS } from "@shop/core/query";
 import { toast } from "@shop/ui/toast";
 import { useApiMutation } from "@shop/ui/mutation";
@@ -10,7 +9,7 @@ import { isAuthenticated } from "@/lib/session";
 import { costingApi, preordersApi } from "./api";
 import { procurementKeys } from "./keys";
 import { releaseSummary, sumReleases } from "./model/demand";
-import type { Batch, BatchRequest, Demand, ProductCost, Supplier } from "./model/types";
+import type { Demand, ProductCost } from "./model/types";
 
 const DEMAND_STALE_MS = 60_000;
 
@@ -50,20 +49,6 @@ export function useFinanceAccess(): boolean {
   return q.data?.finance === true;
 }
 
-export function useSuppliers(enabled = true) {
-  return useQuery({ queryKey: procurementKeys.suppliers(), queryFn: preordersApi.suppliers, enabled });
-}
-
-/** Память поставщика «Поставки с ИИ»; без поставщика — пусто. */
-export function useSupplierAliases(supplierId: number | null) {
-  return useQuery({
-    queryKey: procurementKeys.aliases(supplierId ?? 0),
-    queryFn: () => preordersApi.aliases(supplierId as number),
-    enabled: supplierId != null,
-    retry: false,
-  });
-}
-
 /** Очередь по товару (все варианты). */
 export function useProductSubscribers(productId: string, enabled: boolean) {
   return useQuery({
@@ -82,17 +67,6 @@ export function useRemoveSubscriber() {
   });
 }
 
-export function useCreateSupplier(handlers: { onCreated?: (s: Supplier) => void; onError?: (message: string) => void }) {
-  return useApiMutation({
-    mutationFn: (body: { name: string; note: string | null }) => preordersApi.createSupplier(body),
-    invalidate: [procurementKeys.suppliers()],
-    success: "Поставщик добавлен",
-    toastOnError: false,
-    onSuccess: (s) => handlers.onCreated?.(s),
-    onError: (e) => handlers.onError?.(errorMessage(e, undefined, "Не удалось сохранить")),
-  });
-}
-
 /** Раздать брони по строкам «Чего ждут»: одна строка — один запрос, результаты суммируются. */
 export function useReleaseDemand() {
   return useApiMutation({
@@ -106,18 +80,5 @@ export function useReleaseDemand() {
     onSuccess: (res) => {
       (res.heldPeople > 0 ? toast.success : toast.info)(releaseSummary(res));
     },
-  });
-}
-
-/** Создать или сохранить поставку. Ошибка — не тостом, а в подвале формы (`onError`). */
-export function useSaveBatch(handlers: { onSaved: (b: Batch) => void; onError: (message: string) => void }) {
-  return useApiMutation({
-    mutationFn: ({ id, body }: { id: number | null; body: BatchRequest }) =>
-      id != null ? preordersApi.update(id, body) : preordersApi.create(body),
-    invalidate: [procurementKeys.preordersRoot()],
-    success: (_b, v) => (v.id != null ? "Поставка сохранена" : "Поставка создана"),
-    toastOnError: false,
-    onSuccess: (b) => handlers.onSaved(b),
-    onError: (e) => handlers.onError(errorMessage(e, undefined, "Не удалось сохранить")),
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-/** «Ждут» по товару (все варианты): живая очередь первой, плюс «Заказать у завода». */
+/** «Ждут» по товару (все варианты): живая очередь первой, плюс новая поставка с этим товаром. */
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { Factory } from "lucide-react";
@@ -30,7 +30,7 @@ export function WaitersModal({ open, onClose, productId, title }: { open: boolea
               router.push(`/supplies/new?product=${encodeURIComponent(productId)}`);
             }}
           >
-            Заказать у завода
+            Заказать
           </Button>
         </>
       }

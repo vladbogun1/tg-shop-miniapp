@@ -1,16 +1,16 @@
 "use client";
 
-/** Очередь на поставку/товар: кто ждёт, сколько, в каком статусе; «убрать из очереди». */
+/** Очередь на товар: кто ждёт, сколько, в каком статусе; «убрать из очереди». */
 import { useConfirm } from "@shop/ui/confirm";
 import { BellOff, X } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateTime } from "@shop/core/time";
-import { SUB_STATUS_LABEL, SUB_STATUS_TONE, isLiveSub, lineTitle, sourceLabel } from "../model/batch";
+import { SUB_STATUS_LABEL, SUB_STATUS_TONE, isLiveSub, sourceLabel } from "../model/queue";
 import type { Subscriber } from "../model/types";
 import { useRemoveSubscriber } from "../queries";
 
-export function SubscribersList({ subs, showLine }: { subs: Subscriber[]; /** Показывать товар в строке (список по товару/поставке). */ showLine?: boolean }) {
+export function SubscribersList({ subs }: { subs: Subscriber[] }) {
   const confirm = useConfirm();
   const remove = useRemoveSubscriber();
 
@@ -43,7 +43,7 @@ export function SubscribersList({ subs, showLine }: { subs: Subscriber[]; /** П
               {s.username && <span className="ml-1.5 font-normal text-[var(--text-muted)]">@{s.username}</span>}
             </div>
             <div className="tabular truncate text-[12px] text-[var(--text-faint)]">
-              {showLine && <>{lineTitle(s.productTitle, s.variantName)} · </>}
+              {s.variantName && <>{s.variantName} · </>}
               встал {formatDateTime(s.createdAt)} · {sourceLabel(s.source)}
               {s.orderId && (
                 <>

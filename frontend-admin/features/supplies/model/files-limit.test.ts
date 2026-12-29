@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admitFiles, admitMessages, MAX_FILE_BYTES, percent, picturesCounter } from "./files-limit";
+import { admitFiles, admitMessages, MAX_FILE_BYTES, percent } from "./files-limit";
 
 const f = (name: string, size = 1000) => ({ name, size });
 
@@ -29,8 +29,7 @@ describe("limit of 10 pictures per task", () => {
     expect(admitMessages(admitFiles([f("a")], 0), 0)).toEqual([]);
   });
 
-  it("counter and percent", () => {
-    expect(picturesCounter(3, 2)).toBe("5 из 10 картинок");
+  it("percent", () => {
     expect(percent(0.456)).toBe("46 %");
     expect(percent(1.2)).toBe("100 %");
   });

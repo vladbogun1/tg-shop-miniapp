@@ -1,6 +1,6 @@
 "use client";
 
-/** «Скачать CSV» со списком ждущих (по поставке или по товару/варианту). */
+/** «Скачать CSV» со списком ждущих (всех или по товару/варианту). */
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { Download } from "lucide-react";

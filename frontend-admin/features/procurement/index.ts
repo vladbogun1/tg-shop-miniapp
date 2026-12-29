@@ -1,54 +1,13 @@
-/** Публичный API фичи «Поставки и закупка»: общий слой для экранов поставок, карточки товара и заказа. */
-export { costingApi, fetchWithToken, preordersApi } from "./api";
+/** Публичный API фичи «Закупка и очередь»: кто ждёт товар, себестоимость и партии. Сами поставки — `@/features/supplies`. */
+export { costingApi } from "./api";
 export { procurementKeys } from "./keys";
-export { ALLOCATIONS, EXPENSE_KINDS, LOT_KIND_LABEL, expenseKindLabel, inputToMinor, minorToInput } from "./model/costing";
-export {
-  BATCH_STATUS_LABEL,
-  BATCH_STATUS_TONE,
-  CURRENCIES,
-  DISTRIBUTIONS,
-  ETA_MODES,
-  SUB_STATUS_LABEL,
-  SUB_STATUS_TONE,
-  costUahMinor,
-  etaText,
-  fmtDay,
-  fxToInput,
-  inputToFx,
-  isLiveSub,
-  isOpenStatus,
-  isoInDays,
-  lineTitle,
-  sortBySize,
-  sourceLabel,
-  weeksUntil,
-} from "./model/batch";
-export { CANCEL_REASON_MAX, cancelBody, cancelReasonTooLong, type CancelBatchInput } from "./model/cancel";
-export { demandOfProduct, demandRowsOfProduct, peopleOfRows, releaseSummary, sumReleases } from "./model/demand";
-export type { BatchPreset, PickedProduct, SeedLine } from "./model/batch-form";
-export type * from "./model/types";
-export {
-  useDemand,
-  useFinanceAccess,
-  useProductCost,
-  useSupplierAliases,
-  useSuppliers,
-} from "./queries";
-export {
-  shelfLots,
-  stockSummary,
-  type ShelfLot,
-  type StockSummary,
-} from "./model/lots";
-export { openExpenseFile, downloadSubscribersCsv } from "./files";
-export { BatchFormModal, type ProductPicker } from "./ui/BatchFormModal";
+export { demandOfProduct } from "./model/demand";
+export { lineTitle } from "./model/queue";
+export type { Demand, ProductCost, Reconcile } from "./model/types";
+export { useDemand, useFinanceAccess, useProductCost } from "./queries";
 export { CsvButton } from "./ui/CsvButton";
-export { FactoryOrderLine } from "./ui/FactoryOrder";
 export { ProductLotsPanel } from "./ui/lots/ProductLotsPanel";
 export { StockLotsBlock } from "./ui/lots/StockLotsBlock";
-export { ReleaseButton, useReleaseAction } from "./ui/ReleaseButton";
-export { SubscribersList } from "./ui/SubscribersList";
-export { SupplierModal } from "./ui/SupplierModal";
+export { ReleaseButton } from "./ui/ReleaseButton";
 export { WaitBadge, WaitLine } from "./ui/WaitBadge";
-export { WaitersModal } from "./ui/WaitersModal";
 export { WantedWidget } from "./ui/WantedWidget";

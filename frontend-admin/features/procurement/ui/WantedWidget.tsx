@@ -12,7 +12,7 @@ import { ActionSheet } from "@/components/ui/ActionSheet";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { useMediaQuery } from "@shop/ui/use-media";
-import { lineTitle } from "../model/batch";
+import { lineTitle } from "../model/queue";
 import { peopleOfRows } from "../model/demand";
 import type { Demand } from "../model/types";
 import { useDemand } from "../queries";

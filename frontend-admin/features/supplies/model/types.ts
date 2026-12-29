@@ -9,7 +9,6 @@ type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
 export type SupplyPhase = Schemas["SupplyView"]["phase"];
 export type SupplyStep = Schemas["SupplyView"]["nextAction"];
-export type SupplyBlocker = Schemas["SupplyView"]["blockers"][number];
 export type SupplyField = NonNullable<Schemas["EditCommand"]["field"]>;
 export type SupplyFields = Partial<Record<SupplyField, string>>;
 /** То, что прочитано со скрина и чем это подтверждено, — по полю документа или строки. */

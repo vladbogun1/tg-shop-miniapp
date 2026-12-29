@@ -1,6 +1,6 @@
 import { formatNumber, toMajor } from "@shop/core/money";
 import { toPercent } from "@shop/core/percent";
-import { fmtDay } from "./batch";
+import { fmtDay } from "./queue";
 import type { Lot } from "./types";
 
 /**

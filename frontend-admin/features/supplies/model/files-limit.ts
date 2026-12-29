@@ -44,11 +44,6 @@ function names(list: readonly { name: string }[]): string {
   return list.length > 3 ? `${shown} и ещё ${list.length - 3}` : shown;
 }
 
-/** Подпись счётчика: «3 из 10 картинок». */
-export function picturesCounter(onServer: number, queued: number): string {
-  return `${onServer + queued} из ${MAX_PICTURES} картинок`;
-}
-
 /** Доля отправленного (0…1) → целые проценты 0…100 (не деньги: шкала полосы загрузки). */
 const WHOLE = 100;
 export function percentOf(sent: number): number {
