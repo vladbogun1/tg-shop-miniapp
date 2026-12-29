@@ -4,6 +4,7 @@
  * Runs in both projects: Chromium (desktop) and WebKit (iPhone).
  */
 import { expect, test } from "./fixtures.js";
+import { collectPageErrors } from "./page-errors.js";
 import { SITE_URL } from "../env.js";
 
 const LOADS = 10;
@@ -19,8 +20,7 @@ for (const { prefix, locale } of [
 
       test(`${LOADS} завантажень без помилок React`, async ({ page: p }) => {
         test.setTimeout(180_000);
-        const errors: string[] = [];
-        p.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(p);
         p.on("console", (m) => {
           if (m.type() === "error" && /hydrat|#418|#423|#425/i.test(m.text())) errors.push(m.text());
         });
