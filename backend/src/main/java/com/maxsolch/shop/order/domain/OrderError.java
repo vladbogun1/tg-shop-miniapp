@@ -195,7 +195,9 @@ public enum OrderError implements ErrorCode {
     MERGE_DIFFERENT_SELLERS,
     SELLER_CHANGE_NOT_OPEN,
     /** {0} — the reason, from the module that holds it. */
-    SELLER_CHANGE_BLOCKED;
+    SELLER_CHANGE_BLOCKED,
+    /** «Отложить»: nothing is awaited online (paid, approved, closed or paid on delivery). */
+    POSTPONE_NOT_WAITING;
 
     private final String code;
 

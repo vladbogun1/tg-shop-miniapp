@@ -22,6 +22,8 @@ public record OrderCardDto(
         long receivedMinor,
         /** Deadline to pay online; null for orders placed before online payment existed. */
         @Nullable Instant paymentDueAt,
+        /** The admin agreed to wait for the money and it has not come yet (V128): the card is blue. */
+        boolean paymentPostponed,
         /** Still to pay online right now (0 once the online part — whole order or prepayment — is covered). */
         long amountDueMinor,
         /** MINIAPP | WEB | ADMIN — where the order was placed. */

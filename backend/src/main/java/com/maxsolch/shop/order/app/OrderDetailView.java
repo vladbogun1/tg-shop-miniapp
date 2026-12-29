@@ -9,6 +9,7 @@ import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderPaymentState;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.infra.OrderMoneyMovementRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -231,6 +232,7 @@ class OrderDetailView {
                 .sellerName(seller.name())
                 .archivedAt(o.getArchivedAt())
                 .guest(o.isGuest())
+                .paymentPostponed(PaymentPostponement.active(o))
                 .archivedBy(o.getArchivedBy())
                 .archiveReason(o.getArchiveReason())
                 .returnStatus(o.getReturnStatus())
