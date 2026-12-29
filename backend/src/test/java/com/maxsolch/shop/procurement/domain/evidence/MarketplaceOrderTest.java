@@ -223,6 +223,19 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void anEmptyEdgeOfAPictureIsNoRepeatOfTheGoodsAbove() {
+        Block edge = new Block(Kind.ITEM, "PDF Посібник", new Box(70, 0, 967, 43), null, null, null, null, null, null, null, null, null, null, null, "item", null, true, false);
+        ReadPage one = first(Kind.STRUCK_PRICE);
+        ReadPage two = new ReadPage("p61", 1, List.of(item("Ігрова механічна клавіатура A…", "Озеро Зелене", "x1", "45,36$", 200)), List.of());
+        List<Block> seen = new ArrayList<>(two.blocks());
+        seen.addFirst(edge);
+        ReviewResult r = reviewed(List.of(new PageReadings("p60", one, one, null), new PageReadings("p61", two, new ReadPage("p61", 2, seen, List.of()), null)));
+        assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 1);
+        assertThat(r.documents().getFirst().totalMinor()).isEqualTo(11951L);
+        assertThat(r.questions()).extracting(Question::field).contains(Field.HOLE).doesNotContain(Field.REPEAT, Field.QTY, Field.UNIT);
+    }
+
+    @Test
     void oneMoreGoodsInAnUnreadPlaceIsALineToFillIn() {
         ReadPage p = new ReadPage("p60", null, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "10,00$", 200)), List.of(new Unread(new Box(30, 500, 970, 600), null, "POSSIBLE_ITEM")));
         Question hole = review(p).questions().stream().filter(q -> q.field() == Field.HOLE).findFirst().orElseThrow();

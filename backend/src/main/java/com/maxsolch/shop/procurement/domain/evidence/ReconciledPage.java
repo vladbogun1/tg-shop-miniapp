@@ -41,9 +41,12 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
                     currency, scope, included, cutTop, cutBottom, one, disputed, looked);
         }
 
-        /** Only a name, seen by one of the readers: more likely a notice of the shop than goods. */
+        /**
+         * Only a name, seen by one of the readers: more likely a notice of the shop than goods. A name cut by the edge may go on at the
+         * next picture; an edge where not even a name is seen has nothing to go on with.
+         */
         boolean nameOnly() {
-            return item() && !cutTop && !cutBottom && !(title.by().containsKey(Seen.Source.A) && title.by().containsKey(Seen.Source.B))
+            return item() && (title.empty() || !cutTop && !cutBottom) && !(title.by().containsKey(Seen.Source.A) && title.by().containsKey(Seen.Source.B))
                     && variant.empty() && sku.empty() && qty.empty() && unit.empty() && total.empty();
         }
 
