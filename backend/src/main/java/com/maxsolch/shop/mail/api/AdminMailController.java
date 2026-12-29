@@ -2,8 +2,9 @@ package com.maxsolch.shop.mail.api;
 
 import com.maxsolch.shop.mail.app.MailAccount;
 import com.maxsolch.shop.mail.app.Mailer;
-import com.maxsolch.shop.mail.app.ResendAccount;
+import com.maxsolch.shop.mail.app.RelayAccounts;
 import com.maxsolch.shop.mail.app.TestLetter;
+import com.maxsolch.shop.mail.domain.Relay;
 import com.maxsolch.shop.platform.security.RequiredAdmin;
 import com.maxsolch.shop.platform.security.RequiredSuperAdmin;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,23 +42,23 @@ public class AdminMailController {
     }
 
     /** Checked in the service, like the mailbox. */
-    public record ResendRequest(@Size(max = 254) String address, String key) {
+    public record RelayRequest(@Size(max = 254) String address, String key) {
 
         @Override
         public String toString() {
-            return "ResendRequest[" + address + "]";
+            return "RelayRequest[" + address + "]";
         }
     }
 
     private final Mailer mailer;
     private final MailAccount account;
-    private final ResendAccount resend;
+    private final RelayAccounts relays;
     private final TestLetter test;
 
-    public AdminMailController(Mailer mailer, MailAccount account, ResendAccount resend, TestLetter test) {
+    public AdminMailController(Mailer mailer, MailAccount account, RelayAccounts relays, TestLetter test) {
         this.mailer = mailer;
         this.account = account;
-        this.resend = resend;
+        this.relays = relays;
         this.test = test;
     }
 
@@ -82,19 +84,19 @@ public class AdminMailController {
         return mailer.status();
     }
 
-    @PutMapping("/resend")
+    @PutMapping("/relays/{relay}")
     @RequiredSuperAdmin
-    @Operation(summary = "Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted")
-    public Mailer.Status connectResend(@Valid @RequestBody ResendRequest body) {
-        resend.connect(body.address(), body.key());
+    @Operation(summary = "Send through this mailing service: mails a check letter to the shop's mailbox and, when the service takes it, stores the key encrypted")
+    public Mailer.Status connectRelay(@PathVariable Relay relay, @Valid @RequestBody RelayRequest body) {
+        relays.connect(relay, body.address(), body.key());
         return mailer.status();
     }
 
-    @DeleteMapping("/resend")
+    @DeleteMapping("/relays/{relay}")
     @RequiredSuperAdmin
-    @Operation(summary = "Forget the Resend key; letters go from the shop's mailbox")
-    public Mailer.Status disconnectResend() {
-        resend.disconnect();
+    @Operation(summary = "Forget the service's key; letters go another way")
+    public Mailer.Status disconnectRelay(@PathVariable Relay relay) {
+        relays.disconnect(relay);
         return mailer.status();
     }
 
