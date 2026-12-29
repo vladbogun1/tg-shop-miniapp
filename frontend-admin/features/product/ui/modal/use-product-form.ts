@@ -1,16 +1,15 @@
 "use client";
 
 import type { CardStatus } from "@shop/core/catalog";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLatest } from "@shop/ui/use-latest";
-import type { LotSourceAnswer } from "@/features/procurement";
-import { initialCardStatus, initialForm, stockBaseOf, type ProductForm, type StockBase } from "../../model/form";
+import { initialCardStatus, initialForm, type ProductForm } from "../../model/form";
 import { S, STEPS, type ProductStepKey } from "../../model/steps";
 import type { AdminProduct } from "../../model/types";
 
 /**
  * Состояние окна товара: значения формы, снимок для проверки «есть несохранённые правки», шаг мастера,
- * остатки, с которыми открыли форму (их проверяет сервер), статус карточки.
+ * статус карточки.
  */
 export function useProductForm(open: boolean, product: AdminProduct | null, initialStep: ProductStepKey | undefined) {
   const [step, setStep] = useState(0);
@@ -21,20 +20,8 @@ export function useProductForm(open: boolean, product: AdminProduct | null, init
   const [confirmClose, setConfirmClose] = useState(false);
   const [cardStatus, setCardStatus] = useState<CardStatus>("DRAFT");
   const [showMissing, setShowMissing] = useState(false);
-  // «Откуда +N шт?» на шаге «Цена и склад», по строке склада (`LotRaise.key`): ответы уходят после сохранения товара.
-  const [lotSources, setLotSources] = useState<Record<string, LotSourceAnswer>>({});
-  const setLotSource = (key: string, a: LotSourceAnswer | null) =>
-    setLotSources((m) => {
-      const next = { ...m };
-      if (a) next[key] = a;
-      else delete next[key];
-      return next;
-    });
-
-  // С чем открыли форму: по нему считается «есть несохранённые правки», а остатки — это `expectedStock`,
-  // который проверяет сервер (после 409 заменяются свежими числами).
+  // С чем открыли форму: по нему считается «есть несохранённые правки».
   const [initialSnapshot, setInitialSnapshot] = useState("");
-  const baseStockRef = useRef<StockBase>({ stock: 0, variants: {} });
 
   useEffect(() => {
     if (!open) return;
@@ -44,11 +31,9 @@ export function useProductForm(open: boolean, product: AdminProduct | null, init
     setDir(1);
     setConfirmClose(false);
     setShowMissing(false);
-    setLotSources({});
     setF(fresh);
     setCardStatus(initialCardStatus(product));
     setInitialSnapshot(JSON.stringify(fresh));
-    baseStockRef.current = stockBaseOf(fresh);
   }, [open, product, initialStepRef]);
 
   const set = <K extends keyof ProductForm>(k: K, v: ProductForm[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -77,9 +62,6 @@ export function useProductForm(open: boolean, product: AdminProduct | null, init
     setCardStatus,
     showMissing,
     setShowMissing,
-    baseStockRef,
-    lotSources,
-    setLotSource,
   };
 }
 

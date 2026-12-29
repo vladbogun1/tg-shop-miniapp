@@ -4,15 +4,11 @@ import {
   createBody,
   createErrors,
   editBody,
-  effectiveStockOf,
   firstCreateError,
   initialForm,
   isCompareAtInvalid,
   stepError,
   stepValid,
-  stockBaseOf,
-  stockDrop,
-  stockRaiseRows,
 } from "./form";
 import { S } from "./steps";
 import { product } from "./test-helpers";
@@ -38,9 +34,9 @@ const full = product({
 });
 
 describe("initialForm", () => {
-  it("новый товар: пустая форма, состояние NEW, остаток 0", () => {
+  it("новый товар: пустая форма, состояние NEW", () => {
     const f = initialForm(null);
-    expect(f).toMatchObject({ title: "", priceMajor: "", stock: "0", active: false, condition: "NEW", categoryId: "", variants: [], imageKeys: [] });
+    expect(f).toMatchObject({ title: "", priceMajor: "", active: false, condition: "NEW", categoryId: "", variants: [], imageKeys: [] });
     expect(f.brand).toEqual({ id: null, name: "" });
   });
   it("правка: деньги в гривнах, фото по sortOrder без пустых, id вариантов сохраняются", () => {
@@ -53,42 +49,10 @@ describe("initialForm", () => {
   });
 });
 
-describe("остатки", () => {
-  it("stockBaseOf и effectiveStockOf: с вариантами — сумма вариантов", () => {
-    const f = initialForm(full);
-    expect(stockBaseOf(f)).toEqual({ stock: 4, variants: { v1: 3 } });
-    expect(effectiveStockOf(f)).toBe(3);
-  });
-  it("stockDrop без вариантов и с вариантами", () => {
-    const f = { ...initialForm(product({ stock: 5 })), stock: "2" };
-    expect(stockDrop(f, { stock: 5, variants: {} })).toBe(3);
-    const fv = initialForm(full);
-    fv.variants[0].stock = 1;
-    expect(stockDrop(fv, stockBaseOf(initialForm(full)))).toBe(2);
-  });
-  it("stockRaiseRows: товар без вариантов, выросший вариант и новый вариант с названием", () => {
-    const f = { ...initialForm(product({ stock: 5 })), stock: "8" };
-    expect(stockRaiseRows(f, { stock: 5, variants: {} })).toEqual([{ key: "", variantId: null, name: null, units: 3 }]);
-    expect(stockRaiseRows({ ...f, stock: "4" }, { stock: 5, variants: {} })).toEqual([]);
-    const fv = initialForm(full);
-    fv.variants = [
-      { ...fv.variants[0], stock: 5 },
-      { name: " Белая ", stock: 2 } as never,
-      { name: "", stock: 4 } as never,
-    ];
-    expect(stockRaiseRows(fv, { stock: 3, variants: { v1: 3 } })).toEqual([
-      { key: "v1", variantId: "v1", name: "Чёрная", units: 2 },
-      { key: "new:1", variantId: null, name: "Белая", units: 2 },
-    ]);
-  });
-});
-
 describe("editBody", () => {
-  const base = { base: { stock: 5, variants: {} }, attrKeys: null, stockReason: null };
-  it("остаток уходит только если менялся, вместе с expectedStock", () => {
-    const f = initialForm(product({ stock: 5 }));
-    expect(editBody(f, base)).not.toHaveProperty("stock");
-    expect(editBody({ ...f, stock: "3" }, base)).toMatchObject({ stock: 3, expectedStock: 5 });
+  const base = { attrKeys: null };
+  it("остаток карточкой не меняют", () => {
+    expect(editBody(initialForm(product({ stock: 5 })), base)).not.toHaveProperty("stock");
   });
   it("в характеристиках остаются только ключи схемы категории", () => {
     const f = { ...initialForm(product()), specs: { dpi: 1, junk: 2 } as never };
@@ -101,30 +65,28 @@ describe("editBody", () => {
     expect(editBody({ ...f, brand: { id: null, name: " Новый " } }, base)).toMatchObject({ brandName: "Новый" });
     expect(editBody(f, base)).toMatchObject({ brandId: "" });
   });
-  it("примечание к состоянию очищается у NEW; причина списания и overrides попадают в тело", () => {
+  it("примечание к состоянию очищается у NEW; overrides попадают в тело", () => {
     const f = { ...initialForm(product()), conditionNote: "x" };
     expect(editBody(f, base).conditionNote).toBe("");
-    const body = editBody(f, { ...base, stockReason: { reason: "DEFECT", note: "n" } }, { active: false });
-    expect(body).toMatchObject({ stockReason: "DEFECT", stockNote: "n", active: false });
+    expect(editBody(f, base, { active: false })).toMatchObject({ active: false });
   });
-  it("варианты: пустые имена отбрасываются, неизменённые идут без остатка", () => {
+  it("варианты: пустые имена отбрасываются, сохранённые идут без остатка, новый — с нуля", () => {
     const f = initialForm(full);
-    f.variants.push({ name: "  ", stock: 1 });
-    const body = editBody(f, { ...base, base: stockBaseOf(initialForm(full)) });
-    expect(body.variants).toEqual([{ id: "v1", name: "Чёрная" }]);
+    f.variants.push({ name: "  ", stock: 1 }, { name: " Белая ", stock: 2 });
+    expect(editBody(f, base).variants).toEqual([{ id: "v1", name: "Чёрная" }, { name: "Белая", stock: 0 }]);
   });
 });
 
 describe("createBody / createErrors", () => {
-  it("создание скрытое, остаток — эффективный", () => {
-    const f = { ...initialForm(null), title: " Новый ", priceMajor: "10", stock: "3", categoryId: "c1" };
-    expect(createBody(f)).toMatchObject({ title: "Новый", priceMinor: 1000, stock: 3, active: false, currency: "UAH" });
+  it("создание скрытое и без штук", () => {
+    const f = { ...initialForm(null), title: " Новый ", priceMajor: "10", categoryId: "c1" };
+    expect(createBody(f)).toMatchObject({ title: "Новый", priceMinor: 1000, stock: 0, active: false, currency: "UAH" });
   });
   it("ошибки по порядку полей", () => {
     const errors = createErrors(initialForm(null), true);
     expect(firstCreateError(errors)).toBe("Укажите название");
     expect(errors).toMatchObject({ category: "Выберите категорию", price: "Укажите цену больше 0" });
-    expect(createErrors({ ...initialForm(null), title: "a", categoryId: "c", priceMajor: "1", stock: "1" }, false).category).toBe("Выберите подкатегорию");
+    expect(createErrors({ ...initialForm(null), title: "a", categoryId: "c", priceMajor: "1" }, false).category).toBe("Выберите подкатегорию");
     expect(firstCreateError(createErrors({ ...initialForm(null), title: "a", categoryId: "c", priceMajor: "1" }, true))).toBeUndefined();
   });
 });

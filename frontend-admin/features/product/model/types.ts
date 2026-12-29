@@ -47,13 +47,8 @@ export interface ProductWriteRequest {
   priceMinor: number;
   currency: string;
   /** Не задан — сохранить остаток как есть (админ его не трогал; заказы могли его сдвинуть). */
+  /** Только при создании и только 0: штуки приходят поставкой или через «Исправить остаток». */
   stock?: number;
-  /** Остаток на момент открытия формы; изменённый `stock` поверх сдвинутого значения → 409 STOCK_CONFLICT. */
-  expectedStock?: number;
-  /** Обязателен, если `stock` или остаток варианта уменьшается: DEFECT | INVENTORY | MISSORT | SOLD_OFFLINE | OTHER. */
-  stockReason?: string;
-  /** Текст списания; обязателен для OTHER. */
-  stockNote?: string;
   active: boolean;
   imageKeys: string[];
   /** Листовая категория; для нового товара обязательна. null — оставить, "" — убрать. */
@@ -71,7 +66,7 @@ export interface ProductWriteRequest {
    * Существующие варианты ОБЯЗАНЫ нести id: без него сервер сопоставит только по названию, и переименование
    * удалило бы строку и создало новую — а это ломало сохранённые корзины и ссылки в прошлых заказах.
    */
-  variants: { id?: string; name: string; stock?: number; expectedStock?: number }[];
+  variants: { id?: string; name: string; stock?: number }[];
   /** Публичный сайт. Пустой slug — сгенерировать из названия; не заданные поля остаются как были. */
   slug?: string;
   /** «Старая цена» (в копейках); 0 — убрать. */

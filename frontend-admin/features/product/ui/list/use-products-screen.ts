@@ -31,6 +31,7 @@ import { STEP_KEYS, type ProductStepKey } from "../../model/steps";
 import type { AdminProduct } from "../../model/types";
 import { invalidateProductDerived, isDoubleSubmit, useProductsQuery, useSetProductActive, useSetProductArchived } from "../../queries";
 import { usePublishGate } from "../PublishGate";
+import { useStockFix } from "../stock/StockFixSheet";
 import { useBulkActions } from "./use-bulk-actions";
 import { useQuickEdit } from "./use-quick-edit";
 
@@ -123,6 +124,7 @@ export function useProductsScreen() {
 
   const refresh = () => invalidateProductDerived(qc);
   const quick = useQuickEdit(refresh);
+  const stockFix = useStockFix();
 
   // Ссылка «/products?edit=<id>» (с экрана «Переводы»): открыть редактор товара, как только список загружен,
   // и убрать параметр, чтобы перезагрузка не открывала его снова.
@@ -237,7 +239,7 @@ export function useProductsScreen() {
     products, isLoading, visible, missingOf, categories, brands, categoryNames,
     statusChips, stockSummary, activeFilters, resetFilters,
     selected, selectedList, toggleSelected, selectAll, clearSelection, selectMode, setSelectMode, bulk,
-    quick,
+    quick, ...stockFix,
     setActive, setArchived, refresh, gateUi,
   };
 }

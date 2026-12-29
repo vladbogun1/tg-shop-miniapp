@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Ячейка быстрой правки числа прямо в списке (цена, остаток): нажал → поле, Enter или уход фокуса — сохранить, Esc — откат.
+ * Ячейка быстрой правки числа прямо в списке (цена): нажал → поле, Enter или уход фокуса — сохранить, Esc — откат.
  * На телефоне (< 640 px) то же самое открывается в нижней шторке с крупным полем и кнопкой «Сохранить».
- * Само сохранение — у вызывающего (`onSave`): он проверяет значение, спрашивает причину списания, разбирает 409.
+ * Само сохранение — у вызывающего (`onSave`): он проверяет значение и разбирает 409.
  * `onSave` вернул false — правка не принята: с Enter поле остаётся (можно поправить), с уходом фокуса — откат.
  */
 import { Pencil } from "lucide-react";
@@ -14,7 +14,7 @@ import { ActionSheet } from "@/components/ui/ActionSheet";
 import { cn } from "@/lib/cn";
 
 interface Props {
-  /** Для чтения с экрана и заголовка шторки: «Цена», «Остаток». */
+  /** Для чтения с экрана и заголовка шторки: «Цена». */
   label: string;
   /** Подпись товара в заголовке шторки. */
   subject: string;
@@ -26,15 +26,14 @@ interface Props {
   /** «₴» / «шт» рядом с полем. */
   suffix: string;
   onSave: (raw: string) => Promise<boolean>;
-  /** Править нельзя (остаток считается по вариантам): нажатие ведёт в окно товара. */
-  locked?: { hint: string; onOpen: () => void };
   className?: string;
 }
 
-const PILL =
+/** Вид «пилюли» в строке списка: цена и кнопка остатка рядом выглядят одинаково. */
+export const PILL =
   "focusable inline-flex h-9 min-w-[64px] items-center justify-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 text-[13px] pointer-coarse:h-11 sm:rounded-[var(--r-sm)] sm:border-transparent sm:bg-transparent sm:px-2 sm:hover:border-[var(--line-strong)] sm:hover:bg-[var(--surface-2)]";
 
-export function QuickCell({ label, subject, display, initial, inputMode, suffix, onSave, locked, className }: Props) {
+export function QuickCell({ label, subject, display, initial, inputMode, suffix, onSave, className }: Props) {
   const phone = useMediaQuery("(max-width: 639px)", false);
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState(initial);
@@ -66,8 +65,7 @@ export function QuickCell({ label, subject, display, initial, inputMode, suffix,
     }
   }
 
-  // На телефоне шторка уходит до сохранения: окна, которые спрашивает `onSave` («Приход на склад», причина списания),
-  // иначе открываются под ней и ответить нельзя. Правка не принята — шторка возвращается с тем же числом.
+  // На телефоне шторка уходит до сохранения. Правка не принята — возвращается с тем же числом.
   async function commitFromSheet() {
     if (busy.current) return;
     busy.current = true;
@@ -77,14 +75,6 @@ export function QuickCell({ label, subject, display, initial, inputMode, suffix,
     } finally {
       busy.current = false;
     }
-  }
-
-  if (locked) {
-    return (
-      <button type="button" title={locked.hint} aria-label={`${label}: ${locked.hint}`} onClick={(e) => (e.stopPropagation(), locked.onOpen())} className={cn(PILL, "cursor-pointer", className)}>
-        {display}
-      </button>
-    );
   }
 
   const trigger = (

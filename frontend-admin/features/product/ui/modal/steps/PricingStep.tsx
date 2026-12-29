@@ -1,53 +1,40 @@
 "use client";
 
-import { FactoryOrderLine, RaiseQuestions, StockLotsBlock, WaitLine } from "@/features/procurement";
-import { ProductPickModal } from "../../ProductPickModal";
+import { PackageSearch } from "lucide-react";
+import { Button } from "@shop/ui/admin-button";
+import { StockLotsBlock, WaitLine } from "@/features/procurement";
 import { Input } from "@/components/ui/Input";
-import { stockRaiseRows } from "../../../model/form";
 import { Variants } from "../Variants";
 import { ParcelSizeEditor } from "@/features/delivery";
+import { useStockFix } from "../../stock/StockFixSheet";
 import type { ProductCtx } from "../ctx";
-import { useRevert } from "../raise-revert";
 
-function baseTotal(x: ProductCtx): number {
-  const base = x.baseStockRef.current;
-  return x.hasVariants ? Object.values(base.variants).reduce((a, n) => a + n, 0) : base.stock;
-}
-
-/** Остаток, склад по партиям, варианты и вопросы «Откуда +N шт?» (у вариантов — под ними). */
+/** Склад по партиям и варианты. Остаток исправляется сразу, несохранённые правки карточки при этом остаются. */
 function StockSection({ x }: { x: ProductCtx }) {
-  const { f, set, product, priceMinor, effectiveStock, hasVariants, lotSources, setLotSource } = x;
-  const revert = useRevert(x);
-  const raises = stockRaiseRows(f, x.baseStockRef.current);
-  const questions = { productId: product?.id ?? null, priceMinor, raises, answers: lotSources, onAnswer: setLotSource, onRevert: revert };
-  const stockInput = (
-    <Input
-      label="Остаток"
-      inputMode="numeric"
-      value={hasVariants ? String(effectiveStock) : f.stock}
-      disabled={hasVariants}
-      hint={hasVariants ? "= сумма остатков вариантов" : undefined}
-      onChange={(e) => set("stock", e.target.value)}
-    />
-  );
+  const { f, set, live, shelf, priceMinor, effectiveStock } = x;
+  const { fixStock, stockFixUi } = useStockFix();
   return (
     <>
-      <StockLotsBlock
-        {...questions}
-        stock={hasVariants ? null : f.stock}
-        total={effectiveStock}
-        base={baseTotal(x)}
-        onStock={(v) => set("stock", v)}
-        fallback={stockInput}
-      />
-      <Variants variants={f.variants} onChange={(v) => set("variants", v)} />
-      {hasVariants && <RaiseQuestions {...questions} />}
+      {live && (
+        <StockLotsBlock
+          productId={live.id}
+          priceMinor={priceMinor}
+          total={effectiveStock}
+          action={
+            <Button size="sm" variant="surface" icon={<PackageSearch className="h-4 w-4" />} onClick={() => fixStock(live)}>
+              Исправить остаток
+            </Button>
+          }
+        />
+      )}
+      <Variants variants={f.variants} shelf={shelf} onChange={(v) => set("variants", v)} />
+      {stockFixUi}
     </>
   );
 }
 
 export function PricingStep({ x }: { x: ProductCtx }) {
-  const { f, set, product, priceMinor, priceMarginHint, compareAtInvalid, effectiveStock } = x;
+  const { f, set, product, priceMinor, priceMarginHint, compareAtInvalid } = x;
   return (
     <div className="flex flex-col gap-4">
       <Input
@@ -70,7 +57,6 @@ export function PricingStep({ x }: { x: ProductCtx }) {
       />
       <StockSection x={x} />
       {product?.id && <WaitLine productId={product.id} title={product.title} />}
-      {product?.id && effectiveStock === 0 && <FactoryOrderLine product={product} ProductPicker={ProductPickModal} />}
       {/* Только у сохранённого товара: размеры сохраняются отдельно от формы, своим эндпоинтом. */}
       {product?.id && <ParcelSizeEditor productId={product.id} />}
     </div>

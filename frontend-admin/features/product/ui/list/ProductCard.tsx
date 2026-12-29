@@ -30,7 +30,7 @@ function CardImage({ p, archivedView, selected, onSelect }: Pick<RowProps, "p" |
   );
 }
 
-export function ProductCard({ p, missing, onComplete, archivedView, selected, onSelect, onEdit, onActive, onArchive }: RowProps) {
+export function ProductCard({ p, missing, onComplete, archivedView, selected, onSelect, onEdit, onActive, onArchive, onFixStock }: RowProps) {
   const danger = p.active !== false && effStock(p) === 0 && !archivedView;
   return (
     <div
@@ -58,7 +58,7 @@ export function ProductCard({ p, missing, onComplete, archivedView, selected, on
         <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3.5">
           {!archivedView && <Toggle checked={!!p.active} onChange={onActive} label="на витрине" />}
           <span className={archivedView ? "w-full [&_button]:w-full" : ""}>
-            <RowActions p={p} archivedView={archivedView} onEdit={onEdit} onComplete={onComplete} onArchive={onArchive} />
+            <RowActions p={p} archivedView={archivedView} onEdit={onEdit} onComplete={onComplete} onArchive={onArchive} onFixStock={onFixStock} />
           </span>
         </div>
       </div>

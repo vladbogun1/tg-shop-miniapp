@@ -5,9 +5,12 @@ import type { CardStatus } from "@shop/core/catalog";
 import { useApiMutation } from "@shop/ui/mutation";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { invalidateCards } from "@/features/cards";
+import { inventoryKeys } from "@/features/inventory";
+import { procurementKeys } from "@/features/procurement";
 import { translationApi } from "@/features/translation";
 import { productApi } from "./api";
 import { productKeys } from "./keys";
+import type { ShelfFixBody } from "./model/shelf-fix";
 import type { ProductWriteRequest } from "./model/types";
 
 interface ProductsQueryOpts {
@@ -77,7 +80,7 @@ export function useTranslatedTexts(enabled: boolean) {
 }
 
 // ---- запись ----------------------------------------------------------------------------
-// Ошибку каждой записи показывает вызывающий (409 CARD_NOT_READY / STOCK_CONFLICT разбирает окно, а не тост).
+// Ошибку каждой записи показывает вызывающий (409 CARD_NOT_READY разбирает окно, а не тост).
 
 export function useSetProductActive() {
   return useApiMutation({
@@ -119,7 +122,18 @@ export function useUpdateProduct() {
   });
 }
 
-/** Свежий товар из списка (без кэша): после 409 STOCK_CONFLICT форма берёт из него актуальные остатки. */
+/** «Исправить остаток»: вместе с полкой меняются партии, списания и очередь ждущих. */
+export function useFixStock() {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: (v: { id: string; body: ShelfFixBody }) => productApi.fixStock(v.id, v.body),
+    toastOnError: false,
+    invalidate: [procurementKeys.costingRoot(), procurementKeys.preordersRoot(), procurementKeys.demand(), inventoryKeys.all()],
+    onSuccess: () => invalidateProductDerived(qc),
+  });
+}
+
+/** Свежий товар из списка (без кэша): после 409 PRICE_CONFLICT из него берут нынешнюю цену. */
 export async function fetchFreshProduct(id: string) {
   return (await productApi.list()).find((x) => x.id === id);
 }

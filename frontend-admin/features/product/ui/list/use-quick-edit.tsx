@@ -1,34 +1,28 @@
 "use client";
 
 /**
- * Быстрая правка цены и остатка в списке (тело запроса и проверки — model/quick-edit.ts).
- * Оптимистично: новое значение сразу в списке, при любой ошибке сервера список возвращается к снимку до правки.
- * Уходит `PATCH /products/{id}/quick` с тем, что админ видел (`expectedStock`, `expectedPriceMinor`); уменьшение остатка
- * спрашивает причину списания (то же окно, что в редакторе), прибавка — «Приход на склад» (откуда штуки и закупка:
- * было 5, ввели 6 → спрашивается про 1 шт); 409 — «значение изменилось: теперь N», значение НЕ перезаписывается.
+ * Быстрая правка цены в списке (тело запроса и проверки — model/quick-edit.ts).
+ * Оптимистично: новая цена сразу в списке, при любой ошибке сервера список возвращается к снимку до правки.
+ * 409 — «цена изменилась: теперь N», чужая цена НЕ перезаписывается.
  * Запись идёт напрямую через `productApi.quick`, а не через `useApiMutation`: тот тихо отбрасывает второе нажатие
  * «в полёте», и правка второго товара пропала бы, пока первый ещё сохраняется.
  */
-import { ApiError, errorMessage } from "@shop/core/errors";
+import { errorMessage, hasErrorCode } from "@shop/core/errors";
 import { toast } from "@shop/ui/toast";
 import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import { productApi } from "../../api";
-import { parsePriceMinor, parseStock, planQuickEdit, withQuickEdit, type QuickEdit } from "../../model/quick-edit";
-import { effStock } from "../../model/stock";
-import type { AdminProduct } from "../../model/types";
-import { productKeys } from "../../keys";
-import { fetchFreshProduct } from "../../queries";
 import { money } from "@/lib/money";
-import { procurementKeys, useStockArrival } from "@/features/procurement";
-import { useStockReason } from "../modal/StockReasonDialog";
+import { productApi } from "../../api";
+import { productKeys } from "../../keys";
+import { parsePriceMinor, planPriceEdit } from "../../model/quick-edit";
+import type { AdminProduct } from "../../model/types";
+import { fetchFreshProduct } from "../../queries";
 
 type Snapshot = [QueryKey, AdminProduct[] | undefined][];
 
-/** Подставить правку в каждый закэшированный список товаров; вернуть снимок для отката. */
-function applyOptimistic(qc: QueryClient, p: AdminProduct, edit: QuickEdit): Snapshot {
+/** Подставить цену в каждый закэшированный список товаров; вернуть снимок для отката. */
+function applyOptimistic(qc: QueryClient, p: AdminProduct, priceMinor: number): Snapshot {
   const snap = qc.getQueriesData<AdminProduct[]>({ queryKey: productKeys.root() }).filter(([, data]) => Array.isArray(data));
-  const next = withQuickEdit(p, edit);
-  for (const [key, data] of snap) qc.setQueryData<AdminProduct[]>(key, data?.map((x) => (x.id === p.id ? next : x)));
+  for (const [key, data] of snap) qc.setQueryData<AdminProduct[]>(key, data?.map((x) => (x.id === p.id ? { ...x, priceMinor } : x)));
   return snap;
 }
 
@@ -36,14 +30,13 @@ function rollback(qc: QueryClient, snap: Snapshot) {
   for (const [key, data] of snap) qc.setQueryData(key, data);
 }
 
-/** После 409: актуальное значение из свежей выгрузки в сообщении; список обновляется. */
-async function reportConflict(p: AdminProduct, edit: QuickEdit, message: string, refresh: () => void) {
+/** После 409: нынешняя цена из свежей выгрузки в сообщении; список обновляется. */
+async function reportConflict(p: AdminProduct, message: string, refresh: () => void) {
   refresh();
   try {
     const fresh = await fetchFreshProduct(p.id);
     if (!fresh) throw new Error("gone");
-    const now = edit.kind === "price" ? `цена теперь ${money(fresh.priceMinor, fresh.currency)}` : `остаток теперь ${effStock(fresh)} шт`;
-    toast.error(`${message}. Значение изменилось: ${now} — проверьте и повторите.`);
+    toast.error(`${message}. Цена теперь ${money(fresh.priceMinor, fresh.currency)} — проверьте и повторите.`);
   } catch {
     toast.error(message);
   }
@@ -51,45 +44,29 @@ async function reportConflict(p: AdminProduct, edit: QuickEdit, message: string,
 
 export function useQuickEdit(refresh: () => void) {
   const qc = useQueryClient();
-  const [askReason, reasonUi] = useStockReason();
-  const [askArrival, arrivalUi] = useStockArrival();
 
   /** true — сохранено (или менять нечего); false — не принято, поле остаётся или откатывается. */
-  async function apply(p: AdminProduct, edit: QuickEdit, undoable = true): Promise<boolean> {
-    const plan = planQuickEdit(p, edit);
+  async function apply(p: AdminProduct, priceMinor: number, undoable = true): Promise<boolean> {
+    const plan = planPriceEdit(p, priceMinor);
     if (!plan.ok) {
       toast.error(plan.error);
       return false;
     }
     if (plan.noop) return true;
-    let reason = null;
-    if (plan.drop > 0) {
-      reason = await askReason(plan.drop);
-      if (!reason) return false;
-    }
-    let source = null;
-    if (plan.raise > 0) {
-      source = await askArrival({ productId: p.id, title: p.title, priceMinor: p.priceMinor, units: plan.raise });
-      if (!source) return false;
-    }
-    const snap = applyOptimistic(qc, p, edit);
+    const snap = applyOptimistic(qc, p, priceMinor);
     try {
-      await productApi.quick(p.id, plan.body(reason, source));
+      await productApi.quick(p.id, plan.body);
     } catch (e) {
       rollback(qc, snap);
-      if (e instanceof ApiError && (e.code === "STOCK_CONFLICT" || e.code === "PRICE_CONFLICT")) await reportConflict(p, edit, e.message, refresh);
-      else toast.error(errorMessage(e, undefined, "Не удалось сохранить"));
+      const message = errorMessage(e, undefined, "Не удалось сохранить");
+      if (hasErrorCode(e, "PRICE_CONFLICT")) await reportConflict(p, message, refresh);
+      else toast.error(message);
       return false;
     }
     refresh();
-    if (edit.kind === "price") {
-      toast.success(`Цена «${p.title}»: ${money(edit.priceMinor, p.currency)}`, {
-        action: undoable ? { label: "Отменить", onClick: () => void apply({ ...p, priceMinor: edit.priceMinor }, { kind: "price", priceMinor: p.priceMinor }, false) } : undefined,
-      });
-    } else {
-      toast.success(`Остаток «${p.title}»: ${edit.stock} шт`);
-      if (source) void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot() });
-    }
+    toast.success(`Цена «${p.title}»: ${money(priceMinor, p.currency)}`, {
+      action: undoable ? { label: "Отменить", onClick: () => void apply({ ...p, priceMinor }, p.priceMinor, false) } : undefined,
+    });
     return true;
   }
 
@@ -99,26 +76,8 @@ export function useQuickEdit(refresh: () => void) {
       toast.error("Цена — число больше нуля, например 1250 или 1250,50");
       return Promise.resolve(false);
     }
-    return apply(p, { kind: "price", priceMinor });
+    return apply(p, priceMinor);
   };
 
-  const saveStock = (p: AdminProduct, raw: string) => {
-    const stock = parseStock(raw);
-    if (stock === null) {
-      toast.error("Остаток — целое число от нуля");
-      return Promise.resolve(false);
-    }
-    return apply(p, { kind: "stock", stock });
-  };
-
-  return {
-    savePrice,
-    saveStock,
-    quickEditUi: (
-      <>
-        {reasonUi}
-        {arrivalUi}
-      </>
-    ),
-  };
+  return { savePrice };
 }

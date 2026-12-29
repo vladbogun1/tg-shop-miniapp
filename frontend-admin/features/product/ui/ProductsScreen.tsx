@@ -101,7 +101,7 @@ function rowPropsOf(s: ProductsScreenState): (p: Item) => RowProps {
     onActive: (v) => s.setActive(p, v),
     onArchive: (a) => s.setArchived(p, a),
     savePrice: (raw) => s.quick.savePrice(p, raw),
-    saveStock: (raw) => s.quick.saveStock(p, raw),
+    onFixStock: () => s.fixStock(p),
   });
 }
 
@@ -195,7 +195,7 @@ export function ProductsScreen() {
         />
       )}
       <BulkPublishReport report={s.bulk.report} busy={s.bulk.busy} onForce={s.bulk.forceShow} onClose={s.bulk.closeReport} />
-      {s.quick.quickEditUi}
+      {s.stockFixUi}
       {s.gateUi}
     </div>
   );

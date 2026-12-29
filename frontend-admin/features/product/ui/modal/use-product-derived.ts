@@ -17,14 +17,14 @@ import {
 import {
   compareAtMinorOf,
   countStaleTranslations,
-  effectiveStockOf,
   hasVariants as hasVariantsOf,
   isCompareAtInvalid,
   priceMinorOf,
   type ProductForm,
 } from "../../model/form";
+import { shelfRows } from "../../model/shelf-fix";
 import type { AdminProduct } from "../../model/types";
-import { useTranslatedTexts } from "../../queries";
+import { useProductsByIds, useTranslatedTexts } from "../../queries";
 import { useProductCost } from "@/features/procurement";
 import { marginHint } from "./margin-hint";
 
@@ -57,6 +57,14 @@ function useBrandSuggestion(
         b.aliases.some((a) => a.toLowerCase() === lower),
     ) ?? { id: null as string | null, name: suggested }
   );
+}
+
+/** Остаток меняется мимо формы («Исправить остаток»), поэтому берётся из свежего товара, а не из открытой формы. */
+function useLiveShelf(open: boolean, product: AdminProduct | null) {
+  const fresh = useProductsByIds(open && product ? [product.id] : []);
+  const live = fresh.data?.[0] ?? product;
+  const shelf = live ? shelfRows(live) : [];
+  return { live, shelf, effectiveStock: shelf.reduce((sum, r) => sum + r.stock, 0) };
 }
 
 /** Всё, что окно товара выводит из формы и справочников каталога (схема категории, пропущенные поля, цены, подсказки). */
@@ -121,7 +129,7 @@ export function useProductDerived(
   );
 
   const hasVariants = hasVariantsOf(f);
-  const effectiveStock = effectiveStockOf(f);
+  const shelfInfo = useLiveShelf(open, product);
   const priceMinor = priceMinorOf(f);
   const compareAtMinor = compareAtMinorOf(f);
   // Подсказка о марже под полем цены: только когда цена отличается от сохранённой.
@@ -149,7 +157,7 @@ export function useProductDerived(
     categoryIsLeaf,
     staleAfterSave,
     hasVariants,
-    effectiveStock,
+    ...shelfInfo,
     priceMinor,
     compareAtMinor,
     priceMarginHint,

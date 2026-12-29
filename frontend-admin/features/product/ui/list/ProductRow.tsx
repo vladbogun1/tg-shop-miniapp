@@ -2,10 +2,10 @@
 
 /**
  * Строка товара. Одна сетка на все ширины (см. ROW_GRID):
- *  - телефон: фото · название с отметками · «на витрине» и «⋯»; ниже две «пилюли» — цена и остаток (тап = правка в шторке);
+ *  - телефон: фото · название с отметками · «на витрине» и «⋯»; ниже две «пилюли» — цена и остаток (тап = шторка);
  *  - 640–1023: фото · название · цена · остаток · витрина · «⋯» в одной строке;
  *  - от 1024 — таблица с галочкой выбора; от 1536 добавляются «Категория», «Бренд», «Продано», «Карточка».
- * Клик по строке открывает редактор; цена и остаток правятся на месте (QuickCell), «⋯» — остальные действия.
+ * Клик по строке открывает редактор; цена правится на месте (QuickCell), остаток — «Исправить остаток», «⋯» — остальные действия.
  */
 import { WaitBadge } from "@/features/procurement";
 import { useShopSetting } from "@/features/settings";
@@ -13,13 +13,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/Toggle";
 import { Image } from "@/lib/image";
 import { cn } from "@/lib/cn";
-import { hasVariantStock } from "../../model/quick-edit";
 import { toMajor } from "@/lib/money";
 import { effStock } from "../../model/stock";
 import type { AdminProduct as Product } from "../../model/types";
 import { Check } from "./Check";
 import { CardMarks, PriceTag } from "./RowBits";
-import { QuickCell } from "./QuickCell";
+import { PILL, QuickCell } from "./QuickCell";
 import { RowActions } from "./RowActions";
 import { ROW_GRID } from "./row-grid";
 
@@ -39,7 +38,7 @@ export interface RowProps {
   onActive: (v: boolean) => void;
   onArchive: (a: boolean) => void;
   savePrice: (raw: string) => Promise<boolean>;
-  saveStock: (raw: string) => Promise<boolean>;
+  onFixStock: () => void;
 }
 
 function StockValue({ p }: { p: Product }) {
@@ -108,9 +107,8 @@ function WideColumns({ p, missing, categoryName }: { p: Product; missing: number
   );
 }
 
-/** Цена и остаток: правка на месте (в архиве — только показ). */
-function PriceStock({ p, archivedView, onEdit, savePrice, saveStock }: Pick<RowProps, "p" | "archivedView" | "onEdit" | "savePrice" | "saveStock">) {
-  const stockLocked = hasVariantStock(p);
+/** Цена правится на месте, остаток — через «Исправить остаток» (в архиве — только показ). */
+function PriceStock({ p, archivedView, savePrice, onFixStock }: Pick<RowProps, "p" | "archivedView" | "savePrice" | "onFixStock">) {
   return (
     <div className="col-span-2 col-start-2 flex items-center gap-2 sm:contents" onClick={(e) => e.stopPropagation()}>
       <div className="sm:order-[20] sm:justify-self-end">
@@ -124,16 +122,9 @@ function PriceStock({ p, archivedView, onEdit, savePrice, saveStock }: Pick<RowP
         {archivedView ? (
           <StockValue p={p} />
         ) : (
-          <QuickCell
-            label="Остаток"
-            subject={p.title}
-            display={<StockValue p={p} />}
-            initial={String(p.stock ?? 0)}
-            inputMode="numeric"
-            suffix="шт"
-            onSave={saveStock}
-            locked={stockLocked ? { hint: "Остаток считается по вариантам — откройте товар", onOpen: onEdit } : undefined}
-          />
+          <button type="button" aria-label={`Остаток ${effStock(p)} шт: исправить`} title="Исправить остаток" onClick={onFixStock} className={PILL}>
+            <StockValue p={p} />
+          </button>
         )}
       </div>
     </div>
@@ -141,7 +132,7 @@ function PriceStock({ p, archivedView, onEdit, savePrice, saveStock }: Pick<RowP
 }
 
 export function ProductRow(props: RowProps) {
-  const { p, missing, archivedView, categoryName, selected, selecting, onSelect, onComplete, onEdit, onActive, onArchive } = props;
+  const { p, missing, archivedView, categoryName, selected, selecting, onSelect, onComplete, onEdit, onActive, onArchive, onFixStock } = props;
   const danger = p.active !== false && effStock(p) === 0 && !archivedView;
   const editable = !archivedView;
   return (
@@ -190,11 +181,11 @@ export function ProductRow(props: RowProps) {
           <span aria-hidden className="hidden sm:order-[22] sm:block" />
         )}
         <div className="sm:order-[23] sm:justify-self-end">
-          <RowActions p={p} archivedView={archivedView} onEdit={onEdit} onComplete={onComplete} onArchive={onArchive} />
+          <RowActions p={p} archivedView={archivedView} onEdit={onEdit} onComplete={onComplete} onArchive={onArchive} onFixStock={onFixStock} />
         </div>
       </div>
 
-      <PriceStock p={p} archivedView={archivedView} onEdit={onEdit} savePrice={props.savePrice} saveStock={props.saveStock} />
+      <PriceStock p={p} archivedView={archivedView} savePrice={props.savePrice} onFixStock={onFixStock} />
     </div>
   );
 }

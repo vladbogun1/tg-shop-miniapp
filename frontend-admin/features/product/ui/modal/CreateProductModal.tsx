@@ -1,17 +1,14 @@
 "use client";
 
-import { Wand2 } from "lucide-react";
+import { Truck, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { BrandCombobox, CategoryTreeSelect } from "@/features/catalog";
-import { RaiseQuestions } from "@/features/procurement";
-import { stockRaiseRows } from "../../model/form";
 import { Input } from "@/components/ui/Input";
 import { PhotoUploader } from "./PhotoUploader";
 import { Variants } from "./Variants";
 import type { ProductCtx } from "./ctx";
-import { useRevert } from "./raise-revert";
 
 interface Props {
   x: ProductCtx;
@@ -20,11 +17,10 @@ interface Props {
   closeConfirm: ReactNode;
 }
 
-/** Создание: один компактный экран — название, категория, цена и остаток, бренд, фото. Сохраняется скрытым черновиком. */
+/** Создание: один компактный экран — название, категория, цена, бренд, фото. Сохраняется скрытым черновиком. */
 export function CreateProductModal({ x, open, requestClose, closeConfirm }: Props) {
-  const { f, set, categories, catsQ, categoryIsLeaf, hasVariants, effectiveStock, changeCategory, brands, fileRef, uploading, uploadFiles, moveImage, saving, saveCreate, errors, showMissing, confirmClose } = x;
+  const { f, set, categories, catsQ, categoryIsLeaf, changeCategory, brands, fileRef, uploading, uploadFiles, moveImage, saving, saveCreate, errors, showMissing, confirmClose } = x;
   const err = (k: keyof typeof errors) => (showMissing ? errors[k] : undefined);
-  const revert = useRevert(x);
   return (
     <Modal
       open={open}
@@ -70,36 +66,20 @@ export function CreateProductModal({ x, open, requestClose, closeConfirm }: Prop
           error={err("category") ?? (!categoryIsLeaf ? "У этой категории есть подкатегории — выберите одну из них" : undefined)}
           hint={categories.length === 0 && !catsQ.isLoading ? "Создайте категории в разделе «Категории»." : undefined}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Цена, ₴"
-            inputMode="decimal"
-            value={f.priceMajor}
-            onChange={(e) => set("priceMajor", e.target.value)}
-            placeholder="0"
-            error={err("price")}
-          />
-          <Input
-            label="Остаток"
-            inputMode="numeric"
-            value={hasVariants ? String(effectiveStock) : f.stock}
-            disabled={hasVariants}
-            onChange={(e) => set("stock", e.target.value.replace(/[^\d]/g, ""))}
-            error={err("stock")}
-            hint={hasVariants ? "= сумма остатков вариантов" : undefined}
-          />
-        </div>
+        <Input
+          label="Цена, ₴"
+          inputMode="decimal"
+          value={f.priceMajor}
+          onChange={(e) => set("priceMajor", e.target.value)}
+          placeholder="0"
+          error={err("price")}
+        />
         <Variants variants={f.variants} onChange={(v) => set("variants", v)} />
         {err("variants") && <p className="-mt-2 text-[12px] text-[var(--danger-ink)]">{err("variants")}</p>}
-        {/* Штуки нового товара тоже приходят откуда-то: без закупки (или поставки) он не создастся. */}
-        <RaiseQuestions
-          productId={null}
-          priceMinor={x.priceMinor}
-          raises={stockRaiseRows(f, x.baseStockRef.current)}
-          answers={x.lotSources}
-          onAnswer={x.setLotSource}
-          onRevert={revert}
-        />
+        <p className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
+          <Truck aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+          Штук пока ноль: купленное приходит через «Поставки», а то, что уже лежит на полке, — через «Исправить остаток».
+        </p>
         <BrandCombobox
           brands={brands}
           value={f.brand}
