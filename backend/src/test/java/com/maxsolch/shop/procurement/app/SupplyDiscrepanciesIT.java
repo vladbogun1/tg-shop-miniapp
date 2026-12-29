@@ -273,6 +273,7 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
         refused(SupplyError.PRODUCT_GONE, () -> discrepancies.preview(id(v), instead(box, 1, 1, line(v, id(mouse)), null, null)));
         keep(v, new SupplyResolution(box, 1, Action.REPLACEMENT, 1, null, id(found), line(v, id(mouse)), null, null, null));
         assertThat(stockOf(found)).isEqualTo(1);
+        assertThat(queries.one(id(v)).sums().received()).isEqualTo(1);
         assertThat(aside(v, box, unknown).decisions()).extracting(SupplyDecision::goods, SupplyDecision::title).containsExactly(tuple(id(found), found.getTitle()));
     }
 

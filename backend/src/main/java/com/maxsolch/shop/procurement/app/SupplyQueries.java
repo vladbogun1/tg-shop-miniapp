@@ -145,7 +145,7 @@ public class SupplyQueries {
         List<SupplyLine> goods = all.stream().filter(l -> l.getState() == SupplyLine.State.ACTIVE).toList();
         boolean known = finance && !goods.isEmpty() && goods.stream().allMatch(l -> l.getNetUahMinor() != null);
         return new SupplySums(goods.size(), goods.stream().mapToInt(l -> l.getQtyOrdered() == null ? 0 : l.getQtyOrdered()).sum(),
-                goods.stream().mapToInt(SupplyLine::getQtyReceived).sum(),
+                goods.stream().mapToInt(l -> l.getQtyReceived() + l.getQtyReplaced()).sum(),
                 known ? goods.stream().mapToLong(SupplyLine::getNetUahMinor).sum() : null);
     }
 

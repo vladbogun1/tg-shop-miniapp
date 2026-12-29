@@ -68,7 +68,10 @@ public final class SupplyViews {
     public record SupplyCostMark(Supply.Freight freight, LocalDate due, boolean closed) {
     }
 
-    /** @param costUahMinor of the goods after the discounts, without the delivery; null — hidden or not known yet */
+    /**
+     * @param received     units of the order that came, the ones replaced by other goods too
+     * @param costUahMinor of the goods after the discounts, without the delivery; null — hidden or not known yet
+     */
     public record SupplySums(int lines, int units, int received, Long costUahMinor) {
     }
 

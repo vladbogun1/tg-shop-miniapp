@@ -3,6 +3,7 @@
  * делать дальше; сами проверки сделал сервер.
  */
 import { FEATURE_LABEL } from "./format";
+import { waitingOf } from "./shipment";
 import type { SupplyAsk, SupplyNewCard, SupplyOrder, SupplyPosition, SupplyProofs, SupplyShopCard, SupplyView } from "./types";
 
 /**
@@ -60,7 +61,7 @@ export function pairsOf(view: SupplyView): Pair[] {
   const coming = new Map<string, number>();
   const all = view.orders.flatMap((order) => order.positions.filter(visible).map((position) => ({ order, position })));
   for (const { position: p } of all) {
-    if (view.phase !== "CANCELLED" && p.state === "ACTIVE" && p.card && p.qty) coming.set(p.card.value, (coming.get(p.card.value) ?? 0) + Math.max(0, p.qty - p.received - p.closed));
+    if (view.phase !== "CANCELLED" && p.card) coming.set(p.card.value, (coming.get(p.card.value) ?? 0) + waitingOf(p));
   }
   return all.map(({ order, position: p }, i) => {
     const asks = view.questions.filter((q) => q.scope === p.key || q.scope === wholeKey(p.key));

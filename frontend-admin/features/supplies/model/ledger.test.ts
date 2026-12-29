@@ -6,7 +6,7 @@ import type { SupplyAsk, SupplyOrder, SupplyPosition, SupplyShopCard, SupplyView
 const card = (value: string, stock: number) => ({ value, stock, missing: [] }) as unknown as SupplyShopCard;
 
 const line = (key: string, over: Partial<SupplyPosition> = {}) =>
-  ({ id: key, key, state: "ACTIVE", link: "CHOSEN", qty: 2, received: 0, closed: 0, proofs: {}, places: [], card: card("a", 5), ...over }) as unknown as SupplyPosition;
+  ({ id: key, key, state: "ACTIVE", link: "CHOSEN", qty: 2, received: 0, replaced: 0, closed: 0, proofs: {}, places: [], card: card("a", 5), ...over }) as unknown as SupplyPosition;
 
 const ask = (id: string, scope: string, hidden = false) => ({ id, scope, hidden, reason: "r" }) as unknown as SupplyAsk;
 
@@ -52,6 +52,10 @@ describe("pairsOf", () => {
     const [first, second] = pairsOf(view([line("l1", { received: 1 }), line("l2", { qty: 4 })]));
     expect(first.stock).toEqual({ now: 5, after: 10 });
     expect(second.stock).toEqual({ now: 5, after: 10 });
+  });
+
+  it("вместо заменённых штук этот товар уже не ждём", () => {
+    expect(pairsOf(view([line("l1", { qty: 2, received: 1, replaced: 1 })]))[0].stock).toEqual({ now: 5, after: 5 });
   });
 
   it("разделённую строку показывают части, вопрос по целой виден у каждой", () => {

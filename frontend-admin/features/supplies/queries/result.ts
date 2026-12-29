@@ -2,7 +2,7 @@
 
 /** Итог поставки: деньги, продажи, показ на сайте и история. Всё лежит под ключом поставки и перечитывается с ней. */
 import { ApiError, hasErrorCode } from "@shop/core/errors";
-import { QUERY_PRESETS } from "@shop/core/query";
+import { POLL_INTERVAL, QUERY_PRESETS } from "@shop/core/query";
 import { nowMs } from "@shop/core/time";
 import { toast } from "@shop/ui/toast";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -25,9 +25,20 @@ export function useSales() {
   return useQuery({ queryKey: supplyKeys.sales(view.id), queryFn: () => suppliesApi.sales(view.id), enabled: view.finance, ...QUERY_PRESETS.live });
 }
 
+/** Сколько после изменения поставки сервер ещё может дописывать созданные карточки: фото, характеристики. */
+const FILLING_MS = 60_000;
+
 export function useShelf() {
   const { view } = useDesk();
-  return useQuery({ queryKey: supplyKeys.shelf(view.id), queryFn: () => suppliesApi.shelf(view.id), ...QUERY_PRESETS.live });
+  return useQuery({
+    queryKey: supplyKeys.shelf(view.id),
+    queryFn: () => suppliesApi.shelf(view.id),
+    ...QUERY_PRESETS.live,
+    refetchInterval: (q) => {
+      const filling = nowMs() - Date.parse(view.updatedAt) < FILLING_MS && q.state.data?.some((c) => c.missing.length > 0);
+      return filling ? POLL_INTERVAL.reading : POLL_INTERVAL.live;
+    },
+  });
 }
 
 export function useSupplyHistory() {
