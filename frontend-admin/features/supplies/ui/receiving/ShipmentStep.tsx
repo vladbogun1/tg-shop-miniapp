@@ -29,6 +29,7 @@ import { OrderNotes } from "../order/OrderNotes";
 import { OrderSheets, type OrderSheet } from "../order/OrderSheets";
 import { CorrectionSheet } from "../result/CorrectionSheet";
 import { CostsPanel } from "../result/CostsPanel";
+import { GoodsTiles } from "../result/GoodsTiles";
 import { HistoryPanel } from "../result/HistoryPanel";
 import { MoneyTiles } from "../result/MoneyTiles";
 import { NextStep } from "../result/NextStep";
@@ -61,7 +62,7 @@ export function ShipmentStep({ undo, onForget }: { undo: Undoable | null; onForg
         .map((b) => (
           <PutAside key={b.id} box={b} />
         ))}
-      {live && view.finance && <MoneyTiles />}
+      {live && (view.finance ? <MoneyTiles /> : shelf.data && <GoodsTiles shelf={cards} />)}
       {live && <ShelfList cards={cards} onOpen={setCard} />}
       <Details onCard={setCard} onOrder={setOrder} />
       <NextStep shelf={cards} onCard={setCard} />

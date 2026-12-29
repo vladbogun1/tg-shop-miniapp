@@ -37,7 +37,7 @@ export function MoneyTiles() {
   );
 }
 
-function Tile({ name, value, note, warn }: { name: string; value: string; note?: string; warn?: boolean }) {
+export function Tile({ name, value, note, warn }: { name: string; value: string; note?: string; warn?: boolean }) {
   return (
     <div className="panel min-w-0 px-3 py-2.5">
       <dt className="text-[12px] text-[var(--text-muted)]">{name}</dt>

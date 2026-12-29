@@ -5,7 +5,10 @@ import { cn } from "@/lib/cn";
 import { currencySign, ordinal } from "../../model/format";
 import { paidFor } from "../../model/correction";
 import type { Pair } from "../../model/ledger";
+import { unitText } from "../../model/costs";
+import type { SupplyPosition } from "../../model/types";
 import { useDesk } from "../../queries/desk";
+import { useSoldLine } from "../../queries/result";
 import { EditableValue } from "./EditableValue";
 import { OriginalCrop } from "./OriginalCrop";
 import type { PairActions } from "./pair-actions";
@@ -90,7 +93,14 @@ function Bought({ pair }: { pair: Pair }) {
             {!paid.corrected && p.price && p.price.discountMinor > 0 && " со скидкой"}
           </>
         )}
+        <Cost position={p} />
       </div>
     </>
   );
+}
+
+/** Полная цена штуки: закупка вместе с долей доставки и других расходов. */
+function Cost({ position }: { position: SupplyPosition }) {
+  const line = useSoldLine(position);
+  return line && <b className="tabular block font-semibold text-[#232326]">{unitText(line)}</b>;
 }

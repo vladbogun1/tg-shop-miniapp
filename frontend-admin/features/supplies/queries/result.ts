@@ -9,7 +9,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { suppliesApi } from "../api";
 import { supplyKeys } from "../keys";
 import { refreshIn } from "../model/receipt";
-import type { ShelfAction, SupplyCostCommand, SupplyCostExpense, SupplyCostFile, SupplyShelfRequest } from "../model/types";
+import { placed } from "../model/shipment";
+import type { ShelfAction, SupplyCostCommand, SupplyCostExpense, SupplyCostFile, SupplyPosition, SupplyShelfRequest, SupplySoldLine } from "../model/types";
 import { explain, useDesk } from "./desk";
 
 const MOVED = "Пока вы смотрели, данные изменились. Проверьте расчёт ещё раз";
@@ -41,6 +42,14 @@ export function useSupplyHistory() {
 }
 
 /** Что изменит расход; ничего не записывает. `paused` — уже отправлено. */
+/** Продажи одной строки; строке, по которой ничего не пришло, спрашивать нечего. */
+export function useSoldLine(position: Pick<SupplyPosition, "id" | "received" | "replaced">): SupplySoldLine | null {
+  const { view } = useDesk();
+  const came = position.received + position.replaced > 0;
+  const sales = useQuery({ queryKey: supplyKeys.sales(view.id), queryFn: () => suppliesApi.sales(view.id), enabled: view.finance && came && placed(view), ...QUERY_PRESETS.live });
+  return (came && sales.data?.lines.find((l) => l.lineId === position.id)) || null;
+}
+
 export function useCostPreview(command: SupplyCostCommand | null, paused: boolean) {
   const { view, settling } = useDesk();
   return useQuery({

@@ -23287,6 +23287,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplySoldLine"
+            },
+            "type" : "array"
+          },
           "preliminary" : {
             "type" : "boolean"
           },
@@ -23318,6 +23324,7 @@
           "costMinor",
           "left",
           "leftMinor",
+          "lines",
           "preliminary",
           "profitMinor",
           "reserved",
@@ -23784,6 +23791,46 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SupplySoldLine" : {
+        "properties" : {
+          "arrived" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "average" : {
+            "type" : "boolean"
+          },
+          "left" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sold" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "arrived",
+          "average",
+          "left",
+          "lineId",
+          "reserved",
+          "sold",
+          "unitMinor"
+        ],
         "type" : "object"
       },
       "SupplySplitRequest" : {

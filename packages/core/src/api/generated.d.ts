@@ -15269,6 +15269,7 @@ export interface components {
             left: number;
             /** Format: int64 */
             leftMinor: number;
+            lines: components["schemas"]["SupplySoldLine"][];
             preliminary: boolean;
             /** Format: int64 */
             profitMinor: number;
@@ -15400,6 +15401,20 @@ export interface components {
             corrected?: boolean;
             /** Format: uuid */
             orderId?: string;
+        };
+        SupplySoldLine: {
+            /** Format: int32 */
+            arrived: number;
+            average: boolean;
+            /** Format: int32 */
+            left: number;
+            lineId: string;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            sold: number;
+            /** Format: int64 */
+            unitMinor: number;
         };
         SupplySplitRequest: {
             parts?: number[];

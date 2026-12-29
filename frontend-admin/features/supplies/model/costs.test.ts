@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costCommand, costLines, costOf, freightText, leftToSpread, newCost, otherCosts, profitNote, spentOf, termsOf } from "./costs";
+import { costCommand, costLines, costOf, freightText, leftToSpread, newCost, otherCosts, profitNote, soldText, spentOf, termsOf, unitText } from "./costs";
 import type { SupplyCostExpense, SupplyCostRow, SupplyCostView, SupplySalesView } from "./types";
 
 const row = (lineId: string, units: number, weightG: number | null = null) => ({ lineId, title: `Товар ${lineId}`, variant: null, units, weightG }) as SupplyCostRow;
@@ -54,6 +54,16 @@ describe("счёт за доставку", () => {
 });
 
 describe("деньги поставки", () => {
+  it("строка говорит, во сколько обошлась штука и что стало с пришедшими", () => {
+    expect(unitText({ unitMinor: 117_042, average: false }).replace(/\s/g, " ")).toBe("Обошлась 1 170,42 ₴");
+    expect(unitText({ unitMinor: 117_042, average: true })).toMatch(/^Обошлась в среднем/);
+    expect(unitText({ unitMinor: null, average: false })).toBe("Закупка неизвестна");
+    expect(unitText({ unitMinor: null, average: true })).toBe("Закупка известна не вся");
+    expect(soldText({ sold: 0, reserved: 0, left: 2 })).toBeNull();
+    expect(soldText({ sold: 1, reserved: 0, left: 1 })).toBe("Продано 1, осталось 1");
+    expect(soldText({ sold: 1, reserved: 1, left: 0 })).toBe("Продано 1, ждёт оплаты 1, больше нет");
+  });
+
   it("доставка — сумма счетов или почему её нет", () => {
     expect(freightText(view({ freight: "INCLUDED" }))).toEqual({ text: "Включена", waiting: false });
     expect(freightText(view({ freight: "WAITING" }))).toEqual({ text: "Ждём счёт", waiting: true });

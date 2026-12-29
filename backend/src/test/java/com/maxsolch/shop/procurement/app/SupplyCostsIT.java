@@ -148,6 +148,13 @@ class SupplyCostsIT extends AbstractSupplyReceivingIT {
         assertThat(sales.of(id(v))).satisfies(x -> {
             assertThat(List.of(x.arrived(), x.sold(), x.reserved(), x.left())).containsExactly(16, 1, 0, 15);
             assertThat(List.of(x.revenueMinor(), x.costMinor(), x.profitMinor(), x.leftMinor())).containsExactly(249_000L, 117_042L, 131_958L, 1_147_410L);
+            assertThat(x.lines()).hasSameSizeAs(now.rows());
+            assertThat(x.lines()).filteredOn(l -> l.sold() > 0).singleElement().satisfies(l -> {
+                assertThat(l.lineId()).isEqualTo(now.rows().getFirst().lineId());
+                assertThat(l.left()).isEqualTo(l.arrived() - 1);
+                assertThat(l.unitMinor()).isEqualTo(117_042L);
+                assertThat(l.average()).isFalse();
+            });
             assertThat(x.sales()).singleElement().satisfies(one -> {
                 assertThat(one.orderId()).isEqualTo(UuidUtil.toString(sold.getId()));
                 assertThat(one.lineId()).isEqualTo(now.rows().getFirst().lineId());

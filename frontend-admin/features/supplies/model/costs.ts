@@ -1,7 +1,7 @@
 /** Расходы поставки: слова для них и то, что человек ввёл в счёт → команда серверу. Доли и прибыль считает сервер. */
 import { money, priceDecimal, toMinor } from "@shop/core/money";
 import { amount, typedNumber } from "./format";
-import type { SupplyCostCommand, SupplyCostExpense, SupplyCostRow, SupplyCostTerms, SupplyCostView, SupplySalesView } from "./types";
+import type { SupplyCostCommand, SupplyCostExpense, SupplyCostRow, SupplyCostTerms, SupplyCostView, SupplySalesView, SupplySoldLine } from "./types";
 import { cleanValue } from "./value";
 
 export type CostKind = SupplyCostExpense["kind"];
@@ -59,6 +59,18 @@ export const otherCosts = (c: SupplyCostView) => c.expensesMinor - c.expenses.fi
 
 /** Все деньги, которые ушли; невозвращённое за неприехавшее в закупку товара не входит, но потрачено. */
 export const spentOf = (c: SupplyCostView) => c.purchaseMinor + c.expensesMinor + c.unreturnedMinor;
+
+/** Во сколько обошлась штука вместе с расходами. Пока доставка не известна, это ещё не вся цена. */
+export function unitText(l: Pick<SupplySoldLine, "unitMinor" | "average">): string {
+  if (l.unitMinor === null) return l.average ? "Закупка известна не вся" : "Закупка неизвестна";
+  return `${l.average ? "Обошлась в среднем" : "Обошлась"} ${money(l.unitMinor)}`;
+}
+
+/** Что стало с пришедшими штуками; пока ничего не купили, сказать нечего. */
+export function soldText(l: Pick<SupplySoldLine, "sold" | "reserved" | "left">): string | null {
+  if (l.sold === 0 && l.reserved === 0) return null;
+  return [l.sold > 0 && `Продано ${l.sold}`, l.reserved > 0 && `ждёт оплаты ${l.reserved}`, l.left > 0 ? `осталось ${l.left}` : "больше нет"].filter(Boolean).join(", ");
+}
 
 /** Подпись под прибылью. Пока расходы не закрыты, она ещё изменится. */
 export function profitNote(s: SupplySalesView): string {

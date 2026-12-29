@@ -162,7 +162,8 @@ export type SupplyCostCommand = Schemas["SupplyCostCommand"];
 export type SupplyCostImpact = Nullable<Schemas["SupplyCostImpact"], "profitBeforeMinor" | "profitAfterMinor">;
 export type SupplyCostPreview = Omit<Nullable<Schemas["SupplyCostPreview"], "token" | "method">, "rows" | "impact"> & { rows: SupplyCostRow[]; impact: SupplyCostImpact };
 export type SupplySale = Nullable<Schemas["SupplySale"], "lineId" | "variant" | "unitMinor" | "profitMinor">;
-export type SupplySalesView = Omit<Nullable<Schemas["SupplySalesView"], "profitMinor">, "sales"> & { sales: SupplySale[] };
+export type SupplySoldLine = Nullable<Schemas["SupplySoldLine"], "unitMinor">;
+export type SupplySalesView = Omit<Nullable<Schemas["SupplySalesView"], "profitMinor">, "sales" | "lines"> & { sales: SupplySale[]; lines: SupplySoldLine[] };
 
 export type SupplyShelfPlan = Nullable<Schemas["SupplyShelfPlan"], "reason" | "by">;
 export type SupplyShelfCard = Omit<Nullable<Schemas["SupplyShelfCard"], "picture">, "plan" | "refused"> & {

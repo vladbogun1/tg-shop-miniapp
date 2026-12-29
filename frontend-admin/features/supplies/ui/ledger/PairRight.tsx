@@ -7,12 +7,14 @@ import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
 import { correctionWays } from "../../model/correction";
+import { soldText } from "../../model/costs";
 import { goodsOf } from "../../model/goods";
 import { headText, missingText, type Pair } from "../../model/ledger";
 import { lineSteps, type LineStep } from "../../model/order";
 import { receivedText, waitingOf } from "../../model/shipment";
-import type { SupplyView } from "../../model/types";
+import type { SupplyPosition, SupplyView } from "../../model/types";
 import { useDesk } from "../../queries/desk";
+import { useSoldLine } from "../../queries/result";
 import { EditableValue } from "./EditableValue";
 import type { PairActions } from "./pair-actions";
 
@@ -86,9 +88,17 @@ function Stock({ pair, shown }: { pair: Pair; shown: boolean }) {
           → <b className="text-[var(--text)]">{stock.after}</b>
         </>
       )}
+      {shown && <Sold position={pair.position} />}
       {shown && card?.active && <span className="block">На сайте</span>}
     </>
   );
+}
+
+/** Что стало со штуками именно этой поставки: на складе могут лежать и другие. */
+function Sold({ position }: { position: SupplyPosition }) {
+  const line = useSoldLine(position);
+  const text = line && soldText(line);
+  return text && <span className="tabular block text-[var(--text)]">{text}</span>;
 }
 
 function Swap({ onClick }: { onClick: () => void }) {
