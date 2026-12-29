@@ -187,6 +187,7 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         assertThat(receipts(v)).containsExactly("NORMAL 1 13334 4000", "NORMAL 1 13333 4000");
         SupplyCorrectionPreview p = apply(v, rate(document(v), "41.33"));
         assertThat(List.of(p.was(), p.became())).containsExactly("40", "41.33");
+        assertThat(queries.one(id(v)).orders().getFirst().money()).satisfies(m -> assertThat(List.of(m.currency(), m.rate())).containsExactly("USD", "41.33"));
         // 124,00 ₴ of the charge on three units
         assertThat(receipts(v)).containsExactly("NORMAL 1 13777 4133", "NORMAL 1 13777 4133");
         assertThat(sums(v)).isEqualTo("1000 41331");
@@ -242,6 +243,8 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         refused(SupplyError.VALIDATION, () -> corrections.preview(id(v), price(line(v), 66_000, "UAH")));
         SupplyCorrectionPreview p = apply(v, price(line(v), 11_000, "CNY"));
         assertThat(List.of(p.was(), p.became())).containsExactly("10000", "11000");
+        assertThat(costs.view(id(v)).currency()).isEqualTo("CNY");
+        assertThat(history.page(id(v), null).items().getFirst().correction().currency()).isEqualTo("CNY");
         assertThat(p.profitAfterMinor() - p.profitBeforeMinor()).isEqualTo(-6_000);
         assertThat(receipts(v)).containsExactly("LEGACY 4 11000 0");
         assertThat(sums(v)).isEqualTo("44000 264000");

@@ -23,6 +23,7 @@ import { DocumentsPanel } from "../documents/DocumentsPanel";
 import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
+import { CorrectionSheet } from "../result/CorrectionSheet";
 import { CostsPanel } from "../result/CostsPanel";
 import { HistoryPanel } from "../result/HistoryPanel";
 import { MoneyTiles } from "../result/MoneyTiles";
@@ -69,11 +70,14 @@ function Details({ onCard }: { onCard(productId: string | null): void }) {
   // Ссылка на деньги, открытая без права «Финансы», ведёт к товарам.
   const tab: Tab = !view.finance && (chosen === "money" || chosen === "sales") ? "all" : chosen;
   const [original, setOriginal] = useState<OriginalAt | null>(null);
+  const [correcting, setCorrecting] = useState<string | null>(null);
+  const wrong = pairs.find((p) => p.position.id === correcting);
   const actions = useMemo<PairActions>(
     () => ({
       onAsk: nothing,
       onPick: nothing,
       onCard: (p) => onCard(p.position.card?.productId ?? null),
+      onCorrect: (p) => setCorrecting(p.position.id),
       onOriginal: (p) => {
         const place = p.position.places[0];
         if (place) setOriginal(place);
@@ -99,6 +103,7 @@ function Details({ onCard }: { onCard(productId: string | null): void }) {
       {tab === "sales" && <SalesPanel />}
       {tab === "docs" && <DocumentsPanel actions={{ onOriginal: setOriginal, onAddPictures: nothing, onAddLine: nothing }} />}
       {tab === "history" && <HistoryPanel />}
+      {wrong && <CorrectionSheet pair={wrong} onClose={() => setCorrecting(null)} />}
       {original && <OriginalViewer at={original} onClose={() => setOriginal(null)} />}
     </>
   );

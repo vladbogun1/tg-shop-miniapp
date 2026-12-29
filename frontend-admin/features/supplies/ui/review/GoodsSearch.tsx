@@ -14,14 +14,14 @@ import { Candidate } from "./CandidateList";
 
 const TITLE_MAX = 255;
 
-/** Найти товар по всему магазину; сравнивать его не с чем. `after` — что предложить под найденным. */
-export function GoodsSearch({ start, onPick, after }: { start: string; onPick(card: SupplyShopCard): void; after?(typed: string): ReactNode }) {
+/** Найти товар по всему магазину; сравнивать его не с чем. `after` — что предложить под найденным, `except` — что показывать незачем. */
+export function GoodsSearch({ start, except, onPick, after }: { start: string; except?: string; onPick(card: SupplyShopCard): void; after?(typed: string): ReactNode }) {
   const { view } = useDesk();
   const [text, setText] = useState(start);
   const typed = text.trim();
   const q = useDebounced(typed, 300);
   const found = useCandidates(view.id, null, q);
-  const list = q === "" ? undefined : found.data;
+  const list = q === "" ? undefined : found.data?.filter((c) => c.card.value !== except);
   return (
     <div className="flex flex-col gap-3">
       <Input data-autofocus value={text} maxLength={TITLE_MAX} onChange={(e) => setText(e.target.value)} placeholder="Что написано на вещи" aria-label="Поиск товара в магазине" type="search" enterKeyHint="search" className="text-[16px]" icon={<Search className="h-4 w-4" />} />

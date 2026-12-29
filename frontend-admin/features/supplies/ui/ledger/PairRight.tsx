@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeftRight, Undo2, X } from "lucide-react";
+import { ArrowLeftRight, Undo2, Wrench, X } from "lucide-react";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
+import { correctionWays } from "../../model/correction";
 import { goodsOf } from "../../model/goods";
 import { headText, missingText, type Pair } from "../../model/ledger";
 import { receivedText, waitingOf } from "../../model/shipment";
@@ -109,6 +110,8 @@ function Retail({ pair }: { pair: Pair }) {
 
 function useMenu(pair: Pair, actions: PairActions): MenuItem[] {
   const desk = useDesk();
+  const { onCorrect } = actions;
+  if (onCorrect && correctionWays(desk.view, pair).length > 0) return [{ key: "correct", label: "Исправить", icon: <Wrench className="h-4 w-4" />, onSelect: () => onCorrect(pair) }];
   if (!desk.editable) return [];
   const p = pair.position;
   const state = (value: string) => desk.edit("STATE", p.id, value, p.fields.STATE);

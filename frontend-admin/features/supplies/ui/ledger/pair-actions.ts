@@ -6,4 +6,6 @@ export interface PairActions {
   onPick(pair: Pair): void;
   onOriginal(pair: Pair): void;
   onCard(pair: Pair): void;
+  /** Поправить уже зафиксированное; нет — экран этого не умеет. */
+  onCorrect?(pair: Pair): void;
 }

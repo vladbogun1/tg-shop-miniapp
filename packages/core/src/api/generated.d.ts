@@ -14370,6 +14370,7 @@ export interface components {
         SupplyCorrected: {
             about: string;
             became: string;
+            currency: string;
             kind: string;
             /** Format: int64 */
             profitAfter: number;
@@ -14599,6 +14600,7 @@ export interface components {
         };
         SupplyCostView: {
             closed: boolean;
+            currency: string;
             expenses: components["schemas"]["SupplyCostExpense"][];
             /** Format: int64 */
             expensesMinor: number;
@@ -14771,11 +14773,13 @@ export interface components {
             amounts: components["schemas"]["SupplyAmount"][];
             /** Format: int64 */
             chargesMinor: number;
+            currency: string;
             /** Format: int64 */
             goodsMinor: number;
             /** Format: int64 */
             payableMinor: number;
             problems: ("NO_LINES" | "NEGATIVE_AMOUNT" | "DISCOUNT_OVER_LINES" | "TOTAL_DIFFERS" | "NO_RATE")[];
+            rate: string;
         };
         SupplyPageView: {
             items: components["schemas"]["SupplyCard"][];

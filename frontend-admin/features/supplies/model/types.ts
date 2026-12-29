@@ -27,7 +27,7 @@ export type SupplyPrice = Nullable<Schemas["SupplyPrice"], "unitMinor" | "grossM
 export type SupplyAmount = Nullable<Schemas["SupplyAmount"], "belongs">;
 export type SupplyBoxHead = Schemas["SupplyBoxHead"];
 
-export type SupplyOrderMoney = Omit<Nullable<Schemas["SupplyOrderMoney"], "goodsMinor" | "chargesMinor" | "payableMinor">, "amounts"> & {
+export type SupplyOrderMoney = Omit<Nullable<Schemas["SupplyOrderMoney"], "currency" | "rate" | "goodsMinor" | "chargesMinor" | "payableMinor">, "amounts"> & {
   amounts: SupplyAmount[];
 };
 
@@ -91,7 +91,9 @@ export type SupplyCandidate = Omit<Schemas["SupplyCandidate"], "card"> & { card:
 export type SupplyMutation = Schemas["SupplyMutation"];
 export type SupplyWord = Nullable<Schemas["SupplyWord"], "was" | "becomes">;
 export type SupplyCostChange = Nullable<Schemas["SupplyCostChange"], "kind" | "amountMinor" | "currency" | "profitBefore" | "profitAfter">;
-export type SupplyCorrected = Nullable<Schemas["SupplyCorrected"], "about" | "was" | "became" | "profitBefore" | "profitAfter">;
+export type SupplyCorrected = Nullable<Schemas["SupplyCorrected"], "about" | "was" | "became" | "currency" | "profitBefore" | "profitAfter">;
+export type SupplyCorrection = Schemas["SupplyCorrection"];
+export type SupplyCorrectionKind = NonNullable<SupplyCorrection["kind"]>;
 export type SupplyEntry = Omit<Nullable<Schemas["SupplyEntry"], "by" | "reason" | "note">, "said" | "costs" | "correction"> & {
   said: SupplyWord[];
   costs: SupplyCostChange | null;
@@ -116,6 +118,16 @@ export type SupplyReceiptPrice = Omit<Nullable<Schemas["SupplyReceiptPrice"], "c
 export type SupplyReceiptRow = Omit<Nullable<Schemas["SupplyReceiptRow"], "title" | "variant" | "picture" | "counted">, "price"> & { price: SupplyReceiptPrice | null };
 export type SupplyReceiptPreview = Omit<Nullable<Schemas["SupplyReceiptPreview"], "token" | "expiresAt">, "rows"> & { rows: SupplyReceiptRow[] };
 export type SupplyPriceChoice = Nullable<Schemas["SupplyPriceChoice"], "priceMinor">;
+
+export type SupplyCorrectedRow = Nullable<Schemas["SupplyCorrectedRow"], "goods" | "title" | "variant" | "picture" | "purchaseBefore" | "purchaseAfter" | "unitBefore" | "unitAfter">;
+export type SupplyCorrectedSale = Nullable<Schemas["SupplyCorrectedSale"], "profitBefore" | "profitAfter">;
+export type SupplyCorrectionPreview = Omit<Nullable<Schemas["SupplyCorrectionPreview"], "token" | "was" | "became" | "profitBeforeMinor" | "profitAfterMinor">, "rows" | "sales" | "price"> & {
+  rows: SupplyCorrectedRow[];
+  sales: SupplyCorrectedSale[];
+  price: SupplyReceiptPrice | null;
+};
+export type SupplyRegrouped = Schemas["SupplyRegrouped"];
+export type SupplyReassignRequest = Schemas["SupplyReassignRequest"];
 
 export type SupplyPosted = Nullable<Schemas["SupplyPosted"], "title" | "variant" | "picture" | "compareAtAfterMinor">;
 export type SupplyDecision = Nullable<Schemas["SupplyDecision"], "goods" | "title" | "variant" | "priceMinor" | "note" | "by">;

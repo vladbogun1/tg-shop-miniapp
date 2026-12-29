@@ -18,6 +18,8 @@ import type {
   SupplyBoxResult,
   ShelfAction,
   SupplyComparison,
+  SupplyCorrection,
+  SupplyCorrectionPreview,
   SupplyCostCommand,
   SupplyCostPreview,
   SupplyCostView,
@@ -30,7 +32,9 @@ import type {
   SupplyMutation,
   SupplyPage,
   SupplyPriceChoice,
+  SupplyReassignRequest,
   SupplyReceiptPreview,
+  SupplyRegrouped,
   SupplySalesView,
   SupplySheet,
   SupplyShelfCard,
@@ -111,6 +115,13 @@ export const suppliesApi = {
   addPaper: (id: string, expense: string, file: File, h: EditHead) => uploadFile<SupplyMutation>(`${one(id)}/expenses/${expense}/files`, file, undefined, headers(h)),
   removePaper: (id: string, expense: string, file: string, h: EditHead) => apiDelete<SupplyMutation>(`${one(id)}/expenses/${expense}/files/${file}`, headers(h)),
   paper: (id: string, expense: string, file: string) => picture(`${one(id)}/expenses/${expense}/files/${file}`, "Документ не открылся"),
+
+  /** «Исправить» принятое: что изменится и сама правка. */
+  previewCorrection: (id: string, body: SupplyCorrection) => apiPost<SupplyCorrectionPreview>(`${one(id)}/corrections/preview`, body),
+  correct: (id: string, body: { correction: SupplyCorrection; token: string | null }, h: EditHead) => command(id, "corrections", body, h),
+  /** Строка куплена с другой поставкой: переезжает вместе с приходом, закупкой и продажами. */
+  previewReassign: (id: string, lineId: string, targetId: string) => apiPost<SupplyCorrectionPreview>(`${one(id)}/corrections/supply/preview`, { lineId: Number(lineId), targetId: Number(targetId) }),
+  reassign: async (id: string, body: SupplyReassignRequest, h: EditHead): Promise<SupplyMutation> => (await apiPost<SupplyRegrouped>(`${one(id)}/corrections/supply`, body, headers(h))).supply,
 
   /** Видят ли покупатели товары поставки. */
   shelf: (id: string) => apiGet<SupplyShelfCard[]>(`${one(id)}/cards/shelf`),

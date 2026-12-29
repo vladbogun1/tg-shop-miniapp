@@ -1,5 +1,4 @@
 /** История поставки словами. Сервер отдаёт, что сделали и что изменилось; сырые коды до человека не доходят. */
-import { money } from "@shop/core/money";
 import { formatDate } from "@shop/core/time";
 import { COST_KIND } from "./costs";
 import { amount, FIELD_LABEL, typedNumber, units } from "./format";
@@ -127,10 +126,10 @@ function correctionLines(c: SupplyCorrected): string[] {
   return lines;
 }
 
-function changeText({ kind, was, became }: SupplyCorrected): string | null {
+function changeText({ kind, was, became, currency }: SupplyCorrected): string | null {
   if (became === null) return null;
   const say = (v: string) => {
-    if (kind === "PRICE") return money(Number(v));
+    if (kind === "PRICE") return amount(Number(v), currency ?? "UAH");
     if (kind === "RATE") return typedNumber(v);
     if (kind === "QTY") return units(Number(v));
     return kind === "SUPPLY" ? `№${v}` : v;

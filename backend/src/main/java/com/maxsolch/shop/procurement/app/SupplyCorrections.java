@@ -173,7 +173,7 @@ public class SupplyCorrections {
 
     private static SupplyCorrected told(SupplyCorrection c, Done d) {
         SupplyCorrectionPreview p = d.seen();
-        return new SupplyCorrected(c.kind().name(), d.what().about(), p.was(), p.became(), p.rows().stream().mapToInt(r -> r.cameAfter()).sum(), p.sold(),
+        return new SupplyCorrected(c.kind().name(), d.what().about(), p.was(), p.became(), c.currency(), p.rows().stream().mapToInt(r -> r.cameAfter()).sum(), p.sold(),
                 p.profitBeforeMinor(), p.profitAfterMinor(), p.sales());
     }
 

@@ -59,13 +59,14 @@ public final class SupplyCostViews {
     }
 
     /**
+     * @param currency      the goods are kept in it: hryvnias, unless they were received on the old screen
      * @param gaps          why the costs cannot be closed
      * @param lostMinor     of it — damaged goods
      * @param leftMinor     lies on nothing
      * @param roundingMinor what whole kopecks of a unit do not show
      */
-    public record SupplyCostView(long revision, Supply.Freight freight, LocalDate freightDue, boolean closed, Set<SupplyCostGap> gaps, long purchaseMinor,
-                                 long expensesMinor, long lostMinor, long leftMinor, long roundingMinor, List<SupplyCostExpense> expenses,
+    public record SupplyCostView(long revision, String currency, Supply.Freight freight, LocalDate freightDue, boolean closed, Set<SupplyCostGap> gaps,
+                                 long purchaseMinor, long expensesMinor, long lostMinor, long leftMinor, long roundingMinor, List<SupplyCostExpense> expenses,
                                  List<SupplyCostRow> rows) {
     }
 

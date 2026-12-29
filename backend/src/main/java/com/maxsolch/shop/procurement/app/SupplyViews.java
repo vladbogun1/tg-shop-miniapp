@@ -98,7 +98,8 @@ public final class SupplyViews {
                               List<SupplyPosition> positions) {
     }
 
-    public record SupplyOrderMoney(Long goodsMinor, Long chargesMinor, Long payableMinor, List<SupplyAmount> amounts,
+    /** @param rate the order is counted by it now; null — hryvnias or not known yet */
+    public record SupplyOrderMoney(String currency, String rate, Long goodsMinor, Long chargesMinor, Long payableMinor, List<SupplyAmount> amounts,
                                    List<InvoiceMoney.Problem> problems) {
     }
 

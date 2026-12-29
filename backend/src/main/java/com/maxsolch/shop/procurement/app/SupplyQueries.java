@@ -163,7 +163,8 @@ public class SupplyQueries {
         Map<SupplyEdit, String> values = v.key() != null
                 ? fields.of(Target.DOCUMENT, p.finance, e -> fields.document(e, x)) : new EnumMap<>(SupplyEdit.class);
         values.putAll(fields.of(Target.UPLOAD, p.finance, e -> SupplyFields.upload(p.details, x.getId())));
-        SupplyOrderMoney money = !p.finance ? null : new SupplyOrderMoney(x.getGoodsMinor(), x.getFreightMinor(), x.getPayableMinor(),
+        SupplyOrderMoney money = !p.finance ? null : new SupplyOrderMoney(x.getCurrency(),
+                x.getFxRate() == null ? null : x.getFxRate().stripTrailingZeros().toPlainString(), x.getGoodsMinor(), x.getFreightMinor(), x.getPayableMinor(),
                 v.amounts().stream().map(a -> new SupplyAmount(a.kind().name(), a.text(), a.amountMinor(), a.belongs())).toList(), v.problems());
         return new SupplyOrder(String.valueOf(x.getId()), x.getState(), values, proofs(v.proofs(), p), money, v.twin() == null ? null : v.twin().toString(),
                 json.read(x.getFileManifest(), SupplyPages.class).pages().stream()

@@ -211,6 +211,6 @@ public class SupplyReassigning {
 
     private static SupplyCorrected told(Done d) {
         SupplyCorrectionPreview p = d.seen();
-        return new SupplyCorrected("SUPPLY", d.what().about(), p.was(), p.became(), d.units(), p.sold(), p.profitBeforeMinor(), p.profitAfterMinor(), p.sales());
+        return new SupplyCorrected("SUPPLY", d.what().about(), p.was(), p.became(), null, d.units(), p.sold(), p.profitBeforeMinor(), p.profitAfterMinor(), p.sales());
     }
 }

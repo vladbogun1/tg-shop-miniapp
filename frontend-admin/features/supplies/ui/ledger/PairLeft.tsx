@@ -2,7 +2,8 @@
 
 import { ZoomIn } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { amount, currencySign, ordinal } from "../../model/format";
+import { currencySign, ordinal } from "../../model/format";
+import { paidFor } from "../../model/correction";
 import type { Pair } from "../../model/ledger";
 import { useDesk } from "../../queries/desk";
 import { EditableValue } from "./EditableValue";
@@ -65,7 +66,8 @@ function Named({ pair }: { pair: Pair }) {
 function Bought({ pair }: { pair: Pair }) {
   const { view } = useDesk();
   const p = pair.position;
-  const currency = pair.order.fields.CURRENCY;
+  const currency = pair.order.fields.CURRENCY ?? pair.order.money?.currency ?? undefined;
+  const paid = paidFor(pair);
   const readOnly = p.key.includes("/") || pair.state === "off";
   return (
     <>
@@ -81,10 +83,11 @@ function Bought({ pair }: { pair: Pair }) {
         )}
       </div>
       <div className={cn(LEFT, "row-start-5 pb-3 text-[12px] leading-snug text-[#6D6D73]")}>
-        {p.price && p.price.netMinor !== null && (
+        {paid && (
           <>
-            {amount(p.price.netMinor, currency)}
-            {p.price.discountMinor > 0 && " со скидкой"}
+            {paid.corrected && "После исправления "}
+            {paid.text}
+            {!paid.corrected && p.price && p.price.discountMinor > 0 && " со скидкой"}
           </>
         )}
       </div>

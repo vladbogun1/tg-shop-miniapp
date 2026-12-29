@@ -37,7 +37,7 @@ export function MoneyPanel() {
 
 export function OrderSum({ order }: { order: SupplyOrder }) {
   const sum = order.money;
-  const currency = order.fields.CURRENCY;
+  const currency = sum?.currency ?? undefined;
   if (!sum) return null;
   return (
     <section className="panel p-4">

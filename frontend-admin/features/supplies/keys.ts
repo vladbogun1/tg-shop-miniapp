@@ -1,3 +1,4 @@
+import type { Correcting } from "./model/correction";
 import type { SupplyResolution } from "./model/issue";
 import type { ShelfAction, SupplyCostCommand, SupplyGroup } from "./model/types";
 
@@ -17,6 +18,7 @@ export const supplyKeys = {
   /** Деньги, продажи и показ на сайте меняются вместе с поставкой и лежат под её ключом. */
   costs: (id: string) => [...SUPPLIES, "one", id, "costs"] as const,
   costPreview: (id: string, command: SupplyCostCommand | null) => [...SUPPLIES, "one", id, "cost-preview", command] as const,
+  correction: (id: string, asked: Correcting) => [...SUPPLIES, "one", id, "correction", asked] as const,
   sales: (id: string) => [...SUPPLIES, "one", id, "sales"] as const,
   shelf: (id: string) => [...SUPPLIES, "one", id, "shelf"] as const,
   shelfPreview: (id: string, productId: string, action: ShelfAction | null) => [...SUPPLIES, "one", id, "shelf-preview", productId, action] as const,

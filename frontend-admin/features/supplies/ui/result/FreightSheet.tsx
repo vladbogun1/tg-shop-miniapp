@@ -1,13 +1,13 @@
 "use client";
 
 /** Как оплачена доставка до нас: счёт пришёл, придёт позже или платить не нужно. */
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { useDesk } from "../../queries/desk";
 import type { SupplyCostView } from "../../model/types";
+import { Option } from "../common/Option";
 
 interface Props {
   costs: SupplyCostView;
@@ -28,10 +28,10 @@ export function FreightSheet({ costs, onBill, onClose }: Props) {
     <Modal open onClose={onClose} title="Международная доставка" size="dialog" backClose="supply-freight">
       {due === null ? (
         <div className="flex flex-col gap-2">
-          <Way title="Пришёл счёт" note="Внесёте сумму, и она добавится к закупке каждой штуки" onClick={onBill} />
-          <Way title="Счёт придёт позже" note="Товары можно продавать, прибыль пока будет предварительной" onClick={() => setDue(costs.freightDue ?? "")} />
-          <Way title="Уже в сумме заказа" note="Отдельно платить не нужно" onClick={() => say("INCLUDED")} />
-          <Way title="Бесплатная" note="Поставщик привёз за свой счёт" onClick={() => say("FREE")} />
+          <Option title="Пришёл счёт" note="Внесёте сумму, и она добавится к закупке каждой штуки" onClick={onBill} />
+          <Option title="Счёт придёт позже" note="Товары можно продавать, прибыль пока будет предварительной" onClick={() => setDue(costs.freightDue ?? "")} />
+          <Option title="Уже в сумме заказа" note="Отдельно платить не нужно" onClick={() => say("INCLUDED")} />
+          <Option title="Бесплатная" note="Поставщик привёз за свой счёт" onClick={() => say("FREE")} />
         </div>
       ) : (
         <form
@@ -48,17 +48,5 @@ export function FreightSheet({ costs, onBill, onClose }: Props) {
         </form>
       )}
     </Modal>
-  );
-}
-
-function Way({ title, note, onClick }: { title: string; note: string; onClick(): void }) {
-  return (
-    <button type="button" onClick={onClick} className="focusable flex min-h-[60px] w-full items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]">
-      <span className="min-w-0">
-        <b className="block text-[14px] font-semibold">{title}</b>
-        <span className="block text-[12px] leading-snug text-[var(--text-muted)]">{note}</span>
-      </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
-    </button>
   );
 }

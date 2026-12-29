@@ -20473,6 +20473,9 @@
           "became" : {
             "type" : "string"
           },
+          "currency" : {
+            "type" : "string"
+          },
           "kind" : {
             "type" : "string"
           },
@@ -20505,6 +20508,7 @@
         "required" : [
           "about",
           "became",
+          "currency",
           "kind",
           "profitAfter",
           "profitBefore",
@@ -21239,6 +21243,9 @@
           "closed" : {
             "type" : "boolean"
           },
+          "currency" : {
+            "type" : "string"
+          },
           "expenses" : {
             "items" : {
               "$ref" : "#/components/schemas/SupplyCostExpense"
@@ -21311,6 +21318,7 @@
         },
         "required" : [
           "closed",
+          "currency",
           "expenses",
           "expensesMinor",
           "freight",
@@ -21945,6 +21953,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "currency" : {
+            "type" : "string"
+          },
           "goodsMinor" : {
             "format" : "int64",
             "type" : "integer"
@@ -21965,14 +21976,19 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "rate" : {
+            "type" : "string"
           }
         },
         "required" : [
           "amounts",
           "chargesMinor",
+          "currency",
           "goodsMinor",
           "payableMinor",
-          "problems"
+          "problems",
+          "rate"
         ],
         "type" : "object"
       },

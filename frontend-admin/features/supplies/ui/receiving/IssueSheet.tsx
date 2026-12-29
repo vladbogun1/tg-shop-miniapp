@@ -1,9 +1,8 @@
 "use client";
 
 /** Разбор одной отложенной вещи: сколько их → что это → как поступить → что изменится. */
-import { ArrowLeft, ChevronRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Image } from "@/lib/image";
+import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
 import { QtyStepper } from "@shop/ui/primitives";
@@ -14,6 +13,8 @@ import { asideKind, waitingOf } from "../../model/shipment";
 import type { SupplyBoxHead, SupplyPosition, SupplyPutAside } from "../../model/types";
 import { useDesk } from "../../queries/desk";
 import { useResolve } from "../../queries/issues";
+import { Option } from "../common/Option";
+import { Thing } from "../common/Thing";
 import { GoodsSearch } from "../review/GoodsSearch";
 import { UnitButtons } from "./CountRow";
 import { IssueCheck } from "./IssueCheck";
@@ -82,31 +83,6 @@ export function IssueSheet({ box, item, onClose }: { box: SupplyBoxHead; item: S
         {body()}
       </div>
     </Modal>
-  );
-}
-
-function Thing({ goods, children }: { goods: Pick<IssueGoods, "title" | "variant" | "picture">; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-3 rounded-[var(--r-lg)] bg-[#FAFAFA] p-3 text-[#232326]">
-      <Image imageKey={goods.picture} alt="" size={200} className="h-16 w-16 shrink-0 rounded-[var(--r-md)]" />
-      <div className="min-w-0 text-[13px] leading-snug text-[#6D6D73]">
-        <b className="block break-words text-[14px] text-[#232326]">{goods.title}</b>
-        {goods.variant && <span className="block">{goods.variant}</span>}
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Option({ title, note, onClick }: { title: string; note: string; onClick(): void }) {
-  return (
-    <button type="button" onClick={onClick} className="focusable flex min-h-[60px] items-center justify-between gap-3 rounded-[var(--r-lg)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-4 py-2.5 text-left hover:bg-[var(--surface-hover)]">
-      <span className="min-w-0">
-        <b className="block break-words text-[15px] font-semibold leading-snug">{title}</b>
-        <span className="text-[13px] leading-snug text-[var(--text-muted)]">{note}</span>
-      </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
-    </button>
   );
 }
 

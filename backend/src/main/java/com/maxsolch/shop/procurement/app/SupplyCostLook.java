@@ -71,7 +71,7 @@ class SupplyCostLook {
                 .stream().collect(Collectors.groupingBy(BatchExpenseFile::getExpenseId, Collectors.mapping(SupplyCostLook::file, Collectors.toList())));
         List<SupplyCostExpense> all = IntStream.range(0, b.expenses().size())
                 .mapToObj(i -> expense(b.expenses().get(i), p.spent().get(i), sheet.laid().get(i), papers)).toList();
-        return new SupplyCostView(s.getCostRev(), s.getFreightState(), s.getFreightDue(), s.isFreightClosed(), gaps.of(s, b, p.spent(), sheet),
+        return new SupplyCostView(s.getCostRev(), b.batch().getCurrency(), s.getFreightState(), s.getFreightDue(), s.isFreightClosed(), gaps.of(s, b, p.spent(), sheet),
                 sheet.purchaseMinor(), sheet.extraMinor() + sheet.leftMinor(), sheet.lostMinor(), sheet.leftMinor(), sheet.roundingMinor(), all, rows(b, p, own));
     }
 
