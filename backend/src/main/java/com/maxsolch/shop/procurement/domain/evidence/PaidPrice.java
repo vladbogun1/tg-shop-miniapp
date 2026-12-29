@@ -1,7 +1,6 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
 import com.maxsolch.shop.procurement.domain.evidence.Proof.Status;
-import com.maxsolch.shop.procurement.domain.evidence.Reading.Box;
 import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
 import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
 import com.maxsolch.shop.procurement.domain.evidence.Stitch.Item;
@@ -33,7 +32,7 @@ record PaidPrice(Map<Item, LineNumbers> numbers, Set<String> inner) {
         Set<String> inner = new HashSet<>();
         for (Item i : items) {
             LineNumbers n = read.get(i);
-            List<Row> within = heads.stream().filter(h -> SUMS.contains(h.kind()) && inside(h, i.row())).toList();
+            List<Row> within = heads.stream().filter(h -> SUMS.contains(h.kind()) && LinePlace.inside(h, i.row())).toList();
             Long paid = n.unitProof().status() == Status.MANUAL ? null : least(i.row(), within, n);
             if (paid != null && n.qty() != null) {
                 out.put(i, n.paid(paid));
@@ -63,15 +62,5 @@ record PaidPrice(Map<Item, LineNumbers> numbers, Set<String> inner) {
         LongStream sums = seen.stream().flatMap(s -> s.values(Printed::money).stream()).mapToLong(Long::longValue);
         long least = sums.filter(v -> v > 0 && v < most).min().orElse(0);
         return least == 0 || n.unitMinor() != null && n.unitMinor() <= least ? null : least;
-    }
-
-    private static boolean inside(Row sum, Row item) {
-        Box in = sum.box();
-        Box of = item.box();
-        if (in == null || of == null || !sum.pageId().equals(item.pageId())) {
-            return false;
-        }
-        int middle = (in.top() + in.bottom()) / 2;
-        return middle >= of.top() && middle <= of.bottom();
     }
 }

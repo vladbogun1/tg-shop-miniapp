@@ -124,7 +124,72 @@ class MarketplaceOrderTest {
         facts = facts.with(black.key(), Field.PRODUCT, BLACK.toString(), black.basis().get(Field.PRODUCT));
         r = review(first(Kind.DISCOUNT), second(Kind.DISCOUNT));
         assertThat(lines(r, 1).getLast().product().productId()).isEqualTo(BLACK);
-        assertThat(lines(r, 1).getFirst().product()).satisfiesAnyOf(p -> assertThat(p).isNull(), p -> assertThat(p.productId()).isEqualTo(WHITE));
+        assertThat(lines(r, 1).getFirst().product()).as("another variant is another card").isNotEqualTo(lines(r, 1).getLast().product());
+    }
+
+    @Test
+    void theSameCutWordsAtAnotherPriceAreAskedAbout() {
+        ReadPage p = new ReadPage("p60", 2, List.of(item(MOUSE, "A9 PLUS", "x1", "20,00$", 200), item(MOUSE, "A9 PLUS", "x1", "55,00$", 400),
+                sum(Kind.TOTAL, "75,00$", 700)), List.of());
+        Line one = lines(review(p), 0).getFirst();
+        facts = facts.with(one.key(), Field.PRODUCT, BLACK.toString(), one.basis().get(Field.PRODUCT));
+        assertThat(lines(review(p), 0).getLast().product()).isNull();
+    }
+
+    @Test
+    void aDiscountPrintedAtALineMakesOnlyThatLineCheaper() {
+        assertThat(paid(inner(Kind.DISCOUNT, "10,00$", 260), "40,00$")).containsExactly(1000L, 3000L);
+        assertThat(paid(inner(Kind.DISCOUNT, "3,00$", 260), "47,00$")).containsExactly(1700L, 3000L);
+    }
+
+    @Test
+    void aDiscountOfALineThatIsNotSeenIsAskedAbout() {
+        assertThat(discounted(inner(Kind.DISCOUNT, "3,00$", 600), "47,00$").questions()).extracting(Question::field).contains(Field.BELONGS);
+    }
+
+    @Test
+    void deliveryOnTheNextPictureIsNotLost() {
+        ReadPage goods = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "30,00$", 200), sum(Kind.SUBTOTAL, "30,00$", 700)), List.of());
+        ReadPage delivery = new ReadPage("p61", 0, List.of(sum(Kind.FREIGHT, "3,00$", 100)), List.of());
+        assertThat(review(goods, delivery).questions()).extracting(Question::field).containsAnyOf(Field.TOTAL, Field.BELONGS);
+    }
+
+    @Test
+    void anUnreadPlaceIsAHoleEvenWhenItsWordsAreSeenElsewhere() {
+        for (String raw : List.of(MOUSE, "x2", "2")) {
+            ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,99$", 200)), List.of(new Unread(new Box(30, 900, 970, 960), raw, "POSSIBLE_ITEM")));
+            assertThat(review(p).questions()).extracting(Question::field).contains(Field.HOLE);
+        }
+    }
+
+    @Test
+    void aPriceDrawnOnThePhotoIsNotAskedAboutWhenTheOrderAddsUp() {
+        Block goods = item(MOUSE, "Чорний A9 PLUS", "x1", "319,60$", 200);
+        assertThat(review(new ReadPage("p60", 1, List.of(goods, inner(Kind.UNKNOWN, "319,20$", 260), sum(Kind.TOTAL, "319,60$", 700)), List.of())).questions())
+                .extracting(Question::field).doesNotContain(Field.HOLE, Field.TOTAL);
+        assertThat(review(new ReadPage("p60", 1, List.of(goods, inner(Kind.UNKNOWN, "319,20$", 260), sum(Kind.TOTAL, "350,00$", 700)), List.of())).questions())
+                .extracting(Question::field).contains(Field.HOLE);
+    }
+
+    @Test
+    void twoOrdersStayTwoWhenAPersonCorrectsOneOfThem() {
+        Line last = lines(review(first(Kind.STRUCK_PRICE), second(Kind.STRUCK_PRICE)), 1).getLast();
+        facts = facts.with(last.key(), Field.QTY, "2", last.basis().get(Field.QTY));
+        assertThat(review(first(Kind.STRUCK_PRICE), second(Kind.STRUCK_PRICE)).documents()).hasSize(2);
+        facts = Facts.NONE.with(last.key(), Field.STATE, "SKIP", null);
+        assertThat(review(first(Kind.STRUCK_PRICE), second(Kind.STRUCK_PRICE)).documents()).hasSize(2);
+    }
+
+    private ReviewResult discounted(Block discount, String total) {
+        return review(new ReadPage("p60", 2, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "20,00$", 200), discount, item(MOUSE, "Білий A9 PLUS", "x1", "30,00$", 400),
+                sum(Kind.TOTAL, total, 700)), List.of()));
+    }
+
+    /** What every line cost after the discounts. */
+    private List<Long> paid(Block discount, String total) {
+        ReviewResult r = discounted(discount, total);
+        assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS);
+        return r.documents().getFirst().money().lines().stream().map(InvoiceMoney.LineMoney::netMinor).toList();
     }
 
     @Test

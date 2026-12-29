@@ -45,6 +45,11 @@ public record ReviewInput(List<PageReadings> pages, Map<String, Reading.Block> c
     public record Remembered(UUID productId, UUID variantId, boolean verified) {
     }
 
+    /** Only what is printed: how the pictures divide into orders must not change when a person corrects a line. */
+    ReviewInput unanswered() {
+        return new ReviewInput(pages, closer, overlaps, manual, Facts.NONE, rates, offers, prices, sellers, memory, cards, can, asOf);
+    }
+
     /** How the names of the sellers are compared. */
     public static String seller(String name) {
         return name.strip().toLowerCase(java.util.Locale.ROOT);

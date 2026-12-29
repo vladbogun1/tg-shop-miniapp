@@ -172,10 +172,10 @@ public final class Reconcile {
         return b != null && (b.cutTop() || b.cutBottom());
     }
 
-    /** What the reader could not make out is no hole when it is a part of a row that was read: the shop itself shortens long names. */
+    /** What the reader could not make out is no hole when it is a part of the row read at that very place: the shop itself shortens long names. */
     private static boolean read(Reading.Unread u, List<Row> rows) {
         String text = words(u.raw());
-        return !text.isEmpty() && rows.stream().anyMatch(r -> words(r.raw()).contains(text) || words(r.title().shown()).contains(text));
+        return !text.isEmpty() && u.box() != null && rows.stream().filter(r -> r.box() != null && u.box().sameRow(r.box()) >= 0.5).anyMatch(r -> words(r.raw()).contains(text) || words(r.title().shown()).contains(text));
     }
 
     private static String words(String s) {

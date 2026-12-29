@@ -71,7 +71,7 @@ public class SupplyMemoryStore {
                 SELECT l.title_original, COALESCE(l.variant_original, ''), l.product_id, l.variant_id, l.created_at FROM supply_lines l JOIN supplies s ON s.id = l.supply_id
                 WHERE l.match_state = 'CHOSEN' AND l.line_state = 'ACTIVE' AND l.product_id IS NOT NULL AND l.title_original IS NOT NULL
                   AND s.deleted_at IS NULL AND s.phase NOT IN ('CANCELLED', 'MERGED')
-                ORDER BY at DESC""", (rs, i) -> new Before(rs.getString(1), rs.getString(2), new Chosen(UuidUtil.toUuid(rs.getBytes(3)), UuidUtil.toUuid(rs.getBytes(4)))));
+                ORDER BY at DESC LIMIT 3000""", (rs, i) -> new Before(rs.getString(1), rs.getString(2), new Chosen(UuidUtil.toUuid(rs.getBytes(3)), UuidUtil.toUuid(rs.getBytes(4)))));
     }
 
     /** There is something to revoke. */

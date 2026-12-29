@@ -77,6 +77,9 @@ final class DocumentReview {
                 explained = paid.inner();
             }
         }
+        if (counted.money().invoice().total() == Total.EXACT && complete(numbers)) {
+            explained = explained(explained, counted.money());
+        }
         boolean whole = holes(explained) && doc.seams().isEmpty();
         List<Item> priced = counted.priced();
         List<InvoiceMoney.Line> lines = counted.lines();
@@ -114,7 +117,8 @@ final class DocumentReview {
             LineNumbers n = numbers.get(priced.get(k));
             lines.add(new InvoiceMoney.Line(k, n.qty(), n.grossMinor()));
         }
-        return new Counted(priced, lines, DocumentMoney.of(heads, lines, priced.stream().map(Item::key).toList(), total, rate, in.facts()));
+        return new Counted(priced, lines, DocumentMoney.of(heads, lines, priced.stream().map(Item::key).toList(), total, rate, in.facts(),
+                LinePlace.owners(doc.items(), heads)));
     }
 
     private static boolean complete(Map<Item, LineNumbers> numbers) {
@@ -145,6 +149,16 @@ final class DocumentReview {
         String chosen = in.facts().get(doc.key(), Field.SUPPLIER, null);
         String name = said(Field.SELLER, shown(Kind.SELLER));
         return chosen != null ? Long.valueOf(chosen) : name == null ? null : in.sellers().get(ReviewInput.seller(name));
+    }
+
+    /** The order adds up without a sum printed inside a line and without discounts: it may be an old price or a picture of the goods. */
+    private Set<String> explained(Set<String> prices, DocumentMoney money) {
+        if (money.amounts().stream().anyMatch(a -> a.kind().takesOff())) {
+            return prices;
+        }
+        Set<String> all = new HashSet<>(prices);
+        all.addAll(LinePlace.owners(doc.items(), doc.heads().stream().filter(r -> r.kind() == Kind.UNKNOWN).toList()).keySet());
+        return all;
     }
 
     /** @param explained keys of the rows whose meaning became clear from the money */

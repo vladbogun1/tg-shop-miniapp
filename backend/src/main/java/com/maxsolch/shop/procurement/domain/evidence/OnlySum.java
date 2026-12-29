@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 final class OnlySum {
 
     /** The words that say themselves that something is still to be added or taken off. */
-    private static final Pattern BEFORE = Pattern.compile("商品总价|商品金额|商品合计|总价|小计|sub-?\\s?total|items? total|без доставки|до скидки|проміжн|промежуточн",
+    private static final Pattern BEFORE = Pattern.compile("商品总价|商品金额|商品合计|总价|总额|小计|sub-?\\s?total|items? total|без доставки|до скидки|(вартість|сума) товар|(стоимость|сумма) товар|проміжн|промежуточн",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private OnlySum() {
@@ -23,6 +23,9 @@ final class OnlySum {
 
     /** The same rows, where the only sum of a picture is called its total; the same list when there is no such picture. */
     static List<Row> asTotal(List<Row> rows) {
+        if (rows.stream().anyMatch(r -> changes(r, rows))) {
+            return rows;
+        }
         List<Row> out = new ArrayList<>(rows);
         rows.stream().map(Row::pageId).distinct().forEach(page -> {
             Row sum = only(rows.stream().filter(r -> page.equals(r.pageId())).toList());
@@ -40,10 +43,15 @@ final class OnlySum {
         }
         Row sum = sums.getFirst();
         List<Row> after = page.subList(page.indexOf(sum) + 1, page.size());
-        boolean more = page.stream().anyMatch(r -> money(r) && (r.kind() == Kind.TOTAL || r.kind().takesOff() || r.kind().charges()))
-                || after.stream().anyMatch(r -> r.item() || r.kind() == Kind.UNKNOWN && money(r));
+        boolean more = page.stream().anyMatch(r -> money(r) && r.kind() == Kind.TOTAL) || after.stream().anyMatch(Row::item);
         boolean clear = sum.amount().twice() && sum.amount().only(Printed::money) != null && !BEFORE.matcher(Objects.toString(sum.raw(), "")).find();
         return more || !clear ? null : sum;
+    }
+
+    /** Delivery, a discount or an unclear sum outside the goods, on any picture: something is paid besides the sum of the goods. */
+    private static boolean changes(Row r, List<Row> rows) {
+        return money(r) && (r.kind().takesOff() || r.kind().charges() || r.kind() == Kind.UNKNOWN)
+                && rows.stream().noneMatch(i -> i.item() && LinePlace.inside(r, i));
     }
 
     private static boolean money(Row r) {

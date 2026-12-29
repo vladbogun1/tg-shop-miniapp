@@ -11,6 +11,7 @@ import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.AmountRow;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,11 +30,17 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
     static final String DELIVERY = "DELIVERY";
     static final String INCLUDED = "INCLUDED";
     private static final int TRIED = 6;
+    private static final Set<String> LINE = Set.of("item", "line", "unit");
 
-    /** @param lines the lines with money, in the order of the document; {@code id} = its number there */
-    static DocumentMoney of(List<Row> heads, List<InvoiceMoney.Line> lines, List<String> keys, Long total, BigDecimal rate, Facts facts) {
+    /**
+     * @param lines  the lines with money, in the order of the document; {@code id} = its number there
+     * @param owners the line a sum is printed at, {@link LinePlace#owners}
+     */
+    static DocumentMoney of(List<Row> heads, List<InvoiceMoney.Line> lines, List<String> keys, Long total, BigDecimal rate, Facts facts,
+                            Map<String, String> owners) {
         List<AmountRow> fixed = new ArrayList<>();
         List<AmountRow> unknown = new ArrayList<>();
+        Set<String> nowhere = new HashSet<>();
         for (Row r : heads) {
             Long amount = r.amount().only(Printed::money);
             if (amount == null || amount == 0 || !(r.kind().takesOff() || r.kind().charges())) {
@@ -43,16 +50,19 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
             String belongs = said != null ? said : Boolean.TRUE.equals(r.included()) ? INCLUDED : null;
             AmountRow row = new AmountRow(r.key(), r.kind(), r.raw(), amount, belongs, new Place(r.pageId(), r.box()));
             (said == null ? unknown : fixed).add(row);
+            if (said == null && r.kind().takesOff() && ofLine(r) && lines.size() > 1 && !keys.contains(owners.get(r.key()))) {
+                nowhere.add(r.key());
+            }
         }
-        List<AmountRow> plain = with(fixed, unknown.stream().map(a -> a.belongs() == null ? as(a, counted(a)) : a).toList());
+        List<AmountRow> plain = with(fixed, unknown.stream().map(a -> a.belongs() == null ? as(a, counted(a, owners)) : a).toList());
         Invoice asPrinted = invoice(plain, lines, keys, total, rate);
-        if (unknown.isEmpty() || asPrinted.total() == Total.EXACT) {
+        if (unknown.isEmpty() || asPrinted.total() == Total.EXACT && !spread(plain, nowhere)) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
         boolean tried = total != null && unknown.size() <= TRIED;
-        List<Way> near = tried ? near(fixed, unknown, lines, keys, total, rate) : List.of();
+        List<Way> near = tried ? near(fixed, unknown, lines, keys, total, rate, owners) : List.of();
         List<List<AmountRow>> exact = near.stream().filter(w -> w.total() == Total.EXACT).map(Way::amounts).toList();
-        if (exact.size() == 1) {
+        if (exact.size() == 1 && !spread(exact.getFirst(), nowhere)) {
             return new DocumentMoney(exact.getFirst(), List.of(), invoice(exact.getFirst(), lines, keys, total, rate));
         }
         if (asPrinted.total() == Total.ROUNDED || tried && near.isEmpty()) {
@@ -70,12 +80,12 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
 
     /** The ways to count the unknown rows that meet the printed total, to the cent or but for the supplier's rounding. */
     private static List<Way> near(List<AmountRow> fixed, List<AmountRow> unknown, List<InvoiceMoney.Line> lines, List<String> keys,
-                                  Long total, BigDecimal rate) {
+                                  Long total, BigDecimal rate, Map<String, String> owners) {
         List<Way> near = new ArrayList<>();
         for (int mask = 0; mask < 1 << unknown.size(); mask++) {
             List<AmountRow> way = new ArrayList<>(fixed);
             for (int i = 0; i < unknown.size(); i++) {
-                way.add(as(unknown.get(i), (mask >> i & 1) == 1 ? INCLUDED : counted(unknown.get(i))));
+                way.add(as(unknown.get(i), (mask >> i & 1) == 1 ? INCLUDED : counted(unknown.get(i), owners)));
             }
             Total met = invoice(way, lines, keys, total, rate).total();
             if (met != Total.DIFFERENT) {
@@ -106,8 +116,18 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
         return InvoiceMoney.calculate(lines, discounts, charges, total, rate);
     }
 
-    private static String counted(AmountRow a) {
-        return a.kind().charges() ? DELIVERY : ORDER;
+    /** The total is met, but a discount of one line went to all of them: which line became cheaper is not seen. */
+    private static boolean spread(List<AmountRow> amounts, Set<String> nowhere) {
+        return amounts.stream().anyMatch(a -> nowhere.contains(a.key()) && ORDER.equals(a.belongs()));
+    }
+
+    private static String counted(AmountRow a, Map<String, String> owners) {
+        return a.kind().charges() ? DELIVERY : owners.getOrDefault(a.key(), ORDER);
+    }
+
+    /** The reader saw it at a line, not under the goods. */
+    private static boolean ofLine(Row r) {
+        return r.scope() != null && LINE.contains(r.scope().strip().toLowerCase(java.util.Locale.ROOT));
     }
 
     private static AmountRow as(AmountRow a, String belongs) {
