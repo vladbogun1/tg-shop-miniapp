@@ -73,6 +73,11 @@ public record ReviewResult(List<Document> documents, List<Question> questions, L
                        Integer qty, Long unitMinor, Long grossMinor, boolean skipped, ParsedVariant facts,
                        CatalogMatcher.Match match, Choice product, Map<Field, Proof> proofs, Map<Field, String> basis, String fresh) {
 
+        /** Only such lines are in the money of the document, in the same order. */
+        public boolean priced() {
+            return !skipped && qty != null && grossMinor != null;
+        }
+
         public boolean settled() {
             return skipped || proofs.values().stream().allMatch(p -> p.status().settled());
         }

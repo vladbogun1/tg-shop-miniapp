@@ -36,7 +36,7 @@ public final class Review {
         List<ReconciledPage> pages = laid(in.pages(), in.closer(), in.can());
         LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory(), Map.of(), null);
         ReviewInput printed = in.unanswered();
-        List<Stitch.Document> docs = withManual(Stitch.documents(pages, in.overlaps(), in.facts(),
+        List<Stitch.Document> docs = withManual(Stitch.documents(pages.stream().map(ReconciledPage::withoutNames).toList(), in.overlaps(), in.facts(),
                 d -> new DocumentReview(d, printed, tools).whole() || new DocumentReview(d, in, tools).whole()), in);
         LineIdentity.Tools knowing = tools.with(LineIdentity.answered(docs.stream().flatMap(d -> d.items().stream()).map(Stitch.Item::row).toList(), in.facts()));
         List<Document> out = new ArrayList<>();

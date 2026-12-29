@@ -11,6 +11,17 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
         holes = List.copyOf(holes);
     }
 
+    /** A name without a number is one place to ask about, not a line of the order with a question for each of its numbers. */
+    ReconciledPage withoutNames() {
+        List<Row> names = rows.stream().filter(Row::nameOnly).toList();
+        if (names.isEmpty() || rows.stream().noneMatch(r -> r.item() && !r.nameOnly())) {
+            return this;
+        }
+        List<Hole> asked = new java.util.ArrayList<>(holes);
+        names.forEach(r -> asked.add(new Hole(pageId, r.box(), r.raw(), "POSSIBLE_ITEM")));
+        return new ReconciledPage(pageId, rows.stream().filter(r -> !names.contains(r)).toList(), asked);
+    }
+
     /**
      * @param key      stays the same while the first two readings do: answers and saved lines refer to it
      * @param one      only one of the two readings has the block
@@ -28,6 +39,12 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
         Row as(Reading.Kind other) {
             return new Row(key, pageId, other, box, raw, title, titleRu, variant, variantRu, sku, qty, setSize, unit, total, amount,
                     currency, scope, included, cutTop, cutBottom, one, disputed, looked);
+        }
+
+        /** Only a name, seen by one of the readers: more likely a notice of the shop than goods. */
+        boolean nameOnly() {
+            return item() && !cutTop && !cutBottom && !(title.by().containsKey(Seen.Source.A) && title.by().containsKey(Seen.Source.B))
+                    && variant.empty() && sku.empty() && qty.empty() && unit.empty() && total.empty();
         }
 
         /** What decides the money or the goods is read differently: worth one closer look. */

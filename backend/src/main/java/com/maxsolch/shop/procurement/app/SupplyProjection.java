@@ -175,7 +175,7 @@ class SupplyProjection {
         List<SupplyLine> out = new ArrayList<>();
         for (int i = 0; i < d.lines().size(); i++) {
             Line l = d.lines().get(i);
-            LineMoney m = l.skipped() || l.grossMinor() == null ? null : money.get(priced++);
+            LineMoney m = l.priced() ? money.get(priced++) : null;
             SupplyLine x = old.getOrDefault(l.key(), null);
             if (x == null) {
                 x = SupplyLine.of(row.getSupplyId(), row.getId(), l.key(), now);

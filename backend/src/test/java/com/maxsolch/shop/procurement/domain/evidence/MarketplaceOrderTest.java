@@ -202,11 +202,28 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void aNoticeWithANameOfGoodsIsOneQuestionAndNoLine() {
+        Block notice = new Block(Kind.ITEM, "Бездротова ігрова миша ...", new Box(47, 118, 445, 131), "Бездротова ігрова миша ...", null, null, null, null, null, null, null,
+                null, null, null, null, null, false, false);
+        List<Block> seen = new ArrayList<>(second(Kind.STRUCK_PRICE).blocks());
+        seen.add(1, notice);
+        ReadPage one = first(Kind.STRUCK_PRICE);
+        ReadPage two = second(Kind.STRUCK_PRICE);
+        ReviewResult r = reviewed(List.of(new PageReadings("p60", one, one, null), new PageReadings("p61", two, new ReadPage("p61", 3, seen, List.of()), null)));
+        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, 9661L);
+        assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 2);
+        assertThat(r.questions()).filteredOn(q -> q.field() == Field.HOLE).hasSize(1);
+        assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.QTY, Field.UNIT, Field.TOTAL);
+    }
+
+    @Test
     void aLineWithoutAQuantityIsAskedAbout() {
         Block line = new Block(Kind.ITEM, MOUSE, new Box(30, 200, 970, 350), MOUSE, null, "Чорний A9 PLUS", null, null, null, null, null, "10,00$", null, "USD", "item", null, false, false);
         ReadPage p = new ReadPage("p60", 2, List.of(line, item(MOUSE, "Білий A9 PLUS", "x1", "20,00$", 400), sum(Kind.TOTAL, "20,00$", 700)), List.of());
         ReviewResult r = review(p);
         assertThat(r.questions()).extracting(Question::field).contains(Field.QTY);
+        assertThat(lines(r, 0)).extracting(Line::priced).containsExactly(false, true);
+        assertThat(r.documents().getFirst().money().lines()).extracting(InvoiceMoney.LineMoney::grossMinor).containsExactly(2000L);
         facts = facts.with(lines(r, 0).getFirst().key(), Field.STATE, "SKIP", null);
         assertThat(lines(review(p), 0)).hasSize(2);
     }
