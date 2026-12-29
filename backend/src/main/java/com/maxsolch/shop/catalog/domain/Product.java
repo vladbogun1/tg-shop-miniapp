@@ -3,6 +3,7 @@ package com.maxsolch.shop.catalog.domain;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -149,6 +150,10 @@ public class Product {
     @Column(name = "card_meta", columnDefinition = "JSON")
     private String cardMetaJson;
 
+    /** What is decided about it while it is hidden; null — nothing. */
+    @Embedded
+    private ShelfPlan shelfPlan;
+
     @PrePersist
     void prePersist() {
         if (id == null) {
@@ -283,13 +288,23 @@ public class Product {
         this.stock = newStock;
     }
 
-    /** Shown in the shop (true) or hidden (false). */
+    /** Shown in the shop (true) or hidden (false). A change ends what was decided about the hidden card. */
     public void showInShop(boolean shown) {
+        if (active != shown) {
+            this.shelfPlan = null;
+        }
         this.active = shown;
     }
 
     public void archive(boolean archived) {
+        if (archived) {
+            this.shelfPlan = null;
+        }
         this.archived = archived;
+    }
+
+    public void planShelf(ShelfPlan plan) {
+        this.shelfPlan = plan;
     }
 
     public void categorize(byte[] newCategoryId) {

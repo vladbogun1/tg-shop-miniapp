@@ -1,6 +1,7 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.app.ProcurementCards;
+import com.maxsolch.shop.catalog.app.ProductShelf;
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.inventory.app.Stock;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Goods of a supply go on the shelf: the agreed prices, the receipts with their lots, the queue, the counters of the lines and the
@@ -46,17 +48,19 @@ class ReceiptShelf {
     private final SupplyDocumentRepository documents;
     private final Products products;
     private final ProcurementCards cards;
+    private final ProductShelf shelf;
     private final Stock stock;
     private final BatchQueue queue;
     private final SupplyMemory memory;
     private final ReceiptExpenses expenses;
 
-    ReceiptShelf(PreorderBatchItemRepository items, SupplyDocumentRepository documents, Products products, ProcurementCards cards, Stock stock,
+    ReceiptShelf(PreorderBatchItemRepository items, SupplyDocumentRepository documents, Products products, ProcurementCards cards, ProductShelf shelf, Stock stock,
                  BatchQueue queue, SupplyMemory memory, ReceiptExpenses expenses) {
         this.items = items;
         this.documents = documents;
         this.products = products;
         this.cards = cards;
+        this.shelf = shelf;
         this.stock = stock;
         this.queue = queue;
         this.memory = memory;
@@ -83,7 +87,8 @@ class ReceiptShelf {
         }
         count(s, b, lines, coming, kind, now);
         products.saveAll(coming.stream().map(Position::product).distinct().toList());
-        List<Posted> done = coming.stream().map(p -> handOut(p, batch, checks.get(p.row().goods()))).toList();
+        List<Posted> given = coming.stream().map(p -> handOut(p, batch, checks.get(p.row().goods()))).toList();
+        List<Posted> done = shown(coming, given);
         if (batch.getStatus().open()) {
             batch.moveTo(PreorderBatch.Status.ARRIVED);
             batch.setArrivedAt(b.getReceivedAt());
@@ -91,6 +96,13 @@ class ReceiptShelf {
         expenses.spread(batch.getId(), own);
         s.received(own.stream().anyMatch(l -> l.waiting() > 0));
         return new Shelved(done, receipts);
+    }
+
+    /** «Показать, когда приедет»: only after the queue has had its share, so that customers see what is really free. */
+    private List<Posted> shown(List<Position> coming, List<Posted> given) {
+        Map<Product, Boolean> now = new IdentityHashMap<>();
+        coming.stream().map(Position::product).forEach(p -> now.computeIfAbsent(p, shelf::arrived));
+        return IntStream.range(0, given.size()).mapToObj(i -> now.get(coming.get(i).product()) ? given.get(i).inShop() : given.get(i)).toList();
     }
 
     private void count(Supply s, SupplyBox b, Map<Long, SupplyLine> lines, List<Position> coming, PreorderBatchItem.Receipt kind, Instant now) {
@@ -116,7 +128,7 @@ class ReceiptShelf {
                 : queue.handOut(card, p.variant(), batch.getId(), batch.distributionEnum(), batch.getHoldHours(), false);
         return new Posted(p.row().goods(), p.row().accepted(), p.row().damaged(), p.row().waiting(), p.stock(), Lines.stockOf(card, p.variant()), p.tag(),
                 new Tag(card.getPriceMinor(), card.getCompareAtMinor(), card.getPriceVersion()), agreed == null ? null : agreed.way(), h.heldPeople(),
-                h.heldQty(), h.notifiedPeople());
+                h.heldQty(), h.notifiedPeople(), null);
     }
 
     /** The goods are those that came: of a replacement they are not the goods of the line. */

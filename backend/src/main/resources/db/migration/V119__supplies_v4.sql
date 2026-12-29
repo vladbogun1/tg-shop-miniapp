@@ -256,6 +256,11 @@ ALTER TABLE ai_jobs
 ALTER TABLE suppliers
     ADD COLUMN archived BOOLEAN NOT NULL DEFAULT FALSE;
 
--- Растёт при каждой смене цены или зачёркнутой цены: подтверждение цены при приёмке сверяется с ней.
+-- price_version растёт при каждой смене цены или зачёркнутой цены: подтверждение цены при приёмке сверяется с ней.
+-- shelf_*: решение о скрытом товаре (показать, когда приедет / оставить скрытым) — кто, когда и почему.
 ALTER TABLE products
-    ADD COLUMN price_version BIGINT NOT NULL DEFAULT 0;
+    ADD COLUMN price_version  BIGINT       NOT NULL DEFAULT 0,
+    ADD COLUMN shelf_plan     VARCHAR(16)  NULL,             -- LATER/KEEP_HIDDEN/SHOWN
+    ADD COLUMN shelf_reason   VARCHAR(500) NULL,
+    ADD COLUMN shelf_admin_id BIGINT       NULL,
+    ADD COLUMN shelf_at       TIMESTAMP(6) NULL;

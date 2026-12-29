@@ -94,7 +94,11 @@ public enum SupplyError implements ErrorCode {
     /** the AI is still preparing the new cards */
     CARDS_BUSY,
     /** the line is divided: its number and price belong to the whole of it */
-    LINE_SPLIT;
+    LINE_SPLIT,
+    /** the card has no price, category, photo or characteristics to be shown with; {@code cards} — what is missing */
+    CARD_INCOMPLETE,
+    /** the card is not what the action is for; {@code cards} — why */
+    CATALOG_CHANGED;
 
     @Override
     public String code() {

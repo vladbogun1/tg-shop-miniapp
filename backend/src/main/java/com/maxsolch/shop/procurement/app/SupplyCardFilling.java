@@ -141,8 +141,7 @@ class SupplyCardFilling {
             return m.filledWith(List.of());
         }
         CardGroup g = new CardGroup(key, m.productId(), "", List.of());
-        Work w = d.cards().works().get(key);
-        CardImportItem item = item(p, g, d, w == null ? null : w.offer());
+        CardImportItem item = item(p, g, d, values.offer(key, d));
         importer.importCards(new CardsImportRequest(List.of(item), !item.specs().isEmpty()), m.adminId());
         boolean listed = d.said().said(Facts.card(key), SupplyEdit.CARD_PHOTOS.field()) != null;
         List<String> found = values.value(SupplyEdit.CARD_PHOTOS, g, d).lines().toList();

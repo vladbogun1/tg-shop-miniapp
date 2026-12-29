@@ -204,6 +204,24 @@ class SupplyCardsIT extends AbstractMysqlIT {
     }
 
     @Test
+    void nothingIsTakenFromAnAnswerAboutOtherGoods() {
+        SupplyView v = generate(fresh("ZQ14 Ultra"));
+        tick();
+        answers(JobStatus.DONE, "Клавиатура ZQ", "Про клавиатуру");
+        tick();
+        v = now(v);
+        assertThat(card(v).otherGoods()).isFalse();
+        v = set(v, SupplyEdit.CARD_BRAND, card(v).key(), " z-q ", "ZQ");
+        assertThat(card(v).otherGoods()).isFalse();
+
+        v = set(v, SupplyEdit.CARD_BRAND, card(v).key(), "Другой", card(v).values().get(SupplyEdit.CARD_BRAND));
+        assertThat(card(v).otherGoods()).isTrue();
+        assertThat(card(v).values()).containsEntry(SupplyEdit.CARD_TEXT, "").containsEntry(SupplyEdit.CARD_PHOTOS, "").containsEntry(SupplyEdit.CARD_BRAND, "Другой");
+        assertThat(card(v).values().get(SupplyEdit.CARD_TITLE)).doesNotContain("Клавиатура");
+        assertThat(card(v).offered()).containsEntry(SupplyEdit.CARD_TEXT, "Про клавиатуру");
+    }
+
+    @Test
     void onePartMadeAgainLeavesTheOthersAndShowsWhatWasBefore() {
         SupplyView v = generate(fresh("ZQ8 Ultra"));
         tick();

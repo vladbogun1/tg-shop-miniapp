@@ -81,9 +81,10 @@ public final class SupplyBoxViews {
                                   List<SupplyPosted> rows, List<SupplyPutAside> putAside) {
     }
 
+    /** @param shown the card was hidden and is in the shop since this box */
     public record SupplyPosted(String goods, String title, String variant, String picture, int accepted, int damaged, int waiting, int stockBefore,
                                int stockAfter, long priceBeforeMinor, long priceAfterMinor, Long compareAtAfterMinor, int heldPeople, int heldQty,
-                               int notified) {
+                               int notified, boolean shown) {
     }
 
     /**

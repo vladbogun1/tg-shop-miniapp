@@ -94,11 +94,12 @@ public final class SupplyViews {
      * @param typed       fields a person has the last word about
      * @param missing     what it cannot be shown without
      * @param sameTitle   the shop already has a card of this name, or another new card has it
+     * @param otherGoods  the AI has described something else than the person named, nothing of it is taken: prepare the card again
      * @param suggestedMinor by the rule of the shop from the dearest variant; null — hidden or not known
      */
     public record SupplyNewCard(String key, String productId, List<SupplyCardLine> lines, Map<SupplyEdit, String> values, Set<SupplyEdit> typed,
                                 Map<SupplyEdit, String> offered, Map<SupplyEdit, String> previous, SupplyCards.State state, String job, String error,
-                                List<String> sources, String notes, Set<SupplyEdit> missing, boolean sameTitle, Long suggestedMinor) {
+                                List<String> sources, String notes, Set<SupplyEdit> missing, boolean sameTitle, boolean otherGoods, Long suggestedMinor) {
     }
 
     /** @param variant null — the card has no variants */

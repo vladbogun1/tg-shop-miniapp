@@ -55,9 +55,40 @@ class SupplyCardValues {
         if (said != null) {
             return said.value();
         }
-        Work w = d.cards().works().get(g.key());
-        String offered = w == null ? "" : offered(e, w.offer());
+        String offered = offered(e, offer(g.key(), d));
         return offered.isEmpty() && e == SupplyEdit.CARD_TITLE ? g.title() : offered;
+    }
+
+    /** What of the AI may be used; null — nothing. */
+    Offer offer(String key, SupplyDetails d) {
+        return foreign(key, d) ? null : last(key, d);
+    }
+
+    /**
+     * The AI has described other goods: the person named another section of the shop or another brand. Its name, text, characteristics and
+     * photos are then of those goods too, so none of them is taken until the card is prepared again.
+     */
+    private boolean foreign(String key, SupplyDetails d) {
+        Offer o = last(key, d);
+        if (o == null) {
+            return false;
+        }
+        Facts.Fact category = d.said().said(Facts.card(key), SupplyEdit.CARD_CATEGORY.field());
+        Facts.Fact brand = d.said().said(Facts.card(key), SupplyEdit.CARD_BRAND.field());
+        var said = category == null ? null : directory.snapshot().root(category.value());
+        var offered = o.categoryId() == null ? null : directory.snapshot().root(o.categoryId());
+        return said != null && offered != null && !said.id().equals(offered.id())
+                || brand != null && !letters(brand.value()).isEmpty() && o.brand() != null && !letters(o.brand()).isEmpty()
+                && !letters(brand.value()).equals(letters(o.brand()));
+    }
+
+    private static Offer last(String key, SupplyDetails d) {
+        Work w = d.cards().works().get(key);
+        return w == null ? null : w.offer();
+    }
+
+    private static String letters(String name) {
+        return name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     /** The goods may be put only on the last level of the categories. */
@@ -90,7 +121,7 @@ class SupplyCardValues {
                 .map(m -> new SupplyCardLine(String.valueOf(lines.get(m.line()).getId()), m.line(), m.variant())).toList();
         if (g.productId() != null) {
             return new SupplyNewCard(g.key(), g.productId().toString(), members, Map.of(), Set.of(), Map.of(), Map.of(), null, null, null, List.of(), null,
-                    Set.of(), false, null);
+                    Set.of(), false, false, null);
         }
         Map<SupplyEdit, String> values = new EnumMap<>(SupplyEdit.class);
         FIELDS.forEach(e -> values.put(e, value(e, g, d)));
@@ -106,7 +137,8 @@ class SupplyCardValues {
         Offer o = w == null ? null : w.offer();
         return new SupplyNewCard(g.key(), null, members, values, typed, offers(o), offers(w == null ? null : w.previous()), w == null ? null : w.state(),
                 w == null || w.job() == null ? null : w.job().toString(), w == null ? null : w.error(), o == null || o.sources() == null ? List.of() : o.sources(),
-                o == null ? null : o.notes(), missing, titles.get(plain(values.get(SupplyEdit.CARD_TITLE))) > 1, finance ? suggested(own) : null);
+                o == null ? null : o.notes(), missing, titles.get(plain(values.get(SupplyEdit.CARD_TITLE))) > 1, foreign(g.key(), d),
+                finance ? suggested(own) : null);
     }
 
     /** One price for the whole card, so the dearest variant decides; null — some line has no price yet. */

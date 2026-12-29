@@ -1,6 +1,7 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.app.ProcurementCards;
+import com.maxsolch.shop.catalog.app.ProductShelf;
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
@@ -8,6 +9,7 @@ import com.maxsolch.shop.inventory.app.ReceivedUnits;
 import com.maxsolch.shop.inventory.app.ReceivedUnits.Received;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.platform.web.CurrentActor;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyError;
@@ -41,18 +43,22 @@ class ReceiptRemoval {
     private final Products products;
     private final ReceivedUnits shelf;
     private final ProcurementCards cards;
+    private final ProductShelf display;
+    private final CurrentActor actor;
     private final ExtraPurchase purchases;
     private final ReceiptExpenses expenses;
     private final Clock clock;
 
     ReceiptRemoval(PreorderBatchRepository batches, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, ReceivedUnits shelf,
-                   ProcurementCards cards, ExtraPurchase purchases, ReceiptExpenses expenses, Clock clock) {
+                   ProcurementCards cards, ProductShelf display, CurrentActor actor, ExtraPurchase purchases, ReceiptExpenses expenses, Clock clock) {
         this.batches = batches;
         this.items = items;
         this.lines = lines;
         this.products = products;
         this.shelf = shelf;
         this.cards = cards;
+        this.display = display;
+        this.actor = actor;
         this.purchases = purchases;
         this.expenses = expenses;
         this.clock = clock;
@@ -105,8 +111,13 @@ class ReceiptRemoval {
     private boolean priceBack(Product p, PriceTrail.Cut prices) {
         UUID id = UuidUtil.toUuid(p.getId());
         Tag back = prices.back(id, new Tag(p.getPriceMinor(), p.getCompareAtMinor(), p.getPriceVersion()));
+        boolean priceless = back != null && back.priceMinor() <= 0;
+        boolean settled = display.takenBack(p, priceless, actor.userId());
         if (back == null) {
             return !prices.changed(id);
+        }
+        if (priceless && !settled) {
+            return false;                                   // people wait for the card: it stays in the shop with its price
         }
         cards.priceBack(p, back.priceMinor(), back.compareAtMinor(), back.version());
         return true;

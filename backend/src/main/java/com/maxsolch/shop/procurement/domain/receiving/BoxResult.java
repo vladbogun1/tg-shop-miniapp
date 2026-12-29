@@ -13,9 +13,14 @@ public record BoxResult(int schemaVersion, List<Posted> goods) {
      * @param before   the price before; {@code after} — what the receiving left, a later version means somebody changed it since
      * @param heldQty  units given to the people of the queue
      * @param notified people told that the goods are here
+     * @param shown    the card was hidden and is in the shop since this box; null — as before
      */
     public record Posted(String goods, int accepted, int damaged, int waiting, int stockBefore, int stockAfter, Tag before, Tag after, Way way,
-                         int heldPeople, int heldQty, int notified) {
+                         int heldPeople, int heldQty, int notified, Boolean shown) {
+
+        public Posted inShop() {
+            return new Posted(goods, accepted, damaged, waiting, stockBefore, stockAfter, before, after, way, heldPeople, heldQty, notified, true);
+        }
     }
 
     public BoxResult {

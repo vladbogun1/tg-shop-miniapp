@@ -5059,6 +5059,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/cards/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show, hide, show when the goods come, keep hidden — all the chosen cards or none */
+        post: operations["AdminSupplyShelfController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/cards/generate": {
         parameters: {
             query?: never;
@@ -5070,6 +5087,40 @@ export interface paths {
         put?: never;
         /** Let the AI prepare the new cards, whole or in part; typed values stay */
         post: operations["AdminSupplyCatalogController_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cards/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What showing or hiding these cards will do */
+        post: operations["AdminSupplyShelfController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/cards/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cards of the supply: shown or not, what is missing, what may be done */
+        get: operations["AdminSupplyShelfController_cards"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13603,6 +13654,7 @@ export interface components {
             offered: {
                 [key: string]: string;
             };
+            otherGoods: boolean;
             previous: {
                 [key: string]: string;
             };
@@ -13728,6 +13780,7 @@ export interface components {
             priceAfterMinor: number;
             /** Format: int64 */
             priceBeforeMinor: number;
+            shown: boolean;
             /** Format: int32 */
             stockAfter: number;
             /** Format: int32 */
@@ -13929,6 +13982,61 @@ export interface components {
             title: string;
             variant: string;
             words: string[];
+        };
+        SupplyShelfCard: {
+            active: boolean;
+            archived: boolean;
+            /** Format: int32 */
+            coming: number;
+            /** Format: int32 */
+            free: number;
+            /** Format: int32 */
+            held: number;
+            missing: ("PRICE" | "CATEGORY" | "PHOTO" | "SPECS")[];
+            /** Format: int32 */
+            people: number;
+            picture: string;
+            plan: components["schemas"]["SupplyShelfPlan"];
+            /** Format: int64 */
+            priceMinor: number;
+            productId: string;
+            refused: {
+                [key: string]: "ALREADY" | "ARCHIVED" | "INCOMPLETE" | "NOTHING_COMES" | "NOT_DECIDED";
+            };
+            /** Format: int32 */
+            stock: number;
+            title: string;
+        };
+        SupplyShelfLook: {
+            /** @enum {string} */
+            action?: "SHOW" | "HIDE" | "LATER" | "KEEP_HIDDEN" | "UNDECIDED";
+            productIds?: string[];
+        };
+        SupplyShelfPlan: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            reason: string;
+            /** @enum {string} */
+            state: "LATER" | "KEEP_HIDDEN" | "SHOWN";
+        };
+        SupplyShelfPreview: {
+            cards: components["schemas"]["SupplyShelfCard"][];
+            choices: ("KEEP" | "CLOSE")[];
+            /** Format: date-time */
+            expires: string;
+            /** Format: int32 */
+            people: number;
+            token: string;
+        };
+        SupplyShelfRequest: {
+            /** @enum {string} */
+            action?: "SHOW" | "HIDE" | "LATER" | "KEEP_HIDDEN" | "UNDECIDED";
+            productIds?: string[];
+            /** @enum {string} */
+            queue?: "KEEP" | "CLOSE";
+            reason?: string;
+            token?: string;
         };
         SupplyShipment: {
             carrier: string;
@@ -22563,6 +22671,35 @@ export interface operations {
             };
         };
     };
+    AdminSupplyShelfController_apply: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyShelfRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSupplyCatalogController_generate: {
         parameters: {
             query?: never;
@@ -22588,6 +22725,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyShelfController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyShelfLook"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyShelfPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyShelfController_cards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyShelfCard"][];
                 };
             };
         };

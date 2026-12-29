@@ -48,6 +48,7 @@ PreorderNotifier.onHoldExpired(HoldExpired) phase=AFTER_COMMIT fallback=true tx=
 PreorderNotifier.onHoldGranted(HoldGranted) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
 PreorderNotifier.onStillWaiting(StillWaiting) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
 PreorderNotifier.onSubscribed(Subscribed) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
+ProductShelfJournal.onShelved(ProductShelved) phase=AFTER_COMMIT fallback=true
 ReviewCacheReset.on(RatingChanged) phase=AFTER_COMMIT fallback=true
 ReviewNotifier.on(BonusGrown) phase=AFTER_COMMIT fallback=true
 ReviewNotifier.on(BonusIssued) phase=AFTER_COMMIT fallback=true

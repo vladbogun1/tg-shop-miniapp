@@ -20504,6 +20504,9 @@
             },
             "type" : "object"
           },
+          "otherGoods" : {
+            "type" : "boolean"
+          },
           "previous" : {
             "additionalProperties" : {
               "type" : "string"
@@ -20589,6 +20592,7 @@
           "missing",
           "notes",
           "offered",
+          "otherGoods",
           "previous",
           "productId",
           "sameTitle",
@@ -20973,6 +20977,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "shown" : {
+            "type" : "boolean"
+          },
           "stockAfter" : {
             "format" : "int32",
             "type" : "integer"
@@ -21003,6 +21010,7 @@
           "picture",
           "priceAfterMinor",
           "priceBeforeMinor",
+          "shown",
           "stockAfter",
           "stockBefore",
           "title",
@@ -21629,6 +21637,221 @@
           "variant",
           "words"
         ],
+        "type" : "object"
+      },
+      "SupplyShelfCard" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "coming" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "free" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "held" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "missing" : {
+            "items" : {
+              "enum" : [
+                "PRICE",
+                "CATEGORY",
+                "PHOTO",
+                "SPECS"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/SupplyShelfPlan"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "refused" : {
+            "additionalProperties" : {
+              "enum" : [
+                "ALREADY",
+                "ARCHIVED",
+                "INCOMPLETE",
+                "NOTHING_COMES",
+                "NOT_DECIDED"
+              ],
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "stock" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "active",
+          "archived",
+          "coming",
+          "free",
+          "held",
+          "missing",
+          "people",
+          "picture",
+          "plan",
+          "priceMinor",
+          "productId",
+          "refused",
+          "stock",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "SupplyShelfLook" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "SHOW",
+              "HIDE",
+              "LATER",
+              "KEEP_HIDDEN",
+              "UNDECIDED"
+            ],
+            "type" : "string"
+          },
+          "productIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyShelfPlan" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [
+              "LATER",
+              "KEEP_HIDDEN",
+              "SHOWN"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "at",
+          "by",
+          "reason",
+          "state"
+        ],
+        "type" : "object"
+      },
+      "SupplyShelfPreview" : {
+        "properties" : {
+          "cards" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyShelfCard"
+            },
+            "type" : "array"
+          },
+          "choices" : {
+            "items" : {
+              "enum" : [
+                "KEEP",
+                "CLOSE"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "expires" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "cards",
+          "choices",
+          "expires",
+          "people",
+          "token"
+        ],
+        "type" : "object"
+      },
+      "SupplyShelfRequest" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "SHOW",
+              "HIDE",
+              "LATER",
+              "KEEP_HIDDEN",
+              "UNDECIDED"
+            ],
+            "type" : "string"
+          },
+          "productIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "queue" : {
+            "enum" : [
+              "KEEP",
+              "CLOSE"
+            ],
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplyShipment" : {
@@ -37812,6 +38035,71 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/cards/apply" : {
+      "post" : {
+        "operationId" : "AdminSupplyShelfController_apply",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyShelfRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Show, hide, show when the goods come, keep hidden — all the chosen cards or none",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/cards/generate" : {
       "post" : {
         "operationId" : "AdminSupplyCatalogController_generate",
@@ -37872,6 +38160,93 @@
           }
         ],
         "summary" : "Let the AI prepare the new cards, whole or in part; typed values stay",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cards/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyShelfController_preview",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyShelfLook"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyShelfPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What showing or hiding these cards will do",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/cards/shelf" : {
+      "get" : {
+        "operationId" : "AdminSupplyShelfController_cards",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplyShelfCard"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The cards of the supply: shown or not, what is missing, what may be done",
         "tags" : [
           "Admin Supplies"
         ]

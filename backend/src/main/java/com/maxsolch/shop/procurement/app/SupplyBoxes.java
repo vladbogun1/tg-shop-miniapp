@@ -256,7 +256,7 @@ public class SupplyBoxes {
                     Face f = faces.getOrDefault(p.goods(), new Face(null, null, null));
                     return new SupplyPosted(p.goods(), f.title(), f.variant(), f.picture(), p.accepted(), p.damaged(), p.waiting(), p.stockBefore(),
                             p.stockAfter(), p.before().priceMinor(), p.after().priceMinor(), p.after().compareAtMinor(), p.heldPeople(), p.heldQty(),
-                            p.notified());
+                            p.notified(), Boolean.TRUE.equals(p.shown()));
                 }).toList(),
                 aside.items().stream().map(i -> putAside(i, aside, faces)).toList());
     }
