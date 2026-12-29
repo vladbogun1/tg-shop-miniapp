@@ -184,7 +184,7 @@ class InvoiceMoneyTest {
         assertThat(PriceGuard.check(150000, null, old, TODAY).medianMinor()).isNull();
     }
 
-    /** The same value V124 computes in SQL (SuppliesImportIT compares the numbers only with each other). */
+    /** The same value V127 computes in SQL (SuppliesImportIT compares the numbers only with each other). */
     @Test
     void theOrderKeyIgnoresPunctuation() {
         assertThat(SupplyOrderKey.of(1L, " ab-12 ")).isEqualTo(SupplyOrderKey.of(1L, "AB 12")).hasSize(32);

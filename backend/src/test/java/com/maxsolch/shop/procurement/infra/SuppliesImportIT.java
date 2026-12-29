@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * V123–V124 over a database of the old «Поставки» section: a schema of its own at V118, invented batches, then the two
+ * V123–V127 over a database of the old «Поставки» section: a schema of its own at V118, invented batches, then the two
  * migrations. No Spring context. Needs a user that may create schemas: root of the test MySQL ({@code DB_ROOT_PASSWORD},
  * default as in CI and docs/INTEGRATION-TESTS.md).
  */
@@ -76,7 +76,7 @@ class SuppliesImportIT {
         List<Map<String, Object>> lots = db.queryForList("SELECT id, qty_in, qty_left, unit_cost_minor, batch_item_id FROM stock_lots");
         List<Map<String, Object>> items = db.queryForList("SELECT id, batch_id, qty_ordered, qty_arrived, unit_price_fx FROM preorder_batch_items");
 
-        migrateTo("124");
+        migrateTo("127");
 
         assertThat(strings("SELECT CONCAT_WS(' ', id, batch_id, phase, transport, freight_state) FROM supplies ORDER BY id"))
                 .containsExactly("5 5 RECEIVED ORDERED INVOICED", "7 7 FIXED ORDERED UNKNOWN",
@@ -90,7 +90,7 @@ class SuppliesImportIT {
 
     @Test
     void theNewSectionReadsEverythingTheImportWrote() throws Exception {
-        migrateTo("124");
+        migrateTo("127");
 
         assertThat(readable("SELECT details FROM supplies", SupplyDetails.class)).hasSize(4)
                 .allSatisfy(d -> assertThat(d.legacyCreator()).isEqualTo("Админ · тесты"));
@@ -118,7 +118,7 @@ class SuppliesImportIT {
 
     @Test
     void everyLineKeepsItsPriceAndAnUnknownArrivalIsNotGuessed() {
-        migrateTo("124");
+        migrateTo("127");
 
         assertThat(strings("SELECT CONCAT_WS(' ', legacy_item_id, qty_ordered, qty_received, qty_closed, net_uah_minor)"
                 + " FROM supply_lines ORDER BY legacy_item_id"))
@@ -131,7 +131,7 @@ class SuppliesImportIT {
 
     @Test
     void theLatestLiveDocumentOwnsTheOrderNumberAndLostPagesAreMarked() {
-        migrateTo("124");
+        migrateTo("127");
 
         assertThat(strings("SELECT CONCAT_WS(' ', supply_id, order_live) FROM supply_documents WHERE order_key IS NOT NULL ORDER BY supply_id"))
                 .containsExactly("5 0", "7 1", "8 0");
@@ -147,7 +147,7 @@ class SuppliesImportIT {
     void anUnfinishedDraftStopsTheReleaseBeforeAnyChange() {
         draft(24, null, "REVIEW", null, "");
 
-        assertThatThrownBy(() -> migrateTo("124")).isInstanceOf(FlywayException.class).hasMessageContaining("ck_supplies_v4_open_drafts");
+        assertThatThrownBy(() -> migrateTo("127")).isInstanceOf(FlywayException.class).hasMessageContaining("ck_supplies_v4_open_drafts");
 
         assertThat(count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '" + schema
                 + "' AND table_name = 'supplies'")).isZero();

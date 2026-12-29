@@ -8,7 +8,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 
-/** Plain-SQL access to {@code notification_outbox} (V123). Every change of a row is one conditional statement. */
+/** Plain-SQL access to {@code notification_outbox} (V126). Every change of a row is one conditional statement. */
 @Repository
 public class OutboxStore {
 

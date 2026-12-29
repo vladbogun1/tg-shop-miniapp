@@ -1,7 +1,7 @@
 package com.maxsolch.shop.ai.domain;
 
 /**
- * What a task looks at (V123): a stored picture, or a strip of a long one, cut out only when the model is asked. The
+ * What a task looks at (V126): a stored picture, or a strip of a long one, cut out only when the model is asked. The
  * name is what the answer calls it.
  *
  * @param turns clockwise quarter turns to apply before cutting
