@@ -133,6 +133,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   MAIL_TEST: "Тестовое письмо",
   MAIL_ACCOUNT_SET: "Почта магазина подключена",
   MAIL_ACCOUNT_REMOVE: "Почта магазина отключена",
+  MAIL_RELAY_SET: "Сервис писем подключён",
+  MAIL_RELAY_REMOVE: "Сервис писем отключён",
+  // До v3.97.0 сервис был один.
   MAIL_RESEND_SET: "Resend подключён",
   MAIL_RESEND_REMOVE: "Resend отключён",
   ORDER_GUEST_EMAIL: "E-mail гостя изменён",

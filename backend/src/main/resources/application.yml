@@ -123,8 +123,9 @@ app:
     tls: ${MAIL_TLS:true}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_APP_PASSWORD:}
-    # The key of Resend is entered in the admin panel only; the address changes for a stand-in in the tests.
+    # The keys of Resend and Brevo are entered in the admin panel only; the addresses change for a stand-in in the tests.
     resend-url: ${MAIL_RESEND_URL:https://api.resend.com}
+    brevo-url: ${MAIL_BREVO_URL:https://api.brevo.com/v3}
   # Letters to a guest that wait for what may join them (the free plan of Resend: 100 letters a day).
   guest-letters:
     chat-pause: ${GUEST_LETTERS_CHAT_PAUSE:3m}

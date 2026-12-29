@@ -4,6 +4,7 @@ import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.mail.domain.MailError;
 import com.maxsolch.shop.mail.domain.Mailbox;
+import com.maxsolch.shop.mail.domain.Relay;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -28,10 +29,10 @@ public class Mailer {
      * @param from   the shop's mailbox, null while mail is not set up
      * @param source ADMIN = entered in the panel, SERVER = from the server's environment, null = nowhere
      * @param broken entered in the panel, but the password does not open on this server: enter it again
-     * @param resend the way letters go first, null = not set up: they go from the mailbox
+     * @param relays the mailing services that are set up, in the order they are asked in; the mailbox comes after them
      */
     public record Status(boolean configured, String from, String source, boolean broken, long waiting, long failed,
-                         Instant lastSentAt, String lastError, ResendAccount.View resend) {
+                         Instant lastSentAt, String lastError, List<RelayAccounts.View> relays) {
     }
 
     /** What the mail server said to a letter sent at once. */
@@ -43,14 +44,14 @@ public class Mailer {
     private final MailOutboxStore outbox;
     private final MailRoute route;
     private final MailAccount account;
-    private final ResendAccount resend;
+    private final RelayAccounts relays;
     private final Clock clock;
 
-    Mailer(MailOutboxStore outbox, MailRoute route, MailAccount account, ResendAccount resend, Clock clock) {
+    Mailer(MailOutboxStore outbox, MailRoute route, MailAccount account, RelayAccounts relays, Clock clock) {
         this.outbox = outbox;
         this.route = route;
         this.account = account;
-        this.resend = resend;
+        this.relays = relays;
         this.clock = clock;
     }
 
@@ -95,9 +96,9 @@ public class Mailer {
         return sent(route.send(mailbox(), "now", LetterLayout.letter(to, content), attachment, false));
     }
 
-    /** A letter that shows whether the way letters go first works, without the spare one. */
-    Sent check(String to, LetterLayout.Content content) {
-        return sent(route.check(mailbox(), LetterLayout.letter(to, content)));
+    /** A letter that shows whether one way works, without the spare ones; {@code via} null = the way letters go first. */
+    Sent check(String to, Relay via, LetterLayout.Content content) {
+        return sent(route.check(mailbox(), via, LetterLayout.letter(to, content)));
     }
 
     private Mailbox mailbox() {
@@ -137,6 +138,6 @@ public class Mailer {
         MailAccount.State s = account.state();
         return new Status(s.box() != null, s.box() == null ? null : s.box().address(),
                 s.source() == null ? null : s.source().name(), s.broken(), h.waiting(), h.failed(), h.lastSent(), h.lastError(),
-                resend.view());
+                relays.views());
     }
 }

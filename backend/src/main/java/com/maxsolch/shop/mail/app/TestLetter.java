@@ -4,6 +4,7 @@ import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.mail.domain.MailError;
+import com.maxsolch.shop.mail.domain.Relay;
 import com.maxsolch.shop.platform.config.AppProperties;
 import com.maxsolch.shop.platform.error.DomainException;
 import org.springframework.stereotype.Service;
@@ -22,8 +23,11 @@ public class TestLetter {
         this.audit = audit;
     }
 
-    /** @param to blank = the shop's own mailbox */
-    public Mailer.Sent send(String to) {
+    /**
+     * @param to  blank = the shop's own mailbox
+     * @param via null = the way letters go first
+     */
+    public Mailer.Sent send(String to, Relay via) {
         if (!mailer.enabled()) {
             throw new DomainException.Conflict(MailError.NOT_CONFIGURED);
         }
@@ -32,10 +36,14 @@ public class TestLetter {
             throw new DomainException.BadRequest(MailError.BAD_ADDRESS);
         }
         String site = props.getSite().getBaseUrl();
-        Mailer.Sent sent = mailer.check(address, content(site));
-        audit.record("MAIL_TEST", "SETTINGS", null, sent.ok() ? "Тестовое письмо принято почтой"
-                : "Тестовое письмо не ушло: " + sent.error());
+        Mailer.Sent sent = mailer.check(address, via, content(site));
+        audit.record("MAIL_TEST", "SETTINGS", null, sent.ok() ? "Тестовое письмо принято" + way(via)
+                : "Тестовое письмо не ушло" + way(via) + ": " + sent.error());
         return sent;
+    }
+
+    private static String way(Relay via) {
+        return via == null ? "" : " (" + via.title() + ")";
     }
 
     static LetterLayout.Content content(String site) {

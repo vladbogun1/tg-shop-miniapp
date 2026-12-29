@@ -6,6 +6,8 @@
  *   GET  /__e2e/letters?to=<address>  — the letters taken so far, in order: [{to, text, via}] (text = the plain part)
  *   POST /emails                      — stand-in for Resend (MAIL_RESEND_URL): refuses a key «wrong…» and a sender on
  *                                       «unverified…»; after POST /__e2e/resend?quota=on its daily limit is used up
+ *   POST /smtp/email                  — stand-in for Brevo (MAIL_BREVO_URL), with the same «wrong…» and «unverified…»;
+ *   GET  /senders/domains/<domain>      POST /__e2e/brevo?quota=on
  */
 import http from "node:http";
 import net from "node:net";
@@ -113,6 +115,20 @@ function resend(authorization, letter) {
   return [200, { id: String(letters.length) }, { "x-resend-daily-quota": String(usedToday) }];
 }
 
+let brevoSpent = false;
+
+/** Brevo's answers as developers.brevo.com lists them. */
+function brevo(key, path, letter) {
+  if (key.startsWith("wrong")) return [401, { code: "unauthorized", message: "Key not found" }];
+  if (path.startsWith("/senders/domains/")) {
+    const known = !path.includes("unverified");
+    return known ? [200, { verified: true, authenticated: true }] : [404, { code: "document_not_found", message: "Domain does not exist" }];
+  }
+  if (brevoSpent) return [402, { code: "not_enough_credits", message: "You do not have enough credits" }];
+  letters.push(...letter.to.map((to) => ({ to: to.email, text: letter.textContent, via: "brevo" })));
+  return [201, { messageId: String(letters.length) }];
+}
+
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -120,10 +136,20 @@ http
       res.writeHead(status, { "content-type": "application/json; charset=utf-8", ...headers });
       res.end(JSON.stringify(body));
     };
-    if (req.method === "POST" && url.pathname === "/emails") {
+    const body = async () => {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      return answer(...resend(req.headers.authorization ?? "", JSON.parse(Buffer.concat(chunks).toString("utf8"))));
+      return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
+    };
+    if (req.method === "POST" && url.pathname === "/emails") {
+      return answer(...resend(req.headers.authorization ?? "", await body()));
+    }
+    if (url.pathname === "/smtp/email" || url.pathname.startsWith("/senders/domains/")) {
+      return answer(...brevo(req.headers["api-key"] ?? "", url.pathname, await body()));
+    }
+    if (req.method === "POST" && url.pathname === "/__e2e/brevo") {
+      brevoSpent = url.searchParams.get("quota") === "on";
+      return answer(200, { brevoSpent });
     }
     if (req.method === "POST" && url.pathname === "/__e2e/resend") {
       if (url.searchParams.has("quota")) quotaUsedUp = url.searchParams.get("quota") === "on";

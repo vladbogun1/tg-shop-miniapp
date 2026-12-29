@@ -2,13 +2,13 @@ package com.maxsolch.shop.mail.domain;
 
 import java.util.Objects;
 
-/** Who the shop writes as through Resend: an address on the domain confirmed there, and the API key. */
-public record ResendSender(String address, String key) {
+/** Who the shop writes as through a {@link Relay}: an address on the domain confirmed there, and the API key. */
+public record RelaySender(String address, String key) {
 
-    /** Why Resend did not take a letter. */
+    /** Why the service did not take a letter. */
     public enum Problem { QUOTA, KEY, DOMAIN, OTHER }
 
-    public ResendSender {
+    public RelaySender {
         Objects.requireNonNull(address, "address");
         Objects.requireNonNull(key, "key");
     }
@@ -16,6 +16,6 @@ public record ResendSender(String address, String key) {
     /** Without the key: a record prints all its fields. */
     @Override
     public String toString() {
-        return "ResendSender[" + address + "]";
+        return "RelaySender[" + address + "]";
     }
 }
