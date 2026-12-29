@@ -5280,6 +5280,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/expenses/{expense}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a photo or a PDF of the bill */
+        post: operations["AdminSupplyExpenseFilesController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/expenses/{expense}/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bytes of the document */
+        get: operations["AdminSupplyExpenseFilesController_read"];
+        put?: never;
+        post?: never;
+        /** Remove a document while the costs are open */
+        delete: operations["AdminSupplyExpenseFilesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/fix": {
         parameters: {
             query?: never;
@@ -5501,6 +5536,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The official NBU rate for a date, today by default */
+        get: operations["AdminSupplyRateController_rate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/reading": {
         parameters: {
             query?: never;
@@ -5529,6 +5581,23 @@ export interface paths {
         put?: never;
         /** Take a fixed order back to the check while nothing stands on it */
         post: operations["AdminSupplyFixController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was sold of the supply and what it brought, the last sale first */
+        get: operations["AdminSupplySalesController_sales"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13840,6 +13909,12 @@ export interface components {
             fileIds?: number[];
             firstLine?: components["schemas"]["ProcurementSupplyEditsNewLine"];
         };
+        SupplyDayRate: {
+            currency: string;
+            /** Format: date */
+            date: string;
+            rate: string;
+        };
         SupplyDecision: {
             /** @enum {string} */
             action: "COUNTED" | "ORDERED" | "REPLACEMENT" | "PAID" | "SAMPLE" | "WAIT_RIGHT" | "RETURN" | "ELSEWHERE";
@@ -14269,6 +14344,42 @@ export interface components {
         };
         SupplyReverseRequest: {
             reason?: string;
+        };
+        SupplySale: {
+            /** Format: date-time */
+            at: string;
+            lineId: string;
+            orderId: string;
+            /** Format: int64 */
+            profitMinor: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            title: string;
+            /** Format: int64 */
+            unitMinor: number;
+            /** Format: int32 */
+            units: number;
+            variant: string;
+        };
+        SupplySalesView: {
+            /** Format: int32 */
+            arrived: number;
+            /** Format: int64 */
+            costMinor: number;
+            /** Format: int32 */
+            left: number;
+            /** Format: int64 */
+            leftMinor: number;
+            preliminary: boolean;
+            /** Format: int64 */
+            profitMinor: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            sales: components["schemas"]["SupplySale"][];
+            /** Format: int32 */
+            sold: number;
         };
         SupplySheet: {
             id: string;
@@ -23339,6 +23450,90 @@ export interface operations {
             };
         };
     };
+    AdminSupplyExpenseFilesController_add: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                expense: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyExpenseFilesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                expense: number;
+                file: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    AdminSupplyExpenseFilesController_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                expense: number;
+                file: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
     AdminSupplyFixController_fix: {
         parameters: {
             query?: never;
@@ -23695,6 +23890,31 @@ export interface operations {
             };
         };
     };
+    AdminSupplyRateController_rate: {
+        parameters: {
+            query: {
+                currency: string;
+                date?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyDayRate"];
+                };
+            };
+        };
+    };
     AdminSupplyDocumentsController_read: {
         parameters: {
             query?: never;
@@ -23749,6 +23969,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplySalesController_sales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplySalesView"];
                 };
             };
         };

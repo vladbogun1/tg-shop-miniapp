@@ -36,7 +36,7 @@ import java.util.stream.IntStream;
  */
 record SupplyCostPlan(CostSheet before, CostSheet after, List<Spent> spent, int row, int place, Map<Long, Integer> grams) {
 
-    private static final Set<String> CURRENCIES = Set.of("UAH", "USD", "EUR", "CNY", "PLN");
+    static final Set<String> CURRENCIES = Set.of("UAH", "USD", "EUR", "CNY", "PLN");
     private static final Set<BatchExpense.Kind> TRANSPORT = Set.of(BatchExpense.Kind.FREIGHT, BatchExpense.Kind.CUSTOMS, BatchExpense.Kind.BROKER,
             BatchExpense.Kind.DOMESTIC);
     private static final int NOTE_MOST = 500;

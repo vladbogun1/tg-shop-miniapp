@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.media.app.ImageStorageService;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.security.AdminDirectory;
 import com.maxsolch.shop.platform.web.CurrentActor;
@@ -12,6 +13,7 @@ import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostCommand;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostPreview;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostView;
 import com.maxsolch.shop.procurement.domain.BatchExpense;
+import com.maxsolch.shop.procurement.domain.BatchExpenseFile;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
@@ -23,6 +25,7 @@ import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.evidence.Facts;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
+import com.maxsolch.shop.procurement.infra.BatchExpenseFileRepository;
 import com.maxsolch.shop.procurement.infra.BatchExpenseRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
@@ -51,6 +54,8 @@ public class SupplyCosts {
     private final PreorderBatchRepository batches;
     private final PreorderBatchItemRepository receipts;
     private final BatchExpenseRepository expenses;
+    private final BatchExpenseFileRepository files;
+    private final ImageStorageService storage;
     private final SupplyBoxes boxes;
     private final ExpenseBasis basis;
     private final ReceiptExpenses shares;
@@ -63,7 +68,8 @@ public class SupplyCosts {
     private final SupplyJson json;
 
     public SupplyCosts(SupplyCommands commands, SupplyRepository supplies, SupplyLineRepository lines, PreorderBatchRepository batches,
-                       PreorderBatchItemRepository receipts, BatchExpenseRepository expenses, SupplyBoxes boxes, ExpenseBasis basis, ReceiptExpenses shares,
+                       PreorderBatchItemRepository receipts, BatchExpenseRepository expenses, BatchExpenseFileRepository files, ImageStorageService storage,
+                       SupplyBoxes boxes, ExpenseBasis basis, ReceiptExpenses shares,
                        SupplyCostLook look, SupplyProjection projection, SupplyAccess access, ReceiptTokens tokens, CurrentActor actor, AdminDirectory admins,
                        SupplyJson json) {
         this.commands = commands;
@@ -72,6 +78,8 @@ public class SupplyCosts {
         this.batches = batches;
         this.receipts = receipts;
         this.expenses = expenses;
+        this.files = files;
+        this.storage = storage;
         this.boxes = boxes;
         this.basis = basis;
         this.shares = shares;
@@ -105,7 +113,9 @@ public class SupplyCosts {
 
     public SupplyMutation apply(long id, UUID key, Long version, SupplyCostCommand c, String token) {
         access.requireFinance();
-        return commands.run(id, new Command(key, version, "COSTS", Arrays.asList(c, token)), s -> {
+        List<String> papers = new ArrayList<>();
+        SupplyMutation m = commands.run(id, new Command(key, version, "COSTS", Arrays.asList(c, token)), s -> {
+            papers.clear();
             PreorderBatch batch = s.getBatchId() == null ? null : batches.findForUpdate(s.getBatchId()).orElseThrow();
             requirePossible(s, batch, c);
             if ((c.action() == SupplyCostAction.CLOSE && s.isFreightClosed()) || (c.action() == SupplyCostAction.OPEN && !s.isFreightClosed())) {
@@ -118,7 +128,7 @@ public class SupplyCosts {
             SupplyCostPreview now = look.preview(s, b, own, plan, c);
             requireAgreed(s, c, token, now);
             weigh(b, own, plan.grams());
-            write(s, b, plan);
+            papers.addAll(write(s, b, plan));
             List<Said> said = billed(s, plan);
             shares.spread(s.getBatchId(), own);
             boolean closed = c.action() == SupplyCostAction.CLOSE;
@@ -128,6 +138,8 @@ public class SupplyCosts {
             s.costsChanged();
             return Outcome.of(new SupplyChange(1, said, null, null, told(c, b, plan, now))).because(why);
         });
+        papers.forEach(storage::deleteQuietly);
+        return m;
     }
 
     private Supply supply(long id) {
@@ -173,13 +185,17 @@ public class SupplyCosts {
         receipts.saveAll(b.receipts());
     }
 
-    private void write(Supply s, Basis b, SupplyCostPlan plan) {
+    /** @return the documents nothing names any more: their rows go with the expense */
+    private List<String> write(Supply s, Basis b, SupplyCostPlan plan) {
         Spent x = plan.asked();
         if (x == null) {
-            if (plan.row() >= 0) {
-                expenses.delete(b.expenses().get(plan.row()));
+            if (plan.row() < 0) {
+                return List.of();
             }
-            return;
+            BatchExpense gone = b.expenses().get(plan.row());
+            List<String> papers = files.findByExpenseId(gone.getId()).stream().map(BatchExpenseFile::getObjectKey).toList();
+            expenses.delete(gone);
+            return papers;
         }
         BatchExpense e = plan.row() < 0 ? new BatchExpense() : b.expenses().get(plan.row());
         if (plan.row() < 0) {
@@ -195,6 +211,7 @@ public class SupplyCosts {
         e.setNote(x.note());
         e.setAllocationData(json.write(x.spread()));
         expenses.save(e);
+        return List.of();
     }
 
     /** The bill has come: nobody has to say so once more. */

@@ -107,6 +107,7 @@ export type ServerErrorCode =
   | "EXPENSE_GONE"
   | "FIELD_LOCKED"
   | "FILE_GONE"
+  | "FILE_LOCKED"
   | "FILE_USED"
   | "FINANCE_ONLY"
   | "GIFT_CASE_ALREADY_OPENED"

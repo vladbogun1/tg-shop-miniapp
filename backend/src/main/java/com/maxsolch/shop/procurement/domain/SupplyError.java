@@ -109,7 +109,9 @@ public enum SupplyError implements ErrorCode {
     /** goods would cost less than nothing */
     COST_BELOW_ZERO,
     /** {@code gaps} — what is not known or not done yet */
-    COSTS_NOT_READY;
+    COSTS_NOT_READY,
+    /** the costs are closed on the strength of this document */
+    FILE_LOCKED;
 
     @Override
     public String code() {

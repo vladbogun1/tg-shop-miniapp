@@ -83,6 +83,12 @@ public class BatchCatalog {
                 .map(l -> new Goods(l.getProductId(), l.getVariantId())).toList();
     }
 
+    /** The batch where the money of a supply is; empty — the order is not fixed yet. */
+    public Optional<PreorderBatch> batchOfSupply(long supplyId) {
+        Supply s = supplies.findById(supplyId).filter(x -> !x.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+        return s.getBatchId() == null ? Optional.empty() : batches.findById(s.getBatchId());
+    }
+
     /** One box came, another one is still expected. */
     public boolean partlyArrived(long batchId) {
         return supplies.findByBatchId(batchId).map(s -> s.getPhase() == Supply.Phase.PARTIAL).orElse(false);

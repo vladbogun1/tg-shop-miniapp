@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,19 +64,34 @@ public class BatchMarginService {
         this.facts = facts;
     }
 
+    /** The money of a batch and every sale of its units, the last one first. */
+    public record Detailed(BatchSalesDto totals, List<Sold> sales) {
+    }
+
+    /** Units of one line of a batch in one order; {@code cost} null — not known. */
+    public record Sold(long itemId, String orderId, int qty, long revenueMinor, UnitCost cost, Instant at) {
+    }
+
     @Transactional(readOnly = true)
     public BatchSalesDto batch(long batchId) {
+        return detailed(batchId).totals();
+    }
+
+    @Transactional(readOnly = true)
+    public Detailed detailed(long batchId) {
         PreorderBatch pb = batches.find(batchId).orElseThrow(() -> new DomainException.NotFound(FinanceError.BATCH_NOT_FOUND));
         List<PreorderBatchItem> lines = batches.receiptsOf(batchId);
         List<StockLot> batchLots = ledger.lotsOfBatchItems(lines.stream().map(PreorderBatchItem::getId).toList());
         CostBook book = costing.book(batchLots);
         Map<Long, StockLot> lotById = batchLots.stream().collect(Collectors.toMap(StockLot::getId, Function.identity()));
         Sales sales = salesByLine(batchLots, book, lotById);
-        return summary(batchId, pb, lines, batchLots, book, sales);
+        return new Detailed(summary(batchId, pb, lines, batchLots, book, sales),
+                sales.all().stream().sorted(Comparator.comparing(Sold::at, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Sold::orderId).thenComparing(Sold::itemId)).toList());
     }
 
     /** Per batch line {sold, revenue, cost, reserved}, and when the last of its units left. */
-    private record Sales(Map<Long, long[]> perLine, Instant last) {
+    private record Sales(Map<Long, long[]> perLine, Instant last, List<Sold> all) {
     }
 
     private Sales salesByLine(List<StockLot> batchLots, CostBook book, Map<Long, StockLot> lotById) {
@@ -91,6 +107,7 @@ public class BatchMarginService {
 
         Map<Long, long[]> perLine = new HashMap<>(); // itemId → {sold, revenue, cost, reserved}
         Instant last = null;
+        List<Sold> all = new ArrayList<>();
         for (Bundle b : bundles.values()) {
             if (!soldIds.contains(b.order().id())) {
                 // awaiting online payment: off the shelf, but not a sale yet
@@ -112,8 +129,10 @@ public class BatchMarginService {
                     }
                     UnitCost u = book.of(lot);
                     long[] s = perLine.computeIfAbsent(lot.getBatchItemId(), k -> new long[4]);
+                    Sold sold = new Sold(lot.getBatchItemId(), b.order().id(), a.qty(), l.revenue() * a.qty() / out, u, a.at());
+                    all.add(sold);
                     s[0] += a.qty();
-                    s[1] += l.revenue() * a.qty() / out;
+                    s[1] += sold.revenueMinor();
                     s[2] += u.minor() == null ? 0 : u.minor() * a.qty();
                     if (a.at() != null && (last == null || a.at().isAfter(last))) {
                         last = a.at();
@@ -121,7 +140,7 @@ public class BatchMarginService {
                 }
             }
         }
-        return new Sales(perLine, last);
+        return new Sales(perLine, last, all);
     }
 
     private BatchSalesDto summary(long batchId, PreorderBatch pb, List<PreorderBatchItem> lines,

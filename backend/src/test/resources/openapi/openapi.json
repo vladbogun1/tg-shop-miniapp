@@ -20676,6 +20676,26 @@
         },
         "type" : "object"
       },
+      "SupplyDayRate" : {
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rate" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "currency",
+          "date",
+          "rate"
+        ],
+        "type" : "object"
+      },
       "SupplyDecision" : {
         "properties" : {
           "action" : {
@@ -22228,6 +22248,112 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SupplySale" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string"
+          },
+          "profitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "revenueMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "at",
+          "lineId",
+          "orderId",
+          "profitMinor",
+          "revenueMinor",
+          "title",
+          "unitMinor",
+          "units",
+          "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplySalesView" : {
+        "properties" : {
+          "arrived" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "costMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "left" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leftMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "preliminary" : {
+            "type" : "boolean"
+          },
+          "profitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "revenueMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplySale"
+            },
+            "type" : "array"
+          },
+          "sold" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "arrived",
+          "costMinor",
+          "left",
+          "leftMinor",
+          "preliminary",
+          "profitMinor",
+          "reserved",
+          "revenueMinor",
+          "sales",
+          "sold"
+        ],
         "type" : "object"
       },
       "SupplySheet" : {
@@ -39478,6 +39604,215 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/expenses/{expense}/files" : {
+      "post" : {
+        "operationId" : "AdminSupplyExpenseFilesController_add",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "expense",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [
+                  "file"
+                ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Attach a photo or a PDF of the bill",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/expenses/{expense}/files/{file}" : {
+      "delete" : {
+        "operationId" : "AdminSupplyExpenseFilesController_remove",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "expense",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "file",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Remove a document while the costs are open",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      },
+      "get" : {
+        "operationId" : "AdminSupplyExpenseFilesController_read",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "expense",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "file",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The bytes of the document",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/fix" : {
       "post" : {
         "operationId" : "AdminSupplyFixController_fix",
@@ -40257,6 +40592,60 @@
         ]
       }
     },
+    "/api/admin/supplies/{id}/rate" : {
+      "get" : {
+        "operationId" : "AdminSupplyRateController_rate",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "currency",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "date",
+            "required" : false,
+            "schema" : {
+              "format" : "date",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyDayRate"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The official NBU rate for a date, today by default",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/{id}/reading" : {
       "post" : {
         "operationId" : "AdminSupplyDocumentsController_read",
@@ -40382,6 +40771,43 @@
           }
         ],
         "summary" : "Take a fixed order back to the check while nothing stands on it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/sales" : {
+      "get" : {
+        "operationId" : "AdminSupplySalesController_sales",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplySalesView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What was sold of the supply and what it brought, the last sale first",
         "tags" : [
           "Admin Supplies"
         ]

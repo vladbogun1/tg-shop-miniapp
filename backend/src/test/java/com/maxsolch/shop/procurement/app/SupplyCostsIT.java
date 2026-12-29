@@ -1,10 +1,14 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.domain.Product;
+import com.maxsolch.shop.finance.app.SupplySales;
+import com.maxsolch.shop.media.app.ImageStorageService.StoredObject;
 import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.order.app.OrderPayments;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.platform.web.UploadedFile;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostAction;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostCommand;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostPreview;
@@ -15,6 +19,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyEntry;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.BatchCost.Allocation;
 import com.maxsolch.shop.procurement.domain.BatchExpense.Kind;
+import com.maxsolch.shop.procurement.domain.NbuRates;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCostGap;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
@@ -24,19 +29,40 @@ import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Way;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** The delivery and the other expenses: what they do to the cost of every unit, also of those already sold. */
 class SupplyCostsIT extends AbstractSupplyReceivingIT {
 
     @Autowired
     private SupplyCosts costs;
+    @Autowired
+    private SupplyExpenseFiles files;
+    @Autowired
+    private SupplyDayRates rates;
+    @Autowired
+    private SupplySales sales;
+    @MockitoBean
+    private NbuRates bank;
     @Autowired
     private SupplyHistory history;
     @Autowired
@@ -119,6 +145,15 @@ class SupplyCostsIT extends AbstractSupplyReceivingIT {
         assertThat(batch(v)).containsEntry("costs_final", false);
         assertThat(costs.preview(id(v), of(SupplyCostAction.CLOSE, null, null)).impact().profitBeforeMinor()).isEqualTo(131_958);
         assertThat(longOf("total_minor", sold.getId())).isEqualTo(249_000);
+        assertThat(sales.of(id(v))).satisfies(x -> {
+            assertThat(List.of(x.arrived(), x.sold(), x.reserved(), x.left())).containsExactly(16, 1, 0, 15);
+            assertThat(List.of(x.revenueMinor(), x.costMinor(), x.profitMinor(), x.leftMinor())).containsExactly(249_000L, 117_042L, 131_958L, 1_147_410L);
+            assertThat(x.sales()).singleElement().satisfies(one -> {
+                assertThat(one.orderId()).isEqualTo(UuidUtil.toString(sold.getId()));
+                assertThat(one.lineId()).isEqualTo(now.rows().getFirst().lineId());
+                assertThat(List.of(one.revenueMinor(), one.unitMinor(), one.profitMinor())).containsExactly(249_000L, 117_042L, 131_958L);
+            });
+        });
         apply(v, of(SupplyCostAction.CLOSE, null, null));
         assertThat(costs.view(id(v))).satisfies(x -> {
             assertThat(x.closed()).isTrue();
@@ -221,5 +256,63 @@ class SupplyCostsIT extends AbstractSupplyReceivingIT {
         refused(SupplyError.REASON_REQUIRED, () -> apply(v, of(SupplyCostAction.OPEN, null, " ")));
         apply(v, of(SupplyCostAction.OPEN, null, "ждём ещё счёт"));
         assertThat(costs.view(id(v)).closed()).isFalse();
+    }
+
+    private static UploadedFile bill(String name) {
+        return UploadedFile.of(new MockMultipartFile("file", name, "application/pdf", "%PDF-1.4 bill".getBytes()));
+    }
+
+    /** The storage is not a part of the transaction: no row names a missing file and no file is left without a row. */
+    @Test
+    void theBillIsKeptWithItsExpenseOnceAndGoesWithIt() throws IOException {
+        SupplyView v = expected(new Bought(id(shown(190_000)), 2, "950"));
+        apply(v, add(terms(Kind.CUSTOMS, 5_000, null, null)));
+        long expense = Long.parseLong(costs.view(id(v)).expenses().getFirst().id());
+        when(imageStorageService.uploadCostingDocument(any(), anyLong())).thenReturn("costing/1", "costing/2", "costing/3");
+
+        UUID key = key();
+        long seen = version(v);
+        SupplyMutation done = files.add(id(v), expense, key, seen, bill("счёт.pdf"));
+        assertThat(files.add(id(v), expense, key, seen, bill("счёт.pdf"))).isEqualTo(done);
+        refused(SupplyError.IDEMPOTENCY_REUSED, () -> files.add(id(v), expense, key, seen, bill("другой.pdf")));
+        verify(imageStorageService, times(1)).uploadCostingDocument(any(), anyLong());
+        SupplyCostViews.SupplyCostFile kept = costs.view(id(v)).expenses().getFirst().files().getFirst();
+        assertThat(kept.name()).isEqualTo("счёт.pdf");
+
+        refused(SupplyError.VERSION_CONFLICT, () -> files.add(id(v), expense, key(), seen, bill("ещё.pdf")));
+        verify(imageStorageService).deleteQuietly("costing/2");
+        verify(imageStorageService, never()).deleteQuietly("costing/1");
+
+        long file = Long.parseLong(kept.id());
+        when(imageStorageService.get("costing/1")).thenReturn(new StoredObject(new ByteArrayInputStream("bill".getBytes()), "application/pdf"), (StoredObject) null);
+        assertThat(files.read(id(v), expense, file).stream().readAllBytes()).isEqualTo("bill".getBytes());
+        refused(SupplyError.FILE_GONE, () -> files.read(id(v), expense, file));
+        SupplyView another = expected(new Bought(id(shown(190_000)), 1, "950"));
+        refused(SupplyError.EXPENSE_GONE, () -> files.read(id(another), expense, file));
+
+        jdbc.update("update supplies set freight_closed = 1 where id = ?", id(v));
+        refused(SupplyError.FILE_LOCKED, () -> files.remove(id(v), expense, file, key(), version(v)));
+        jdbc.update("update supplies set freight_closed = 0 where id = ?", id(v));
+
+        files.add(id(v), expense, key(), version(v), bill("второй.pdf"));
+        files.remove(id(v), expense, file, key(), version(v));
+        verify(imageStorageService).deleteQuietly("costing/1");
+        verify(imageStorageService, never()).deleteQuietly("costing/3");
+        apply(v, of(SupplyCostAction.REMOVE, String.valueOf(expense), null));
+        verify(imageStorageService).deleteQuietly("costing/3");
+        as(OTHER);
+        refused(SupplyError.FINANCE_ONLY, () -> files.read(id(v), expense, file));
+    }
+
+    @Test
+    void theRateOfADayIsAHintForWhoeverFillsTheSupplyIn() {
+        SupplyView v = expected(new Bought(id(shown(190_000)), 1, "950"));
+        LocalDate day = LocalDate.of(2026, 12, 1);
+        when(bank.rate("CNY", day)).thenReturn(new BigDecimal("6.1500"));
+        assertThat(rates.of(id(v), "CNY", day)).isEqualTo(new SupplyDayRates.SupplyDayRate("CNY", "6.15", day));
+        refused(SupplyError.VALIDATION, () -> rates.of(id(v), "XXX", day));
+        refused(SupplyError.VALIDATION, () -> rates.of(id(v), "CNY", LocalDate.of(2100, 1, 1)));
+        as(OTHER);
+        refused(SupplyError.NOT_OWNER, () -> rates.of(id(v), "CNY", day));
     }
 }
