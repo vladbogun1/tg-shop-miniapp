@@ -141,6 +141,25 @@ describe("http: signal вызывающего", () => {
 });
 
 
+describe("http: заголовки команды", () => {
+  const head = { "Idempotency-Key": "k-1", "If-Match": "7" };
+
+  it("удаление и загрузка файла несут ключ и версию, файл остаётся файлом", async () => {
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const c = createHttpClient({ baseUrl: "http://x", getToken: () => null });
+    await c.del("/api/paper", head);
+    await c.upload("/api/paper", new File(["x"], "a.pdf"), undefined, head);
+    for (const [, init] of fetchMock.mock.calls) {
+      const sent = new Headers(init.headers);
+      expect([sent.get("Idempotency-Key"), sent.get("If-Match")]).toEqual(["k-1", "7"]);
+    }
+    const upload = fetchMock.mock.calls[1][1];
+    expect(upload.body).toBeInstanceOf(FormData);
+    expect(new Headers(upload.headers).has("Content-Type")).toBe(false);
+  });
+});
+
 describe("http onFailure", () => {
   const failing = (status: number, body: unknown) =>
     vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));

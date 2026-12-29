@@ -50,6 +50,8 @@ export function boxText(b: SupplyBoxHead): string {
       return "Идёт пересчёт";
     case "REVERSED":
       return "Приход отменён";
+    case "LEGACY":
+      return "Принята в старом разделе";
     default:
       return [`Зачислено ${b.accepted}`, b.damaged > 0 && `брак ${b.damaged}`, b.putAside > 0 && `отложено ${b.putAside}`].filter(Boolean).join(" · ");
   }

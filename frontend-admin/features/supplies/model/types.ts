@@ -74,7 +74,7 @@ export type SupplyView = Omit<
 
 export type SupplyWait = Nullable<Schemas["SupplyWait"], "since">;
 export type SupplyCostMark = Nullable<Schemas["SupplyCostMark"], "due">;
-export type SupplyCard = Omit<Nullable<Schemas["SupplyCard"], "supplier" | "owner">, "asks" | "sums" | "shipment" | "costs"> & {
+export type SupplyCard = Omit<Nullable<Schemas["SupplyCard"], "supplier" | "owner" | "nextAction">, "asks" | "sums" | "shipment" | "costs"> & {
   asks: SupplyWait | null;
   sums: SupplySums;
   shipment: SupplyShipment | null;
@@ -89,7 +89,15 @@ export type SupplyPage = {
 
 export type SupplyCandidate = Omit<Schemas["SupplyCandidate"], "card"> & { card: SupplyShopCard };
 export type SupplyMutation = Schemas["SupplyMutation"];
-export type SupplyHistoryPage = Nullable<Schemas["SupplyHistoryPage"], "next">;
+export type SupplyWord = Nullable<Schemas["SupplyWord"], "was" | "becomes">;
+export type SupplyCostChange = Nullable<Schemas["SupplyCostChange"], "kind" | "amountMinor" | "currency" | "profitBefore" | "profitAfter">;
+export type SupplyCorrected = Nullable<Schemas["SupplyCorrected"], "about" | "was" | "became" | "profitBefore" | "profitAfter">;
+export type SupplyEntry = Omit<Nullable<Schemas["SupplyEntry"], "by" | "reason" | "note">, "said" | "costs" | "correction"> & {
+  said: SupplyWord[];
+  costs: SupplyCostChange | null;
+  correction: SupplyCorrected | null;
+};
+export type SupplyHistoryPage = { items: SupplyEntry[]; next: string | null };
 export type SupplyComparison = { differences: Nullable<Schemas["SupplyDifference"], "title" | "variant" | "field" | "was" | "becomes">[] };
 export type SupplierCard = Nullable<Schemas["SupplierCard"], "note">;
 /** Картинка на сервере до создания поставки; у обычного файла `page` пуст. */
@@ -116,6 +124,26 @@ export type SupplyBoxResult = Omit<Nullable<Schemas["SupplyBoxResult"], "postedA
   rows: SupplyPosted[];
   putAside: SupplyPutAside[];
 };
+
+export type SupplyCostExpense = Nullable<Schemas["SupplyCostExpense"], "rate" | "uahMinor" | "spentOn" | "note" | "by" | "method" | "used" | "compensates" | "documentId">;
+export type SupplyCostFile = Schemas["SupplyCostFile"];
+export type SupplyCostRow = Nullable<Schemas["SupplyCostRow"], "goods" | "title" | "variant" | "picture" | "weightG" | "purchaseMinor" | "unitBeforeMinor" | "unitAfterMinor">;
+export type SupplyCostView = Omit<Nullable<Schemas["SupplyCostView"], "freightDue">, "expenses" | "rows"> & { expenses: SupplyCostExpense[]; rows: SupplyCostRow[] };
+export type SupplyCostTerms = Schemas["SupplyCostTerms"];
+export type SupplyCostCommand = Schemas["SupplyCostCommand"];
+export type SupplyCostImpact = Nullable<Schemas["SupplyCostImpact"], "profitBeforeMinor" | "profitAfterMinor">;
+export type SupplyCostPreview = Omit<Nullable<Schemas["SupplyCostPreview"], "token" | "method">, "rows" | "impact"> & { rows: SupplyCostRow[]; impact: SupplyCostImpact };
+export type SupplySale = Nullable<Schemas["SupplySale"], "lineId" | "variant" | "unitMinor" | "profitMinor">;
+export type SupplySalesView = Omit<Nullable<Schemas["SupplySalesView"], "profitMinor">, "sales"> & { sales: SupplySale[] };
+
+export type SupplyShelfPlan = Nullable<Schemas["SupplyShelfPlan"], "reason" | "by">;
+export type SupplyShelfCard = Omit<Nullable<Schemas["SupplyShelfCard"], "picture">, "plan" | "refused"> & {
+  plan: SupplyShelfPlan | null;
+  refused: Partial<Record<ShelfAction, Schemas["SupplyShelfCard"]["refused"][string]>>;
+};
+export type ShelfAction = NonNullable<Schemas["SupplyShelfLook"]["action"]>;
+export type SupplyShelfPreview = Omit<Nullable<Schemas["SupplyShelfPreview"], "token">, "cards"> & { cards: SupplyShelfCard[] };
+export type SupplyShelfRequest = Schemas["SupplyShelfRequest"];
 
 export type SupplyDayRate = Schemas["SupplyDayRate"];
 export type NewLine = Schemas["ProcurementSupplyEditsNewLine"];

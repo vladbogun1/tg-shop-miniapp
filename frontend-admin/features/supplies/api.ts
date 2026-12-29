@@ -16,7 +16,11 @@ import type {
   SupplierCard,
   SupplyCandidate,
   SupplyBoxResult,
+  ShelfAction,
   SupplyComparison,
+  SupplyCostCommand,
+  SupplyCostPreview,
+  SupplyCostView,
   SupplyCount,
   SupplyDayRate,
   SupplyField,
@@ -27,7 +31,11 @@ import type {
   SupplyPage,
   SupplyPriceChoice,
   SupplyReceiptPreview,
+  SupplySalesView,
   SupplySheet,
+  SupplyShelfCard,
+  SupplyShelfPreview,
+  SupplyShelfRequest,
   SupplyTransportRequest,
   SupplyView,
 } from "./model/types";
@@ -95,6 +103,20 @@ export const suppliesApi = {
   resolveIssue: (id: string, body: { resolution: SupplyResolution; price: SupplyPriceChoice | null; token: string | null }, h: EditHead) => command(id, "discrepancies/resolve", body, h),
   undoIssue: (id: string, body: { box: number; decision: number; reason: string }, h: EditHead) => command(id, "discrepancies/undo", body, h),
 
+  /** Закупка и расходы; только с правом «Финансы», как и продажи. */
+  costs: (id: string) => apiGet<SupplyCostView>(`${one(id)}/money`),
+  sales: (id: string) => apiGet<SupplySalesView>(`${one(id)}/sales`),
+  previewCosts: (id: string, body: SupplyCostCommand) => apiPost<SupplyCostPreview>(`${one(id)}/costs/preview`, body),
+  applyCosts: (id: string, body: { command: SupplyCostCommand; token: string | null }, h: EditHead) => command(id, "costs", body, h),
+  addPaper: (id: string, expense: string, file: File, h: EditHead) => uploadFile<SupplyMutation>(`${one(id)}/expenses/${expense}/files`, file, undefined, headers(h)),
+  removePaper: (id: string, expense: string, file: string, h: EditHead) => apiDelete<SupplyMutation>(`${one(id)}/expenses/${expense}/files/${file}`, headers(h)),
+  paper: (id: string, expense: string, file: string) => picture(`${one(id)}/expenses/${expense}/files/${file}`, "Документ не открылся"),
+
+  /** Видят ли покупатели товары поставки. */
+  shelf: (id: string) => apiGet<SupplyShelfCard[]>(`${one(id)}/cards/shelf`),
+  previewShelf: (id: string, productIds: string[], action: ShelfAction) => apiPost<SupplyShelfPreview>(`${one(id)}/cards/preview`, { productIds, action }),
+  applyShelf: (id: string, body: SupplyShelfRequest, h: EditHead) => command(id, "cards/apply", body, h),
+
   /** Один файл → его картинки (PDF даёт по картинке на страницу); `onProgress` — доля отправленного, 0…1. */
   upload: (file: File, onProgress?: (sent: number) => void) => uploadFile<SupplyFile[]>(FILES, file, onProgress),
   /** Загруженное, но ещё не ставшее поставкой: после перезагрузки страницы файлы на месте. */
@@ -106,8 +128,8 @@ export const suppliesApi = {
 };
 
 /** Картинка отдаётся только с токеном, поэтому blob, а не ссылка. */
-async function picture(path: string): Promise<Blob> {
+async function picture(path: string, failed?: string): Promise<Blob> {
   const res = await fetch(`${apiOrigin}${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` }, credentials: "include" });
-  if (!res.ok) throw new ApiError(res.status === 404 || res.status === 409 ? "Оригинал скрина не сохранился" : "Скрин не открылся", res.status);
+  if (!res.ok) throw new ApiError(failed ?? (res.status === 404 || res.status === 409 ? "Оригинал скрина не сохранился" : "Скрин не открылся"), res.status);
   return res.blob();
 }

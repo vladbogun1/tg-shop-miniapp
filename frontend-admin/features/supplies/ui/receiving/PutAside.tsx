@@ -18,7 +18,7 @@ export function PutAside({ box }: { box: SupplyBoxHead }) {
   const items = (result.data?.putAside ?? []).filter((x) => !x.counted || x.left + x.leftDamaged > 0);
   const asked = items.find((x) => x.id === open);
   return (
-    <section className="mt-2.5 rounded-[var(--r-lg)] border border-[#77542A] bg-[#2A211A] p-4 text-[13px] leading-snug">
+    <section data-aside className="mt-2.5 scroll-mt-20 rounded-[var(--r-lg)] border border-[#77542A] bg-[#2A211A] p-4 text-[13px] leading-snug">
       <div className="flex items-start gap-2">
         <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#F6B84B]" aria-hidden />
         <div className="min-w-0 flex-1">

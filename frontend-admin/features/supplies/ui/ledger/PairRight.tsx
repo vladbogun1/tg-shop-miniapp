@@ -14,6 +14,7 @@ import type { PairActions } from "./pair-actions";
 
 const RIGHT = "col-start-3 min-w-0 pl-1 pr-2.5 md:pl-3 md:pr-4";
 
+const ASKING = "text-[#F6B84B]";
 const HEAD_TONE: Partial<Record<Pair["state"], string>> = { same: "text-[#54D98A]", fresh: "text-[#54D98A]", off: "text-[var(--text-muted)]" };
 
 /** После фиксации ждать — нормально: жёлтым не пугаем, зелёным отмечаем пришедшее целиком. */
@@ -26,16 +27,17 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
   const side = goodsOf(pair);
   const menu = useMenu(pair, actions);
   const locked = !editable || pair.state === "off";
+  const open = fixed || pair.fresh ? actions.onCard : actions.onPick;
   return (
     <>
-      <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold text-[#F6B84B]", fixed ? fixedTone(pair) : HEAD_TONE[pair.state])}>
+      <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold", fixed ? fixedTone(pair) : (HEAD_TONE[pair.state] ?? ASKING))}>
         <span className="min-w-0">{fixed ? receivedText(pair.position) : headText(pair)}</span>
         {menu.length > 0 && <ActionMenu title={side.title} items={menu} label="Действия со строкой" />}
       </div>
       <button
         type="button"
-        onClick={() => (pair.fresh ? actions.onCard(pair) : actions.onPick(pair))}
-        disabled={locked}
+        onClick={() => open(pair)}
+        disabled={fixed ? !pair.position.card : locked}
         className={cn(RIGHT, "row-start-2 flex flex-col items-start gap-2 text-left sm:flex-row sm:gap-3.5", side.similar && "opacity-60")}
       >
         <Image imageKey={side.picture} alt="" size={300} className="h-[74px] w-[74px] shrink-0 rounded-[var(--r-md)] md:h-[94px] md:w-[94px]" />
@@ -46,23 +48,39 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
       </button>
       <div className={cn(RIGHT, "row-start-3 pb-1 pt-2 text-[13px] leading-snug md:text-[14px]", side.similar && "opacity-60")}>
         {side.variant}
-        {pair.position.card && pair.position.card.missing.length > 0 && (
-          <span className="block text-[12px] text-[var(--text-muted)]">В карточке не указано: {missingText(pair.position.card)}</span>
-        )}
+        <Unnamed pair={pair} />
       </div>
       <div className={cn(RIGHT, "row-start-4 flex min-h-12 items-center justify-between gap-1 font-display text-[16px] font-bold md:text-[19px]")}>
         <Retail pair={pair} />
         {!locked && <Swap onClick={() => actions.onPick(pair)} />}
       </div>
       <div className={cn(RIGHT, "row-start-5 pb-3 text-[12px] leading-snug text-[var(--text-muted)]")}>
-        {pair.stock && (pair.stock.now === pair.stock.after ? (
-          <>Остаток {pair.stock.now}</>
-        ) : (
-          <>
-            Остаток {pair.stock.now} → <b className="text-[var(--text)]">{pair.stock.after}</b>
-          </>
-        ))}
+        <Stock pair={pair} shown={fixed} />
       </div>
+    </>
+  );
+}
+
+function Unnamed({ pair }: { pair: Pair }) {
+  const { card } = pair.position;
+  if (!card || card.missing.length === 0) return null;
+  return <span className="block text-[12px] text-[var(--text-muted)]">В карточке не указано: {missingText(card)}</span>;
+}
+
+/** Остаток до и после прихода; у зафиксированного заказа — ещё и видят ли товар покупатели. */
+function Stock({ pair, shown }: { pair: Pair; shown: boolean }) {
+  const { stock } = pair;
+  const { card } = pair.position;
+  return (
+    <>
+      {stock && <span>Остаток {stock.now}</span>}
+      {stock && stock.now !== stock.after && (
+        <>
+          {" "}
+          → <b className="text-[var(--text)]">{stock.after}</b>
+        </>
+      )}
+      {shown && card?.active && <span className="block">На сайте</span>}
     </>
   );
 }

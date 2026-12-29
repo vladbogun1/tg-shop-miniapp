@@ -14,13 +14,15 @@ interface Props {
   /** Частые причины: одно нажатие вместо набора. */
   reasons: readonly string[];
   action: string;
+  /** Обычно это отмена; «оставить скрытым» — не опасное действие. */
+  variant?: "danger" | "accent";
   busy: boolean;
   onSay(reason: string): void;
   onClose(): void;
 }
 
 /** Отмена чего-то уже сделанного: причина остаётся в истории, поэтому без неё нельзя. */
-export function ReasonSheet({ title, children, reasons, action, busy, onSay, onClose }: Props) {
+export function ReasonSheet({ title, children, reasons, action, variant = "danger", busy, onSay, onClose }: Props) {
   const [reason, setReason] = useState("");
   const why = reason.trim();
   return (
@@ -31,7 +33,7 @@ export function ReasonSheet({ title, children, reasons, action, busy, onSay, onC
       size="dialog"
       backClose="supply-reason"
       footer={
-        <Button variant="danger" size="lg" className="w-full" disabled={why === ""} loading={busy} onClick={() => onSay(why)}>
+        <Button variant={variant} size="lg" className="w-full" disabled={why === ""} loading={busy} onClick={() => onSay(why)}>
           {action}
         </Button>
       }

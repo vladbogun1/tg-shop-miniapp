@@ -10,42 +10,39 @@ import { formatDayMonth, nowMs } from "@shop/core/time";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { suppliesApi } from "../../api";
-import { units } from "../../model/format";
 import { boxText, orderState, orderSums } from "../../model/shipment";
 import type { SupplyTransportRequest } from "../../model/types";
 import { useDesk } from "../../queries/desk";
+import { useShelf } from "../../queries/result";
 import { useTakingBack } from "../../queries/issues";
-import { useStage, type Undoable } from "../../queries/receiving";
+import { type Undoable } from "../../queries/receiving";
 import { useUrlChoice } from "../../queries/use-url-param";
-import { ActionBar } from "../common/ActionBar";
 import { StuckEdits } from "../common/StuckEdits";
 import { SupplyHeader } from "../common/SupplyHeader";
 import { DocumentsPanel } from "../documents/DocumentsPanel";
 import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
+import { CostsPanel } from "../result/CostsPanel";
+import { HistoryPanel } from "../result/HistoryPanel";
+import { MoneyTiles } from "../result/MoneyTiles";
+import { NextStep } from "../result/NextStep";
+import { SalesPanel } from "../result/SalesPanel";
+import { ShelfList } from "../result/ShelfList";
+import { ShelfSheet } from "../result/ShelfSheet";
 import { BoxSheet } from "./BoxSheet";
 import { PutAside } from "./PutAside";
 
-const TABS = ["all", "docs"] as const;
+const TABS = ["all", "money", "sales", "docs", "history"] as const;
+type Tab = (typeof TABS)[number];
 const nothing = () => undefined;
 
 export function ShipmentStep({ undo, onForget }: { undo: Undoable | null; onForget: () => void }) {
-  const { view, pairs } = useDesk();
-  const [tab, setTab] = useUrlChoice<(typeof TABS)[number]>("tab", TABS);
-  const [original, setOriginal] = useState<OriginalAt | null>(null);
-  const actions = useMemo<PairActions>(
-    () => ({
-      onAsk: nothing,
-      onPick: nothing,
-      onCard: nothing,
-      onOriginal: (p) => {
-        const place = p.position.places[0];
-        if (place) setOriginal(place);
-      },
-    }),
-    [],
-  );
+  const { view } = useDesk();
+  const [card, setCard] = useState<string | null>(null);
+  const shelf = useShelf();
+  const cards = shelf.data ?? [];
+  const placed = view.phase === "FIXED" || view.phase === "PARTIAL" || view.phase === "RECEIVED";
   return (
     <>
       <SupplyHeader />
@@ -57,17 +54,51 @@ export function ShipmentStep({ undo, onForget }: { undo: Undoable | null; onForg
         .map((b) => (
           <PutAside key={b.id} box={b} />
         ))}
+      {view.finance && <MoneyTiles />}
+      {placed && <ShelfList cards={cards} onOpen={setCard} />}
+      <Details onCard={setCard} />
+      <NextStep shelf={cards} onCard={setCard} />
+      {card !== null && <ShelfSheet key={card} productId={card} card={cards.find((c) => c.productId === card)} onClose={() => setCard(null)} />}
+    </>
+  );
+}
+
+function Details({ onCard }: { onCard(productId: string | null): void }) {
+  const { view, pairs } = useDesk();
+  const [chosen, setTab] = useUrlChoice<Tab>("tab", TABS);
+  // Ссылка на деньги, открытая без права «Финансы», ведёт к товарам.
+  const tab: Tab = !view.finance && (chosen === "money" || chosen === "sales") ? "all" : chosen;
+  const [original, setOriginal] = useState<OriginalAt | null>(null);
+  const actions = useMemo<PairActions>(
+    () => ({
+      onAsk: nothing,
+      onPick: nothing,
+      onCard: (p) => onCard(p.position.card?.productId ?? null),
+      onOriginal: (p) => {
+        const place = p.position.places[0];
+        if (place) setOriginal(place);
+      },
+    }),
+    [onCard],
+  );
+  return (
+    <>
       <Tabs
         className="mb-3 mt-4"
         value={tab}
         onChange={setTab}
         items={[
           { value: "all", label: "Позиции", count: pairs.filter((p) => p.state !== "off").length },
+          ...(view.finance ? [{ value: "money" as const, label: "Деньги" }, { value: "sales" as const, label: "Продажи" }] : []),
           { value: "docs", label: "Документы", count: view.orders.reduce((n, o) => n + o.pictures.length, 0) },
+          { value: "history", label: "История" },
         ]}
       />
-      {tab === "docs" ? <DocumentsPanel actions={{ onOriginal: setOriginal, onAddPictures: nothing, onAddLine: nothing }} /> : <PairLedger fixed pairs={pairs} actions={actions} />}
-      <Next />
+      {tab === "all" && <PairLedger fixed pairs={pairs} actions={actions} />}
+      {tab === "money" && <CostsPanel />}
+      {tab === "sales" && <SalesPanel />}
+      {tab === "docs" && <DocumentsPanel actions={{ onOriginal: setOriginal, onAddPictures: nothing, onAddLine: nothing }} />}
+      {tab === "history" && <HistoryPanel />}
       {original && <OriginalViewer at={original} onClose={() => setOriginal(null)} />}
     </>
   );
@@ -173,25 +204,5 @@ function UndoBar({ undo, onForget }: { undo: Undoable; onForget: () => void }) {
         Отменить
       </Button>
     </div>
-  );
-}
-
-function Next() {
-  const desk = useDesk();
-  const { view } = desk;
-  const [, setStage] = useStage();
-  if (view.nextAction !== "RECEIVE") return null;
-  const counting = view.boxes.some((b) => b.state === "COUNTING");
-  const open = async () => {
-    const done = await desk.act("open", undefined, (head) => suppliesApi.openBox(view.id, null, head), true);
-    if (done) setStage("count");
-  };
-  return (
-    <ActionBar
-      action={counting ? "Продолжить пересчёт" : "Получить коробку"}
-      note={view.sums.received > 0 ? `На склад зачислено ${units(view.sums.received)}` : "Зачислим только то, что вы пересчитаете"}
-      loading={desk.lane.acting !== null || desk.settling}
-      onAction={() => (counting ? setStage("count") : void open())}
-    />
   );
 }

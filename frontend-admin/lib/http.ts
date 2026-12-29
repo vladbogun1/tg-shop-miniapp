@@ -56,7 +56,8 @@ export const apiPostOnUnload = http.postOnUnload;
 /**
  * Multipart upload -> { key } (POST /api/admin/uploads); `T` — другая форма ответа (рассылка: { photoId }).
  * `onProgress` (доля отправленного, 0…1) — для полосы загрузки: тогда запрос идёт через XHR.
+ * `headers` — для команд с ключом повтора и версией.
  */
-export function uploadFile<T = { key: string }>(path: string, file: File, onProgress?: (sent: number) => void): Promise<T> {
-  return http.upload<T>(path, file, onProgress);
+export function uploadFile<T = { key: string }>(path: string, file: File, onProgress?: (sent: number) => void, headers?: Record<string, string>): Promise<T> {
+  return http.upload<T>(path, file, onProgress, headers);
 }

@@ -1,5 +1,5 @@
 import type { SupplyResolution } from "./model/issue";
-import type { SupplyGroup } from "./model/types";
+import type { ShelfAction, SupplyCostCommand, SupplyGroup } from "./model/types";
 
 const SUPPLIES = ["supplies"] as const;
 
@@ -14,6 +14,12 @@ export const supplyKeys = {
   receipt: (id: string, box: string, finished: boolean) => [...SUPPLIES, "one", id, "receipt", box, finished] as const,
   boxResult: (id: string, box: string) => [...SUPPLIES, "one", id, "result", box] as const,
   resolution: (id: string, resolution: SupplyResolution) => [...SUPPLIES, "one", id, "resolution", resolution] as const,
+  /** Деньги, продажи и показ на сайте меняются вместе с поставкой и лежат под её ключом. */
+  costs: (id: string) => [...SUPPLIES, "one", id, "costs"] as const,
+  costPreview: (id: string, command: SupplyCostCommand | null) => [...SUPPLIES, "one", id, "cost-preview", command] as const,
+  sales: (id: string) => [...SUPPLIES, "one", id, "sales"] as const,
+  shelf: (id: string) => [...SUPPLIES, "one", id, "shelf"] as const,
+  shelfPreview: (id: string, productId: string, action: ShelfAction | null) => [...SUPPLIES, "one", id, "shelf-preview", productId, action] as const,
   history: (id: string) => [...SUPPLIES, "history", id] as const,
   comparison: (id: string, documentId: string) => [...SUPPLIES, "comparison", id, documentId] as const,
   candidates: (id: string, lineId: string, q: string) => [...SUPPLIES, "candidates", id, lineId, q] as const,

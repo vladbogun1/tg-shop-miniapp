@@ -101,12 +101,12 @@ export interface HttpClient {
   post<T>(path: string, body?: unknown, headers?: Record<string, string>, timeoutMs?: number): Promise<T>;
   patch<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
-  del<T>(path: string): Promise<T>;
+  del<T>(path: string, headers?: Record<string, string>): Promise<T>;
   /**
    * Multipart upload of one file. With {@code onProgress} (share sent, 0…1) it goes through XMLHttpRequest — fetch has
    * no upload progress; without it, or where XHR is missing, through fetch. Errors are the same either way.
    */
-  upload<T>(path: string, file: File, onProgress?: (sent: number) => void): Promise<T>;
+  upload<T>(path: string, file: File, onProgress?: (sent: number) => void, headers?: Record<string, string>): Promise<T>;
   /**
    * Last-chance PUT while the page is hidden or closed: `keepalive` lets the request outlive the page.
    * Fire and forget — no 401 handling, no retry (there is no page left to react), errors are swallowed.
@@ -239,14 +239,15 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   }
 
   /** Upload with a progress callback: XHR, the same headers, timeout and error handling as {@link request}. */
-  function uploadTracked<T>(path: string, form: FormData, onProgress: (sent: number) => void): Promise<T> {
-    return observed("POST", path, (timedOut) => sendTracked<T>(path, form, onProgress, timedOut));
+  function uploadTracked<T>(path: string, form: FormData, onProgress: (sent: number) => void, extraHeaders?: Record<string, string>): Promise<T> {
+    return observed("POST", path, (timedOut) => sendTracked<T>(path, form, onProgress, extraHeaders, timedOut));
   }
 
   async function sendTracked<T>(
     path: string,
     form: FormData,
     onProgress: (sent: number) => void,
+    extraHeaders: Record<string, string> | undefined,
     timedOut: () => void
   ): Promise<T> {
     let answer: { status: number; text: string };
@@ -254,7 +255,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       answer = await xhrSend({
         url: `${baseUrl}${path}`,
         body: form,
-        headers: buildHeaders({ body: form }),
+        headers: buildHeaders({ body: form }, extraHeaders),
         withCredentials: credentials === "include",
         timeoutMs: UPLOAD_TIMEOUT_MS,
         onProgress,
@@ -315,13 +316,13 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
         method: "PUT",
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
-    del: <T,>(path: string) => request<T>(path, { method: "DELETE" }),
-    upload: <T,>(path: string, file: File, onProgress?: (sent: number) => void) => {
+    del: <T,>(path: string, headers?: Record<string, string>) => request<T>(path, { method: "DELETE" }, headers),
+    upload: <T,>(path: string, file: File, onProgress?: (sent: number) => void, headers?: Record<string, string>) => {
       const form = new FormData();
       form.append("file", file);
       // Content-Type is intentionally not set: the browser adds the multipart boundary.
-      if (onProgress && typeof XMLHttpRequest !== "undefined") return uploadTracked<T>(path, form, onProgress);
-      return request<T>(path, { method: "POST", body: form }, undefined, UPLOAD_TIMEOUT_MS);
+      if (onProgress && typeof XMLHttpRequest !== "undefined") return uploadTracked<T>(path, form, onProgress, headers);
+      return request<T>(path, { method: "POST", body: form }, headers, UPLOAD_TIMEOUT_MS);
     },
     putOnUnload: (path, body) => sendOnUnload("PUT", path, body),
     postOnUnload: (path, body) => sendOnUnload("POST", path, body),

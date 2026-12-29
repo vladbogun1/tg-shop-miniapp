@@ -46,10 +46,12 @@ export function LeftSide({ pair, actions }: { pair: Pair; actions: PairActions }
 }
 
 function Named({ pair }: { pair: Pair }) {
-  const { title, titleRu } = pair.position;
+  const { title, titleRu, link } = pair.position;
+  // У перенесённых из старого раздела названия поставщика не было никогда.
+  const unnamed = link === "LEGACY" ? "Название у поставщика не сохранилось" : "Название не прочиталось";
   return (
     <div className="min-w-0">
-      <b className="block break-words text-[13px] font-semibold leading-[1.32] md:text-[15px]">{titleRu ?? title ?? "Название не прочиталось"}</b>
+      <b className="block break-words text-[13px] font-semibold leading-[1.32] md:text-[15px]">{titleRu ?? title ?? unnamed}</b>
       {titleRu && title && title !== titleRu && (
         <span lang="zh-CN" className="mt-1 block break-words text-[12px] leading-snug text-[#6D6D73]">
           {title}

@@ -2,10 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
-import { cn } from "@/lib/cn";
 import { money } from "@shop/core/money";
 import { QUERY_PRESETS } from "@shop/core/query";
 import { Button } from "@shop/ui/admin-button";
@@ -15,6 +13,7 @@ import { amount, currencySign, ordinal, typedNumber } from "../../model/format";
 import { chargeLabel, charges, problemText, reduces, ratesNeeded } from "../../model/money";
 import type { SupplyOrder } from "../../model/types";
 import { useDesk } from "../../queries/desk";
+import { SumRow as Row } from "../common/SumRow";
 import { EditableValue } from "../ledger/EditableValue";
 
 /** Деньги заказа: из чего сложилась сумма, по какому курсу и сколько стоит одна штука. */
@@ -36,16 +35,7 @@ export function MoneyPanel() {
   );
 }
 
-function Row({ label, children, strong }: { label: ReactNode; children: ReactNode; strong?: boolean }) {
-  return (
-    <div className={cn("flex min-h-10 items-center justify-between gap-4 text-[14px]", strong && "border-t border-[var(--line)] font-bold")}>
-      <dt className={cn("min-w-0", !strong && "text-[var(--text-muted)]")}>{label}</dt>
-      <dd className="tabular shrink-0 text-right">{children}</dd>
-    </div>
-  );
-}
-
-function OrderSum({ order }: { order: SupplyOrder }) {
+export function OrderSum({ order }: { order: SupplyOrder }) {
   const sum = order.money;
   const currency = order.fields.CURRENCY;
   if (!sum) return null;
