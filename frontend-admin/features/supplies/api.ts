@@ -16,6 +16,7 @@ import type {
   SupplierCard,
   SupplyCandidate,
   SupplyBoxResult,
+  SupplyCancelPreview,
   ShelfAction,
   SupplyComparison,
   SupplyCorrection,
@@ -31,6 +32,8 @@ import type {
   SupplyHistoryPage,
   SupplyMutation,
   SupplyPage,
+  SupplyPreorderPreview,
+  SupplyPreorderTerms,
   SupplyPriceChoice,
   SupplyReassignRequest,
   SupplyReceiptPreview,
@@ -40,6 +43,7 @@ import type {
   SupplyShelfCard,
   SupplyShelfPreview,
   SupplyShelfRequest,
+  SupplySubscriber,
   SupplyTransportRequest,
   SupplyView,
 } from "./model/types";
@@ -59,6 +63,8 @@ function query(params: Record<string, string | number | null | undefined>): stri
 
 /** Команда поставки: `POST /{id}/<что сделать>`. */
 const command = (id: string, name: string, body: unknown, h: EditHead) => apiPost<SupplyMutation>(`${one(id)}/${name}`, body, headers(h));
+/** Команда, которая меняет сразу две поставки. */
+const regroup = (id: string, name: string, body: unknown, h: EditHead) => apiPost<SupplyRegrouped>(`${one(id)}/${name}`, body, headers(h));
 
 export const suppliesApi = {
   list: (f: { q: string; group: SupplyGroup; supplier: number | null }, cursor: string | null) =>
@@ -87,6 +93,26 @@ export const suppliesApi = {
   stopCards: (id: string, body: CardsCommand, h: EditHead) => command(id, "cards/stop", body, h),
   fix: (id: string, startBox: boolean, h: EditHead) => command(id, "fix", { startBox }, h),
   reopen: (id: string, reason: string, h: EditHead) => command(id, "reopen", { reason }, h),
+
+  /** Что не приедет: пустой список — всё, что ещё ждём. */
+  previewCancel: (id: string, lineIds: readonly string[]) => apiPost<SupplyCancelPreview>(`${one(id)}/cancel/preview`, { lineIds: lineIds.map(Number) }),
+  cancel: (id: string, body: { lineIds: string[]; queue: "KEEP" | "CLOSE" | null; lost: boolean; reason: string; token: string }, h: EditHead) =>
+    command(id, "cancel", { ...body, lineIds: body.lineIds.map(Number) }, h),
+  undoCancel: (id: string, closing: number | null, h: EditHead) => command(id, "cancel/undo", { closing }, h),
+  /** Без цели для строк откроется новая поставка. */
+  transfer: (id: string, body: { targetId: string | null; targetVersion: number | null; lineIds: string[] }, h: EditHead) =>
+    regroup(id, "transfer", { ...body, targetId: body.targetId === null ? null : Number(body.targetId), lineIds: body.lineIds.map(Number) }, h),
+  undoTransfer: (id: string, body: { sourceId: string; sourceVersion: number; lineIds: string[] }, h: EditHead) =>
+    regroup(id, "transfer/undo", { ...body, sourceId: Number(body.sourceId), lineIds: body.lineIds.map(Number) }, h),
+  /** `others` — номер и прочитанная версия каждой поставки, которая войдёт в эту. */
+  merge: (id: string, others: Record<string, number>, h: EditHead) => regroup(id, "merge", { others }, h),
+  undoMerge: (id: string, merged: string, version: number, h: EditHead) => regroup(id, "merge/undo", { mergedId: Number(merged), mergedVersion: version }, h),
+  split: (id: string, lineId: string, parts: number[], h: EditHead) => command(id, `lines/${lineId}/split`, { parts }, h),
+  join: (id: string, lineId: string, h: EditHead) => command(id, `lines/${lineId}/join`, undefined, h),
+  previewPreorder: (id: string, terms: SupplyPreorderTerms) => apiPost<SupplyPreorderPreview>(`${one(id)}/preorder/preview`, terms),
+  preorder: (id: string, terms: SupplyPreorderTerms, token: string, h: EditHead) => command(id, "preorder", { terms, token }, h),
+  queue: (id: string) => apiGet<SupplySubscriber[]>(`${one(id)}/queue`),
+  removeFromQueue: (id: string, place: number, reason: string, h: EditHead) => command(id, `queue/${place}/remove`, { reason }, h),
 
   transport: (id: string, body: SupplyTransportRequest, h: EditHead) => command(id, "transport", body, h),
   /** Открыть коробку; `receivedAt` пусто — приехала сейчас. Если одна уже считается, останется она. */

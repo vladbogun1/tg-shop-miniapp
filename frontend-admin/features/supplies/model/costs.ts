@@ -57,7 +57,8 @@ export function freightText(c: SupplyCostView): { text: string; waiting: boolean
 /** Что ещё потрачено, кроме закупки и доставки до нас. */
 export const otherCosts = (c: SupplyCostView) => c.expensesMinor - c.expenses.filter(isBill).reduce((sum, e) => sum + (e.uahMinor ?? 0), 0);
 
-export const spentOf = (c: SupplyCostView) => c.purchaseMinor + c.expensesMinor;
+/** Все деньги, которые ушли; невозвращённое за неприехавшее в закупку товара не входит, но потрачено. */
+export const spentOf = (c: SupplyCostView) => c.purchaseMinor + c.expensesMinor + c.unreturnedMinor;
 
 /** Подпись под прибылью. Пока расходы не закрыты, она ещё изменится. */
 export function profitNote(s: SupplySalesView): string {

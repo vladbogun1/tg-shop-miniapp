@@ -10,7 +10,7 @@ import { formatDayMonth, nowMs } from "@shop/core/time";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { suppliesApi } from "../../api";
-import { boxText, orderState, orderSums } from "../../model/shipment";
+import { boxText, orderState, orderSums, placed } from "../../model/shipment";
 import type { SupplyTransportRequest } from "../../model/types";
 import { useDesk } from "../../queries/desk";
 import { useShelf } from "../../queries/result";
@@ -23,6 +23,10 @@ import { DocumentsPanel } from "../documents/DocumentsPanel";
 import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
+import { OrderFacts } from "../order/OrderFacts";
+import { OrderMenu } from "../order/OrderMenu";
+import { OrderNotes } from "../order/OrderNotes";
+import { OrderSheets, type OrderSheet } from "../order/OrderSheets";
 import { CorrectionSheet } from "../result/CorrectionSheet";
 import { CostsPanel } from "../result/CostsPanel";
 import { HistoryPanel } from "../result/HistoryPanel";
@@ -41,34 +45,38 @@ const nothing = () => undefined;
 export function ShipmentStep({ undo, onForget }: { undo: Undoable | null; onForget: () => void }) {
   const { view } = useDesk();
   const [card, setCard] = useState<string | null>(null);
+  const [order, setOrder] = useState<OrderSheet | null>(null);
   const shelf = useShelf();
   const cards = shelf.data ?? [];
-  const placed = view.phase === "FIXED" || view.phase === "PARTIAL" || view.phase === "RECEIVED";
+  const live = placed(view);
   return (
     <>
-      <SupplyHeader />
+      <SupplyHeader actions={<OrderMenu onOpen={setOrder} />} />
       <StuckEdits />
       {undo && <UndoBar undo={undo} onForget={onForget} />}
-      <StateCard />
+      <StateCard onOpen={setOrder} />
+      <OrderNotes />
       {view.boxes
         .filter((b) => b.state === "POSTED" && b.putAside > 0)
         .map((b) => (
           <PutAside key={b.id} box={b} />
         ))}
-      {view.finance && <MoneyTiles />}
-      {placed && <ShelfList cards={cards} onOpen={setCard} />}
-      <Details onCard={setCard} />
+      {live && view.finance && <MoneyTiles />}
+      {live && <ShelfList cards={cards} onOpen={setCard} />}
+      <Details onCard={setCard} onOrder={setOrder} />
       <NextStep shelf={cards} onCard={setCard} />
       {card !== null && <ShelfSheet key={card} productId={card} card={cards.find((c) => c.productId === card)} onClose={() => setCard(null)} />}
+      <OrderSheets sheet={order} onOpen={setOrder} onClose={() => setOrder(null)} />
     </>
   );
 }
 
-function Details({ onCard }: { onCard(productId: string | null): void }) {
+function Details({ onCard, onOrder }: { onCard(productId: string | null): void; onOrder(sheet: OrderSheet): void }) {
   const { view, pairs } = useDesk();
   const [chosen, setTab] = useUrlChoice<Tab>("tab", TABS);
-  // Ссылка на деньги, открытая без права «Финансы», ведёт к товарам.
-  const tab: Tab = !view.finance && (chosen === "money" || chosen === "sales") ? "all" : chosen;
+  const paid = view.finance && placed(view);
+  // Ссылка на деньги там, где их не показать, ведёт к товарам.
+  const tab: Tab = !paid && (chosen === "money" || chosen === "sales") ? "all" : chosen;
   const [original, setOriginal] = useState<OriginalAt | null>(null);
   const [correcting, setCorrecting] = useState<string | null>(null);
   const wrong = pairs.find((p) => p.position.id === correcting);
@@ -82,8 +90,9 @@ function Details({ onCard }: { onCard(productId: string | null): void }) {
         const place = p.position.places[0];
         if (place) setOriginal(place);
       },
+      onStep: (step, p) => onOrder({ step, line: p.position.id }),
     }),
-    [onCard],
+    [onCard, onOrder],
   );
   return (
     <>
@@ -93,7 +102,7 @@ function Details({ onCard }: { onCard(productId: string | null): void }) {
         onChange={setTab}
         items={[
           { value: "all", label: "Позиции", count: pairs.filter((p) => p.state !== "off").length },
-          ...(view.finance ? [{ value: "money" as const, label: "Деньги" }, { value: "sales" as const, label: "Продажи" }] : []),
+          ...(paid ? [{ value: "money" as const, label: "Деньги" }, { value: "sales" as const, label: "Продажи" }] : []),
           { value: "docs", label: "Документы", count: view.orders.reduce((n, o) => n + o.pictures.length, 0) },
           { value: "history", label: "История" },
         ]}
@@ -115,7 +124,7 @@ const TRANSPORT = [
   { value: "CUSTOMS", label: "На таможне" },
 ] as const;
 
-function StateCard() {
+function StateCard({ onOpen }: { onOpen(sheet: OrderSheet): void }) {
   const desk = useDesk();
   const { view } = desk;
   const n = orderSums(view);
@@ -158,7 +167,7 @@ function StateCard() {
           <SegmentedControl value={view.transport} options={[...TRANSPORT]} onChange={move} />
         </div>
       )}
-      {(boxes.length > 0 || state.next) && (
+      {boxes.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2 text-[13px]">
           {boxes.map((b) => (
             <li key={b.id}>
@@ -175,14 +184,9 @@ function StateCard() {
               </button>
             </li>
           ))}
-          {state.next && (
-            <li className="rounded-[var(--r-md)] border border-dashed border-[var(--line-strong)] px-3 py-2">
-              <b className="block">Следующая коробка</b>
-              <span className="text-[var(--text-muted)]">{state.next}</span>
-            </li>
-          )}
         </ul>
       )}
+      <OrderFacts onOpen={onOpen} />
       {box && <BoxSheet box={box} onClose={() => setOpened(null)} />}
     </section>
   );

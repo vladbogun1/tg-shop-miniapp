@@ -72,6 +72,7 @@ function Totals({ costs: c, onFreight }: { costs: SupplyCostView; onFreight: (()
           )}
         </SumRow>
         {other !== 0 && <SumRow label="Другие расходы">{money(other)}</SumRow>}
+        {c.unreturnedMinor > 0 && <SumRow label="Не вернули за то, что не приехало">{money(c.unreturnedMinor)}</SumRow>}
         <SumRow label={freight.waiting ? "Итого без доставки" : "Итого"} strong>
           {money(spentOf(c))}
         </SumRow>

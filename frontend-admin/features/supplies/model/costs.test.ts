@@ -7,7 +7,7 @@ const rows = [row("1", 10), row("2", 6)];
 const lines = costLines(rows, []);
 const bill = (change: Partial<SupplyCostExpense> = {}) =>
   ({ id: "9", kind: "FREIGHT", amountMinor: 96_000, uahMinor: 96_000, currency: "UAH", rate: null, spentOn: null, note: null, method: "BY_QTY", used: "BY_QTY", lineIds: [], parts: {}, compensates: null, documentId: null, charge: false, files: [], ...change }) as SupplyCostExpense;
-const view = (change: Partial<SupplyCostView>) => ({ freight: "UNKNOWN", expenses: [], purchaseMinor: 1_168_452, expensesMinor: 0, ...change }) as SupplyCostView;
+const view = (change: Partial<SupplyCostView>) => ({ freight: "UNKNOWN", expenses: [], purchaseMinor: 1_168_452, expensesMinor: 0, unreturnedMinor: 0, ...change }) as SupplyCostView;
 const missing = (d: ReturnType<typeof newCost>) => {
   const t = termsOf(d, lines);
   return "missing" in t ? t.missing : null;
@@ -65,6 +65,7 @@ describe("деньги поставки", () => {
     const v = view({ expenses: [bill()], expensesMinor: 100_000 });
     expect(spentOf(v)).toBe(1_268_452);
     expect(otherCosts(v)).toBe(4_000);
+    expect(spentOf(view({ unreturnedMinor: 6_666 }))).toBe(1_175_118);
   });
 
   it("прибыль до закрытия расходов предварительная", () => {

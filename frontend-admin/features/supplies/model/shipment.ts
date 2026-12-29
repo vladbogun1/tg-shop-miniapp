@@ -1,5 +1,4 @@
 /** Зафиксированный заказ словами: на каком он этапе, сколько пришло и чего ждём. */
-import { formatDayMonth } from "@shop/core/time";
 import { units } from "./format";
 import type { SupplyBoxHead, SupplyPosition, SupplyPutAside, SupplyView } from "./types";
 
@@ -14,6 +13,11 @@ export function orderSums(view: SupplyView): { units: number; received: number; 
   };
 }
 
+/** У отменённых и объединённых поставок прихода не было: ни денег, ни продаж у них нет. */
+export const placed = (view: SupplyView) => view.phase === "FIXED" || view.phase === "PARTIAL" || view.phase === "RECEIVED";
+/** Поставку завели переносом, а строки вернули обратно: возвращать в ней нечего. */
+export const emptied = (view: SupplyView) => view.phase === "CANCELLED" && view.sums.lines === 0;
+
 const ROAD: Record<SupplyView["transport"], string> = { ORDERED: "Заказ оформлен", IN_TRANSIT: "Поставка в пути", CUSTOMS: "Поставка на таможне" };
 
 export interface OrderState {
@@ -21,26 +25,21 @@ export interface OrderState {
   onHand: boolean;
   /** Показывать, сколько зачислено. */
   counts: boolean;
-  /** Чего ждём дальше; null — ничего или коробку уже считают. */
-  next: string | null;
 }
 
 export function orderState(view: SupplyView): OrderState {
   const onHand = view.fields.ON_HAND === "YES";
-  const counting = view.boxes.some((b) => b.state === "COUNTING");
-  const day = view.shipment?.to ?? view.shipment?.from;
-  const next = counting ? null : day ? `Ожидаем ${formatDayMonth(day)}` : "Срок не указан";
   switch (view.phase) {
     case "PARTIAL":
-      return { title: view.sums.received > 0 ? "Получена частично" : "Ждём товар", onHand, counts: true, next };
+      return { title: view.sums.received > 0 ? "Получена частично" : "Ждём товар", onHand, counts: true };
     case "RECEIVED":
-      return { title: "Получена", onHand, counts: true, next: null };
+      return { title: "Получена", onHand, counts: true };
     case "CANCELLED":
-      return { title: "Заказ отменён", onHand, counts: false, next: null };
+      return { title: emptied(view) ? "Строки вернулись в свою поставку" : "Заказ отменён", onHand, counts: false };
     case "MERGED":
-      return { title: "Объединена с другой поставкой", onHand, counts: false, next: null };
+      return { title: "Объединена с другой поставкой", onHand, counts: false };
     default:
-      return { title: onHand ? "Товар на руках" : ROAD[view.transport], onHand, counts: true, next: onHand && !counting ? "Товар уже у вас" : next };
+      return { title: onHand ? "Товар на руках" : ROAD[view.transport], onHand, counts: true };
   }
 }
 

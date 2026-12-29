@@ -93,7 +93,7 @@ const SHOW: Partial<Record<string, (value: string) => string>> = {
   CURRENCY: (v) => v,
   QTY: (v) => v,
   UNIT: typedNumber,
-  TOTAL: typedNumber,
+  TOTAL: (v) => (v === "NONE" ? "не указана" : typedNumber(v)),
   RATE: typedNumber,
   ORDERED_ON: formatDate,
   FREIGHT_DUE: formatDate,

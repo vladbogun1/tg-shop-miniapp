@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Undo2, Wrench, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRightLeft, Merge, PackageX, Split, Undo2, Wrench, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
@@ -8,7 +9,9 @@ import { money } from "@shop/core/money";
 import { correctionWays } from "../../model/correction";
 import { goodsOf } from "../../model/goods";
 import { headText, missingText, type Pair } from "../../model/ledger";
+import { lineSteps, type LineStep } from "../../model/order";
 import { receivedText, waitingOf } from "../../model/shipment";
+import type { SupplyView } from "../../model/types";
 import { useDesk } from "../../queries/desk";
 import { EditableValue } from "./EditableValue";
 import type { PairActions } from "./pair-actions";
@@ -21,6 +24,8 @@ const HEAD_TONE: Partial<Record<Pair["state"], string>> = { same: "text-[#54D98A
 /** После фиксации ждать — нормально: жёлтым не пугаем, зелёным отмечаем пришедшее целиком. */
 const fixedTone = (pair: Pair) => (waitingOf(pair.position) === 0 && pair.position.received > 0 ? "text-[#54D98A]" : "text-[var(--text-muted)]");
 
+const fixedText = (view: SupplyView, pair: Pair) => (view.phase === "CANCELLED" ? "Не приедет" : receivedText(pair.position));
+
 /** В магазине: карточка, на которую придут штуки. */
 export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions }) {
   const { editable, view } = useDesk();
@@ -32,7 +37,7 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
   return (
     <>
       <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold", fixed ? fixedTone(pair) : (HEAD_TONE[pair.state] ?? ASKING))}>
-        <span className="min-w-0">{fixed ? receivedText(pair.position) : headText(pair)}</span>
+        <span className="min-w-0">{fixed ? fixedText(view, pair) : headText(pair)}</span>
         {menu.length > 0 && <ActionMenu title={side.title} items={menu} label="Действия со строкой" />}
       </div>
       <button
@@ -108,16 +113,25 @@ function Retail({ pair }: { pair: Pair }) {
   return <EditableValue field="CARD_PRICE" target={pair.fresh.key} server={pair.fresh.values.CARD_PRICE} kind="money" sign="₴" label="Цена продажи" empty={pair.fresh.suggestedMinor === null ? "Цена при приёмке" : `≈ ${money(pair.fresh.suggestedMinor)}`} className="tabular" />;
 }
 
+const STEP: Record<LineStep, { label: string; icon: ReactNode }> = {
+  SPLIT: { label: "Разделить на части", icon: <Split className="h-4 w-4" /> },
+  JOIN: { label: "Собрать обратно", icon: <Merge className="h-4 w-4" /> },
+  MOVE: { label: "Перенести в другую поставку", icon: <ArrowRightLeft className="h-4 w-4" /> },
+  TAKE_BACK: { label: "Вернуть в прежнюю поставку", icon: <Undo2 className="h-4 w-4" /> },
+  CANCEL: { label: "Не приедет", icon: <PackageX className="h-4 w-4" /> },
+};
+
 function useMenu(pair: Pair, actions: PairActions): MenuItem[] {
   const desk = useDesk();
   const { onCorrect } = actions;
-  if (onCorrect && correctionWays(desk.view, pair).length > 0) return [{ key: "correct", label: "Исправить", icon: <Wrench className="h-4 w-4" />, onSelect: () => onCorrect(pair) }];
-  if (!desk.editable) return [];
+  const steps: MenuItem[] = lineSteps(desk.view, pair).map((step) => ({ key: step, ...STEP[step], danger: step === "CANCEL", onSelect: () => actions.onStep(step, pair) }));
+  if (onCorrect && correctionWays(desk.view, pair).length > 0) steps.unshift({ key: "correct", label: "Исправить", icon: <Wrench className="h-4 w-4" />, onSelect: () => onCorrect(pair) });
+  if (!desk.editable) return steps;
   const p = pair.position;
   const state = (value: string) => desk.edit("STATE", p.id, value, p.fields.STATE);
   if (p.state === "SKIPPED") return [{ key: "back", label: "Вернуть в заказ", icon: <Undo2 className="h-4 w-4" />, onSelect: () => state("") }];
   if (p.state !== "ACTIVE") return [];
-  const items: MenuItem[] = [{ key: "pick", label: "Выбрать другой товар", icon: <ArrowLeftRight className="h-4 w-4" />, onSelect: () => actions.onPick(pair) }];
+  const items: MenuItem[] = [{ key: "pick", label: "Выбрать другой товар", icon: <ArrowLeftRight className="h-4 w-4" />, onSelect: () => actions.onPick(pair) }, ...steps];
   if (!p.key.includes("/")) items.push({ key: "skip", label: "Убрать из заказа", hint: "Можно вернуть", icon: <X className="h-4 w-4" />, danger: true, onSelect: () => state("SKIP") });
   return items;
 }

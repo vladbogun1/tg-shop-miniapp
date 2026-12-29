@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { cn } from "@/lib/cn";
 import { Button } from "@shop/ui/admin-button";
 import { Modal } from "@shop/ui/overlay";
-
-const REASON_MAX = 500;
+import { ReasonField } from "./ReasonField";
 
 interface Props {
   title: string;
@@ -40,28 +38,7 @@ export function ReasonSheet({ title, children, reasons, action, variant = "dange
     >
       <div className="flex flex-col gap-3 text-[14px] leading-snug">
         <div className="text-[var(--text-muted)]">{children}</div>
-        <div role="group" aria-label="Причина" className="flex flex-wrap gap-2">
-          {reasons.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={reason === r}
-              onClick={() => setReason(r)}
-              className={cn("focusable min-h-11 rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]", reason === r && "border-[var(--accent)]")}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-        <textarea
-          value={reason}
-          maxLength={REASON_MAX}
-          rows={2}
-          onChange={(e) => setReason(e.target.value)}
-          aria-label="Причина своими словами"
-          placeholder="Причина своими словами"
-          className="focusable w-full resize-none rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-2.5 text-[16px]"
-        />
+        <ReasonField reasons={reasons} value={reason} onChange={setReason} />
       </div>
     </Modal>
   );

@@ -1,6 +1,6 @@
 import type { Correcting } from "./model/correction";
 import type { SupplyResolution } from "./model/issue";
-import type { ShelfAction, SupplyCostCommand, SupplyGroup } from "./model/types";
+import type { ShelfAction, SupplyCostCommand, SupplyGroup, SupplyPreorderTerms } from "./model/types";
 
 const SUPPLIES = ["supplies"] as const;
 
@@ -19,6 +19,9 @@ export const supplyKeys = {
   costs: (id: string) => [...SUPPLIES, "one", id, "costs"] as const,
   costPreview: (id: string, command: SupplyCostCommand | null) => [...SUPPLIES, "one", id, "cost-preview", command] as const,
   correction: (id: string, asked: Correcting) => [...SUPPLIES, "one", id, "correction", asked] as const,
+  cancelPreview: (id: string, lineIds: readonly string[]) => [...SUPPLIES, "one", id, "cancel-preview", lineIds] as const,
+  preorderPreview: (id: string, terms: SupplyPreorderTerms) => [...SUPPLIES, "one", id, "preorder-preview", terms] as const,
+  queue: (id: string) => [...SUPPLIES, "one", id, "queue"] as const,
   sales: (id: string) => [...SUPPLIES, "one", id, "sales"] as const,
   shelf: (id: string) => [...SUPPLIES, "one", id, "shelf"] as const,
   shelfPreview: (id: string, productId: string, action: ShelfAction | null) => [...SUPPLIES, "one", id, "shelf-preview", productId, action] as const,

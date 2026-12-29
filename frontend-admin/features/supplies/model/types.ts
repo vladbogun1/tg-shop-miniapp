@@ -61,8 +61,9 @@ export type SupplyAsk = Nullable<Schemas["SupplyAsk"], "field" | "reason" | "pro
 
 export type SupplyView = Omit<
   Nullable<Schemas["SupplyView"], "mergedInto" | "batchId" | "owner" | "preorder">,
-  "sums" | "orders" | "cards" | "questions" | "shipment" | "fields" | "rates"
+  "sums" | "orders" | "cards" | "questions" | "shipment" | "fields" | "rates" | "closings"
 > & {
+  closings: SupplyClosed[];
   sums: SupplySums;
   orders: SupplyOrder[];
   cards: SupplyNewCard[];
@@ -127,6 +128,14 @@ export type SupplyCorrectionPreview = Omit<Nullable<Schemas["SupplyCorrectionPre
   price: SupplyReceiptPrice | null;
 };
 export type SupplyRegrouped = Schemas["SupplyRegrouped"];
+/** Что перестали ждать: сколько штук каждой строки и почему. */
+export type SupplyClosed = Nullable<Schemas["SupplyClosed"], "by" | "reason">;
+export type SupplyCancelRow = Nullable<Schemas["SupplyCancelRow"], "title" | "variant" | "picture">;
+export type SupplyCancelPreview = Omit<Schemas["SupplyCancelPreview"], "rows"> & { rows: SupplyCancelRow[] };
+export type SupplyPreorderTerms = Schemas["SupplyPreorderTerms"];
+export type SupplyPreorderRow = Nullable<Schemas["SupplyPreorderRow"], "title" | "variant" | "picture">;
+export type SupplyPreorderPreview = Omit<Nullable<Schemas["SupplyPreorderPreview"], "token">, "rows"> & { rows: SupplyPreorderRow[] };
+export type SupplySubscriber = Nullable<Schemas["SubscriberDto"], "name" | "username" | "variantId" | "variantName" | "position" | "holdUntil" | "closedAt" | "closeReason" | "orderId" | "orderNo">;
 export type SupplyReassignRequest = Schemas["SupplyReassignRequest"];
 
 export type SupplyPosted = Nullable<Schemas["SupplyPosted"], "title" | "variant" | "picture" | "compareAtAfterMinor">;

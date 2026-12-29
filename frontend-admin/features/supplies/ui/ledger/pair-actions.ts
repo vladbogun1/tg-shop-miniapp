@@ -1,4 +1,5 @@
 import type { Pair } from "../../model/ledger";
+import type { LineStep } from "../../model/order";
 
 /** Что экран умеет открыть по нажатию на пару. */
 export interface PairActions {
@@ -8,4 +9,6 @@ export interface PairActions {
   onCard(pair: Pair): void;
   /** Поправить уже зафиксированное; нет — экран этого не умеет. */
   onCorrect?(pair: Pair): void;
+  /** Разделить, перенести, перестать ждать. */
+  onStep(step: LineStep, pair: Pair): void;
 }

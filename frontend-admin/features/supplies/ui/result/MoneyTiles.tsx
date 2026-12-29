@@ -13,7 +13,7 @@ export function MoneyTiles() {
   const costs = useCosts();
   const sales = useSales();
   const c = costs.data;
-  if (!c || view.phase === "CANCELLED" || view.phase === "MERGED") return null;
+  if (!c) return null;
   const freight = freightText(c);
   const s = sales.data;
   return (

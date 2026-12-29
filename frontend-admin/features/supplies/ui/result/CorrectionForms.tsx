@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useDebounced } from "@/lib/use-debounced";
 import { priceDecimal, toMinor } from "@shop/core/money";
 import { Button } from "@shop/ui/admin-button";
 import { QtyStepper } from "@shop/ui/primitives";
@@ -15,8 +14,8 @@ import type { SupplyShopCard } from "../../model/types";
 import { cleanValue, VALUE_HINT } from "../../model/value";
 import { useDesk } from "../../queries/desk";
 import { useCosts } from "../../queries/result";
-import { useSupplyList } from "../../queries/supplies";
 import { Option } from "../common/Option";
+import { SupplyPick } from "../common/SupplyPick";
 import { Thing } from "../common/Thing";
 import { UnitButtons } from "../receiving/CountRow";
 import { GoodsSearch } from "../review/GoodsSearch";
@@ -189,34 +188,13 @@ export function GoodsForm({ pair, onNext }: { pair: Pair; onNext(asked: Correcti
 /** Куда перенести строку: только поставки, из которых что-то уже приехало. */
 export function TargetForm({ onPick }: { onPick(targetId: string): void }) {
   const { view } = useDesk();
-  const [text, setText] = useState("");
-  const q = useDebounced(text.trim(), 300);
-  const list = useSupplyList({ q, group: "ALL", supplier: null });
-  const found = (list.data?.pages ?? []).flatMap((p) => p.items).filter((s) => s.id !== view.id && !s.deleted && (s.phase === "RECEIVED" || s.phase === "PARTIAL"));
   return (
-    <div className="flex flex-col gap-3">
-      <b className="text-[15px]">Из какой поставки эта строка?</b>
-      <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Номер, название или товар" aria-label="Поиск поставки" type="search" enterKeyHint="search" className="text-[16px]" />
-      {list.isError && !list.data ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-          Не удалось загрузить поставки
-          <Button onClick={() => void list.refetch()}>Повторить</Button>
-        </div>
-      ) : !list.data ? (
-        <Skeleton className="h-[130px] w-full" />
-      ) : (
-        <div className="flex flex-col gap-2">
-          {found.map((s) => (
-            <Option key={s.id} title={`№${s.id} · ${s.title}`} note={[s.supplier, `получено ${units(s.sums.received)}`].filter(Boolean).join(" · ")} onClick={() => onPick(s.id)} />
-          ))}
-          {found.length === 0 && !list.hasNextPage && <p className="py-3 text-center text-[13px] text-[var(--text-muted)]">Принятых поставок не нашли</p>}
-          {list.hasNextPage && (
-            <Button variant="ghost" className="min-h-11" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-              Показать ещё
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
+    <SupplyPick
+      question="Из какой поставки эта строка?"
+      fits={(s) => s.id !== view.id && !s.deleted && (s.phase === "RECEIVED" || s.phase === "PARTIAL")}
+      note={(s) => `получено ${units(s.sums.received)}`}
+      empty="Принятых поставок не нашли"
+      onPick={onPick}
+    />
   );
 }

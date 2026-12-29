@@ -23,6 +23,9 @@ import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import { ReadingNotes } from "../documents/ReadingNotes";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
+import { orderItems } from "../order/OrderMenu";
+import { OrderNotes } from "../order/OrderNotes";
+import { OrderSheets, type OrderSheet } from "../order/OrderSheets";
 import { CardSheet } from "./CardSheet";
 import { MoneyPanel } from "./MoneyPanel";
 import { ProductSheet } from "./ProductSheet";
@@ -38,6 +41,7 @@ export function ReviewStep() {
   const { view, pairs, editable } = useDesk();
   const [tab, setTab] = useUrlChoice<Tab>("tab", TABS);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [order, setOrder] = useState<OrderSheet | null>(null);
   // Оригинал открывается поверх вопроса и закрывается обратно к нему.
   const [original, setOriginal] = useState<OriginalAt | null>(null);
 
@@ -50,6 +54,7 @@ export function ReviewStep() {
         const place = p.position.places[0];
         if (place) setOriginal(place);
       },
+      onStep: (step, p) => setOrder({ step, line: p.position.id }),
     }),
     [],
   );
@@ -57,10 +62,11 @@ export function ReviewStep() {
 
   return (
     <>
-      <SupplyHeader actions={<Menu onPictures={documents.onAddPictures} onLine={() => documents.onAddLine(null)} />} />
+      <SupplyHeader actions={<Menu onPictures={documents.onAddPictures} onLine={() => documents.onAddLine(null)} onOrder={setOrder} />} />
       <StuckEdits />
       <ReadingNotes />
       <ReviewSummary />
+      <OrderNotes />
       <Tabs
         className="mb-3"
         value={tab}
@@ -78,6 +84,7 @@ export function ReviewStep() {
       {editable && <Next onSheet={setSheet} onTab={setTab} />}
 
       <Sheets sheet={sheet} onClose={() => setSheet(null)} onOriginal={setOriginal} />
+      <OrderSheets sheet={order} onOpen={setOrder} onClose={() => setOrder(null)} />
       {original && <OriginalViewer at={original} onClose={() => setOriginal(null)} />}
     </>
   );
@@ -196,7 +203,7 @@ function financeOnly(step: string, { view, pairs }: ReturnType<typeof useDesk>):
   return null;
 }
 
-function Menu({ onPictures, onLine }: { onPictures: () => void; onLine: () => void }) {
+function Menu({ onPictures, onLine, onOrder }: { onPictures: () => void; onLine: () => void; onOrder: (sheet: OrderSheet) => void }) {
   const desk = useDesk();
   const confirm = useConfirm();
   const { view, editable } = desk;
@@ -216,6 +223,7 @@ function Menu({ onPictures, onLine }: { onPictures: () => void; onLine: () => vo
   const items: MenuItem[] = [
     { key: "pictures", label: "Добавить скрины", icon: <ImagePlus className="h-4 w-4" />, onSelect: onPictures },
     { key: "line", label: "Вписать товар", icon: <PencilLine className="h-4 w-4" />, onSelect: onLine },
+    ...orderItems(view, onOrder),
     { key: "delete", label: "Удалить поставку", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void remove() },
   ];
   return <ActionMenu title={`Поставка №${view.id}`} items={items} trigger="header" label="Действия с поставкой" />;

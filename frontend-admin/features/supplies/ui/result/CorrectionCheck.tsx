@@ -3,7 +3,6 @@
 /** Последний шаг исправления: было → станет, кого это заденет, цена продажи, причина. */
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
 import { ApiError, errorMessage } from "@shop/core/errors";
 import { money } from "@shop/core/money";
@@ -16,11 +15,11 @@ import type { SupplyCorrectedRow, SupplyCorrectedSale, SupplyCorrectionPreview, 
 import { useCorrect, useCorrectionPreview } from "../../queries/corrections";
 import { useDesk } from "../../queries/desk";
 import { useSales } from "../../queries/result";
+import { ReasonField } from "../common/ReasonField";
 import { SumRow } from "../common/SumRow";
 import { PriceBar } from "../receiving/PriceBar";
 import type { GoodsNames } from "./CorrectionForms";
 
-const REASON_MAX = 500;
 const ORDER_SHOWN = 8;
 
 interface Props {
@@ -149,7 +148,7 @@ function Seen({ pair, asked, names, preview, fetching, onSent, onDone }: { pair:
       <Change preview={preview} kind={kind} currency={currency} stale={fetching} />
       <Warnings jumped={jump(kind, preview, currency)} codes={preview.warnings} />
       {preview.price && <Price goods={goods} title={title} price={preview.price} agreed={agreed} busy={busy} onAgree={setChoice} />}
-      <Why kind={kind} value={reason} onChange={setReason} />
+      <ReasonField reasons={CORRECTION_REASONS[kind]} value={reason} onChange={setReason} />
       <Button variant="accent" size="lg" className="min-h-[52px] w-full" disabled={fetching || reason.trim() === "" || (preview.price !== null && !agreed)} loading={busy} onClick={() => void send()}>
         Применить исправление
       </Button>
@@ -281,27 +280,6 @@ function Price({ goods, title, price, agreed, busy, onAgree }: { goods: string; 
           return Promise.resolve(true);
         }}
       />
-    </div>
-  );
-}
-
-function Why({ kind, value, onChange }: { kind: NonNullable<Correcting["kind"]>; value: string; onChange(value: string): void }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Частые причины" className="flex flex-wrap gap-2">
-        {CORRECTION_REASONS[kind].map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={value === r}
-            onClick={() => onChange(r)}
-            className={cn("focusable min-h-11 rounded-[var(--r-md)] border bg-[var(--surface-2)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]", value === r ? "border-[var(--accent)]" : "border-[var(--line-strong)]")}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
-      <Textarea label="Причина" rows={2} maxLength={REASON_MAX} className="text-[16px]" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
