@@ -2,8 +2,17 @@
 import type { guestOrderRu } from "./guest-order-ru";
 
 export const guestOrderUk: Record<keyof typeof guestOrderRu, string> = {
-  "guest.notice.title": "Замовлення без входу",
-  "guest.notice.text": "Заповніть форму — статус, чек і посилання на замовлення надішлемо на e-mail. Доставка до відділення або поштомата Нової пошти, оплата онлайн: повна або передоплата.",
+  "guest.choice.title": "Як оформимо замовлення?",
+  "guest.choice.telegram.title": "Увійти через Telegram",
+  "guest.choice.telegram.1": "Статуси й чеки приходять у бот",
+  "guest.choice.telegram.2": "Подарунки, промокоди та бонуси",
+  "guest.choice.telegram.3": "Самовивіз, кур'єр або Нова пошта",
+  "guest.choice.telegram.button": "Увійти",
+  "guest.choice.guest.title": "Без входу",
+  "guest.choice.guest.1": "Статус і чек надішлемо на e-mail",
+  "guest.choice.guest.2": "Відділення або поштомат Нової пошти",
+  "guest.choice.guest.3": "Оплата онлайн: повна або передоплата",
+  "guest.choice.guest.button": "Продовжити без входу",
   "guest.notice.login": "Є Telegram? Увійдіть: статуси прийдуть у бот, а ще доступні подарунки, промокоди, самовивіз і кур'єр.",
   "guest.notice.loginButton": "Увійти через Telegram",
   "guest.email.label": "E-mail",

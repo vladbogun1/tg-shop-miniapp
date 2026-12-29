@@ -9,7 +9,7 @@ import { insertOrder, newBuyerId } from "../lib/customer.js";
 import { query } from "../lib/db.js";
 import { lettersWith, letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
-import { guestCheckout } from "./guest-helpers.js";
+import { guestCheckout, openGuestForm } from "./guest-helpers.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
 
 test.use({ baseURL: SITE_URL });
@@ -25,7 +25,7 @@ test("номер проблемного покупця: без входу лиш
   await query("INSERT INTO customer_flags (telegram_user_id, reason) VALUES (?, 'e2e')", [marked]);
   try {
     await addToCartFromProduct(page, "e2e-kepka");
-    await page.goto("/checkout");
+    await openGuestForm(page);
     await fillCheckoutContactsAndBranch(page);
     const phone = page.getByRole("textbox", { name: "Телефон" });
     await phone.fill(`0${national}`);
@@ -62,10 +62,22 @@ test("без входу: e-mail → передоплата → лист із з�
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
 
   await addToCartFromProduct(page, "e2e-kepka");
-  await page.goto("/checkout");
+  await test.step("спершу вибір: увійти або без входу; «Назад» повертає до нього", async () => {
+    await page.goto("/checkout");
+    await expect(page.getByRole("heading", { name: "Як оформимо замовлення?" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveCount(0);
+    await shot("choice");
+    await page.getByRole("link", { name: "Увійти", exact: true }).last().click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.goBack();
+    await openGuestForm(page);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Як оформимо замовлення?" })).toBeVisible();
+    await page.goForward();
+  });
 
   await test.step("форма: e-mail обов'язковий, жодна оплата не вибрана наперед", async () => {
-    await expect(page.getByRole("heading", { name: "Замовлення без входу" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "E-mail" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Промокод" })).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /Полная оплата онлайн/ })).not.toBeChecked();
     await expect(page.getByRole("radio", { name: /Предоплата 100/ })).not.toBeChecked();

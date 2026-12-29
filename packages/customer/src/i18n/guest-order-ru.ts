@@ -1,8 +1,17 @@
 /** Тексты заказа без входа (сайт: оформление и страница /o/<id>) — Russian (образец ключей). */
 
 export const guestOrderRu = {
-  "guest.notice.title": "Заказ без входа",
-  "guest.notice.text": "Заполните форму — статус, чек и ссылку на заказ пришлём на e-mail. Доставка в отделение или почтомат Новой почты, оплата онлайн: полная или предоплата.",
+  "guest.choice.title": "Как оформим заказ?",
+  "guest.choice.telegram.title": "Войти через Telegram",
+  "guest.choice.telegram.1": "Статусы и чеки приходят в бот",
+  "guest.choice.telegram.2": "Подарки, промокоды и бонусы",
+  "guest.choice.telegram.3": "Самовывоз, курьер или Новая почта",
+  "guest.choice.telegram.button": "Войти",
+  "guest.choice.guest.title": "Без входа",
+  "guest.choice.guest.1": "Статус и чек пришлём на e-mail",
+  "guest.choice.guest.2": "Отделение или почтомат Новой почты",
+  "guest.choice.guest.3": "Оплата онлайн: полная или предоплата",
+  "guest.choice.guest.button": "Продолжить без входа",
   "guest.notice.login": "Есть Telegram? Войдите: статусы придут в бот, а ещё доступны подарки, промокоды, самовывоз и курьер.",
   "guest.notice.loginButton": "Войти через Telegram",
   "guest.email.label": "E-mail",

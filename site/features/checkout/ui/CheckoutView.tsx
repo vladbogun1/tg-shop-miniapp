@@ -3,14 +3,14 @@
 /**
  * Checkout — ONE page, two columns on desktop, stacked on phones (see CheckoutForm).
  *
- * This is the gate: a guest is sent to /login first (or orders right here, while the shop takes orders without
- * signing in — `useGuestOffer`), the empty cart gets its own screen, and after
+ * This is the gate: a guest is sent to /login first (or, while the shop takes orders without signing in —
+ * `useGuestOffer` — chooses between the two on CheckoutChoice), the empty cart gets its own screen, and after
  * the order is placed the browser is on its way to the order page (and the monobank payment form,
  * docs/MONOBANK-ACQUIRING.md) — show a spinner, not a frozen form.
  */
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePageRestore } from "@/features/payment";
 import { useI18n } from "@/i18n/context";
@@ -21,11 +21,14 @@ import { useHydrated } from "@/lib/hooks";
 import { useSession } from "@/features/auth";
 import { guestOrderPath, orderPath } from "@/lib/order-paths";
 import { useGuestOffer } from "../queries";
+import { checkoutLoginPath, choseGuestForm } from "../model/entry";
+import { CheckoutChoice } from "./CheckoutChoice";
 import { CheckoutForm } from "./CheckoutForm";
 
 export function CheckoutView() {
   const { t, href } = useI18n();
   const router = useRouter();
+  const guestForm = choseGuestForm(useSearchParams());
   const session = useSession();
   // Only when the server said "not signed in": a failed check must not turn a customer into a guest.
   const offer = useGuestOffer(session.confirmedGuest);
@@ -55,7 +58,7 @@ export function CheckoutView() {
   // Sent to sign in first and straight back here.
   useEffect(() => {
     if (toLogin) {
-      router.replace(href(`/login?next=${encodeURIComponent(href("/checkout"))}`));
+      router.replace(checkoutLoginPath(href));
     }
   }, [toLogin, router, href]);
 
@@ -92,6 +95,8 @@ export function CheckoutView() {
       </div>
     );
   }
+
+  if (guest && !guestForm) return <CheckoutChoice />;
 
   return <CheckoutForm guest={guest} onPlaced={setLeavingFor} />;
 }
