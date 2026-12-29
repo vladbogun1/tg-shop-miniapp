@@ -30,6 +30,8 @@ export function receiptHref(path: string | null | undefined): string | null {
 export const paymentApi = {
   /** PATCH …/paid — получено + как пришло (журнал денег). Возвращает обновлённый заказ. */
   setPaid: (orderId: string, body: SetPaidBody) => apiPatch<PaymentOrder>(`/api/admin/orders/${orderId}/paid`, body),
+  /** POST …/postpone — ждать оплату ещё `days` дней от этого момента; до срока заказ сам не отменится. */
+  postpone: (orderId: string, days: number) => apiPost<PaymentOrder>(`/api/admin/orders/${orderId}/postpone`, { days }),
   /** GET …/payments — счета заказа, новые первыми. */
   orderPayments: (orderId: string) => apiGet<AdminInvoice[]>(`/api/admin/orders/${orderId}/payments`),
   /** POST …/payments/refresh — спросить monobank о текущем состоянии. */

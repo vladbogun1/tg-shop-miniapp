@@ -56,7 +56,7 @@ export function OrderChat({ orderId, order }: { orderId: string; order?: OrderDe
 
   useEffect(() => {
     if (hasUnreadFromShop(messages)) {
-      api.markRead(orderId).catch(() => {});
+      api.markRead(orderId, messages[messages.length - 1].id).catch(() => {});
     }
   }, [api, orderId, messages]);
 

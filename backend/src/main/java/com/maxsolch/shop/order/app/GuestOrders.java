@@ -5,6 +5,7 @@ import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.OrderGuest;
+import com.maxsolch.shop.order.domain.OrderMessage;
 import com.maxsolch.shop.order.infra.GuestOrderStore;
 import com.maxsolch.shop.order.infra.OrderGuestRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Who may see a guest order and where its letters go. Every {@code /api/guest/orders/{id}} endpoint goes through
@@ -38,18 +40,21 @@ public class GuestOrders {
     private final GuestLinks links;
     private final GuestMail mail;
     private final Mailer mailer;
+    private final GuestHeldLetters held;
     private final OrderOps ops;
     private final OrderOnlinePayments payments;
     private final Clock clock;
 
     GuestOrders(OrderRepository orders, OrderGuestRepository guests, GuestOrderStore store, GuestLinks links,
-                GuestMail mail, Mailer mailer, OrderOps ops, OrderOnlinePayments payments, Clock clock) {
+                GuestMail mail, Mailer mailer, GuestHeldLetters held, OrderOps ops, OrderOnlinePayments payments,
+                Clock clock) {
         this.orders = orders;
         this.guests = guests;
         this.store = store;
         this.links = links;
         this.mail = mail;
         this.mailer = mailer;
+        this.held = held;
         this.ops = ops;
         this.payments = payments;
         this.clock = clock;
@@ -62,7 +67,7 @@ public class GuestOrders {
         if (s == null) {
             throw new DomainException.Forbidden(OrderError.GUEST_SESSION_REQUIRED);
         }
-        return new Opened(live(guest), guest, s.origin());
+        return new Opened(guestOrder(guest), guest, s.origin());
     }
 
     /**
@@ -75,7 +80,7 @@ public class GuestOrders {
         if (!links.opens(guest, token)) {
             throw new DomainException.Forbidden(OrderError.GUEST_LINK_INVALID);
         }
-        Order order = live(guest);
+        Order order = guestOrder(guest);
         Instant now = clock.instant();
         if (!store.takeAttempt(guest.getOrderId(), MAX_ATTEMPTS, now.minus(ATTEMPTS_WINDOW), now)) {
             throw new DomainException.TooManyRequests(OrderError.GUEST_ATTEMPTS, ATTEMPTS_WINDOW.toSeconds());
@@ -89,7 +94,8 @@ public class GuestOrders {
 
     public GuestContactDto contact(Opened o) {
         String email = o.origin() ? o.guest().getEmail() : Letter.mask(o.guest().getEmail());
-        return contact(o.guest(), email, o.origin() && correctable(o.order()));
+        return contact(o.guest(), email, o.origin() && correctable(o.order()),
+                GuestOrderMove.allowed(o.order()) ? (o.origin() ? "HERE" : "CODE") : null);
     }
 
     /**
@@ -128,7 +134,7 @@ public class GuestOrders {
 
     GuestContactDto contactForAdmin(byte[] orderId) {
         OrderGuest guest = required(orderId);
-        return contact(guest, guest.getEmail(), true);
+        return contact(guest, guest.getEmail(), true, null);
     }
 
     /** Another address and a new link; the letters still waiting for the old one are dropped. */
@@ -151,13 +157,15 @@ public class GuestOrders {
 
     private OrderGuest sendNewLink(Order order, OrderGuest guest) {
         OrderGuest saved = guests.saveAndFlush(guest);
+        List<OrderMessage> answers = held.takeAnswers(order.getId());
         mailer.cancel(order.getId());
         mail.queueConfirmation(order, saved);
+        held.queue(order, answers);
         return saved;
     }
 
     OrderGuest required(byte[] orderId) {
-        return guests.findById(orderId)
+        return guests.findById(orderId).filter(g -> orders.findById(orderId).filter(Order::isGuest).isPresent())
                 .orElseThrow(() -> new DomainException.BadRequest(OrderError.GUEST_NOT_A_GUEST));
     }
 
@@ -168,10 +176,10 @@ public class GuestOrders {
         }
     }
 
-    private GuestContactDto contact(OrderGuest guest, String email, boolean canChange) {
+    private GuestContactDto contact(OrderGuest guest, String email, boolean canChange, String addToAccount) {
         Mailer.LetterState letter = mailer.latest(guest.getOrderId()).orElse(null);
         return new GuestContactDto(email, canChange, letter == null ? null : letter.status(),
-                letter == null ? null : letter.at());
+                letter == null ? null : letter.at(), addToAccount);
     }
 
     private static boolean correctable(Order order) {
@@ -186,8 +194,13 @@ public class GuestOrders {
         }
     }
 
-    private Order live(OrderGuest guest) {
-        return orders.findById(guest.getOrderId()).filter(o -> o.getArchivedAt() == null)
+    /** After the cookie or the link was checked: only its holder learns that the order has moved to an account. */
+    private Order guestOrder(OrderGuest guest) {
+        Order order = orders.findById(guest.getOrderId()).filter(o -> o.getArchivedAt() == null)
                 .orElseThrow(() -> new DomainException.NotFound(OrderError.ORDER_NOT_FOUND));
+        if (!order.isGuest()) {
+            throw new DomainException.Conflict(OrderError.GUEST_ORDER_LINKED);
+        }
+        return order;
     }
 }

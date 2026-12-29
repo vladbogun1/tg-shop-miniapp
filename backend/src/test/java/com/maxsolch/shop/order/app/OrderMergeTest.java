@@ -12,6 +12,7 @@ import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.error.DomainException;
 import org.junit.jupiter.api.BeforeEach;
@@ -275,5 +276,22 @@ class OrderMergeTest {
         assertThat(OrderMerge.sameCustomer(a, b)).isTrue();
         OrderFixtures.set(b, "phone", "0671234568");
         assertThat(OrderMerge.sameCustomer(a, b)).isFalse();
+    }
+
+    @Test
+    void merge_keepsTheLaterPostponedDeadline() {
+        Instant now = Instant.now();
+        Order target = order(OrderStatus.NEW, 7, item("Мышь", 100_000, 1));
+        OrderFixtures.set(target, "paymentDueAt", now.plusSeconds(7_200));
+        Order source = order(OrderStatus.NEW, 7, item("Коврик", 50_000, 1));
+        OrderFixtures.set(source, "paymentDueAt", now.plusSeconds(60));
+        PaymentPostponement.postpone(source, 14, now);
+        Instant agreed = source.getPaymentDueAt();
+
+        service.merge(target.getId(), source.getId(), false, false, null, "admin");
+
+        assertThat(target.getPaymentDueAt()).isEqualTo(agreed);
+        assertThat(PaymentPostponement.active(target)).isTrue();
+        assertThat(PaymentPostponement.active(source)).isFalse();
     }
 }

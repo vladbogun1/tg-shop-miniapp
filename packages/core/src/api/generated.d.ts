@@ -3498,6 +3498,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/orders/{id}/postpone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The payment deadline becomes now + days; the order is not cancelled for non-payment before it */
+        post: operations["AdminOrderPostponeController_postpone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/orders/{id}/receipts": {
         parameters: {
             query?: never;
@@ -5780,6 +5797,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guest/orders/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the order opened in the browser of the checkout to my account */
+        post: operations["GuestOrderClaimController_addOpened"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/guest/orders/{id}/contact": {
         parameters: {
             query?: never;
@@ -5858,7 +5892,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark the shop's messages as read */
+        /** Mark the shop's messages as read, up to the last one the page shows */
         post: operations["GuestOrderController_markRead"];
         delete?: never;
         options?: never;
@@ -6048,6 +6082,57 @@ export interface paths {
         get: operations["MeOrdersController_conversations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/guest-orders/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the chosen orders to my account (after the code) */
+        post: operations["GuestOrderClaimController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/guest-orders/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a code to the e-mail given at the checkout; the same answer whether it has orders or not */
+        post: operations["GuestOrderClaimController_sendCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/guest-orders/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The code from the letter: the orders of that e-mail */
+        post: operations["GuestOrderClaimController_open"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7464,6 +7549,9 @@ export interface components {
         AddPhotosRequest: {
             photoIds?: number[];
         };
+        AddRequest: {
+            orderIds: string[];
+        };
         AdminBrandDto: {
             aliases: string[];
             id: string;
@@ -7570,6 +7658,7 @@ export interface components {
             /** Format: int64 */
             monoRefundableMinor: number;
             movements: components["schemas"]["MovementDto"][];
+            paymentPostponed: boolean;
             /** Format: int64 */
             retainedMinor: number;
             /** Format: date-time */
@@ -9215,9 +9304,6 @@ export interface components {
             path?: string;
             target?: string;
         };
-        CodeRequest: {
-            code?: string;
-        };
         CohortRow: {
             /** Format: int64 */
             buyers: number;
@@ -10162,6 +10248,8 @@ export interface components {
             itemId: number | null;
         };
         GuestContactDto: {
+            /** @enum {string|null} */
+            addToAccount: "HERE" | "CODE" | null;
             canChangeEmail: boolean;
             email: string;
             /** Format: date-time */
@@ -10171,6 +10259,14 @@ export interface components {
         };
         GuestEmailRequest: {
             email: string;
+        };
+        GuestOrderAdded: {
+            orderId: string;
+            problem: string | null;
+        };
+        GuestOrderToAdd: {
+            canAdd: boolean;
+            order: components["schemas"]["OrderSummaryDto"];
         };
         Hit: {
             snippet: string;
@@ -10654,6 +10750,7 @@ export interface components {
             /** Format: date-time */
             problemAt: string;
             problemText: string;
+            usage: components["schemas"]["UsedToday"];
         };
         MailboxRequest: {
             address?: string;
@@ -11145,6 +11242,9 @@ export interface components {
             /** Format: int64 */
             timedOut: number;
         };
+        OpenRequest: {
+            code: string;
+        };
         OpeningRequest: {
             productId?: string;
             /** Format: int64 */
@@ -11258,6 +11358,7 @@ export interface components {
             /** Format: date-time */
             paymentDueAt: string | null;
             paymentOptionTitle: string;
+            paymentPostponed: boolean;
             /** Format: int64 */
             receivedMinor: number;
             /** @enum {string|null} */
@@ -11394,6 +11495,9 @@ export interface components {
             swap: components["schemas"]["SwapDto"] | null;
             /** @enum {string|null} */
             tier: "BRONZE" | "SILVER" | "GOLD" | null;
+        };
+        OrderGuestOrderClaimControllerCodeRequest: {
+            email: string;
         };
         OrderHit: {
             /** Format: date-time */
@@ -11699,6 +11803,10 @@ export interface components {
             /** Format: date-time */
             seenAt: string;
             user: components["schemas"]["UserCardDto"];
+        };
+        PostponeRequest: {
+            /** Format: int32 */
+            days?: number;
         };
         PreAuthRequest: {
             preAuthToken: string;
@@ -12840,6 +12948,9 @@ export interface components {
         StaffAdminIncidentControllerResolveRequest: {
             resolution?: string;
         };
+        StaffCodeRequest: {
+            code?: string;
+        };
         StaffTelemetryBatchEvent: {
             build?: string;
             kind?: string;
@@ -13345,6 +13456,12 @@ export interface components {
             key: string;
             url: string;
         };
+        UsedToday: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            used: number;
+        };
         UserCardDto: {
             botBlocked: boolean;
             /** Format: date-time */
@@ -13830,7 +13947,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["StaffCodeRequest"];
             };
         };
         responses: {
@@ -13854,7 +13971,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["StaffCodeRequest"];
             };
         };
         responses: {
@@ -13926,7 +14043,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["StaffCodeRequest"];
             };
         };
         responses: {
@@ -13950,7 +14067,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["StaffCodeRequest"];
             };
         };
         responses: {
@@ -13976,7 +14093,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["StaffCodeRequest"];
             };
         };
         responses: {
@@ -18920,6 +19037,32 @@ export interface operations {
             };
         };
     };
+    AdminOrderPostponeController_postpone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostponeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
     AdminOnlinePaymentController_receipts: {
         parameters: {
             query?: never;
@@ -22547,6 +22690,26 @@ export interface operations {
             };
         };
     };
+    GuestOrderClaimController_addOpened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GuestOrderController_contact: {
         parameters: {
             query?: never;
@@ -22670,7 +22833,9 @@ export interface operations {
     };
     GuestOrderController_markRead: {
         parameters: {
-            query?: never;
+            query?: {
+                upTo?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -22957,6 +23122,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConversationDto"][];
+                };
+            };
+        };
+    };
+    GuestOrderClaimController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestOrderAdded"][];
+                };
+            };
+        };
+    };
+    GuestOrderClaimController_sendCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderGuestOrderClaimControllerCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuestOrderClaimController_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestOrderToAdd"][];
                 };
             };
         };

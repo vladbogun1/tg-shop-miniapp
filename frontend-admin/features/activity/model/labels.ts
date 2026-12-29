@@ -75,6 +75,8 @@ export const TYPE_LABEL: Record<string, string> = {
   LOGIN_DONE: "«Вы вошли на сайт»",
   LOGIN_EXPIRED: "Вход: ссылка устарела",
   ORDER_LINK: "Ссылка на заказ (письмо)",
+  CLAIM_CODE: "Код: добавить заказ (письмо)",
+  ORDER_CLAIMED: "Заказ добавлен в аккаунт",
   // --- bot → admins
   ADMIN_ORDER_CARD: "Карточка заказа",
   ADMIN_DISPATCH_CARD: "Карточка «К отправке»",
@@ -93,6 +95,7 @@ export const TYPE_LABEL: Record<string, string> = {
   SESSION_ENDED: "Сеанс завершён",
   ORDER_CREATED: "Заказ оформлен",
   ORDER_FAILED: "Заказ не оформлен",
+  GUEST_ORDER_ADDED: "Гость добавил заказ в аккаунт",
   PROMO_APPLIED: "Промокод принят",
   LOCALE_CHANGED: "Смена языка",
   PAYMENT_START_FAILED: "Оплата не открылась",

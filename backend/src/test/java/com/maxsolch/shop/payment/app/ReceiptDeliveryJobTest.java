@@ -87,7 +87,7 @@ class ReceiptDeliveryJobTest {
         lenient().when(users.findById(TG)).thenReturn(Optional.empty());
         lenient().when(store.handled(inv.getId())).thenReturn(Map.of());
         lenient().when(store.claim(anyString(), any(), any(), any(), any())).thenReturn(true);
-        lenient().when(notifications.send(any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.SENT);
+        lenient().when(notifications.send(any(), any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.SENT);
     }
 
     private static MonobankGateway.FiscalCheck check(String id, String type, String status) {
@@ -102,7 +102,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(store).claim(eq("c-sale"), eq(inv.getId()), eq(order.getId()), eq(ReceiptKind.FISCAL_SALE), eq(NOW));
-        verify(notifications).send(eq(order), any(), eq(ReceiptKind.FISCAL_SALE),
+        verify(notifications).send(eq(order), eq(inv), any(), eq(ReceiptKind.FISCAL_SALE),
                 eq("https://cabinet.tax.gov.ua/cashregs/check"));
         verify(store).finish("c-sale", ReceiptDeliveryStore.SENT);
     }
@@ -117,7 +117,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(store, never()).claim(eq("c-sale"), any(), any(), any(), any());
-        verify(notifications, times(1)).send(any(), any(), eq(ReceiptKind.FISCAL_RETURN), any());
+        verify(notifications, times(1)).send(any(), any(), any(), eq(ReceiptKind.FISCAL_RETURN), any());
         verify(store).finish("c-ret", ReceiptDeliveryStore.SENT);
     }
 
@@ -128,7 +128,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(mono, never()).fiscalChecks(any());
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -138,7 +138,7 @@ class ReceiptDeliveryJobTest {
 
         job.deliver(NOW);
 
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -151,7 +151,7 @@ class ReceiptDeliveryJobTest {
     @Test
     void transientSendFailure_releasesClaim_forTheNextRun() {
         when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c-sale", "sale", "done")));
-        when(notifications.send(any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.FAILED);
+        when(notifications.send(any(), any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.FAILED);
 
         job.deliver(NOW);
 
@@ -162,7 +162,7 @@ class ReceiptDeliveryJobTest {
     @Test
     void blockedBot_recordedAndUserMarked() {
         when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c-sale", "sale", "done")));
-        when(notifications.send(any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.BLOCKED);
+        when(notifications.send(any(), any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.BLOCKED);
 
         job.deliver(NOW);
 
@@ -177,7 +177,7 @@ class ReceiptDeliveryJobTest {
 
         job.deliver(NOW);
 
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
         verify(store, never()).claim(anyString(), any(), any(), any(), any());
     }
 
@@ -191,7 +191,7 @@ class ReceiptDeliveryJobTest {
 
         String key = "bank:" + UuidUtil.toString(inv.getId());
         verify(store).claim(eq(key), any(), any(), eq(ReceiptKind.BANK), eq(NOW));
-        verify(notifications).send(eq(order), any(), eq(ReceiptKind.BANK), eq(null));
+        verify(notifications).send(eq(order), eq(inv), any(), eq(ReceiptKind.BANK), eq(null));
         verify(store).finish(key, ReceiptDeliveryStore.SENT);
     }
 
@@ -202,7 +202,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(mono, never()).bankReceipt(any());
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -213,7 +213,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(mono, never()).bankReceipt(any());
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -239,7 +239,7 @@ class ReceiptDeliveryJobTest {
         job.deliver(NOW);
 
         verify(mono, never()).fiscalChecks(any());
-        verify(notifications, never()).send(any(), any(), any(), any());
+        verify(notifications, never()).send(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -265,7 +265,7 @@ class ReceiptDeliveryJobTest {
 
         job.deliver(NOW);
 
-        org.mockito.Mockito.verify(notifications).send(org.mockito.ArgumentMatchers.eq(order), any(), any(), any());
+        org.mockito.Mockito.verify(notifications).send(org.mockito.ArgumentMatchers.eq(order), any(), any(), any(), any());
         org.mockito.Mockito.verify(store).finish("c1", ReceiptDeliveryStore.SENT);
     }
 
@@ -273,7 +273,7 @@ class ReceiptDeliveryJobTest {
     void aGuestsBadAddressNeverMarksATelegramAccount() {
         guestOrder();
         when(mono.fiscalChecks("inv-1")).thenReturn(List.of(check("c1", "sale", "done")));
-        when(notifications.send(any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.BLOCKED);
+        when(notifications.send(any(), any(), any(), any(), any())).thenReturn(ReceiptNotifier.Delivery.BLOCKED);
 
         job.deliver(NOW);
 

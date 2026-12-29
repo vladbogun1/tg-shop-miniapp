@@ -6,6 +6,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderPaymentState;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.domain.SenderType;
@@ -205,6 +206,7 @@ public class OrderQueryService {
                 .paid(pay.paid())
                 .receivedMinor(pay.receivedMinor())
                 .paymentDueAt(pay.paymentDueAt())
+                .paymentPostponed(PaymentPostponement.active(o))
                 .amountDueMinor(pay.amountDueMinor())
                 .source(sourceOf(o))
                 .cancelRequestStatus(o.getCancelRequestStatus())

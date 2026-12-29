@@ -2,32 +2,17 @@
  * Website, a customer without Telegram: orders with an e-mail and a prepayment, pays (fake monobank), gets the letters
  * (fake mail server) and opens the order from a letter in another browser with the last digits of the phone.
  */
-import { request } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
-import { API_URL, SITE_URL } from "../env.js";
-import { login } from "../global-setup.js";
+import { SITE_URL } from "../env.js";
+import { Api } from "../lib/api.js";
 import { insertOrder, newBuyerId } from "../lib/customer.js";
 import { query } from "../lib/db.js";
-import { letterTo } from "../lib/mailbox.js";
+import { lettersWith, letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
+import { guestCheckout, openGuestForm } from "./guest-helpers.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
 
 test.use({ baseURL: SITE_URL });
-
-/** The switch is on only here: the other specs pin the checkout that asks a visitor to sign in. */
-async function guestCheckout(on: boolean): Promise<void> {
-  const ctx = await request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${await login()}` } });
-  try {
-    if (on) {
-      const mail = await ctx.put("/api/admin/mail", { data: { address: "shop@example.test", password: "abcd efgh ijkl mnop" } });
-      expect(mail.status(), await mail.text()).toBe(200);
-    }
-    const saved = await ctx.put("/api/admin/settings", { data: { values: { "checkout.guestEnabled": on } } });
-    expect(saved.status(), await saved.text()).toBe(200);
-  } finally {
-    await ctx.dispose();
-  }
-}
 
 test.beforeAll(() => guestCheckout(true));
 test.afterAll(() => guestCheckout(false));
@@ -40,7 +25,7 @@ test("номер проблемного покупця: без входу лиш
   await query("INSERT INTO customer_flags (telegram_user_id, reason) VALUES (?, 'e2e')", [marked]);
   try {
     await addToCartFromProduct(page, "e2e-kepka");
-    await page.goto("/checkout");
+    await openGuestForm(page);
     await fillCheckoutContactsAndBranch(page);
     const phone = page.getByRole("textbox", { name: "Телефон" });
     await phone.fill(`0${national}`);
@@ -72,14 +57,27 @@ test("номер проблемного покупця: без входу лиш
 });
 
 test("без входу: e-mail → передоплата → лист із залишком → замовлення з листа в іншому браузері", async ({ page, browser }, info) => {
+  test.setTimeout(180_000); // the letters of the chat wait for each other
   const email = `guest-${info.project.name}-${Date.now()}@example.test`;
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
 
   await addToCartFromProduct(page, "e2e-kepka");
-  await page.goto("/checkout");
+  await test.step("спершу вибір: увійти або без входу; «Назад» повертає до нього", async () => {
+    await page.goto("/checkout");
+    await expect(page.getByRole("heading", { name: "Як оформимо замовлення?" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveCount(0);
+    await shot("choice");
+    await page.getByRole("link", { name: "Увійти через Telegram" }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.goBack();
+    await openGuestForm(page);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Як оформимо замовлення?" })).toBeVisible();
+    await page.goForward();
+  });
 
   await test.step("форма: e-mail обов'язковий, жодна оплата не вибрана наперед", async () => {
-    await expect(page.getByRole("heading", { name: "Замовлення без входу" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "E-mail" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Промокод" })).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /Полная оплата онлайн/ })).not.toBeChecked();
     await expect(page.getByRole("radio", { name: /Предоплата 100/ })).not.toBeChecked();
@@ -111,7 +109,7 @@ test("без входу: e-mail → передоплата → лист із з�
     } finally {
       await mono.dispose();
     }
-    const paid = await letterTo(email, /249[^\n]*₴/);
+    const paid = await letterTo(email, "Оплату отримано");
     expect(paid).toContain("249");
     await page.goto(`/o/${id}`);
     await expect(page.getByText("249 ₴").first()).toBeVisible();
@@ -119,6 +117,31 @@ test("без входу: e-mail → передоплата → лист із з�
     // The chat of the order works by the guest's cookie, too.
     await expect(page.getByText(/Підключення/)).toHaveCount(0);
     await shot("order-prepaid");
+  });
+
+  await test.step("чат: кілька відповідей — один лист, прочитане на сторінці — без листа", async () => {
+    const waiting = () =>
+      query("SELECT id FROM mail_outbox WHERE ref_id = UUID_TO_BIN(?) AND kind = 'CHAT_REPLY' AND status = 'PENDING'", [id]);
+    const shop = await Api.create();
+    try {
+      // The page is open, but the chat is far below the screen: that is not reading.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator("#chat")).not.toBeInViewport({ ratio: 0.5 });
+      await shop.answerInChat(id, "Перша відповідь");
+      await shop.answerInChat(id, "Друга відповідь");
+      const letter = await letterTo(email, "Перша відповідь");
+      expect(letter).toContain("Друга відповідь");
+
+      await page.locator("#chat").scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.getElementById("chat")!.scrollIntoView({ block: "center" }));
+      await expect.poll(async () => (await shop.messages(id)).every((m) => m.senderType !== "ADMIN" || m.readAt)).toBe(true);
+      await shop.answerInChat(id, "Третя відповідь");
+      await expect(page.locator("#chat").getByText("Третя відповідь")).toBeVisible();
+      await expect.poll(async () => (await waiting()).length).toBe(0);
+      expect(await lettersWith(email, "Третя відповідь")).toBe(0);
+    } finally {
+      await shop.dispose();
+    }
   });
 
   await test.step("посилання з листа в іншому браузері", async () => {

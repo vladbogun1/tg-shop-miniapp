@@ -132,6 +132,15 @@ public class OrderNotificationListener {
     }
 
     @OnCommitted
+    public void onClaimed(OrderEvents.Claimed event) {
+        withOrder(event.orderId(), order -> {
+            seller.onStatusChanged(order);
+            refreshDispatch(order);
+            customer.notifyCustomerClaimed(order);
+        });
+    }
+
+    @OnCommitted
     public void onReturned(OrderEvents.Returned event) {
         withOrder(event.orderId(), order -> {
             refreshDispatch(order);

@@ -173,6 +173,17 @@ public enum OrderError implements ErrorCode {
     GUEST_ATTEMPTS("GUEST_ATTEMPTS"),
     GUEST_EMAIL_LOCKED("GUEST_EMAIL_LOCKED"),
     GUEST_LETTER_WAIT("GUEST_LETTER_WAIT"),
+    // moving a guest order to an account
+    GUEST_ORDER_LINKED("GUEST_ORDER_LINKED"),
+    GUEST_ORDER_TAKEN("GUEST_ORDER_TAKEN"),
+    GUEST_ORDER_UNPAID("GUEST_ORDER_UNPAID"),
+    GUEST_CODE_REQUIRED("GUEST_CODE_REQUIRED"),
+    GUEST_CODE_EXPIRED("GUEST_CODE_EXPIRED"),
+    GUEST_CODE_WRONG("GUEST_CODE_WRONG"),
+    GUEST_CODE_ATTEMPTS("GUEST_CODE_ATTEMPTS"),
+    GUEST_CODE_LIMIT("GUEST_CODE_LIMIT"),
+    GUEST_CLAIM_UNAVAILABLE("GUEST_CLAIM_UNAVAILABLE"),
+    GUEST_BOT_CLOSED("GUEST_BOT_CLOSED"),
     // admin
     GUEST_NOT_A_GUEST,
     GUEST_NO_ON_DELIVERY,
@@ -184,7 +195,9 @@ public enum OrderError implements ErrorCode {
     MERGE_DIFFERENT_SELLERS,
     SELLER_CHANGE_NOT_OPEN,
     /** {0} — the reason, from the module that holds it. */
-    SELLER_CHANGE_BLOCKED;
+    SELLER_CHANGE_BLOCKED,
+    /** «Отложить»: nothing is awaited online (paid, approved, closed or paid on delivery). */
+    POSTPONE_NOT_WAITING;
 
     private final String code;
 

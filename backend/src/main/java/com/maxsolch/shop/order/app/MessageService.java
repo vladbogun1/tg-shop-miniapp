@@ -127,12 +127,16 @@ public class MessageService {
      */
     private void afterCommit(byte[] orderId, MessageDto dto, boolean fromAdmin, OrderMessage saved) {
         events.publish(new TopicMessagePosted("/topic/orders/" + UuidUtil.toString(orderId) + "/chat", dto));
-        events.publish(new OrderEvents.ChatMessagePosted(orderId, fromAdmin, previewOf(saved),
-                saved.getType().name(), saved.getText(), saved.getAttachmentUrl(), saved.getFileName()));
+        events.publish(posted(orderId, fromAdmin, saved));
+    }
+
+    static OrderEvents.ChatMessagePosted posted(byte[] orderId, boolean fromAdmin, OrderMessage m) {
+        return new OrderEvents.ChatMessagePosted(orderId, fromAdmin, previewOf(m),
+                m.getType().name(), m.getText(), m.getAttachmentUrl(), m.getFileName());
     }
 
     /** Short preview of a message for notifications. */
-    private String previewOf(OrderMessage m) {
+    static String previewOf(OrderMessage m) {
         if (m.getText() != null && !m.getText().isBlank()) {
             return m.getText();
         }
@@ -146,8 +150,14 @@ public class MessageService {
     /** Mark messages from the opposite side as read. */
     @Transactional
     public void markRead(byte[] orderId, SenderType readSenderType) {
+        markRead(orderId, readSenderType, Long.MAX_VALUE);
+    }
+
+    /** Only up to the message {@code upTo}: the viewer's page does not show the later ones yet. */
+    @Transactional
+    public void markRead(byte[] orderId, SenderType readSenderType, long upTo) {
         // readSenderType = the side whose messages are now considered read by the viewer.
-        messageRepository.markRead(orderId, readSenderType, clock.instant());
+        messageRepository.markRead(orderId, readSenderType, upTo, clock.instant());
     }
 
     /** Total unread ADMIN messages across a customer's orders (customer bell). */

@@ -11,6 +11,7 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderSource;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.domain.RejectCause;
 import com.maxsolch.shop.order.domain.RejectReasonCode;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -224,8 +225,17 @@ public class OrderLifecycle {
         }
         stock.restoreAll(order);
         return ops.reject(order, new RejectCause(now,
-                RejectReason.unpaid(order.isGuest() ? 1 : Math.max(1, props.getPayment().getDueHours())),
+                RejectReason.unpaid(PaymentPostponement.hoursToPay(order,
+                        order.isGuest() ? 1 : Math.max(1, props.getPayment().getDueHours()))),
                 RejectReasonCode.PAYMENT_TIMEOUT.name(), false));
+    }
+
+    /** The admin waits for the customer's money {@code days} more days; under the row lock, so it cannot race the timeout. */
+    @Transactional
+    public Order postponePayment(byte[] orderId, int days) {
+        Order order = ops.lock(orderId);
+        PaymentPostponement.postpone(order, days, ops.now());
+        return orderRepository.save(order);
     }
 
     private static boolean pickupByAdmin(Order order) {

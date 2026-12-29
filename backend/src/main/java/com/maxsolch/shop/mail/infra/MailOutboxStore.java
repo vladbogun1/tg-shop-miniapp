@@ -37,12 +37,38 @@ public class MailOutboxStore {
         this.jdbc = jdbc;
     }
 
-    /** @return false when a letter with this key is there already */
-    public boolean add(String key, String kind, byte[] refId, Letter letter, Instant now) {
+    /** Not tried yet: such a letter can still be taken back. */
+    private static final String UNTRIED = "status = 'PENDING' and attempts = 0";
+
+    /**
+     * @param sendAt not sent before this moment
+     * @return false when a letter with this key is there already
+     */
+    public boolean add(String key, String kind, byte[] refId, Letter letter, Instant sendAt, Instant now) {
         return jdbc.update("insert ignore into mail_outbox (dedupe_key, kind, ref_id, recipient, subject, html, body_text, "
                         + "next_attempt_at, created_at) values (?,?,?,?,?,?,?,?,?)",
                 key, kind, refId, letter.to(), cut(letter.subject(), MAX_SUBJECT), letter.html(), letter.text(),
-                Timestamp.from(now), Timestamp.from(now)) > 0;
+                Timestamp.from(sendAt), Timestamp.from(now)) > 0;
+    }
+
+    /** The key of the newest letter of this kind about {@code refId} that has not been tried. */
+    public Optional<String> untried(byte[] refId, String kind) {
+        return jdbc.query("select dedupe_key from mail_outbox where ref_id = ? and kind = ? and " + UNTRIED
+                + " order by id desc limit 1", (rs, i) -> rs.getString(1), refId, kind).stream().findFirst();
+    }
+
+    /** Moves an untried letter to another moment; false when there is none with this key. */
+    public boolean hold(String key, Instant sendAt) {
+        return jdbc.update("update mail_outbox set next_attempt_at = ? where dedupe_key = ? and " + UNTRIED,
+                Timestamp.from(sendAt), key) == 1;
+    }
+
+    /**
+     * Deletes an untried letter; false when there is none with this key. Not CANCELLED: the letters before it stay the
+     * newest ones about their subject.
+     */
+    public boolean drop(String key) {
+        return jdbc.update("delete from mail_outbox where dedupe_key = ? and " + UNTRIED, key) == 1;
     }
 
     public List<QueuedLetter> due(Instant now, int limit) {
@@ -55,12 +81,12 @@ public class MailOutboxStore {
 
     /**
      * Takes the letter for one attempt: it is not due again until {@code hold} passes, so a crash in the middle repeats
-     * it later. False when somebody else took it or it was cancelled meanwhile.
+     * it later. False when somebody else took it, or it was cancelled or put off meanwhile.
      */
     public boolean claim(QueuedLetter l, Instant now, Duration hold) {
         return jdbc.update("update mail_outbox set attempts = attempts + 1, next_attempt_at = ? "
-                        + "where id = ? and status = 'PENDING' and attempts = ?",
-                Timestamp.from(now.plus(hold)), l.id(), l.attempts()) == 1;
+                        + "where id = ? and status = 'PENDING' and attempts = ? and next_attempt_at <= ?",
+                Timestamp.from(now.plus(hold)), l.id(), l.attempts(), Timestamp.from(now)) == 1;
     }
 
     /** The body is wiped: it holds a personal link nobody needs here any more. */
@@ -83,10 +109,12 @@ public class MailOutboxStore {
                 + "where ref_id = ? and status = 'PENDING'", Timestamp.from(now), refId);
     }
 
-    public Optional<State> latest(byte[] refId) {
+    /** A letter held for later does not count until its time comes. */
+    public Optional<State> latest(byte[] refId, Instant now) {
         return jdbc.query("select status, last_error, coalesce(finished_at, created_at) from mail_outbox "
-                        + "where ref_id = ? order by id desc limit 1",
-                (rs, i) -> new State(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()), refId)
+                        + "where ref_id = ? and not (" + UNTRIED + " and next_attempt_at > ?) order by id desc limit 1",
+                (rs, i) -> new State(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()),
+                refId, Timestamp.from(now.plusSeconds(1))) // the column keeps whole seconds, rounded up as well
                 .stream().findFirst();
     }
 

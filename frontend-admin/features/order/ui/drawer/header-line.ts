@@ -1,14 +1,16 @@
 /** Вторая строка шапки карточки: что срочного про деньги (дедлайн оплаты, наложка) — чистые правила. */
 import { codMinor, paymentState } from "@shop/core/orders";
-import { formatTime, nowMs } from "@shop/core/time";
+import { formatShortDateTime, formatTime, nowMs } from "@shop/core/time";
 import { isOverdue, timeLeft } from "@/features/payment";
 import { money } from "@/lib/money";
 import type { AdminOrderDetail } from "../../api";
 
 export interface HeaderLine {
   text: string;
-  tone: "warn" | "danger" | "neutral";
+  tone: "warn" | "info" | "danger" | "neutral";
 }
+
+const DAY_MS = 86_400_000;
 
 type Source = Pick<
   AdminOrderDetail,
@@ -21,6 +23,7 @@ type Source = Pick<
   | "paymentDueAt"
   | "deliveryMethod"
   | "currency"
+  | "admin"
 >;
 
 /**
@@ -32,13 +35,15 @@ export function headerLine(order: Source, now = nowMs()): HeaderLine | null {
     const due = order.paymentDueAt;
     if (isOverdue(due, now))
       return {
-        text: `Оплатить до ${formatTime(due)} · просрочено`,
+        text: `Оплатить до ${formatShortDateTime(due)} · просрочено`,
         tone: "danger",
       };
     const left = timeLeft(due, now);
+    // Отложенный срок — через несколько дней: одно время читалось бы как «сегодня».
+    const until = Date.parse(due) - now > DAY_MS ? formatShortDateTime(due) : formatTime(due);
     return {
-      text: `Оплатить до ${formatTime(due)}${left ? ` · осталось ${left}` : ""}`,
-      tone: "warn",
+      text: `Оплатить до ${until}${left ? ` · осталось ${left}` : ""}`,
+      tone: order.admin?.paymentPostponed ? "info" : "warn",
     };
   }
   const cod = codMinor(order);

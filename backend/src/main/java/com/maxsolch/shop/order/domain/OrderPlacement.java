@@ -27,6 +27,17 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         guestLocale = locale;
     }
 
+    /** The guest turned out to be this customer: the order is theirs like any other, and nothing else in it changes. */
+    public void moveToAccount(long telegramUserId, String username) {
+        if (!isGuest()) {
+            throw new IllegalStateException("the order already belongs to an account");
+        }
+        userId = telegramUserId;
+        tgUserId = telegramUserId;
+        tgUsername = username;
+        guestLocale = null;
+    }
+
     public boolean isGuest() {
         return guestLocale != null;
     }
@@ -34,6 +45,12 @@ public abstract class OrderPlacement extends OrderHousekeeping {
     /** A shorter time to pay than the option gives. */
     public void payBefore(Instant due) {
         paymentDueAt = due;
+    }
+
+    /** The admin agreed to wait for the money until {@code due}. */
+    void postponePayment(Instant due, Instant now) {
+        paymentDueAt = due;
+        paymentPostponedAt = now;
     }
 
     /** The legal seller of the order: its cashier takes the money, its cabinet sends the parcel. */

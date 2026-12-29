@@ -114,7 +114,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final Cache receiptFiles;
 
-    /** POST /api/me/support/** per IP (questions, messages, read/close): {@value #SUPPORT_POST_LIMIT}/min. */
+    /** POST /api/me/support/** and /api/me/guest-orders/** per IP: {@value #SUPPORT_POST_LIMIT}/min. */
     private static final int SUPPORT_POST_LIMIT = 30;
 
     private final Cache supportPosts;
@@ -168,8 +168,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (path.equals("/api/receipts/file")) {
             return new Bucket(receiptFiles, RECEIPT_FILE_LIMIT, 60);
         }
-        if (path.startsWith("/api/me/support/") && "POST".equalsIgnoreCase(method)) {
-            // Support: the per-customer limits (settings «Поддержка») sit behind this per-IP brake.
+        if ((path.startsWith("/api/me/support/") || path.startsWith("/api/me/guest-orders/"))
+                && "POST".equalsIgnoreCase(method)) {
+            // Support: the per-customer limits (settings «Поддержка») sit behind this per-IP brake. Codes to an e-mail
+            // (adding a guest's order) have limits per customer and per address; this one stops a set of accounts.
             return new Bucket(supportPosts, SUPPORT_POST_LIMIT, 60);
         }
         if (path.equals("/api/orders") && "POST".equalsIgnoreCase(method)) {

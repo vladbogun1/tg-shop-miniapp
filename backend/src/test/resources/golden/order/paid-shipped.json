@@ -447,6 +447,7 @@
     "itemHistory" : null,
     "admin" : {
       "guest" : false,
+      "paymentPostponed" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -492,6 +493,7 @@
     "paid" : true,
     "receivedMinor" : 150000,
     "paymentDueAt" : null,
+    "paymentPostponed" : false,
     "amountDueMinor" : 0,
     "source" : "MINIAPP",
     "guest" : false,

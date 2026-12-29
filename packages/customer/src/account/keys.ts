@@ -11,4 +11,6 @@ export const meKeys = {
   unreadCount: ["me", "unread-count"] as const,
   /** Mini App: список переписок в окне уведомлений. */
   conversations: ["me", "conversations"] as const,
+  /** Заказы, оформленные без входа, найденные по коду из письма. */
+  guestClaim: ["me", "guest-claim"] as const,
 };
