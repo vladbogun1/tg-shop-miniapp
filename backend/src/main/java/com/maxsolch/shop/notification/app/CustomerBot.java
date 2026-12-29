@@ -6,6 +6,7 @@ import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.journal.app.ActivityLog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.methods.send.SendChatAction;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -66,6 +67,23 @@ public class CustomerBot {
     /** The bot is on and this Telegram user is a real chat to write to (id > 0). */
     public boolean canReach(Long tgUserId) {
         return enabled() && tgUserId != null && tgUserId > 0;
+    }
+
+    /**
+     * Telegram refuses to deliver to this customer: the bot is blocked or was never started. Asks Telegram with the
+     * silent «typing…»; when there is no bot or no answer, false — a hiccup is not a refusal.
+     */
+    public boolean isShutOutBy(Long tgUserId) {
+        if (!canReach(tgUserId)) {
+            return false;
+        }
+        try {
+            bot.execute(SendChatAction.builder().chatId(String.valueOf(tgUserId)).action("typing").build());
+            return false;
+        } catch (Exception e) {
+            String why = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+            return why.contains("[403]") || why.contains("forbidden") || why.contains("chat not found");
+        }
     }
 
     /**

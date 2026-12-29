@@ -51,6 +51,10 @@ public final class OrderEvents {
     public record Merged(byte[] targetId, byte[] sourceId, boolean notifyCustomer) {
     }
 
+    /** A guest order moved to an account: the seller's cards show who it is, the bot takes over from the letters. */
+    public record Claimed(byte[] orderId) {
+    }
+
     /**
      * The customer opened a gift case and a discount dropped: its personal promo code was issued just
      * now (once — the case opens once). The bot sends the code itself, not only the shop page.

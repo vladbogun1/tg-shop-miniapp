@@ -328,6 +328,12 @@ public class OrderCustomerNotifier {
         });
     }
 
+    /** A guest order moved to this account. */
+    public void notifyCustomerClaimed(Order order) {
+        send("notifyCustomerClaimed", "ORDER_CLAIMED", order, locale -> new CustomerNote(messages.get(locale,
+                "bot.claimed", shortId(order), customerStatusHeader(order, locale)), orderButton(order, locale)));
+    }
+
     // ----- sending and buttons -----
 
     private boolean canReach(Order order) {
