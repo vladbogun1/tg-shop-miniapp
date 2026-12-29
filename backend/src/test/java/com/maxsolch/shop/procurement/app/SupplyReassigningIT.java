@@ -199,6 +199,48 @@ class SupplyReassigningIT extends AbstractSupplyReceivingIT {
         assertThat(costs.view(id(b)).purchaseMinor()).isEqualTo(300_000);
     }
 
+    /** The units of the old screen have no numbers; the next box needs them on both sides, whatever the currency was. */
+    @Test
+    void theNextBoxIsReceivedAfterGoodsOfTheOldScreenHaveMoved() {
+        Product mouse = shown(190_000);
+        Product pad = shown(190_000);
+        Product other = shown(190_000);
+        SupplyView old = expected(new Bought(id(mouse), 2, "700.00"), new Bought(id(pad), 2, "700.00"));
+        SupplyView now = expected(new Bought(id(other), 5, "700.00"));
+        receive(old, true, mouse, pad);
+        receive(now, false, other);
+        jdbc.update("UPDATE preorder_batch_items SET receipt_kind = 'LEGACY', unit_from = NULL WHERE batch_id = ?", batch(old).get("id"));
+
+        move(old, now, mouse);
+        rest(now, other);
+        assertThat(costs.view(id(now)).purchaseMinor()).isEqualTo(490_000);
+    }
+
+    @Test
+    void whatIsStillExpectedIsReceivedInASupplyOfTheOldScreen() {
+        Product mouse = shown(190_000);
+        Product pad = shown(190_000);
+        Product other = shown(190_000);
+        SupplyView now = expected(new Bought(id(mouse), 5, "700.00"), new Bought(id(pad), 2, "700.00"));
+        SupplyView old = expected(new Bought(id(other), 2, "700.00"));
+        receive(now, false, mouse, pad);
+        receive(old, true, other);
+        jdbc.update("UPDATE preorder_batch_items SET receipt_kind = 'LEGACY', unit_from = NULL WHERE batch_id = ?", batch(old).get("id"));
+
+        move(now, old, mouse);
+        rest(old, mouse);
+        assertThat(costs.view(id(old)).purchaseMinor()).isEqualTo(490_000);
+    }
+
+    /** Three more of the goods come, and that is all. */
+    private void rest(SupplyView v, Product p) {
+        long box = open(v);
+        count(v, box, id(p), 3, null, 0);
+        agree(v, box, id(p), Way.KEEP, null);
+        post(v, box, true);
+        assertThat(stockOf(p)).isEqualTo(5);
+    }
+
     @Test
     void whatWasGivenUpAndCameInAnotherSupplyIsNotExpectedAgain() {
         Product mouse = shown(190_000);

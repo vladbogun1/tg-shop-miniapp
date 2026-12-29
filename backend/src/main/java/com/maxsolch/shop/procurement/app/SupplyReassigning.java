@@ -151,12 +151,8 @@ public class SupplyReassigning {
         if (expenses.paidFor(a.getId(), Set.of(line.getId()))) {
             throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
         }
-        boolean same = a.getCurrency().equals(b.getCurrency()) && ("UAH".equals(a.getCurrency()) || a.getFxRate() != null && b.getFxRate() != null
-                && a.getFxRate().compareTo(b.getFxRate()) == 0);
-        if (!same) {
-            prices.inHryvnias(a, own, now);
-            prices.inHryvnias(b, there, now);
-        }
+        prices.inHryvnias(a, own, now);                 // even when the currency is the same: the next box counts by the numbers of the units
+        prices.inHryvnias(b, there, now);
         List<PreorderBatchItem> came = prices.of(List.of(line.getId()));
         if (came.isEmpty()) {                           // nothing of it has come: it is transferred, not corrected
             throw new DomainException.Conflict(SupplyError.NOT_RECEIVED);
