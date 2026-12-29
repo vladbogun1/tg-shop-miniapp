@@ -26,13 +26,25 @@ export class ApiError extends Error {
   readonly code?: ErrorCode;
   /** Подстановки для текста `error.<code>`, если сервер их прислал. */
   readonly params?: ErrorParams;
+  /**
+   * Остальные поля тела ответа (`DomainException.withDetails` на бэкенде): с чем именно конфликт. Не проверены —
+   * форму знает фича, которая их читает.
+   */
+  readonly details: Readonly<Record<string, unknown>>;
 
-  constructor(message: string, status: number, code?: ErrorCode | (string & {}), params?: ErrorParams) {
+  constructor(
+    message: string,
+    status: number,
+    code?: ErrorCode | (string & {}),
+    params?: ErrorParams,
+    details: Readonly<Record<string, unknown>> = {}
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code as ErrorCode | undefined;
     this.params = params;
+    this.details = details;
   }
 }
 

@@ -99,7 +99,7 @@ export interface HttpClient {
   get<T>(path: string): Promise<T>;
   /** {@code timeoutMs} — for a call known to be slow (a server-side download, a render); default {@link REQUEST_TIMEOUT_MS}. */
   post<T>(path: string, body?: unknown, headers?: Record<string, string>, timeoutMs?: number): Promise<T>;
-  patch<T>(path: string, body?: unknown): Promise<T>;
+  patch<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
   del<T>(path: string): Promise<T>;
   /**
@@ -154,11 +154,11 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     if (res.status === 401 || res.status === 403) {
       const failure = await failureOf(res, texts.unauthorized());
       onUnauthorized?.(res.status, failure.code, path);
-      throw new ApiError(failure.message, res.status, failure.code, failure.params);
+      throw new ApiError(failure.message, res.status, failure.code, failure.params, failure.details);
     }
     if (!res.ok) {
       const failure = await failureOf(res, texts.http(res.status));
-      throw new ApiError(failure.message, res.status, failure.code, failure.params);
+      throw new ApiError(failure.message, res.status, failure.code, failure.params, failure.details);
     }
   }
 
@@ -286,10 +286,16 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   async function failureOf(
     res: Response,
     fallback: string
-  ): Promise<{ message: string; code?: string; params?: ErrorParams }> {
+  ): Promise<{ message: string; code?: string; params?: ErrorParams; details?: Record<string, unknown> }> {
     try {
-      const data = (await res.json()) as { message?: string; error?: string; code?: string; params?: ErrorParams };
-      return { message: data.message || data.error || fallback, code: data.code, params: data.params };
+      const { message, error, code, params, ...details } = (await res.json()) as {
+        message?: string;
+        error?: string;
+        code?: string;
+        params?: ErrorParams;
+        [detail: string]: unknown;
+      };
+      return { message: message || error || fallback, code, params, details };
     } catch {
       return { message: fallback };
     }
@@ -302,11 +308,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       timeoutMs === undefined
         ? request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }, headers)
         : request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }, headers, timeoutMs),
-    patch: <T,>(path: string, body?: unknown) =>
-      request<T>(path, {
-        method: "PATCH",
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
+    patch: <T,>(path: string, body?: unknown, headers?: Record<string, string>) =>
+      request<T>(path, { method: "PATCH", body: body === undefined ? undefined : JSON.stringify(body) }, headers),
     put: <T,>(path: string, body?: unknown) =>
       request<T>(path, {
         method: "PUT",

@@ -83,6 +83,33 @@ describe("http timeout", () => {
   });
 });
 
+describe("http: версия и конфликт", () => {
+  it("PATCH несёт версию и ключ и ждёт как команда с ключом", async () => {
+    const f = vi.fn((_u: string, _init?: RequestInit) => Promise.resolve(new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", f);
+    await client().patch("/api/x", { a: 1 }, { "If-Match": "3", "Idempotency-Key": "k" });
+    const init = f.mock.calls[0]![1]!;
+    expect(init.method).toBe("PATCH");
+    expect((init.headers as Headers).get("If-Match")).toBe("3");
+    expect((init.headers as Headers).get("Idempotency-Key")).toBe("k");
+  });
+
+  it("подробности конфликта из тела ответа доходят до вызывающего", async () => {
+    const body = { message: "Уже изменили", code: "VERSION_CONFLICT", currentVersion: 7, changedFields: ["p1-a0|QTY"] };
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status: 409 }))));
+    await expect(client().post("/api/x", {})).rejects.toMatchObject({
+      message: "Уже изменили",
+      code: "VERSION_CONFLICT",
+      details: { currentVersion: 7, changedFields: ["p1-a0|QTY"] },
+    });
+  });
+
+  it("ошибка без тела остаётся ошибкой с пустыми подробностями", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("", { status: 502 }))));
+    await expect(client().get("/api/x")).rejects.toMatchObject({ status: 502, details: {} });
+  });
+});
+
 describe("http: signal вызывающего", () => {
   it("отмена вызывающим обрывает запрос сразу и снимает таймер", async () => {
     vi.stubGlobal("fetch", hangingFetch());
