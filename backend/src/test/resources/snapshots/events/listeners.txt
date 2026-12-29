@@ -25,6 +25,7 @@ BroadcastService.closeInterrupted(ApplicationReadyEvent) immediately tx=REQUIRED
 CatalogDirectory.onCatalogChanged(CatalogChanged) phase=AFTER_COMMIT fallback=true
 CatalogFileCleanup.onFilesDropped(CatalogFilesDropped) phase=AFTER_COMMIT fallback=true
 CatalogTranslationListener.onTranslationsChanged(TranslationsChanged) phase=AFTER_COMMIT fallback=true
+GuestLetterListener.on(ForCustomer) phase=BEFORE_COMMIT fallback=true
 HoldsCacheFlush.on(HoldsChanged) phase=AFTER_COMMIT fallback=true
 ImageStorageService.ensureBucket(ApplicationReadyEvent) immediately
 MinioAiFileObjects.onReady(ApplicationReadyEvent) immediately

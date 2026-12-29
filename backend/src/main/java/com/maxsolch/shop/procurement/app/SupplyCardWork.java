@@ -12,7 +12,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCards;
-import com.maxsolch.shop.procurement.domain.SupplyCards.Offer;
+import com.maxsolch.shop.procurement.domain.SupplyCards.CardAnswer;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Work;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
@@ -114,8 +114,8 @@ class SupplyCardWork {
         if (j.status().active()) {
             return;
         }
-        Optional<Offer> offer = j.status() == JobStatus.DONE && j.answer() != null
-                ? cards.parse(j.answer(), promptKey(supplyId, key)).map(c -> json.read(json.write(c), Offer.class)) : Optional.empty();
+        Optional<CardAnswer> offer = j.status() == JobStatus.DONE && j.answer() != null
+                ? cards.parse(j.answer(), promptKey(supplyId, key)).map(c -> json.read(json.write(c), CardAnswer.class)) : Optional.empty();
         if (offer.isEmpty()) {
             String why = switch (j.status()) {
                 case DONE, BAD_ANSWER -> "ответ ИИ не удалось прочитать";

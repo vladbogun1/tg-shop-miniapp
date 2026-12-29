@@ -27,15 +27,15 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, Map<S
     public enum State { WAITING, WORKING, DONE, FAILED }
 
     /** What the AI offers. The languages are ru, uk and en. */
-    public record Offer(String categorySlug, String categoryId, String brand, Map<String, Object> specs, Map<String, Integer> confidence,
+    public record CardAnswer(String categorySlug, String categoryId, String brand, Map<String, Object> specs, Map<String, Integer> confidence,
                         Integer overall, Map<String, String> title, Map<String, String> description, Map<String, String> conditionNote,
                         List<String> sources, List<String> photos, Map<String, String> fieldSources, String notes) {
 
         /** This offer with the asked parts of a newer one; an empty new part takes nothing away. */
-        Offer with(Offer n, Set<Part> parts) {
+        CardAnswer with(CardAnswer n, Set<Part> parts) {
             boolean specsToo = parts.contains(Part.SPECS) && n.specs != null && !n.specs.isEmpty();
             boolean categoryToo = parts.contains(Part.CATEGORY) && n.categoryId != null;
-            return new Offer(categoryToo ? n.categorySlug : categorySlug, categoryToo ? n.categoryId : categoryId,
+            return new CardAnswer(categoryToo ? n.categorySlug : categorySlug, categoryToo ? n.categoryId : categoryId,
                     parts.contains(Part.BRAND) && n.brand != null ? n.brand : brand, specsToo ? n.specs : specs, specsToo ? n.confidence : confidence,
                     specsToo ? n.overall : overall, parts.contains(Part.TITLE) && filled(n.title) ? n.title : title,
                     parts.contains(Part.TEXT) && filled(n.description) ? n.description : description, conditionNote,
@@ -56,7 +56,7 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, Map<S
      * @param offer    what counts now
      * @param previous what the last answer replaced
      */
-    public record Work(State state, long adminId, Set<Part> parts, Long job, String error, Offer offer, Offer previous) {
+    public record Work(State state, long adminId, Set<Part> parts, Long job, String error, CardAnswer offer, CardAnswer previous) {
 
         public boolean active() {
             return state == State.WAITING || state == State.WORKING;
@@ -70,7 +70,7 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, Map<S
             return new Work(State.FAILED, adminId, parts, job, why, offer, previous);
         }
 
-        public Work done(Offer fresh) {
+        public Work done(CardAnswer fresh) {
             return new Work(State.DONE, adminId, parts, job, null, offer == null ? fresh : offer.with(fresh, parts), offer);
         }
     }

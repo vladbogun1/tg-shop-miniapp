@@ -41,23 +41,28 @@ export interface OrderApi {
 export interface OrderApiPolicy {
   /** Куда monobank вернёт браузер: Mini App или сайт. */
   returnTo: "MINIAPP" | "SITE";
+  /** Другие пути тех же вызовов (заказ без входа); по умолчанию — заказы вошедшего покупателя. */
+  paths?: { orders: string; uploads: string };
 }
+
+const MY_ORDERS = { orders: "/api/me/orders", uploads: "/api/me/uploads" };
 
 export function createOrderApi(
   http: Pick<HttpClient, "get" | "post" | "upload">,
   authed: <T>(call: () => Promise<T>) => Promise<T>,
   policy: OrderApiPolicy,
 ): OrderApi {
-  const base = (id: string) => `/api/me/orders/${id}`;
+  const paths = policy.paths ?? MY_ORDERS;
+  const base = (id: string) => `${paths.orders}/${id}`;
   const get = <T>(path: string) => authed(() => http.get<T>(path));
   const post = <T>(path: string, body?: unknown) => authed(() => http.post<T>(path, body));
   return {
-    list: () => get<OrderSummary[]>("/api/me/orders"),
+    list: () => get<OrderSummary[]>(paths.orders),
     get: (id) => get<OrderDetail>(base(id)),
     messages: (id, before) => get<Message[]>(`${base(id)}/messages${before ? `?before=${before}` : ""}`),
     sendMessage: (id, body) => post<Message>(`${base(id)}/messages`, body),
     markRead: (id) => post<void>(`${base(id)}/messages/read`),
-    uploadAttachment: (file) => authed(() => http.upload<{ url: string }>("/api/me/uploads", file)),
+    uploadAttachment: (file) => authed(() => http.upload<{ url: string }>(paths.uploads, file)),
     startPayment: (id, locale, display) =>
       post<PaymentStart>(
         `${base(id)}/payment`,

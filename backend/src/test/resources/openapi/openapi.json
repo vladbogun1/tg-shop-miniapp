@@ -1071,6 +1071,9 @@
             },
             "type" : "array"
           },
+          "guest" : {
+            "type" : "boolean"
+          },
           "mergedFromIds" : {
             "items" : {
               "type" : "string"
@@ -1134,6 +1137,7 @@
           "customerProblemReason",
           "exchangeOfId",
           "exchangeOrderIds",
+          "guest",
           "mergedFromIds",
           "mergedIntoId",
           "monoRefundableMinor",
@@ -2228,6 +2232,64 @@
           "notSafe",
           "subjectId",
           "undoUntil"
+        ],
+        "type" : "object"
+      },
+      "AiAiStateState" : {
+        "properties" : {
+          "configured" : {
+            "type" : "boolean"
+          },
+          "day" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lostRows" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "month" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "providers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProviderState"
+            },
+            "type" : "array"
+          },
+          "rateMilli" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reservesMicroUsd" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "running" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "serper" : {
+            "$ref" : "#/components/schemas/SerperState"
+          }
+        },
+        "required" : [
+          "configured",
+          "day",
+          "enabled",
+          "lostRows",
+          "model",
+          "month",
+          "providers",
+          "rateMilli",
+          "reservesMicroUsd",
+          "running",
+          "serper"
         ],
         "type" : "object"
       },
@@ -7065,6 +7127,28 @@
         ],
         "type" : "object"
       },
+      "CreateRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "locale" : {
+            "maxLength" : 8,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/CreateOrderRequest"
+          }
+        },
+        "required" : [
+          "email",
+          "order"
+        ],
+        "type" : "object"
+      },
       "CreateThreadRequest" : {
         "properties" : {
           "attachmentUrl" : {
@@ -8576,6 +8660,19 @@
         ],
         "type" : "object"
       },
+      "EmailRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "email"
+        ],
+        "type" : "object"
+      },
       "EndpointRequest" : {
         "properties" : {
           "endpoint" : {
@@ -8584,6 +8681,25 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "EnterRequest" : {
+        "properties" : {
+          "phoneEnd" : {
+            "maxLength" : 8,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "token" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "phoneEnd",
+          "token"
+        ],
         "type" : "object"
       },
       "EntryDto" : {
@@ -9824,6 +9940,51 @@
         ],
         "type" : "object"
       },
+      "GuestContactDto" : {
+        "properties" : {
+          "canChangeEmail" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "letterAt" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "letterStatus" : {
+            "enum" : [
+              "PENDING",
+              "SENT",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "canChangeEmail",
+          "email",
+          "letterAt",
+          "letterStatus"
+        ],
+        "type" : "object"
+      },
+      "GuestEmailRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "email"
+        ],
+        "type" : "object"
+      },
       "Hit" : {
         "properties" : {
           "snippet" : {
@@ -10722,7 +10883,8 @@
               "SITE",
               "MINIAPP",
               "PAYMENT",
-              "SYSTEM"
+              "SYSTEM",
+              "MAIL"
             ],
             "type" : "string"
           },
@@ -11376,6 +11538,112 @@
               "type" : "string"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MailMailerSent" : {
+        "properties" : {
+          "badAddress" : {
+            "type" : "boolean"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "badAddress",
+          "error",
+          "ok"
+        ],
+        "type" : "object"
+      },
+      "MailMailerStatus" : {
+        "properties" : {
+          "broken" : {
+            "type" : "boolean"
+          },
+          "configured" : {
+            "type" : "boolean"
+          },
+          "failed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "lastSentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "resend" : {
+            "$ref" : "#/components/schemas/MailResendAccountView"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "waiting" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "broken",
+          "configured",
+          "failed",
+          "from",
+          "lastError",
+          "lastSentAt",
+          "resend",
+          "source",
+          "waiting"
+        ],
+        "type" : "object"
+      },
+      "MailResendAccountView" : {
+        "properties" : {
+          "broken" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "problemAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "problemText" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "broken",
+          "from",
+          "problem",
+          "problemAt",
+          "problemText"
+        ],
+        "type" : "object"
+      },
+      "MailboxRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -12732,6 +13000,32 @@
         ],
         "type" : "object"
       },
+      "Offer" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "maxPerProduct" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxUnits" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "payWithinMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "enabled",
+          "maxPerProduct",
+          "maxUnits",
+          "payWithinMinutes"
+        ],
+        "type" : "object"
+      },
       "Online" : {
         "properties" : {
           "at" : {
@@ -13252,6 +13546,9 @@
             },
             "type" : "array"
           },
+          "guest" : {
+            "type" : "boolean"
+          },
           "id" : {
             "type" : "string"
           },
@@ -13349,6 +13646,7 @@
           "deliveryMethod",
           "exchangeOfId",
           "exchangeOrderIds",
+          "guest",
           "id",
           "itemsCount",
           "lines",
@@ -16912,6 +17210,19 @@
         ],
         "type" : "object"
       },
+      "ResendRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RestoreRequest" : {
         "properties" : {
           "entityId" : {
@@ -17266,7 +17577,7 @@
             "type" : "boolean"
           },
           "status" : {
-            "$ref" : "#/components/schemas/Status"
+            "$ref" : "#/components/schemas/SiteSiteRevalidatorStatus"
           }
         },
         "required" : [
@@ -18235,6 +18546,31 @@
         ],
         "type" : "object"
       },
+      "SiteSiteRevalidatorStatus" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "lastErrorAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lastSuccessAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "enabled",
+          "lastError",
+          "lastErrorAt",
+          "lastSuccessAt"
+        ],
+        "type" : "object"
+      },
       "SitemapCategory" : {
         "properties" : {
           "slug" : {
@@ -18874,64 +19210,6 @@
         ],
         "type" : "object"
       },
-      "State" : {
-        "properties" : {
-          "configured" : {
-            "type" : "boolean"
-          },
-          "day" : {
-            "$ref" : "#/components/schemas/Money"
-          },
-          "enabled" : {
-            "type" : "boolean"
-          },
-          "lostRows" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "model" : {
-            "type" : "string"
-          },
-          "month" : {
-            "$ref" : "#/components/schemas/Money"
-          },
-          "providers" : {
-            "items" : {
-              "$ref" : "#/components/schemas/ProviderState"
-            },
-            "type" : "array"
-          },
-          "rateMilli" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "reservesMicroUsd" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "running" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "serper" : {
-            "$ref" : "#/components/schemas/SerperState"
-          }
-        },
-        "required" : [
-          "configured",
-          "day",
-          "enabled",
-          "lostRows",
-          "model",
-          "month",
-          "providers",
-          "rateMilli",
-          "reservesMicroUsd",
-          "running",
-          "serper"
-        ],
-        "type" : "object"
-      },
       "Stats" : {
         "properties" : {
           "locales" : {
@@ -18950,31 +19228,6 @@
         "required" : [
           "locales",
           "texts"
-        ],
-        "type" : "object"
-      },
-      "Status" : {
-        "properties" : {
-          "enabled" : {
-            "type" : "boolean"
-          },
-          "lastError" : {
-            "type" : "string"
-          },
-          "lastErrorAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "lastSuccessAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "enabled",
-          "lastError",
-          "lastErrorAt",
-          "lastSuccessAt"
         ],
         "type" : "object"
       },
@@ -23852,6 +24105,16 @@
         ],
         "type" : "object"
       },
+      "TestRequest" : {
+        "properties" : {
+          "to" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "TextCounts" : {
         "properties" : {
           "done" : {
@@ -27853,7 +28116,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/State"
+                  "$ref" : "#/components/schemas/AiAiStateState"
                 }
               }
             },
@@ -30916,6 +31179,185 @@
         ]
       }
     },
+    "/api/admin/mail" : {
+      "delete" : {
+        "operationId" : "AdminMailController_disconnectMailbox",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Forget the mailbox entered here; the server's own one (MAIL_*), if any, is used again",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
+      "get" : {
+        "operationId" : "AdminMailController_mailStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Is the mailbox set up, letters waiting and given up, the last error",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminMailController_connectMailbox",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MailboxRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Write from this mailbox: signs in to the mail server and, when it lets in, stores the password encrypted",
+        "tags" : [
+          "Admin Mail"
+        ]
+      }
+    },
+    "/api/admin/mail/resend" : {
+      "delete" : {
+        "operationId" : "AdminMailController_disconnectResend",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Forget the Resend key; letters go from the shop's mailbox",
+        "tags" : [
+          "Admin Mail"
+        ]
+      },
+      "put" : {
+        "operationId" : "AdminMailController_connectResend",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted",
+        "tags" : [
+          "Admin Mail"
+        ]
+      }
+    },
+    "/api/admin/mail/test" : {
+      "post" : {
+        "operationId" : "AdminMailController_sendTestMail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TestRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailMailerSent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer",
+        "tags" : [
+          "Admin Mail"
+        ]
+      }
+    },
     "/api/admin/metrics/customers" : {
       "get" : {
         "operationId" : "AdminMetricsController_customers",
@@ -33393,6 +33835,133 @@
         "summary" : "Give the order a gift case: the server draws a prize now among the case prizes in stock (added at price 0); the customer opens it once the order is paid",
         "tags" : [
           "Admin Orders"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/guest" : {
+      "get" : {
+        "operationId" : "AdminGuestOrderController_contact",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The address and how the last letter is doing",
+        "tags" : [
+          "Admin Guest Order"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/guest/email" : {
+      "put" : {
+        "operationId" : "AdminGuestOrderController_changeEmail",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuestEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Another address: the old link stops working, a new one is sent",
+        "tags" : [
+          "Admin Guest Order"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/guest/letter" : {
+      "post" : {
+        "operationId" : "AdminGuestOrderController_sendLink",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "close",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Send the link again; close=true closes the old link first",
+        "tags" : [
+          "Admin Guest Order"
         ]
       }
     },
@@ -37382,7 +37951,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Status"
+                  "$ref" : "#/components/schemas/SiteSiteRevalidatorStatus"
                 }
               }
             },
@@ -43778,6 +44347,564 @@
         ]
       }
     },
+    "/api/guest/orders" : {
+      "post" : {
+        "operationId" : "GuestOrderController_create",
+        "parameters" : [
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Place an order without signing in; the answer sets the cookie that opens it",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}" : {
+      "get" : {
+        "operationId" : "GuestOrderController_order",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The order; 403 GUEST_SESSION_REQUIRED when this browser has not opened it",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/cancel" : {
+      "post" : {
+        "operationId" : "GuestOrderController_cancel",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelOrderRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel an unpaid order with an optional reason",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/cancel-request" : {
+      "post" : {
+        "operationId" : "GuestOrderController_cancelRequest",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelOrderRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ask to cancel a paid order; the reason is required",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/contact" : {
+      "get" : {
+        "operationId" : "GuestOrderController_contact",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Where the letters go and whether the last one was sent",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/email" : {
+      "put" : {
+        "operationId" : "GuestOrderController_correctEmail",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Correct a mistyped address: only in the browser of the checkout, until the order is paid",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/letter" : {
+      "post" : {
+        "operationId" : "GuestOrderController_sendAgain",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestContactDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send the letter with the link again (once a minute)",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/messages" : {
+      "get" : {
+        "operationId" : "GuestOrderController_messages",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "before",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderMessageDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Chat messages, newest page first (use before= to load older ones)",
+        "tags" : [
+          "Guest orders"
+        ]
+      },
+      "post" : {
+        "operationId" : "GuestOrderController_sendMessage",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderMessageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Write to the shop",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/messages/read" : {
+      "post" : {
+        "operationId" : "GuestOrderController_markRead",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Mark the shop's messages as read",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/payment" : {
+      "post" : {
+        "operationId" : "GuestOrderPaymentController_startPayment",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A monobank payment page for what is due; it always returns to the site",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/payment/refresh" : {
+      "post" : {
+        "operationId" : "GuestOrderPaymentController_refreshPayment",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ask monobank for the latest payment status now and return the order",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/receipts" : {
+      "get" : {
+        "operationId" : "GuestOrderPaymentController_receipts",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReceiptDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Payment receipts of the order with short-lived signed download links",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/session" : {
+      "post" : {
+        "operationId" : "GuestOrderController_enter",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EnterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Open the order in this browser: the link's token and the last 4 digits of the phone",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
+    "/api/guest/orders/{id}/uploads" : {
+      "post" : {
+        "operationId" : "GuestOrderController_upload",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [
+                  "file"
+                ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Upload a chat attachment",
+        "tags" : [
+          "Guest orders"
+        ]
+      }
+    },
     "/api/me" : {
       "get" : {
         "operationId" : "MeController_me",
@@ -46387,6 +47514,27 @@
         ]
       }
     },
+    "/api/public/guest-checkout" : {
+      "get" : {
+        "operationId" : "PublicOrderLimitsController_guestCheckout",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Offer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether an order may be placed without signing in, and its limits",
+        "tags" : [
+          "Public"
+        ]
+      }
+    },
     "/api/public/order-limits" : {
       "get" : {
         "operationId" : "PublicOrderLimitsController_limits",
@@ -46911,6 +48059,10 @@
       "name" : "Admin Order Seller"
     },
     {
+      "description" : "The mailbox the shop writes to customers from",
+      "name" : "Admin Mail"
+    },
+    {
       "description" : "Categories, brands, characteristics, schema, cards",
       "name" : "Admin Catalog"
     },
@@ -46977,6 +48129,10 @@
     {
       "description" : "Review moderation",
       "name" : "Admin reviews"
+    },
+    {
+      "description" : "The contact of an order placed without signing in",
+      "name" : "Admin Guest Order"
     },
     {
       "description" : "Customer support threads (questions not tied to an order)",
@@ -47101,6 +48257,10 @@
     {
       "description" : "Task center tabs, dashboard widget, mark of the manual way",
       "name" : "Admin AI tasks"
+    },
+    {
+      "description" : "Ordering without signing in: one cookie opens one order",
+      "name" : "Guest orders"
     },
     {
       "description" : "Admin sign-in with 2FA",

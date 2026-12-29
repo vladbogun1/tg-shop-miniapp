@@ -3,11 +3,9 @@ package com.maxsolch.shop.order.app;
 import com.maxsolch.shop.order.domain.OrderEvents;
 
 import com.maxsolch.shop.order.domain.Order;
-import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.jobs.Workers;
-import com.maxsolch.shop.platform.util.Texts;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +35,8 @@ import java.util.function.Consumer;
  * status or tracking number that arrived meanwhile. What the notifiers learn (the ids of the order card and of the
  * «К ОТПРАВКЕ» card) is written back afterwards by targeted UPDATEs of those columns only.
  *
+ * <p>A guest's letters are not here: {@link GuestLetterListener} queues them in the transaction of the change.
+ *
  * <p>Failures are contained: {@link OrderSellerNotifier} and {@link OrderCustomerNotifier} already swallow Telegram errors, and the
  * listener runs after commit, so nothing here can roll back the order the customer just placed.
  */
@@ -50,6 +50,7 @@ public class OrderNotificationListener {
     private final EntityManager entityManager;
     private final OrderSellerNotifier seller;
     private final OrderCustomerNotifier customer;
+    private final CustomerNews news;
     private final TransactionTemplate newTx;
     private final Executor executor;
 
@@ -71,6 +72,7 @@ public class OrderNotificationListener {
         this.entityManager = entityManager;
         this.seller = seller;
         this.customer = customer;
+        this.news = new CustomerNews(customer);
         // REQUIRES_NEW: run inline (tests), the publisher's finished transaction is still bound to the thread.
         this.newTx = new TransactionTemplate(txManager);
         this.newTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -89,10 +91,7 @@ public class OrderNotificationListener {
     public void onCreated(OrderEvents.Created event) {
         withOrder(event.orderId(), order -> {
             seller.onNewOrder(order);
-            // The replacement of an exchange is announced by onExchanged (one message, not two).
-            if (order.getExchangeOfOrderId() == null) {
-                customer.notifyCustomerStatus(order);
-            }
+            tellCustomer(order, event);
         });
     }
 
@@ -100,7 +99,7 @@ public class OrderNotificationListener {
     public void onStatusChanged(OrderEvents.StatusChanged event) {
         withOrder(event.orderId(), order -> {
             seller.onStatusChanged(order);
-            customer.notifyCustomerStatus(order);
+            tellCustomer(order, event);
             reconcileDispatch(order);
         });
     }
@@ -112,9 +111,7 @@ public class OrderNotificationListener {
             // appears again only when the order goes straight to APPROVED.
             seller.onStatusChanged(order);
             reconcileDispatch(order);
-            if (event.notifyCustomer()) {
-                customer.notifyCustomerExchange(order, event.givenSummary());
-            }
+            tellCustomer(order, event);
         });
     }
 
@@ -138,23 +135,20 @@ public class OrderNotificationListener {
     public void onReturned(OrderEvents.Returned event) {
         withOrder(event.orderId(), order -> {
             refreshDispatch(order);
-            if (event.notifyCustomer()) {
-                customer.notifyCustomerReturn(order, event.itemsSummary(), event.refundMinor());
-            }
+            tellCustomer(order, event);
         });
     }
 
     @OnCommitted
     public void onGiftCasePromo(OrderEvents.GiftCasePromoIssued event) {
-        withOrder(event.orderId(), order -> customer.notifyCustomerCasePromo(
-                order, event.code(), event.percent(), event.amountMinor(), event.expiresAt()));
+        withOrder(event.orderId(), order -> tellCustomer(order, event));
     }
 
     @OnCommitted
     public void onPaymentReceived(OrderEvents.PaymentReceived event) {
         withOrder(event.orderId(), order -> {
             seller.onPaymentReceived(order, event.amountMinor());
-            customer.onPaymentReceived(order, event.amountMinor());
+            tellCustomer(order, event);
             refreshDispatch(order);
         });
     }
@@ -168,10 +162,7 @@ public class OrderNotificationListener {
                 // The channel card prints the ТТН and the address — re-post it with the fix.
                 seller.onStatusChanged(order);
             }
-            if (!event.notifyCustomer()) {
-                return;
-            }
-            customerNote(order, event).run();
+            tellCustomer(order, event);
         });
     }
 
@@ -182,43 +173,24 @@ public class OrderNotificationListener {
 
     @OnCommitted
     public void onCancelRequestResolved(OrderEvents.CancelRequestResolved event) {
-        withOrder(event.orderId(), order -> customer.notifyCustomerCancelRequest(order, event.approved()));
+        withOrder(event.orderId(), order -> tellCustomer(order, event));
     }
 
     @OnCommitted
     public void onChatMessage(OrderEvents.ChatMessagePosted event) {
         withOrder(event.orderId(), order -> {
             if (event.fromAdmin()) {
-                // The whole text: the one-line preview would lose the line breaks of payment details.
-                customer.onAdminChatMessage(order, Texts.blankToNull(event.text()) == null ? event.preview() : event.text());
+                tellCustomer(order, event);
             } else {
                 seller.onCustomerChatMessage(order, event.preview());
             }
         });
     }
 
-    /** What the customer is told about an edit; a switch EXPRESSION, so a new {@code EditKind} cannot be forgotten. */
-    private Runnable customerNote(Order order, OrderEvents.Edited event) {
-        return switch (event.kind()) {
-            case GIFT -> () -> customer.notifyCustomerGift(
-                    order, event.productTitle(), event.variantName(), event.quantity());
-            case GIFT_CASE -> () -> customer.notifyCustomerGiftCase(order);
-            case DISCOUNT -> () -> {
-                if (order.getDiscountMinor() > 0) {
-                    customer.notifyCustomerDiscount(order);
-                }
-            };
-            // A paid order that now costs more: TopUpNoticeJobs sends «Потрібна доплата» once the edits are over.
-            case COMPOSITION -> () -> {
-                if (OrderMoney.topUpNotice(order) == null) {
-                    customer.notifyCustomerOrderChanged(order);
-                }
-            };
-            case REPLACED, REMOVED -> () -> customer.notifyCustomerItemTaken(order, event);
-            case TRACKING -> () -> customer.notifyCustomerTracking(order);
-            // dispatch card refresh only
-            case DETAILS, SILENT -> () -> { };
-        };
+    private void tellCustomer(Order order, OrderEvents.ForCustomer event) {
+        if (!order.isGuest()) {
+            news.tell(order, event);
+        }
     }
 
     /**

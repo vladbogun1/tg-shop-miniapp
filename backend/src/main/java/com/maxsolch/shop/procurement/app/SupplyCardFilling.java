@@ -13,7 +13,7 @@ import com.maxsolch.shop.platform.jobs.Workers;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Made;
-import com.maxsolch.shop.procurement.domain.SupplyCards.Offer;
+import com.maxsolch.shop.procurement.domain.SupplyCards.CardAnswer;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Work;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
@@ -148,7 +148,7 @@ class SupplyCardFilling {
         return m.filledWith(listed ? found : found.stream().limit(FOUND_PHOTOS).toList());
     }
 
-    private CardImportItem item(Product p, CardGroup g, SupplyDetails d, Offer o) {
+    private CardImportItem item(Product p, CardGroup g, SupplyDetails d, CardAnswer o) {
         String specs = blank(p.getSpecsJson()) || "{}".equals(p.getSpecsJson()) ? values.value(SupplyEdit.CARD_SPECS, g, d) : "";
         boolean typed = d.said().said(Facts.card(g.key()), SupplyEdit.CARD_SPECS.field()) != null;
         String text = blank(p.getDescription()) ? values.value(SupplyEdit.CARD_TEXT, g, d) : p.getDescription();

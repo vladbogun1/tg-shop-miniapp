@@ -1,7 +1,7 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.OcrPage.Abilities;
 import com.maxsolch.shop.procurement.domain.evidence.OcrPage.Word;
 import com.maxsolch.shop.procurement.domain.evidence.Reading.Block;
@@ -41,7 +41,7 @@ class ReviewTest {
     private static final VariantParser PARSER = new VariantParser(DICTIONARY);
     private static final UUID BLACK = new UUID(0, 1);
     private static final UUID WHITE = new UUID(0, 2);
-    private static final List<Offer> SHOP = List.of(offer(BLACK, "Мышь ZQ4 Pro чёрная"), offer(WHITE, "Мышь ZQ4 Pro белая"));
+    private static final List<ShopItem> SHOP = List.of(offer(BLACK, "Мышь ZQ4 Pro чёрная"), offer(WHITE, "Мышь ZQ4 Pro белая"));
 
     private final Map<String, Block> closer = new HashMap<>();
     private final List<Overlap> overlaps = new ArrayList<>();
@@ -368,8 +368,8 @@ class ReviewTest {
         return new Block(k, raw == null ? amount : raw, null, null, null, null, null, null, null, null, null, null, amount, "¥", null, null, false, false);
     }
 
-    private static Offer offer(UUID id, String title) {
-        return new Offer(id, null, PARSER.offer(title, null), false);
+    private static ShopItem offer(UUID id, String title) {
+        return new ShopItem(id, null, PARSER.offer(title, null), false);
     }
 
     private static Dictionary dictionary() {

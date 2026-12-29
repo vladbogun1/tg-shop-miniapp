@@ -2,7 +2,7 @@ package com.maxsolch.shop.procurement.domain.evidence;
 
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Candidate;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Match;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Outcome;
 import com.maxsolch.shop.procurement.domain.evidence.Proof.Status;
 import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
@@ -23,7 +23,7 @@ import java.util.TreeSet;
 record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name, Field asks, Proof productProof, Set<String> differs) {
 
     /** The tools that do not change from line to line. */
-    record Tools(VariantParser parser, CatalogMatcher matcher, List<Offer> offers, Map<String, Remembered> memory, Long supplier) {
+    record Tools(VariantParser parser, CatalogMatcher matcher, List<ShopItem> offers, Map<String, Remembered> memory, Long supplier) {
 
         Tools of(Long supplierId) {
             return new Tools(parser, matcher, offers, memory, supplierId);

@@ -19,14 +19,14 @@ public final class CatalogMatcher {
     private static final int SHOWN = 8;
 
     /** @param facts {@link VariantParser#offer} of the title and the variant name */
-    public record Offer(UUID productId, UUID variantId, ParsedVariant facts, boolean archived) {
+    public record ShopItem(UUID productId, UUID variantId, ParsedVariant facts, boolean archived) {
     }
 
     /**
      * @param missing what the candidate says and the line does not: to be asked
      * @param doubts  words one side has and the other has not; they forbid an automatic choice, not the candidate
      */
-    public record Candidate(Offer offer, Set<Feature> missing, Set<String> doubts, int score) {
+    public record Candidate(ShopItem offer, Set<Feature> missing, Set<String> doubts, int score) {
 
         boolean exact() {
             return missing.isEmpty() && doubts.isEmpty();
@@ -45,7 +45,7 @@ public final class CatalogMatcher {
     /** @param question what to ask, null for EXACT */
     public record Match(Outcome outcome, List<Candidate> candidates, List<Candidate> near, QuestionCode question) {
 
-        public Offer exact() {
+        public ShopItem exact() {
             return outcome == Outcome.EXACT ? candidates.getFirst().offer() : null;
         }
     }
@@ -56,10 +56,10 @@ public final class CatalogMatcher {
         this.dictionary = dictionary;
     }
 
-    public Match match(ParsedVariant line, List<Offer> offers) {
+    public Match match(ParsedVariant line, List<ShopItem> offers) {
         List<Candidate> fit = new ArrayList<>();
         List<Candidate> near = new ArrayList<>();
-        for (Offer o : offers) {
+        for (ShopItem o : offers) {
             int score = score(line, o.facts());
             if (score > 0) {
                 (contradicts(line, o.facts()) ? near : fit).add(compare(line, o));
@@ -80,7 +80,7 @@ public final class CatalogMatcher {
     }
 
     /** How close the two are, whether they contradict each other or not. */
-    public Candidate compare(ParsedVariant line, Offer o) {
+    public Candidate compare(ParsedVariant line, ShopItem o) {
         return new Candidate(o, missing(line, o.facts()), doubts(line, o.facts()), score(line, o.facts()));
     }
 

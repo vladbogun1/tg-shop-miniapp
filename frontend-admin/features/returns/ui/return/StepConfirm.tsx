@@ -66,7 +66,7 @@ export function StepConfirm({ w }: { w: ReturnWizard }) {
         onChange={(e) => w.setNote(e.target.value)}
         maxLength={500}
       />
-      <Toggle checked={w.notify} onChange={w.setNotify} label="Сообщить покупателю в Telegram" />
+      <Toggle checked={w.notify} onChange={w.setNotify} label="Сообщить покупателю" />
     </div>
   );
 }

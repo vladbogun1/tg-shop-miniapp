@@ -1,6 +1,6 @@
 ---
 title: Delivery and Payment
-updated: 2026-11-12
+updated: 2026-12-28
 status: approved
 ---
 
@@ -14,7 +14,7 @@ status: approved
 - **to a parcel locker** — for small parcels: a locker only takes a parcel up to a certain weight and size (the limit is shown on the map); a bigger one we will offer to send to a branch;
 - **by courier to your address** — street, building and flat (if this option is available at checkout).
 
-We ship within **1–2 business days** after the order is confirmed; on average, a parcel takes 1–3 days to arrive. The tracking number (TTN) will appear in your account and will also be sent to you by the Telegram bot, where you can also see where the parcel is now. When the parcel arrives at the branch or locker, the bot will let you know.
+We ship within **1–2 business days** after the order is confirmed; on average, a parcel takes 1–3 days to arrive. The tracking number (TTN) will appear in your account and will also be sent to you by the Telegram bot, where you can also see where the parcel is now. When the parcel arrives at the branch or locker, the bot will let you know. If you ordered without signing in, the same updates come by e-mail and are shown on the order page opened by the link in the e-mail.
 
 Shipping is **not part of the order total**: you pay it separately to Nova Poshta on receipt, at their rates — the shop does not take this money. An approximate shipping price is shown at checkout; the final one is calculated by Nova Poshta. If you pay part of the amount on receipt, Nova Poshta also charges its own fee for transferring that money. Exceptions, if any, are stated in the payment method description.
 
@@ -51,9 +51,9 @@ The payment options are the same on the website and in the Telegram bot. Which o
 
 ### Payment deadline
 
-- An order paid online must be paid **within 24 hours** of placing it. If payment is not received, the order is canceled automatically.
+- An order paid online must be paid **within 24 hours** of placing it, or **within one hour** if you ordered without signing in. If payment is not received, the order is canceled automatically.
 - If you closed the payment page or the payment failed, pay for the order again using the “Pay” button on the order page in your account — with the same card or a different one.
-- After payment, the manager checks that the goods are in stock and confirms the order. The payment and order status are shown in your account, and the Telegram bot will send you a notification.
+- After payment, the manager checks that the goods are in stock and confirms the order. The payment and order status are shown in your account, and the Telegram bot will send you a notification. For an order placed without signing in, see the order page and the e-mail.
 
 ### Refunds
 

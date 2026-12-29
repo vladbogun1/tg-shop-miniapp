@@ -4,7 +4,7 @@ import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopCard;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Candidate;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Match;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.Dictionary;
 import com.maxsolch.shop.procurement.domain.evidence.ParsedVariant;
 import com.maxsolch.shop.procurement.domain.evidence.VariantParser;
@@ -31,13 +31,13 @@ class SupplyOffers {
     }
 
     /** Archived cards too: what the shop no longer shows is still not a new product. */
-    List<Offer> of(List<ShopCard> cards) {
-        List<Offer> out = new ArrayList<>();
+    List<ShopItem> of(List<ShopCard> cards) {
+        List<ShopItem> out = new ArrayList<>();
         for (ShopCard c : cards) {
             if (c.variants().isEmpty()) {
-                out.add(new Offer(c.id(), null, parser.offer(c.title(), null), c.archived()));
+                out.add(new ShopItem(c.id(), null, parser.offer(c.title(), null), c.archived()));
             }
-            c.variants().forEach(v -> out.add(new Offer(c.id(), v.id(), parser.offer(c.title(), v.name()), c.archived())));
+            c.variants().forEach(v -> out.add(new ShopItem(c.id(), v.id(), parser.offer(c.title(), v.name()), c.archived())));
         }
         return out;
     }
@@ -51,11 +51,11 @@ class SupplyOffers {
         return parser.line(title, variant);
     }
 
-    Set<String> differences(ParsedVariant line, Offer o) {
+    Set<String> differences(ParsedVariant line, ShopItem o) {
         return matcher.differences(line, o.facts());
     }
 
-    Candidate compare(ParsedVariant line, Offer o) {
+    Candidate compare(ParsedVariant line, ShopItem o) {
         return matcher.compare(line, o);
     }
 

@@ -43,6 +43,9 @@ class OrderTopUpChange {
         if (due <= 0) {
             throw new DomainException.BadRequest(OrderError.TOPUP_NOT_DUE);
         }
+        if (mode == OrderTopUp.Mode.ON_DELIVERY && order.isGuest()) {
+            throw new DomainException.BadRequest(OrderError.GUEST_NO_ON_DELIVERY);
+        }
         String way = switch (mode) {
             case ONLINE -> {
                 order.collectBalanceOnDelivery(false);

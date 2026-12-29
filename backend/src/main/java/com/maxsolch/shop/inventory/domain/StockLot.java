@@ -59,11 +59,11 @@ public class StockLot {
     @Column(name = "batch_item_id")
     private Long batchItemId;
 
-    /** The receipt that put these units on the shelf; unique, so one receipt never makes two lots (V119). */
+    /** The receipt that put these units on the shelf; unique, so one receipt never makes two lots (V123). */
     @Column(name = "receipt_unit_id")
     private Long receiptUnitId;
 
-    /** The lot this one was split from: it is sold in that lot's turn (V119); null = its own. */
+    /** The lot this one was split from: it is sold in that lot's turn (V123); null = its own. */
     @Column(name = "fifo_origin_id")
     private Long fifoOriginId;
 

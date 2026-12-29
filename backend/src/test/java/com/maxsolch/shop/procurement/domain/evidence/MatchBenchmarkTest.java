@@ -1,7 +1,7 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Match;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Outcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -33,7 +33,7 @@ class MatchBenchmarkTest {
         Dictionary dictionary = CatalogMatcherTest.dictionary();
         VariantParser parser = new VariantParser(dictionary);
         CatalogMatcher matcher = new CatalogMatcher(dictionary);
-        List<Offer> offers = rows(dir.resolve("offers.tsv")).stream().map(r -> new Offer(UUID.fromString(r[0]),
+        List<ShopItem> offers = rows(dir.resolve("offers.tsv")).stream().map(r -> new ShopItem(UUID.fromString(r[0]),
                 r[1] == null ? null : UUID.fromString(r[1]), parser.offer(r[2], r[3]), "1".equals(r[4]))).toList();
         Map<Outcome, Integer> count = new EnumMap<>(Outcome.class);
         List<String> report = new ArrayList<>();

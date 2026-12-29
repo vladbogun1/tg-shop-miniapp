@@ -129,8 +129,8 @@ public class OrderEditing {
         return saved;
     }
 
-    /** «Сообщили» is written only about a customer the bot can write to. */
+    /** «Сообщили» is written only about a customer the shop can write to (Telegram, a guest's e-mail). */
     private static boolean reachable(Order order) {
-        return order.getTgUserId() != null && order.getTgUserId() > 0;
+        return order.isGuest() || (order.getTgUserId() != null && order.getTgUserId() > 0);
     }
 }

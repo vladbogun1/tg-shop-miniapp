@@ -1,5 +1,5 @@
 /**
- * GET /pay-return?order=<id>&embedded=1 (also /ru/…, /en/…) — where monobank sends the payment
+ * GET /pay-return?order=<id>&embedded=1[&guest=1] (also /ru/…, /en/…) — where monobank sends the payment
  * frame (PaymentModal, `displayType: "iframe"`) after the customer has paid.
  *
  * It is shown INSIDE that frame, so it is a bare HTML document from a route handler rather than a
@@ -14,6 +14,7 @@
  */
 import { notFound } from "next/navigation";
 import { localePath, makeT } from "@/i18n";
+import { guestOrderPath, orderPath } from "@/lib/order-paths";
 import { isLocale, LOCALE_TAG } from "@shop/core/i18n";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +34,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ locale: 
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = makeT(locale);
-  const raw = new URL(req.url).searchParams.get("order") ?? "";
+  const sp = new URL(req.url).searchParams;
+  const raw = sp.get("order") ?? "";
   const order = ORDER_ID.test(raw) ? raw : "";
   const orderPage = order
-    ? localePath(locale, `/account/orders/${order}`) + "?payment=return"
+    ? localePath(locale, (sp.get("guest") === "1" ? guestOrderPath : orderPath)(order)) + "?payment=return"
     : localePath(locale, "/account");
 
   const html = `<!doctype html>

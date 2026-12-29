@@ -12,6 +12,7 @@ import { useCaseMoney, useCaseRules } from "@/features/gift/view/OrderGiftCase";
 import { type CartLine } from "@/features/cart";
 import { useCheckoutT } from "@/i18n/checkout";
 import { useI18n } from "@/i18n/context";
+import { useGuestT } from "@/i18n/guest-order";
 import { Image } from "@/lib/image";
 import { useFmt } from "@/lib/use-fmt";
 import { type usePromoPreview } from "./PromoField";
@@ -42,6 +43,8 @@ interface Props {
   tab: DeliveryTab;
   /** «≈ N ₴» Новой почты, если есть. */
   estimate: NpEstimateResponse | null;
+  /** Ordering without signing in: the time to pay and the (valid) address of the letters. */
+  guest: { payWithinMinutes: number; email: string | null } | null;
 }
 
 export function SummaryPanel(p: Props) {
@@ -109,13 +112,14 @@ export function SummaryPanel(p: Props) {
           </div>
         )}
         <PromoProblem code={promoCode} promo={promo} />
-        <SubmitError message={p.submitError} limitCode={p.limitCode} />
+        <GuestNotes guest={p.guest} />
+        <SubmitError message={p.submitError} limitCode={p.guest ? null : p.limitCode} />
         <Button type="submit" variant="accent" size="lg" fullWidth loading={p.submitting}>
           {p.submitLabel}
         </Button>
         {dueNow > 0 && (
           <p className="-mt-1 text-center text-[12px] font-semibold text-[var(--muted)]">
-            {t("checkout.submitHint", { amount: fmt.money(dueNow, currency) })}
+            <SubmitHint amount={fmt.money(dueNow, currency)} minutes={p.guest?.payWithinMinutes} />
           </p>
         )}
         <p className="text-center text-[12px] font-medium text-[var(--muted)]">
@@ -126,6 +130,23 @@ export function SummaryPanel(p: Props) {
         </p>
       </div>
     </aside>
+  );
+}
+
+function SubmitHint({ amount, minutes }: { amount: string; minutes?: number }) {
+  const t = useGuestT();
+  return minutes ? t("guest.submitHint", { amount, minutes }) : t("checkout.submitHint", { amount });
+}
+
+/** The address in full right above the button: the last chance to notice a typo in it. */
+function GuestNotes({ guest }: { guest: Props["guest"] }) {
+  const t = useGuestT();
+  if (!guest) return null;
+  return (
+    <div className="flex flex-col gap-1.5 text-[12px] font-medium text-[var(--muted)]">
+      <p>{t("guest.summary.gifts")}</p>
+      {guest.email && <p className="font-semibold text-[var(--ink)] [overflow-wrap:anywhere]">{t("guest.summary.email", { email: guest.email })}</p>}
+    </div>
   );
 }
 

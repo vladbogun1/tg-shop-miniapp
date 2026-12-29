@@ -65,9 +65,13 @@ public final class OrderMoney {
 
     /**
      * Онлайн-заказ (у него есть срок оплаты), у которого онлайн-часть ещё не пришла. Остаток, который админ
-     * разрешил забрать наложкой (V80), отправку не блокирует.
+     * разрешил забрать наложкой (V80), отправку не блокирует. С гостем ни о чём не договариваются, поэтому у
+     * него считается любой долг онлайн-части — и у замены по обмену, где срока оплаты нет.
      */
     public static boolean onlinePaymentMissing(Order order) {
+        if (order.isGuest()) {
+            return amountDueMinor(order) > 0;
+        }
         return order.getPaymentDueAt() != null && amountDueMinor(order) > 0
                 && !(order.isBalanceOnDelivery() && order.isPaid());
     }

@@ -17,7 +17,7 @@ import java.time.Instant;
 
 /**
  * One line of a batch (V73): a product or one of its variants, how many were ordered and arrived. For a supply of the
- * new section it is a fact, not a plan: units of one price that came in one box (V119); what is still expected is
+ * new section it is a fact, not a plan: units of one price that came in one box (V123); what is still expected is
  * in {@link SupplyLine}.
  */
 @Getter

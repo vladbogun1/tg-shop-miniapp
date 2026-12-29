@@ -10,6 +10,7 @@ import { ChatText, ProductLinkCard } from "@shop/ui/chat";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { Image } from "@/lib/image";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 
 function OrderRef({ token }: { token: OrderToken }) {
@@ -27,11 +28,13 @@ export function ChatMessageText({ text }: { text: string }) {
   const { t, locale, href } = useI18n();
   const fmt = useFmt();
   const router = useRouter();
+  // Без входа списка заказов нет: номер остаётся текстом.
+  const { guest } = useOrderAccess();
   return (
     <ChatText
       text={text}
       texts={chatTexts(t)}
-      renderOrder={(token) => <OrderRef token={token} />}
+      renderOrder={(token) => (guest ? token.raw : <OrderRef token={token} />)}
       renderProduct={(link, fallback) => (
         <ProductLinkCard
           slug={link.product ?? ""}

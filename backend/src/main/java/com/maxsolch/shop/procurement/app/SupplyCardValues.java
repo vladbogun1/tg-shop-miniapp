@@ -8,7 +8,7 @@ import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopCard;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyCardLine;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyNewCard;
 import com.maxsolch.shop.procurement.domain.RetailPrice;
-import com.maxsolch.shop.procurement.domain.SupplyCards.Offer;
+import com.maxsolch.shop.procurement.domain.SupplyCards.CardAnswer;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Work;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyEdit;
@@ -60,7 +60,7 @@ class SupplyCardValues {
     }
 
     /** What of the AI may be used; null — nothing. */
-    Offer offer(String key, SupplyDetails d) {
+    CardAnswer offer(String key, SupplyDetails d) {
         return foreign(key, d) ? null : last(key, d);
     }
 
@@ -69,7 +69,7 @@ class SupplyCardValues {
      * photos are then of those goods too, so none of them is taken until the card is prepared again.
      */
     private boolean foreign(String key, SupplyDetails d) {
-        Offer o = last(key, d);
+        CardAnswer o = last(key, d);
         if (o == null) {
             return false;
         }
@@ -82,7 +82,7 @@ class SupplyCardValues {
                 && !letters(brand.value()).equals(letters(o.brand()));
     }
 
-    private static Offer last(String key, SupplyDetails d) {
+    private static CardAnswer last(String key, SupplyDetails d) {
         Work w = d.cards().works().get(key);
         return w == null ? null : w.offer();
     }
@@ -134,7 +134,7 @@ class SupplyCardValues {
             missing.add(SupplyEdit.CARD_SPECS);
         }
         Work w = d.cards().works().get(g.key());
-        Offer o = w == null ? null : w.offer();
+        CardAnswer o = w == null ? null : w.offer();
         return new SupplyNewCard(g.key(), null, members, values, typed, offers(o), offers(w == null ? null : w.previous()), w == null ? null : w.state(),
                 w == null || w.job() == null ? null : w.job().toString(), w == null ? null : w.error(), o == null || o.sources() == null ? List.of() : o.sources(),
                 o == null ? null : o.notes(), missing, titles.get(plain(values.get(SupplyEdit.CARD_TITLE))) > 1, foreign(g.key(), d),
@@ -147,13 +147,13 @@ class SupplyCardValues {
         return !known ? null : own.stream().mapToLong(l -> RetailPrice.suggested(Math.round(l.getNetUahMinor() / (double) l.getQtyOrdered()))).max().getAsLong();
     }
 
-    private Map<SupplyEdit, String> offers(Offer o) {
+    private Map<SupplyEdit, String> offers(CardAnswer o) {
         Map<SupplyEdit, String> out = new EnumMap<>(SupplyEdit.class);
         FIELDS.stream().filter(e -> !offered(e, o).isEmpty()).forEach(e -> out.put(e, offered(e, o)));
         return out;
     }
 
-    private String offered(SupplyEdit e, Offer o) {
+    private String offered(SupplyEdit e, CardAnswer o) {
         if (o == null) {
             return "";
         }

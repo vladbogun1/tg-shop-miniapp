@@ -2,6 +2,8 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.customer.app.CustomerFlags;
 import com.maxsolch.shop.order.domain.OrderError;
+import com.maxsolch.shop.order.domain.OrderGuest;
+import com.maxsolch.shop.order.infra.OrderGuardStore;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
@@ -16,10 +18,12 @@ public class PaymentEligibility {
 
     private final CustomerFlags flags;
     private final OrderPaymentOptions options;
+    private final OrderGuardStore orders;
 
-    public PaymentEligibility(CustomerFlags flags, OrderPaymentOptions options) {
+    public PaymentEligibility(CustomerFlags flags, OrderPaymentOptions options, OrderGuardStore orders) {
         this.flags = flags;
         this.options = options;
+        this.orders = orders;
     }
 
     /**
@@ -41,5 +45,16 @@ public class PaymentEligibility {
                 .ifPresent(o -> {
                     throw new DomainException.BadRequest(OrderError.ONLINE_PAYMENT_ONLY);
                 });
+    }
+
+    /**
+     * The same for a customer who is not signed in: a marked buyer who signed out is known by the phone of their
+     * earlier orders. 400 {@code GUEST_FULL_PAYMENT_ONLY}; the reason is not told, as with the mark itself.
+     */
+    public void requireGuestAllowed(String phone, OrderPaymentOptions.Option option) {
+        if ((option.requiresPrepayment() || option.onDelivery())
+                && orders.orderedWithPhone(flags.markedIds(), OrderGuest.phoneKey(phone))) {
+            throw new DomainException.BadRequest(OrderError.GUEST_FULL_PAYMENT_ONLY);
+        }
     }
 }

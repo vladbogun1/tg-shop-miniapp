@@ -50,7 +50,7 @@ final class V2Rules {
         RULES.put("A3", "rights by annotations only (neither api nor app calls AdminAccess.require*; a rule that depends on a request parameter is the exception)");
         RULES.put("N1", "Telegram and push only from notification and the named notifiers (TELEGRAM_USERS)");
         RULES.put("T3", "events are published through platform.tx.DomainEvents only (no ApplicationEventPublisher)");
-        RULES.put("T4", "listeners are @OnCommitted/@OnCompleted (no @TransactionalEventListener; @EventListener only for Spring's own events)");
+        RULES.put("T4", "listeners are @OnCommitted/@OnCompleted/@BeforeCommit (no @TransactionalEventListener; @EventListener only for Spring's own events)");
         RULES.put("T5", "an event is a type of <module>.domain (or platform), never of app/api/infra");
         RULES.put("K1", "no in-memory locks or concurrent collections (synchronized, locks, Concurrent*/CopyOnWrite* by declared or created type): locks live in the database");
         RULES.put("C1", "time through Clock and ShopZone, everywhere (no Instant.now(), ZoneId.of, Clock.system*, System.currentTimeMillis/nanoTime, new Date(), static ShopZone.of/DEFAULT)");
@@ -76,7 +76,7 @@ final class V2Rules {
      * would let any class pass by its name; a list does not.
      */
     private static final Set<String> TELEGRAM_USERS = Set.of(
-            "customer.app.WebLoginNotifier", "delivery.app.ShipmentNotifier", "order.app.OrderCustomerNotifier",
+            "customer.app.WebLoginNotifier", "order.app.OrderCustomerChannel",
             "preorder.app.PreorderNotifier", "staff.app.AdminSecurityNotifier");
 
     private static final String SPRING_VALUE = "org.springframework.beans.factory.annotation.Value";
@@ -563,6 +563,7 @@ final class V2Rules {
         boolean inTx = c.getPackageName().equals(root + ".platform.tx");
         String onCommitted = root + ".platform.tx.OnCommitted";
         String onCompleted = root + ".platform.tx.OnCompleted";
+        String beforeCommit = root + ".platform.tx.BeforeCommit";
         for (JavaMethod m : c.getMethods()) {
             if (!inTx && m.isAnnotatedWith("org.springframework.transaction.event.TransactionalEventListener")) {
                 out.add(new Violation("T4", from.module(), origin + "." + m.getName() + " is a raw @TransactionalEventListener"));
@@ -571,7 +572,7 @@ final class V2Rules {
             if (m.isAnnotatedWith("org.springframework.context.event.EventListener") && !springEvent) {
                 out.add(new Violation("T4", from.module(), origin + "." + m.getName() + " is an @EventListener of a project event"));
             }
-            if (m.isAnnotatedWith(onCommitted) || m.isAnnotatedWith(onCompleted)) {
+            if (m.isAnnotatedWith(onCommitted) || m.isAnnotatedWith(onCompleted) || m.isAnnotatedWith(beforeCommit)) {
                 for (JavaClass p : m.getRawParameterTypes()) {
                     Place to = placement.place(p);
                     if (placement.inProject(p) && to.layer() != Layer.DOMAIN && !to.module().equals(Placement.PLATFORM)) {

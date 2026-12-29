@@ -16,7 +16,7 @@ import { type Receipt, type ReceiptStatus } from "@shop/core/receipts";
 import { type OrderDetail } from "@shop/core/types";
 import { buttonClass } from "@shop/ui/button-styles";
 import { useI18n } from "@/i18n/context";
-import { api } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 import { tint } from "@shop/ui/tint";
 
@@ -27,6 +27,7 @@ const CHIP: Record<ReceiptStatus, string> = {
 };
 
 export function OrderReceipts({ order }: { order: OrderDetail }) {
+  const { api } = useOrderAccess();
   const { enabled, data } = useReceipts(order, api.receipts);
   if (!enabled || !data || data.length === 0) return null;
   return <ReceiptList list={data} currency={order.currency} />;

@@ -1,7 +1,7 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Match;
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Outcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -176,7 +176,7 @@ class CatalogMatcherTest {
 
     @Test
     void anArchivedCardIsShownButNotTaken() {
-        Offer old = new Offer(UUID.randomUUID(), null, parser.offer("ATK A9 Plus белая", null), true);
+        ShopItem old = new ShopItem(UUID.randomUUID(), null, parser.offer("ATK A9 Plus белая", null), true);
 
         assertThat(matcher.match(parser.line("ATK A9 Plus 白色", null), List.of(old)).outcome()).isEqualTo(Outcome.ASK);
     }
@@ -193,12 +193,12 @@ class CatalogMatcherTest {
     }
 
     private Match match(String title, String option, String... shop) {
-        List<Offer> offers = new ArrayList<>();
+        List<ShopItem> offers = new ArrayList<>();
         for (String s : shop) {
             String[] p = s.split(";");
             UUID id = UUID.randomUUID();
             names.put(id, s);
-            offers.add(new Offer(id, p.length > 1 ? UUID.randomUUID() : null, parser.offer(p[0], p.length > 1 ? p[1] : null), false));
+            offers.add(new ShopItem(id, p.length > 1 ? UUID.randomUUID() : null, parser.offer(p[0], p.length > 1 ? p[1] : null), false));
         }
         return matcher.match(parser.line(title, option), offers);
     }

@@ -27,9 +27,10 @@ class OrderNotificationListenerTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderSellerNotifier notifications = mock(OrderSellerNotifier.class);
+    private final OrderCustomerNotifier customer = mock(OrderCustomerNotifier.class);
     private final OrderNotificationListener listener =
             new OrderNotificationListener(orders, mock(EntityManager.class), notifications,
-                    mock(OrderCustomerNotifier.class), mock(PlatformTransactionManager.class), (Executor) Runnable::run);
+                    customer, mock(PlatformTransactionManager.class), (Executor) Runnable::run);
 
     private Order order(OrderStatus status) {
         Order o = new Order();
@@ -78,5 +79,36 @@ class OrderNotificationListenerTest {
         listener.onReturned(new OrderEvents.Returned(ID, false, null, 0));
         verify(notifications, never()).syncDispatchCard(shipped);
         verify(notifications, never()).removeDispatchCard(any(Order.class));
+    }
+
+    @Test
+    void aGuestIsToldInTheTransactionAndNotAgainAfterIt() {
+        Order guest = order(OrderStatus.APPROVED);
+        guest.placeAsGuest("uk");
+        OrderEvents.StatusChanged event = new OrderEvents.StatusChanged(ID);
+
+        listener.onStatusChanged(event);
+        verify(customer, never()).notifyCustomerStatus(any());
+        verify(notifications).syncDispatchCard(guest);
+
+        GuestMail mail = mock(GuestMail.class);
+        GuestLetterListener letters = new GuestLetterListener(mail, orders, new CustomerNews(customer));
+        letters.on(event); // not a guest's order, or no mailbox
+        verify(customer, never()).notifyCustomerStatus(any());
+        when(mail.canReach(ID)).thenReturn(true);
+        letters.on(event);
+        verify(customer).notifyCustomerStatus(guest);
+    }
+
+    @Test
+    void aLetterThatCannotBeWrittenDoesNotUndoTheChange() {
+        Order guest = order(OrderStatus.APPROVED);
+        GuestMail mail = mock(GuestMail.class);
+        when(mail.canReach(ID)).thenReturn(true);
+        org.mockito.Mockito.doThrow(new IllegalStateException("text")).when(customer).notifyCustomerStatus(guest);
+
+        new GuestLetterListener(mail, orders, new CustomerNews(customer)).on(new OrderEvents.StatusChanged(ID));
+
+        verify(customer).notifyCustomerStatus(guest);
     }
 }

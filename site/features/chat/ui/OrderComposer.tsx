@@ -5,10 +5,11 @@ import { ImagePlus, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { type SendMessageRequest } from "@shop/core/types";
 import { useT } from "@/i18n/context";
-import { api } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 
 export function Composer({ onSend, reply }: { onSend: (req: SendMessageRequest) => Promise<void>; reply?: ReactNode }) {
   const t = useT();
+  const { api } = useOrderAccess();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -56,7 +57,7 @@ export function Composer({ onSend, reply }: { onSend: (req: SendMessageRequest) 
         setUploading(false);
       }
     },
-    [onSend, text, t]
+    [api, onSend, text, t]
   );
 
   return (

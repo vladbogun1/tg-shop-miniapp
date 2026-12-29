@@ -1,6 +1,6 @@
 package com.maxsolch.shop.procurement.domain;
 
-import com.maxsolch.shop.procurement.domain.SupplyCards.Offer;
+import com.maxsolch.shop.procurement.domain.SupplyCards.CardAnswer;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Part;
 import com.maxsolch.shop.procurement.domain.SupplyCards.State;
 import com.maxsolch.shop.procurement.domain.SupplyCards.Work;
@@ -58,8 +58,8 @@ class SupplyCardsTest {
         return c.ask("a", 1, parts);
     }
 
-    private static Offer offer(String title, String text) {
-        return new Offer(null, null, null, null, null, null, title == null ? null : Map.of("ru", title), text == null ? null : Map.of("ru", text), null, null,
+    private static CardAnswer offer(String title, String text) {
+        return new CardAnswer(null, null, null, null, null, null, title == null ? null : Map.of("ru", title), text == null ? null : Map.of("ru", text), null, null,
                 title == null ? null : List.of("https://x/1.jpg"), null, null);
     }
 }

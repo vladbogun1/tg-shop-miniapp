@@ -1,7 +1,7 @@
 /**
  * Словарь «только для своих экранов»: тексты, которые не кладём в общий словарь (он грузится на каждом маршруте),
  * подключаются к `t` приложения поверх. Ключ ищется в своём словаре, остальное — обычным `t`.
- * Такие словари: order-delivery (страница заказа), checkout-delivery (оформление), review-deck (отзывы на заказ); проверяет scripts/check-i18n.mjs.
+ * Такие словари: order-delivery (страница заказа), checkout-delivery (оформление), review-deck (отзывы на заказ), guest-order (заказ без входа); проверяет scripts/check-i18n.mjs.
  */
 import { translate, type Locale, type Params, type Phrase } from "@shop/core/i18n";
 

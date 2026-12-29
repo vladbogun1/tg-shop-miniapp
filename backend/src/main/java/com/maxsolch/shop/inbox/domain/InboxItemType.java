@@ -20,6 +20,8 @@ public enum InboxItemType {
     CHAT("Непрочитанные чаты", "Покупатели ждут ответа в чате заказа.", "ORDER", false),
     /** Support threads (questions not tied to an order) waiting for a shop answer. */
     SUPPORT("Вопросы в поддержку", "Покупатели спрашивают о товарах или магазине и ждут ответа в «Поддержке».", "SUPPORT", false),
+    /** A letter to a customer without Telegram did not go through; rows from {@code LetterInboxSource}. */
+    LETTER("Письма не дошли", "Покупатель без Telegram не получил письмо о заказе — позвоните, исправьте e-mail в заказе и отправьте ссылку ещё раз.", "ORDER", true),
     /** NEW order nobody approved within {@code inbox.newStaleHours}. */
     NEW_STALE("Новые без одобрения", "Заказ ждёт одобрения дольше порога из «Настроек».", "ORDER", false),
     /** APPROVED order not shipped within {@code inbox.approvedStaleHours}. */

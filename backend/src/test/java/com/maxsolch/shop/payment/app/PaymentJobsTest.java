@@ -29,8 +29,9 @@ class PaymentJobsTest {
     private final PaymentInvoiceRepository invoices = mock(PaymentInvoiceRepository.class);
     private final OrderLookup orders = mock(OrderLookup.class);
     private final OrderLifecycle lifecycle = mock(OrderLifecycle.class);
+    private final SumChangeGuard pages = mock(SumChangeGuard.class);
     private final Instant now = Instant.parse("2026-11-01T10:00:00Z");
-    private final PaymentJobs jobs = new PaymentJobs(payments, invoices, orders, lifecycle, mock(ActivityLog.class),
+    private final PaymentJobs jobs = new PaymentJobs(payments, invoices, orders, lifecycle, pages, mock(ActivityLog.class),
             Clock.fixed(now, ZoneOffset.UTC));
 
     private static PaymentInvoice invoice(String ext) {
@@ -56,6 +57,21 @@ class PaymentJobsTest {
         verify(payments).refresh(good);
         verify(payments).refresh(pending);
         verify(payments).refreshOrder(overdue);
+    }
+
+    @Test
+    void aGuestOrderStaysReservedWhileTheBankIsUnclear() {
+        byte[] overdue = UuidUtil.randomBytes();
+        com.maxsolch.shop.order.domain.Order guest = new com.maxsolch.shop.order.domain.Order();
+        guest.placeAsGuest("uk");
+        when(orders.overdueUnpaidIds(now)).thenReturn(List.of(overdue));
+        when(orders.find(overdue)).thenReturn(java.util.Optional.of(guest));
+        when(pages.change(eq(overdue), any())).thenThrow(new com.maxsolch.shop.platform.error.DomainException.Conflict(
+                com.maxsolch.shop.payment.domain.PaymentError.INVOICE_NOT_CLOSED));
+
+        jobs.run();
+
+        verify(lifecycle, org.mockito.Mockito.never()).expireUnpaid(any(), any());
     }
 
     /** A payment the silent bank may have taken: the order waits a day more instead of being cancelled at once. */

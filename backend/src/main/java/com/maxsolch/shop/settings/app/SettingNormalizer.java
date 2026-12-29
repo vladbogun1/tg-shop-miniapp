@@ -22,7 +22,7 @@ final class SettingNormalizer {
         String label = "«" + def.label() + "»";
         return switch (def.type()) {
             case INT -> normalizeInt(def, raw, label);
-            case BOOL -> normalizeBool(raw, label);
+            case BOOL -> checked(def, normalizeBool(raw, label), label);
             case STRING, TEXT -> normalizeText(def, raw, label);
             case SELECT -> normalizeSelect(def, raw, label);
         };
@@ -72,7 +72,11 @@ final class SettingNormalizer {
         if (def.maxLength() != null && v.length() > def.maxLength()) {
             throw invalid(PlatformError.SETTING_TOO_LONG, label, String.valueOf(def.maxLength()));
         }
-        return def.check() == null ? v : def.check().apply(label, v);
+        return checked(def, v, label);
+    }
+
+    private static String checked(SettingDefinition def, String value, String label) {
+        return def.check() == null ? value : def.check().apply(label, value);
     }
 
     private static String normalizeSelect(SettingDefinition def, Object raw, String label) {

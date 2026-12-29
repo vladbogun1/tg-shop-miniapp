@@ -25,7 +25,8 @@ export function buildDetailHandlers(args: {
     onRemoveItem: (id) => editItem("remove", id),
     onReplaceItem: (id) => editItem("replace", id),
     onAddItem: () => show("gift"),
-    onGiftCase: () => show("case"),
+    // Открыть кейс негде: гость не входит в кабинет.
+    onGiftCase: order?.admin?.guest ? undefined : () => show("case"),
     onRemoveCase: () => void actions.removeCase(order?.gift?.promo?.code),
     onDiscount: () => show("discount"),
     onEditDelivery: () => show("delivery"),

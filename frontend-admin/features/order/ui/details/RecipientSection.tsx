@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * «Получатель и доставка» — одна карточка: ФИО (профиль клиента), телефон tel:, Telegram, способ и адрес с копированием,
+ * «Получатель и доставка» — одна карточка: ФИО (профиль клиента), телефон tel:, Telegram (или e-mail заказа без входа), способ и адрес с копированием,
  * ТТН с копированием, комментарий покупателя. Одна кнопка «Изменить» (доставка: NEW / APPROVED / SHIPPED);
  * ТТН правится отдельно (SHIPPED / DELIVERED) — это другое окно и другие правила.
  */
@@ -12,6 +12,7 @@ import { serviceLabel } from "@/features/delivery";
 import { deliveryAddress, npRecipientIfDifferent } from "../../model/address";
 import { onlyPickupSwitch } from "../../model/delivery-edit";
 import { DELIVERY_LABEL } from "../../model/status";
+import { GuestContactRows } from "./GuestContactRows";
 import { Row, Section, SectionAction } from "./section";
 import type { DetailHandlers } from "./types";
 
@@ -137,7 +138,7 @@ export function RecipientSection({ order, h }: { order: AdminOrderDetail; h: Det
           </a>
           <CopyButton value={order.phone} label="Скопировать телефон" className="ml-auto" />
         </Row>
-        <TelegramLink order={order} />
+        {order.admin?.guest ? <GuestContactRows orderId={order.id} /> : <TelegramLink order={order} />}
         <DeliveryRows order={order} />
         {/* ТТН, созданная здесь, показывается и правится в блоке «Нова пошта · ТТН». */}
         {order.shipment?.origin !== "API" && <TrackingRow order={order} h={h} />}

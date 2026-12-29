@@ -2,6 +2,7 @@
 
 import { QUERY_PRESETS } from "@shop/core/query";
 import { useApiMutation } from "@shop/ui/mutation";
+import { toast } from "@shop/ui/toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { settingsApi, type SettingValue } from "./api";
 import { settingsKeys } from "./keys";
@@ -42,6 +43,73 @@ export function useSystemQuery() {
   return useQuery({ queryKey: settingsKeys.system(), queryFn: settingsApi.system });
 }
 
+export function useMailQuery() {
+  return useQuery({ queryKey: settingsKeys.mail(), queryFn: settingsApi.mail });
+}
+
+/** Пароль уходит на сервер и нигде в браузере не остаётся: форма очищается в `onDone`. */
+export function useMailConnect(onDone: () => void) {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: (body: { address: string; password: string }) => settingsApi.mailConnect(body),
+    success: "Почта подключена",
+    errorFallback: "Не удалось подключить почту",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+      onDone();
+    },
+  });
+}
+
+export function useMailDisconnect() {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: () => settingsApi.mailDisconnect(),
+    success: "Почта отключена",
+    errorFallback: "Не удалось отключить почту",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+    },
+  });
+}
+
+export function useResendConnect(onDone: () => void) {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: (body: { address: string; key: string }) => settingsApi.resendConnect(body),
+    success: "Resend подключён, проверочное письмо отправлено на почту магазина",
+    errorFallback: "Не удалось подключить Resend",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+      onDone();
+    },
+  });
+}
+
+export function useResendDisconnect() {
+  const qc = useQueryClient();
+  return useApiMutation({
+    mutationFn: () => settingsApi.resendDisconnect(),
+    success: "Resend отключён",
+    errorFallback: "Не удалось отключить Resend",
+    onSuccess: (fresh) => {
+      qc.setQueryData(settingsKeys.mail(), fresh);
+    },
+  });
+}
+
+/** Ответ 200 с ok:false — письмо не приняли; причину показываем как есть. */
+export function useMailTest() {
+  return useApiMutation({
+    mutationFn: () => settingsApi.mailTest(),
+    invalidate: [settingsKeys.mail()],
+    errorFallback: "Не удалось отправить тестовое письмо",
+    onSuccess: (r) => {
+      if (r.ok) toast.success("Тестовое письмо отправлено на ящик магазина");
+      else toast.error(`Почта не приняла письмо: ${r.error ?? "неизвестная ошибка"}`);
+    },
+  });
+}
 
 /** Сохранение изменённых настроек одним запросом; ответ сервера заменяет кэш. */
 export function useSaveSettings() {

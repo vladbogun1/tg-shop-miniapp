@@ -1,6 +1,6 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.PriceGuard.Purchase;
 
 import java.math.BigDecimal;
@@ -21,7 +21,7 @@ import java.util.UUID;
  * @param cards  keys of the new cards the AI has worked on
  */
 public record ReviewInput(List<PageReadings> pages, Map<String, Reading.Block> closer, List<Overlap> overlaps, List<TypedLine> manual,
-                          Facts facts, Map<String, BigDecimal> rates, List<Offer> offers, Map<String, Known> prices,
+                          Facts facts, Map<String, BigDecimal> rates, List<ShopItem> offers, Map<String, Known> prices,
                           Map<String, Long> sellers, Map<String, Remembered> memory, java.util.Set<String> cards, OcrPage.Abilities can, LocalDate asOf) {
 
     public record PageReadings(String pageId, Reading.ReadPage a, Reading.ReadPage b, OcrPage ocr) {

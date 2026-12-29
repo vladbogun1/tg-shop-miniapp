@@ -5,11 +5,12 @@ export const SOURCE_LABEL: Record<string, string> = {
   BOT: "Бот",
   SITE: "Сайт",
   MINIAPP: "Mini App",
+  MAIL: "Почта",
   PAYMENT: "Оплата",
   SYSTEM: "Система",
 };
 
-export const SOURCE_ORDER: string[] = ["BOT", "SITE", "MINIAPP", "PAYMENT", "SYSTEM"];
+export const SOURCE_ORDER: string[] = ["BOT", "MAIL", "SITE", "MINIAPP", "PAYMENT", "SYSTEM"];
 
 export const RESULT_LABEL: Record<string, string> = {
   OK: "Успешно",
@@ -17,9 +18,9 @@ export const RESULT_LABEL: Record<string, string> = {
   SKIPPED: "Пропущено",
 };
 
-/** For bot messages «Ошибка» reads better as «Не доставлено». */
+/** For bot messages and letters «Ошибка» reads better as «Не доставлено». */
 export function resultLabel(result: string, source?: string): string {
-  if (source === "BOT") {
+  if (source === "BOT" || source === "MAIL") {
     if (result === "OK") return "Доставлено";
     if (result === "FAILED") return "Не доставлено";
     if (result === "SKIPPED") return "Не отправлено";
@@ -73,6 +74,7 @@ export const TYPE_LABEL: Record<string, string> = {
   LOGIN_PROMPT: "Код входа на сайт",
   LOGIN_DONE: "«Вы вошли на сайт»",
   LOGIN_EXPIRED: "Вход: ссылка устарела",
+  ORDER_LINK: "Ссылка на заказ (письмо)",
   // --- bot → admins
   ADMIN_ORDER_CARD: "Карточка заказа",
   ADMIN_DISPATCH_CARD: "Карточка «К отправке»",
@@ -130,6 +132,12 @@ export const ERROR_LABEL: Record<string, string> = {
   FORBIDDEN: "Доступ запрещён (403)",
   BAD_REQUEST: "Неверный запрос (400)",
   NETWORK: "Сеть / таймаут",
+  BAD_ADDRESS: "Нет такого адреса",
+  MAIL_FAILED: "Письмо не ушло",
+  MAIL_ERROR: "Почта не приняла письмо",
+  GUEST_DISABLED: "Заказ без входа выключен",
+  GUEST_PHONE_LIMIT: "Лимит на телефон (без входа)",
+  GUEST_BUSY: "Лимит с одного адреса (без входа)",
   ERROR: "Ошибка",
   BAD_RECIPIENT: "Неверный получатель",
   NOTIFICATIONS_OFF: "Уведомления выключены",

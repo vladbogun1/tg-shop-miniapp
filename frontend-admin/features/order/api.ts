@@ -41,6 +41,8 @@ export type RenderedTemplate = Omit<Schemas["RenderedTemplateDto"], "locale"> & 
 export type ReplaceItemBody = Schemas["ReplaceItemRequest"];
 export type RemoveItemBody = Schemas["RemoveItemRequest"];
 export type AuditEntry = Schemas["AuditEntryDto"];
+/** E-mail заказа без входа и что с последним письмом. */
+export type GuestContact = Schemas["GuestContactDto"];
 
 /** Доска + настоящие суммы по колонкам с сервера (колонки — пять статусов + RETURNING). */
 export type AdminBoard = Omit<Schemas["OrderBoardDto"], "columns" | "counts" | "sums"> & {
@@ -142,6 +144,10 @@ export interface DiscountBody {
 export type AdMark = Schemas["AdOrderMarkDto"];
 
 export const orderApi = {
+  /** Заказ без входа: e-mail покупателя и личная ссылка (`close` — закрыть старую и прислать новую). */
+  guestContact: (id: string) => apiGet<GuestContact>(`/api/admin/orders/${id}/guest`),
+  guestEmail: (id: string, email: string) => apiPut<GuestContact>(`/api/admin/orders/${id}/guest/email`, { email }),
+  guestLetter: (id: string, close: boolean) => apiPost<GuestContact>(`/api/admin/orders/${id}/guest/letter?close=${close}`, {}),
   /** Метки пачки заказов; у пришедших не с рекламы строки нет. */
   adMarks: (ids: string[]) => apiGet<AdMark[]>(`/api/admin/ads/orders?ids=${ids.join(",")}`),
   /** POST /api/admin/orders — ручной заказ (телефон, Instagram, лично). */

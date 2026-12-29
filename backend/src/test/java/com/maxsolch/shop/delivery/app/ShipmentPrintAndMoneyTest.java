@@ -181,4 +181,12 @@ class ShipmentPrintAndMoneyTest {
         assertThat(p.unpaid()).isTrue();
         assertThat(p.amountDueMinor()).isEqualTo(300_00);
     }
+
+    @Test
+    void aGuestsUnpaidParcelIsRefusedAndNotLeftToTheAdminsConfirmation() {
+        Prepared p = prepare(NpFixtures.guestOwing(300_00));
+        assertThat(p.problems()).anyMatch(x -> x.contains("без входа и не оплачен"));
+        assertThat(p.unpaid()).isFalse();
+        assertThat(prepare(NpFixtures.guestOwing(0)).problems()).noneMatch(x -> x.contains("без входа"));
+    }
 }

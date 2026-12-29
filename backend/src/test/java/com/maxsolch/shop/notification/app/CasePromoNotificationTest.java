@@ -55,7 +55,8 @@ class CasePromoNotificationTest {
         props.setWebappBaseUrl("https://app.example.test");
         Messages messages = new Messages((MessageSource) source, new com.maxsolch.shop.customer.app.UserLanguages(users));
         service = new OrderCustomerNotifier(new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"), messages, settings, rejectReason,
-                new CustomerBot(bot, props, messages, activity));
+                new com.maxsolch.shop.order.app.OrderCustomerChannel(new CustomerBot(bot, props, messages, activity),
+                        org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestMail.class)));
         lenient().when(activity.bot(any(), any())).thenAnswer(inv -> ((ActivityLog.BotCall<?, ?>) inv.getArgument(1)).call());
     }
 

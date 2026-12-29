@@ -1,6 +1,6 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
-import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.Offer;
+import com.maxsolch.shop.procurement.domain.evidence.CatalogMatcher.ShopItem;
 import com.maxsolch.shop.procurement.domain.evidence.OcrPage.Abilities;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.TypedLine;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.CardGroup;
@@ -29,7 +29,7 @@ class NewCardsTest {
     private static final UUID PAD = new UUID(0, 1);
 
     private final List<TypedLine> typed = new ArrayList<>();
-    private final List<Offer> shop = new ArrayList<>();
+    private final List<ShopItem> shop = new ArrayList<>();
     private Facts facts = Facts.NONE;
     private Set<String> known = Set.of();
 
@@ -155,7 +155,7 @@ class NewCardsTest {
     }
 
     private void offer(UUID variant, String title, String name) {
-        shop.add(new Offer(PAD, variant, PARSER.offer(title, name), false));
+        shop.add(new ShopItem(PAD, variant, PARSER.offer(title, name), false));
     }
 
     private List<Line> lines() {

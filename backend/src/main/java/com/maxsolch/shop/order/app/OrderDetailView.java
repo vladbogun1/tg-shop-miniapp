@@ -148,7 +148,7 @@ class OrderDetailView {
         OrderPaymentState pay = OrderPaymentState.of(o);
         // The language the customer chose in the shop (users.locale): the admin answers in it.
         Long customerId = o.getUserId() != null ? o.getUserId() : o.getTgUserId();
-        String customerLocale = customerId == null ? null : userRepository.localeOf(customerId).orElse(null);
+        String customerLocale = o.isGuest() ? o.getGuestLocale() : customerId == null ? null : userRepository.localeOf(customerId).orElse(null);
         return OrderDetailDto.builder()
                 .id(UuidUtil.toString(o.getId()))
                 .status(o.getStatus().name())
@@ -230,6 +230,7 @@ class OrderDetailView {
                 .sellerId(seller.id())
                 .sellerName(seller.name())
                 .archivedAt(o.getArchivedAt())
+                .guest(o.isGuest())
                 .archivedBy(o.getArchivedBy())
                 .archiveReason(o.getArchiveReason())
                 .returnStatus(o.getReturnStatus())
