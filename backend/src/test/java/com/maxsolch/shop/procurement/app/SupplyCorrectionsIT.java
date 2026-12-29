@@ -72,11 +72,6 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         return p;
     }
 
-    private static SupplyCorrection priced(SupplyCorrection c, SupplyCorrectionPreview p, Way way, Long price) {
-        return new SupplyCorrection(c.kind(), c.lineId(), c.documentId(), c.unitMinor(), c.currency(), c.rate(), c.units(), c.goods(), c.instead(), c.sales(), c.reason(),
-                new SupplyPriceChoice(p.rows().getFirst().goods(), way, price, p.price().seen()));
-    }
-
     private void receive(SupplyView v, Product p, int qty, boolean finished) {
         long box = open(v);
         count(v, box, id(p), qty, null, 0);

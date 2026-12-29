@@ -1,5 +1,7 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionPreview;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrection;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
 import com.maxsolch.shop.it.AbstractMysqlIT;
@@ -190,5 +192,11 @@ abstract class AbstractSupplyReceivingIT extends AbstractMysqlIT {
 
     protected String variant(Product p, String name) {
         return jdbc.queryForObject("SELECT BIN_TO_UUID(id) FROM product_variants WHERE product_id = ? AND name = ?", String.class, p.getId(), name);
+    }
+
+    /** The correction with the price that was asked for. */
+    static SupplyCorrection priced(SupplyCorrection c, SupplyCorrectionPreview p, Way way, Long price) {
+        return new SupplyCorrection(c.kind(), c.lineId(), c.documentId(), c.unitMinor(), c.currency(), c.rate(), c.units(), c.goods(), c.instead(), c.sales(), c.reason(),
+                new SupplyPriceChoice(p.rows().getFirst().goods(), way, price, p.price().seen()));
     }
 }

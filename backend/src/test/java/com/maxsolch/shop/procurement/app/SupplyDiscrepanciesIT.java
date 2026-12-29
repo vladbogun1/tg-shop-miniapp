@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionPreview;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyDecision;
@@ -167,7 +168,8 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
         keep(v, paid(box, 1, 3, 30_000L, "чек"));
         long extra = jdbc.queryForObject("SELECT id FROM supply_lines WHERE supply_id = ? AND source_key LIKE 'extra-%'", Long.class, id(v));
         SupplyCorrection c = new SupplyCorrection(SupplyCorrectionKind.GOODS, String.valueOf(extra), null, null, null, null, 1, null, Known.key(UUID.fromString(id(other)), null), null, "другой коврик", null);
-        corrections.apply(id(v), key(), version(v), c, corrections.preview(id(v), c).token());
+        SupplyCorrectionPreview seen = corrections.preview(id(v), c);
+        corrections.apply(id(v), key(), version(v), priced(c, seen, Way.KEEP, null), seen.token());
         assertThat(List.of(stockOf(pad), stockOf(other), receipts(v))).containsExactly(2, 1, 3);
 
         takingBack.decision(id(v), box, 1, key(), version(v), "не платили");
