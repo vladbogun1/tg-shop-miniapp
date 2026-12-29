@@ -3,11 +3,14 @@ package com.maxsolch.shop.mail.app;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxsolch.shop.audit.app.AdminAuditService;
+import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.MailError;
 import com.maxsolch.shop.mail.domain.Mailbox;
+import com.maxsolch.shop.mail.domain.QueuedLetter;
 import com.maxsolch.shop.mail.domain.ResendSender;
 import com.maxsolch.shop.mail.domain.ResendSender.Problem;
+import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.MailProperties;
 import com.maxsolch.shop.mail.infra.ResendClient;
 import com.maxsolch.shop.mail.infra.ResendStore;
@@ -38,6 +41,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -63,6 +67,8 @@ class ResendTest {
     private String authorization;
     private int status = 200;
     private String answer = "{\"id\":\"1\"}";
+    /** Resend takes the letter, the connection breaks before the answer, and nobody listens after that. */
+    private boolean breaks;
     private HttpServer server;
     private ResendClient client;
 
@@ -73,6 +79,11 @@ class ResendTest {
             authorization = x.getRequestHeaders().getFirst("Authorization");
             keys.add(x.getRequestHeaders().getFirst("Idempotency-Key"));
             bodies.add(json.readTree(x.getRequestBody()));
+            if (breaks) {
+                Thread.ofVirtual().start(() -> server.stop(0));
+                x.close();
+                return;
+            }
             byte[] out = answer.getBytes(StandardCharsets.UTF_8);
             x.sendResponseHeaders(status, out.length);
             x.getResponseBody().write(out);
@@ -155,10 +166,11 @@ class ResendTest {
         MailRoute route = connected();
         answers(code, name);
         assertThat(route.send(SHOP, "queue:1", LETTER, null, true).ok()).isFalse();
+        assertThat(keys).as("one repeat inside the call").hasSize(2);
         verify(smtp, never()).send(any(), any(), any());
 
         assertThat(route.send(SHOP, "queue:1", LETTER, null, false)).isEqualTo(FROM_MAILBOX);
-        assertThat(keys).hasSizeGreaterThan(1).containsOnly(keys.getFirst());
+        assertThat(keys).hasSize(4).containsOnly(keys.getFirst());
         verify(smtp).send(SHOP, LETTER, null);
     }
 
@@ -175,6 +187,35 @@ class ResendTest {
         MailRoute route = connected();
         server.stop(0);
         assertThat(route.send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+    }
+
+    @Test
+    void aBreakAfterResendGotTheLetterIsNotARefusal() {
+        MailRoute route = connected();
+        breaks = true;
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, true).ok()).isFalse();
+        assertThat(keys).hasSize(1);
+        verify(smtp, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void theQueueAsksResendTwiceAndThenSendsFromTheMailbox() {
+        MailRoute route = connected();
+        answers(500, "application_error");
+        MailOutboxStore outbox = mock(MailOutboxStore.class);
+        when(outbox.claim(any(), any(), any())).thenReturn(true);
+        MailJobs jobs = new MailJobs(outbox, route, mailbox, mock(ActivityLog.class), Clock.systemUTC());
+
+        when(outbox.due(any(), anyInt())).thenReturn(List.of(new QueuedLetter(7, "TEST", null, LETTER, 0)));
+        jobs.send();
+        verify(outbox).retry(eq(7L), contains("500"), any());
+        verify(smtp, never()).send(any(), any(), any());
+
+        when(outbox.due(any(), anyInt())).thenReturn(List.of(new QueuedLetter(7, "TEST", null, LETTER, 1)));
+        jobs.send();
+        verify(outbox).sent(eq(7L), any());
+        verify(smtp).send(SHOP, LETTER, null);
+        assertThat(keys).containsOnly(keys.getFirst());
     }
 
     @Test
@@ -195,6 +236,9 @@ class ResendTest {
         answers(403, "validation_error");
         assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_ok"))
                 .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_DOMAIN);
+        answers(422, "validation_error");
+        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_ok"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_REFUSED);
         assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "ключ"))
                 .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_KEY_REQUIRED);
         verify(store, never()).save(any(), any(), anyLong(), any());
@@ -206,6 +250,9 @@ class ResendTest {
         ResendAccount copy = account(2);
         assertThat(copy.view().broken()).isTrue();
         assertThat(new MailRoute(copy, client, smtp).send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+        verify(smtp).send(SHOP, LETTER, null);
+        assertThat(new MailRoute(copy, client, smtp).check(SHOP, LETTER).ok()).as("the test letter tells it").isFalse();
+        verify(smtp).send(SHOP, LETTER, null);
         assertThat(bodies).isEmpty();
     }
 

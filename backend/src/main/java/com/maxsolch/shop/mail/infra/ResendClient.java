@@ -39,9 +39,11 @@ public class ResendClient {
     }
 
     private static final Answer TAKEN = new Answer(Outcome.TAKEN, null, null);
+    private static final Duration PAUSE = Duration.ofSeconds(1);
+    /** The repeat is here and not in the HTTP client: that one tells only how the last attempt ended. */
     private static final HttpClientSettings HTTP = HttpClientSettings.defaults("resend")
             .withTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(15))
-            .withRetries(1, Duration.ofSeconds(1));
+            .withRetries(0, PAUSE);
 
     private final ResilientHttp http;
     private final ObjectMapper mapper;
@@ -59,22 +61,43 @@ public class ResendClient {
      * @param key        the same letter = the same key
      */
     public Answer send(ResendSender from, String replyTo, Letter letter, Letter.Attachment attachment, String key) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(props.getResendUrl().replaceAll("/+$", "") + "/emails"))
+                .header("Authorization", "Bearer " + from.key())
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", key)
+                .POST(HttpRequest.BodyPublishers.ofString(body(from, replyTo, letter, attachment), StandardCharsets.UTF_8))
+                .build();
+        Attempt first = attempt(request);
+        if (first.answer().outcome() != Outcome.UNSURE && first.answered()) {
+            return first.answer();
+        }
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(props.getResendUrl().replaceAll("/+$", "") + "/emails"))
-                    .header("Authorization", "Bearer " + from.key())
-                    .header("Content-Type", "application/json")
-                    .header("Idempotency-Key", key)
-                    .POST(HttpRequest.BodyPublishers.ofString(body(from, replyTo, letter, attachment), StandardCharsets.UTF_8))
-                    .build();
-            HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), true);
-            return r.statusCode() / 100 == 2 ? TAKEN : refusal(r.statusCode(), r.body());
-        } catch (ConnectException | HttpConnectTimeoutException e) {
-            return new Answer(Outcome.REFUSED, Problem.OTHER, "Resend is not reachable");
-        } catch (IOException e) {
-            return new Answer(Outcome.UNSURE, Problem.OTHER, "Resend did not answer: " + e.getClass().getSimpleName());
+            Thread.sleep(PAUSE);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new Answer(Outcome.UNSURE, Problem.OTHER, "interrupted");
+            return first.answer();
+        }
+        Attempt second = attempt(request);
+        // No connection now says nothing about the first attempt: it may have delivered the letter
+        return second.answered() ? second.answer() : first.answer();
+    }
+
+    /** @param answered false = there was no connection, so this attempt did not hand over anything */
+    private record Attempt(Answer answer, boolean answered) {
+    }
+
+    private Attempt attempt(HttpRequest request) {
+        try {
+            HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), false);
+            return new Attempt(r.statusCode() / 100 == 2 ? TAKEN : refusal(r.statusCode(), r.body()), true);
+        } catch (ConnectException | HttpConnectTimeoutException e) {
+            return new Attempt(new Answer(Outcome.REFUSED, Problem.OTHER, "Resend is not reachable"), false);
+        } catch (IOException e) {
+            return new Attempt(new Answer(Outcome.UNSURE, Problem.OTHER,
+                    "Resend did not answer: " + e.getClass().getSimpleName()), true);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new Attempt(new Answer(Outcome.UNSURE, Problem.OTHER, "interrupted"), true);
         }
     }
 

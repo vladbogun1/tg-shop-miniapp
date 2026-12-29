@@ -59,6 +59,9 @@ class MailRoute {
     /** One way only, without the spare one: it would hide that the first does not work. */
     SmtpClient.Result check(Mailbox box, Letter letter) {
         Optional<ResendSender> sender = resend.current();
+        if (sender.isEmpty() && resend.view() != null) {
+            return new SmtpClient.Result(false, false, "Resend: the key does not open on this server, enter it again");
+        }
         if (sender.isEmpty()) {
             return smtp.send(box, letter, null);
         }

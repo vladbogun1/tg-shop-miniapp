@@ -20,8 +20,8 @@ import java.time.Instant;
 @Component
 class MailJobs {
 
-    /** 5 letters of at most a minute and a half each (every step has its own timeout) fit into the lock. */
-    private static final int BATCH = 5;
+    /** 4 letters of at most 2 min 15 s each (Resend 41 s, then the mailbox 1.5 min) fit into the lock. */
+    private static final int BATCH = 4;
     /** Longer than one attempt can take. */
     private static final Duration HOLD = Duration.ofMinutes(10);
     private static final Duration KEEP = Duration.ofDays(90);

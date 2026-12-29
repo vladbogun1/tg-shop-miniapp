@@ -119,7 +119,7 @@ public class ResendAccount {
             case QUOTA -> new DomainException.Conflict(MailError.RESEND_QUOTA);
             case KEY -> new DomainException.BadRequest(MailError.RESEND_KEY_REFUSED);
             case DOMAIN -> new DomainException.BadRequest(MailError.RESEND_DOMAIN);
-            case OTHER -> new DomainException.Conflict(MailError.UNREACHABLE);
+            case OTHER -> new DomainException.Conflict(MailError.RESEND_REFUSED);
         };
     }
 
