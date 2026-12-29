@@ -12,6 +12,7 @@ import { suppliesApi } from "../../api";
 import { stepText } from "../../model/format";
 import { commonAsks, waitingCounts, type Pair } from "../../model/ledger";
 import { useDesk } from "../../queries/desk";
+import { useStage } from "../../queries/receiving";
 import { useUrlChoice } from "../../queries/use-url-param";
 import { ActionBar } from "../common/ActionBar";
 import { STUCK_ID, StuckEdits } from "../common/StuckEdits";
@@ -129,6 +130,7 @@ function Lines({ pairs, onlyAsks, actions, onAll }: { pairs: Pair[]; onlyAsks: b
 function Next({ onSheet, onTab }: { onSheet(s: Sheet): void; onTab(t: Tab): void }) {
   const desk = useDesk();
   const { view, pairs, save, lane } = desk;
+  const [, setStage] = useStage();
   const n = waitingCounts(view, pairs);
   const stuck = lane.queue.some((e) => e.state === "conflict" || e.state === "failed");
   if (stuck) {
@@ -150,7 +152,11 @@ function Next({ onSheet, onTab }: { onSheet(s: Sheet): void; onTab(t: Tab): void
   const fix = async () => {
     const done = await desk.act("fix", { startBox: n.onHand }, (head) => suppliesApi.fix(view.id, n.onHand, head));
     if (done?.warnings.includes("CATALOG_CHANGED")) toast.info("Пока вы сверяли, в магазине что-то изменилось. Посмотрите ещё раз");
-    else if (done) toast.info("Заказ зафиксирован");
+    else if (done) {
+      toast.info("Заказ зафиксирован");
+      onTab("all");
+      if (n.onHand) setStage("count");
+    }
   };
   const go = () => {
     switch (step) {

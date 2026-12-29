@@ -2,7 +2,8 @@
  * Строка пересчёта коробки одним значением: так она ждёт в очереди правок и так же её сравнивает сервер
  * (`BoxCounts.Counted.said`). Пусто — не считали, и это не ноль.
  */
-import type { SupplyCount } from "./types";
+import type { EditQueue } from "./edit-queue";
+import type { SupplyCount, SupplySheetMark, SupplySheetRow } from "./types";
 
 export interface Counted {
   counted: number;
@@ -57,6 +58,51 @@ export function countPlace(target: string): { box: string; goods: string } {
 export function countCommand(goods: string, after: string, before: string): SupplyCount {
   const c = counted(after);
   return { goods, title: c?.title || null, counted: c?.counted ?? null, again: c?.again ?? null, damaged: c?.damaged ?? 0, marked: c?.marked ?? {}, expected: before };
+}
+
+/** Товар, который добавили в пересчёт сами. */
+export interface FoundGoods {
+  goods: string;
+  title: string;
+  variant: string | null;
+  picture: string | null;
+}
+
+export interface CountLine extends FoundGoods {
+  /** Слова поставщика — чтобы найти строку по тому, что написано на вещи. */
+  words: string[];
+  marks: SupplySheetMark[];
+  said: string;
+  added: boolean;
+}
+
+const GONE = "Товар удалён из каталога";
+
+/** Строки пересчёта: ведомость сервера, добавленное сейчас и числа, которые ждут связи с прошлого раза. */
+export function countLines(rows: readonly SupplySheetRow[], found: readonly FoundGoods[], queue: EditQueue, box: string): CountLine[] {
+  const known = new Set(rows.map((r) => r.goods));
+  const lines: CountLine[] = rows.map((r) => ({ ...r, title: r.title ?? GONE, added: r.words.length === 0 }));
+  const add = (g: FoundGoods) => {
+    if (known.has(g.goods)) return;
+    known.add(g.goods);
+    lines.push({ ...g, words: [], marks: [], said: "", added: true });
+  };
+  found.forEach(add);
+  for (const e of queue) {
+    if (e.field !== "COUNT") continue;
+    const place = countPlace(e.target);
+    if (place.box === box && e.after !== "") add({ goods: place.goods, title: counted(e.after)?.title || "Товар ещё не сохранён", variant: null, picture: null });
+  }
+  return lines;
+}
+
+/** Каждое слово запроса есть в названии, варианте или словах поставщика. */
+export function matches(line: CountLine, text: string): boolean {
+  const all = [line.title, line.variant ?? "", ...line.words].join(" ").toLowerCase();
+  return text
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => all.includes(word));
 }
 
 /** Как прочитать значение строки в предупреждении о споре. */

@@ -24,6 +24,8 @@ export type Act = (
   again?: boolean,
 ) => Promise<SupplyMutation | null>;
 
+type Run = (...args: Parameters<Act>) => Promise<SupplyMutation>;
+
 export interface Desk {
   view: SupplyView;
   pairs: Pair[];
@@ -32,6 +34,8 @@ export interface Desk {
   /** Действие ушло, но поставка с его итогом ещё не прочитана. */
   settling: boolean;
   act: Act;
+  /** То же действие, но об отказе скажет тот, кто его начал. */
+  run: Run;
   value(field: EditField, target: string, server: string | undefined): string;
   edit(field: EditField, target: string, value: string, server: string | undefined): void;
   settle(editId: number, mine: boolean): void;
@@ -53,7 +57,7 @@ export function useDesk(): Desk {
   return desk;
 }
 
-function explain(e: unknown): string {
+export function explain(e: unknown): string {
   if (e instanceof PendingEditsError) return e.message;
   if (hasErrorCode(e, "VERSION_CONFLICT")) return "Поставку только что изменил другой админ. Посмотрите, что поменялось, и повторите";
   return errorMessage(e, undefined, "Не получилось. Проверьте связь и повторите");
@@ -74,18 +78,24 @@ export function useDeskOf(id: string, view: SupplyView | undefined): Desk | null
   useUnsavedGuard(unsaved);
   useEffect(() => (unsaved ? holdReload() : undefined), [unsaved]);
 
-  const act = useCallback<Act>(
+  const run = useCallback<Run>(
     async (name, body, send, again) => {
+      const result = await lane.run(name, body, send, again);
+      setReached((r) => Math.max(r, result.version));
+      return result;
+    },
+    [lane],
+  );
+  const act = useCallback<Act>(
+    async (...command) => {
       try {
-        const result = await lane.run(name, body, send, again);
-        setReached((r) => Math.max(r, result.version));
-        return result;
+        return await run(...command);
       } catch (e) {
         toast.error(explain(e));
         return null;
       }
     },
-    [lane],
+    [run],
   );
 
   const pairs = useMemo(() => (view ? pairsOf(view) : []), [view]);
@@ -99,6 +109,7 @@ export function useDeskOf(id: string, view: SupplyView | undefined): Desk | null
             save,
             settling: view.version < reached,
             act,
+            run,
             value: (field, target, server) => valueIn(state, field, target, server ?? ""),
             edit: (field, target, value, server) => lane.edit(field, target, value, server ?? ""),
             settle: (editId, mine) => lane.settle(editId, mine),
@@ -108,6 +119,6 @@ export function useDeskOf(id: string, view: SupplyView | undefined): Desk | null
             editable: view.mayEdit && !view.deleted && (view.phase === "REVIEW" || view.phase === "READING"),
           }
         : null,
-    [view, pairs, state, save, reached, act, lane],
+    [view, pairs, state, save, reached, act, run, lane],
   );
 }

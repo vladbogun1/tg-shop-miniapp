@@ -7,6 +7,7 @@ import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
 import { goodsOf } from "../../model/goods";
 import { headText, missingText, type Pair } from "../../model/ledger";
+import { receivedText } from "../../model/shipment";
 import { useDesk } from "../../queries/desk";
 import { EditableValue } from "./EditableValue";
 import type { PairActions } from "./pair-actions";
@@ -17,14 +18,15 @@ const HEAD_TONE: Partial<Record<Pair["state"], string>> = { same: "text-[#54D98A
 
 /** В магазине: карточка, на которую придут штуки. */
 export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions }) {
-  const { editable } = useDesk();
+  const { editable, view } = useDesk();
+  const fixed = view.phase !== "READING" && view.phase !== "REVIEW" && pair.state !== "off";
   const side = goodsOf(pair);
   const menu = useMenu(pair, actions);
   const locked = !editable || pair.state === "off";
   return (
     <>
       <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold text-[#F6B84B]", HEAD_TONE[pair.state])}>
-        <span className="min-w-0">{headText(pair)}</span>
+        <span className="min-w-0">{fixed ? receivedText(pair.position) : headText(pair)}</span>
         {menu.length > 0 && <ActionMenu title={side.title} items={menu} label="Действия со строкой" />}
       </div>
       <button

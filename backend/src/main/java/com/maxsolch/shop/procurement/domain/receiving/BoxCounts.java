@@ -5,6 +5,7 @@ import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.Count;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** What a person counted in a box ({@code supply_boxes.counts}): by goods; a thing the shop does not know has a key of its own. */
 public record BoxCounts(int schemaVersion, Map<String, Counted> goods) {
@@ -48,6 +49,14 @@ public record BoxCounts(int schemaVersion, Map<String, Counted> goods) {
         } else {
             m.put(key, c);
         }
+        return new BoxCounts(schemaVersion, m);
+    }
+
+    /** The same count without the marks of lines that are not there any more. */
+    public BoxCounts markedOnly(Set<Long> lines) {
+        Map<String, Counted> m = new LinkedHashMap<>();
+        goods.forEach((k, c) -> m.put(k, new Counted(c.title(), c.counted(), c.again(), c.damaged(),
+                lines.containsAll(c.marked().keySet()) ? c.marked() : Map.of())));
         return new BoxCounts(schemaVersion, m);
     }
 

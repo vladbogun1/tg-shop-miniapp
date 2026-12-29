@@ -53,7 +53,7 @@ export const suppliesApi = {
   one: (id: string) => apiGet<SupplyView>(one(id)),
   history: (id: string, cursor: string | null) => apiGet<SupplyHistoryPage>(`${one(id)}/history${query({ cursor })}`),
   comparison: (id: string, documentId: string) => apiGet<SupplyComparison>(`${one(id)}/documents/${documentId}/comparison`),
-  candidates: (id: string, lineId: string, q: string) => apiGet<SupplyCandidate[]>(`${one(id)}/candidates${query({ lineId, q })}`),
+  candidates: (id: string, lineId: string | null, q: string) => apiGet<SupplyCandidate[]>(`${one(id)}/candidates${query({ lineId, q })}`),
   /** Курс НБУ на день заказа; без дня — на сегодня. */
   rate: (id: string, currency: string, date: string | null) => apiGet<SupplyDayRate>(`${one(id)}/rate${query({ currency, date })}`),
   suppliers: () => apiGet<SupplierCard[]>(`${BASE}/suppliers`),
@@ -85,6 +85,8 @@ export const suppliesApi = {
   receipt: (id: string, box: string, finishedBox: boolean) => apiPost<SupplyReceiptPreview>(`${one(id)}/boxes/${box}/compare`, { finishedBox }),
   price: (id: string, box: string, body: SupplyPriceChoice, h: EditHead) => command(id, `boxes/${box}/price`, body, h),
   post: (id: string, box: string, body: { token: string; finishedBox: boolean }, h: EditHead) => command(id, `boxes/${box}/post`, body, h),
+  /** Снять со склада всю принятую коробку. */
+  reverseBox: (id: string, box: string, reason: string, h: EditHead) => command(id, `boxes/${box}/reverse`, { reason }, h),
   dropBox: (id: string, box: string, reason: string, h: EditHead) => command(id, `boxes/${box}/void`, { reason }, h),
 
   /** Один файл → его картинки (PDF даёт по картинке на страницу); `onProgress` — доля отправленного, 0…1. */

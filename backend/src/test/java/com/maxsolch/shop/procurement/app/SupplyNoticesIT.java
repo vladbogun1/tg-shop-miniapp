@@ -120,6 +120,8 @@ class SupplyNoticesIT extends AbstractSupplyReceivingIT {
         assertThat(placeOf(user)).isEqualTo("WAITING:0");
         assertThat(stockOf(mouse)).isZero();
         verify(telegram, never()).execute(to(user));
+
+        assertThat(said(v, open(v), id(mouse))).isEqualTo("2;;0;;");          // the same box again: nobody counts it from the start
     }
 
     @Test

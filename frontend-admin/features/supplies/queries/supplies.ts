@@ -44,11 +44,12 @@ export function useSuppliersQuery() {
   return useQuery({ queryKey: supplyKeys.suppliers(), queryFn: suppliesApi.suppliers, ...QUERY_PRESETS.static });
 }
 
+/** @param lineId null — ищем по всему магазину, поэтому без слов искать нечего */
 export function useCandidates(id: string, lineId: string | null, q: string) {
   return useQuery({
     queryKey: supplyKeys.candidates(id, lineId ?? "", q),
-    queryFn: () => suppliesApi.candidates(id, lineId ?? "", q),
-    enabled: lineId !== null,
+    queryFn: () => suppliesApi.candidates(id, lineId, q),
+    enabled: lineId !== null || q !== "",
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME.quick,
   });

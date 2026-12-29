@@ -25,7 +25,7 @@ public class PreorderProperties {
     @Setter
     public static class Preorder {
         /** Customers hear of an arrival this much later: a box received by mistake is taken back before anybody is told. */
-        private Duration noticeDelay = Duration.ofSeconds(10);
+        private Duration noticeDelay = Duration.ofSeconds(15);
     }
 
     @Getter

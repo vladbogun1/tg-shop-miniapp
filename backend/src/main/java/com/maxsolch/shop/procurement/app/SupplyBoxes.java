@@ -105,9 +105,17 @@ public class SupplyBoxes {
             throw new DomainException.BadRequest(SupplyError.VALIDATION);
         }
         int no = own.isEmpty() ? 1 : own.getLast().getBoxNo() + 1;
-        boxes.save(SupplyBox.open(s.getId(), no, actor.userId(), receivedAt == null ? now : receivedAt, json.write(BoxCounts.EMPTY),
+        boxes.save(SupplyBox.open(s.getId(), no, actor.userId(), receivedAt == null ? now : receivedAt, json.write(start(own, goods)),
                 json.write(Discrepancies.NONE)));
         return Outcome.of(SupplyChange.note(String.valueOf(no)));
+    }
+
+    /** A box that was taken back is most likely the one opened now: what was counted in it is still there. */
+    private BoxCounts start(List<SupplyBox> before, List<SupplyLine> own) {
+        if (before.isEmpty() || before.getLast().getState() != SupplyBox.State.REVERSED) {
+            return BoxCounts.EMPTY;
+        }
+        return json.read(before.getLast().getCounts(), BoxCounts.class).markedOnly(own.stream().map(SupplyLine::getId).collect(Collectors.toSet()));
     }
 
     private void requireExpecting(Supply s) {
