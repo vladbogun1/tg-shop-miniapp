@@ -246,7 +246,7 @@ class RelayTest {
     void theTestLetterDoesNotHideAProblemBehindTheMailbox() {
         MailRoute route = connected();
         answers(401, "validation_error");
-        assertThat(route.check(SHOP, LETTER).ok()).isFalse();
+        assertThat(route.check(SHOP, null, LETTER).ok()).isFalse();
         verify(smtp, never()).send(any(), any(), any());
     }
 
@@ -275,7 +275,7 @@ class RelayTest {
         assertThat(copy.views().getFirst().broken()).isTrue();
         assertThat(new MailRoute(copy, smtp).send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
         verify(smtp).send(SHOP, LETTER, null);
-        assertThat(new MailRoute(copy, smtp).check(SHOP, LETTER).ok()).as("the test letter tells it").isFalse();
+        assertThat(new MailRoute(copy, smtp).check(SHOP, null, LETTER).ok()).as("the test letter tells it").isFalse();
         verify(smtp).send(SHOP, LETTER, null);
         assertThat(bodies).isEmpty();
     }

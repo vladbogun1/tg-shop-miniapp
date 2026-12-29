@@ -58,16 +58,20 @@ class MailRoute {
         return smtp.send(box, letter, attachment);
     }
 
-    /** One way only, the first, without the spare ones: they would hide that it does not work. */
-    SmtpClient.Result check(Mailbox box, Letter letter) {
-        Optional<Relay> relay = relays.connected().stream().findFirst();
+    /**
+     * One way only, without the spare ones: they would hide that it does not work.
+     *
+     * @param via which service, null = the way letters go first
+     */
+    SmtpClient.Result check(Mailbox box, Relay via, Letter letter) {
+        Optional<Relay> relay = via != null ? Optional.of(via) : relays.connected().stream().findFirst();
         if (relay.isEmpty()) {
             return smtp.send(box, letter, null);
         }
         return relays.send(relay.get(), box.address(), letter, null, newKey())
                 .map(a -> new SmtpClient.Result(a.outcome() == Outcome.TAKEN, false, a.error()))
                 .orElseGet(() -> new SmtpClient.Result(false, false,
-                        relay.get().title() + ": the key does not open on this server, enter it again"));
+                        relay.get().title() + ": not set up here, or the key does not open on this server"));
     }
 
     /** For a letter that is not repeated. */

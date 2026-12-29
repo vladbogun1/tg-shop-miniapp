@@ -4,6 +4,7 @@ import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.mail.domain.MailError;
 import com.maxsolch.shop.mail.domain.Mailbox;
+import com.maxsolch.shop.mail.domain.Relay;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -95,9 +96,9 @@ public class Mailer {
         return sent(route.send(mailbox(), "now", LetterLayout.letter(to, content), attachment, false));
     }
 
-    /** A letter that shows whether the way letters go first works, without the spare one. */
-    Sent check(String to, LetterLayout.Content content) {
-        return sent(route.check(mailbox(), LetterLayout.letter(to, content)));
+    /** A letter that shows whether one way works, without the spare ones; {@code via} null = the way letters go first. */
+    Sent check(String to, Relay via, LetterLayout.Content content) {
+        return sent(route.check(mailbox(), via, LetterLayout.letter(to, content)));
     }
 
     private Mailbox mailbox() {

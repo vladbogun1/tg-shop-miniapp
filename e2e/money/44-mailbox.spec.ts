@@ -1,5 +1,5 @@
 /** Настройки → «Заказ без входа»: the main admin connects the shop's mailbox (fake mail server), then turns the orders on. */
-import { letterTo, lettersVia, resendQuota, resendUsed } from "../lib/mailbox";
+import { brevoQuota, letterTo, lettersVia, resendQuota, resendUsed } from "../lib/mailbox";
 import { dialog, expect, test, toast } from "./fixtures";
 
 test("почта магазина: неверный пароль не сохраняется, верный подключает, тестовое письмо уходит, отключение", async ({ page, api }, info) => {
@@ -35,7 +35,7 @@ test("Resend: неверный ключ не сохраняется, письм�
   await resendQuota("off");
   await resendUsed(62);
   expect((await api.raw("put", "/api/admin/mail", { address: shop, password: "abcdefghijklmnop" })).status).toBe(200);
-  await api.raw("delete", "/api/admin/mail/resend");
+  await api.raw("delete", "/api/admin/mail/relays/RESEND");
   await page.goto("/settings/guest");
 
   await page.getByRole("button", { name: "Подключить Resend" }).click();
@@ -50,7 +50,7 @@ test("Resend: неверный ключ не сохраняется, письм�
   await key.fill("re_e2e_key");
   await save.click();
   await expect(toast(page, /не разрешает писать/)).toBeVisible();
-  expect((await api.raw("get", "/api/admin/mail")).body.resend ?? null).toBeNull();
+  expect((await api.raw("get", "/api/admin/mail")).body.relays).toEqual([]);
   await page.screenshot({ path: info.outputPath("resend-form.png"), fullPage: true });
 
   await address.fill("orders@mail.example.test");
@@ -87,5 +87,57 @@ test("Resend: неверный ключ не сохраняется, письм�
   await expect(page.getByRole("button", { name: "Подключить Resend" })).toBeVisible();
   await page.getByRole("button", { name: "Отправить тестовое письмо" }).click();
   await expect.poll(() => lettersVia(shop, "smtp")).toBe(1);
+  await api.raw("delete", "/api/admin/mail");
+});
+
+test("Brevo: подключается вторым, берёт письма при исчерпанном Resend, после него почта магазина", async ({ page, api }, info) => {
+  const shop = "brevo-shop@example.test";
+  const customer = "brevo-customer@example.test";
+  await resendQuota("off");
+  await brevoQuota("off");
+  expect((await api.raw("put", "/api/admin/mail", { address: shop, password: "abcdefghijklmnop" })).status).toBe(200);
+  await api.raw("delete", "/api/admin/mail/relays/BREVO");
+  expect((await api.raw("put", "/api/admin/mail/relays/RESEND", { address: "orders@mail.example.test", key: "re_e2e_key" })).status).toBe(200);
+  await page.goto("/settings/guest");
+
+  await page.getByRole("button", { name: "Подключить Brevo" }).click();
+  const address = page.getByRole("textbox", { name: "Адрес отправителя" });
+  const save = page.getByRole("button", { name: "Проверить и подключить" });
+  await address.fill("orders@unverified.test");
+  await page.getByLabel("Ключ API Brevo").fill("xkeysib-e2e");
+  await save.click();
+  await expect(toast(page, /Brevo не разрешает писать/)).toBeVisible();
+  expect(await lettersVia(shop, "brevo")).toBe(0);
+  await page.screenshot({ path: info.outputPath("brevo-form.png"), fullPage: true });
+  await address.fill("orders@mail2.example.test");
+  await save.click();
+  await expect(page.getByText("Сегодня отправлено 1 из 300 писем")).toBeVisible();
+  expect(await lettersVia(shop, "brevo")).toBe(1);
+
+  await page.getByRole("textbox", { name: "Кому отправить пробное письмо через Brevo" }).fill(customer);
+  await page.getByRole("button", { name: "Проверить Brevo" }).click();
+  await expect(toast(page, `Тестовое письмо отправлено на ${customer}`)).toBeVisible();
+  expect(await lettersVia(customer, "brevo")).toBe(1);
+  await expect(page.getByText("Сегодня отправлено 2 из 300 писем")).toBeVisible();
+
+  await brevoQuota("on");
+  await resendQuota("on");
+  await page.getByRole("button", { name: "Проверить Brevo" }).click();
+  await page.getByRole("button", { name: "Проверить Resend" }).click();
+  await expect(page.getByText("Лимит исчерпан", { exact: true })).toHaveCount(2);
+  await expect(page.getByText(/Лимит Resend исчерпан.*уходят через Brevo/)).toBeVisible();
+  await expect(page.getByText(/Лимит Brevo исчерпан.*уходят с почты магазина/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("both-spent.png"), fullPage: true });
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath("both-spent-360.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await resendQuota("off");
+  await brevoQuota("off");
+
+  await page.getByRole("button", { name: "Отключить Brevo" }).click();
+  await dialog(page, "Отключить Brevo?").getByRole("button", { name: "Отключить" }).click();
+  await expect(page.getByRole("button", { name: "Подключить Brevo" })).toBeVisible();
+  await api.raw("delete", "/api/admin/mail/relays/RESEND");
   await api.raw("delete", "/api/admin/mail");
 });

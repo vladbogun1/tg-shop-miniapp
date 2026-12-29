@@ -28,6 +28,11 @@ public interface RelayClient {
 
     Relay relay();
 
+    /** Asked once, before the key is stored: what is wrong with the sender that the answer to a letter would not tell. */
+    default Answer check(RelaySender from) {
+        return Answer.taken();
+    }
+
     /**
      * @param replyTo    where the customer's answer goes: the sender's address has no inbox
      * @param attachment may be null

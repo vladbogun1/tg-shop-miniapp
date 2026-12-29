@@ -23,6 +23,8 @@ public class MailProperties {
     private String password;
     /** Resend's API; the key and the sender are entered in the admin panel. */
     private String resendUrl = "https://api.resend.com";
+    /** Brevo's API, the same way. */
+    private String brevoUrl = "https://api.brevo.com/v3";
     /** The name people see as the sender. */
     private String fromName = "ChiSetup";
 

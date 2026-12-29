@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "bearer-jwt")
 public class AdminMailController {
 
-    public record TestRequest(@Size(max = 254) String to) {
+    public record TestRequest(@Size(max = 254) String to, Relay via) {
     }
 
     /** The password is checked in the service: a failed bean validation would print the rejected value into the log. */
@@ -101,8 +101,8 @@ public class AdminMailController {
     }
 
     @PostMapping("/test")
-    @Operation(summary = "Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer")
+    @Operation(summary = "Send a test letter now (to = empty: to the shop's own mailbox) through one service (via = empty: the way letters go first), and return the answer")
     public Mailer.Sent sendTestMail(@Valid @RequestBody(required = false) TestRequest body) {
-        return test.send(body == null ? null : body.to());
+        return body == null ? test.send(null, null) : test.send(body.to(), body.via());
     }
 }

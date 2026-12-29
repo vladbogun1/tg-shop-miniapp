@@ -20,8 +20,8 @@ import java.time.Instant;
 @Component
 class MailJobs {
 
-    /** 4 letters of at most 2 min 15 s each (Resend 41 s, then the mailbox 1.5 min) fit into the lock. */
-    private static final int BATCH = 4;
+    /** 3 letters of at most 3 min each (Resend 41 s, Brevo 41 s, then the mailbox 1.5 min) fit into the lock. */
+    private static final int BATCH = 3;
     /** Longer than one attempt can take. */
     private static final Duration HOLD = Duration.ofMinutes(10);
     private static final Duration KEEP = Duration.ofDays(90);
@@ -57,7 +57,7 @@ class MailJobs {
         if (!outbox.claim(l, clock.instant(), HOLD)) {
             return;
         }
-        // Resend gets a second chance a minute later; after that the customer waits no more
+        // A mailing service gets a second chance a minute later; after that the customer waits no more
         SmtpClient.Result result = route.send(from, "queue:" + l.id(), l.letter(), null, l.attempts() == 0);
         Instant now = clock.instant();
         if (result.ok()) {

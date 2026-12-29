@@ -4,7 +4,7 @@ import { QUERY_PRESETS } from "@shop/core/query";
 import { useApiMutation } from "@shop/ui/mutation";
 import { toast } from "@shop/ui/toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { settingsApi, type SettingValue } from "./api";
+import { settingsApi, type Relay, type SettingValue } from "./api";
 import { settingsKeys } from "./keys";
 
 export function useSettingsQuery() {
@@ -73,12 +73,12 @@ export function useMailDisconnect() {
   });
 }
 
-export function useResendConnect(onDone: () => void) {
+export function useRelayConnect(relay: Relay, title: string, onDone: () => void) {
   const qc = useQueryClient();
   return useApiMutation({
-    mutationFn: (body: { address: string; key: string }) => settingsApi.resendConnect(body),
-    success: "Resend подключён, проверочное письмо отправлено на почту магазина",
-    errorFallback: "Не удалось подключить Resend",
+    mutationFn: (body: { address: string; key: string }) => settingsApi.relayConnect(relay, body),
+    success: `${title} подключён, проверочное письмо отправлено на почту магазина`,
+    errorFallback: `Не удалось подключить ${title}`,
     onSuccess: (fresh) => {
       qc.setQueryData(settingsKeys.mail(), fresh);
       onDone();
@@ -86,12 +86,12 @@ export function useResendConnect(onDone: () => void) {
   });
 }
 
-export function useResendDisconnect() {
+export function useRelayDisconnect(relay: Relay, title: string) {
   const qc = useQueryClient();
   return useApiMutation({
-    mutationFn: () => settingsApi.resendDisconnect(),
-    success: "Resend отключён",
-    errorFallback: "Не удалось отключить Resend",
+    mutationFn: () => settingsApi.relayDisconnect(relay),
+    success: `${title} отключён`,
+    errorFallback: `Не удалось отключить ${title}`,
     onSuccess: (fresh) => {
       qc.setQueryData(settingsKeys.mail(), fresh);
     },
@@ -101,11 +101,11 @@ export function useResendDisconnect() {
 /** Ответ 200 с ok:false — письмо не приняли; причину показываем как есть. */
 export function useMailTest() {
   return useApiMutation({
-    mutationFn: () => settingsApi.mailTest(),
+    mutationFn: (body: { to?: string; via?: Relay }) => settingsApi.mailTest(body),
     invalidate: [settingsKeys.mail()],
     errorFallback: "Не удалось отправить тестовое письмо",
-    onSuccess: (r) => {
-      if (r.ok) toast.success("Тестовое письмо отправлено на ящик магазина");
+    onSuccess: (r, { to }) => {
+      if (r.ok) toast.success(`Тестовое письмо отправлено на ${to ?? "ящик магазина"}`);
       else toast.error(`Почта не приняла письмо: ${r.error ?? "неизвестная ошибка"}`);
     },
   });

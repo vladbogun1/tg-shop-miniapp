@@ -7,6 +7,7 @@ import com.maxsolch.shop.mail.domain.MailError;
 import com.maxsolch.shop.mail.domain.Mailbox;
 import com.maxsolch.shop.mail.domain.Relay;
 import com.maxsolch.shop.mail.domain.RelaySender;
+import com.maxsolch.shop.mail.domain.RelaySender.Problem;
 import com.maxsolch.shop.mail.infra.RelayClient;
 import com.maxsolch.shop.mail.infra.RelayClient.Answer;
 import com.maxsolch.shop.mail.infra.RelayClient.Outcome;
@@ -78,7 +79,9 @@ public class RelayAccounts {
     /** Hands the letter over and remembers how it went. Empty = the service is not set up here (or the key does not open). */
     Optional<Answer> send(Relay relay, String replyTo, Letter letter, Letter.Attachment attachment, String key) {
         return store.find(relay).map(row -> open(relay, row)).map(sender -> {
-            Answer answer = clients.get(relay).send(sender, replyTo, letter, attachment, key);
+            Answer answer = usage.spent(relay)
+                    ? new Answer(Outcome.REFUSED, Problem.QUOTA, relay.title() + ": " + relay.dailyLimit() + " letters today")
+                    : clients.get(relay).send(sender, replyTo, letter, attachment, key);
             note(relay, answer);
             return answer;
         });
@@ -111,14 +114,18 @@ public class RelayAccounts {
         }
         RelaySender sender = new RelaySender(address, key);
         Letter letter = LetterLayout.letter(shop.address(), TestLetter.content(props.getSite().getBaseUrl()));
-        Answer answer = clients.get(relay).send(sender, shop.address(), letter, null, MailRoute.newKey());
+        RelayClient client = clients.get(relay);
+        Answer answer = client.check(sender);
+        if (answer.outcome() == Outcome.TAKEN) {
+            answer = client.send(sender, shop.address(), letter, null, MailRoute.newKey());
+        }
         if (answer.outcome() != Outcome.TAKEN) {
             log.info("{} is not connected: {}", relay, answer.error());
             throw refusal(relay, answer);
         }
         store.save(relay, address, box.seal(key.getBytes(StandardCharsets.UTF_8), owner(relay, address)), actor.userId(),
                 clock.instant());
-        usage.note(relay, answer.usedToday());
+        usage.note(relay, answer);
         audit.record("MAIL_RELAY_SET", "SETTINGS", null, "Письма через " + relay.title() + ": " + address);
     }
 
@@ -130,10 +137,7 @@ public class RelayAccounts {
 
     /** Remembers for the settings page how the last letter went. */
     private void note(Relay relay, Answer answer) {
-        // A refusal without the number says nothing about it; a taken letter without it means there is no daily limit.
-        if (answer.usedToday() != null || answer.outcome() == Outcome.TAKEN) {
-            usage.note(relay, answer.usedToday());
-        }
+        usage.note(relay, answer);
         if (answer.outcome() == Outcome.TAKEN) {
             store.works(relay);
         } else {

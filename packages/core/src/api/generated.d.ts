@@ -2331,7 +2331,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/mail/resend": {
+    "/api/admin/mail/relays/{relay}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2339,11 +2339,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted */
-        put: operations["AdminMailController_connectResend"];
+        /** Send through this mailing service: mails a check letter to the shop's mailbox and, when the service takes it, stores the key encrypted */
+        put: operations["AdminMailController_connectRelay"];
         post?: never;
-        /** Forget the Resend key; letters go from the shop's mailbox */
-        delete: operations["AdminMailController_disconnectResend"];
+        /** Forget the service's key; letters go another way */
+        delete: operations["AdminMailController_disconnectRelay"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2358,7 +2358,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer */
+        /** Send a test letter now (to = empty: to the shop's own mailbox) through one service (via = empty: the way letters go first), and return the answer */
         post: operations["AdminMailController_sendTestMail"];
         delete?: never;
         options?: never;
@@ -10738,18 +10738,20 @@ export interface components {
             lastError: string;
             /** Format: date-time */
             lastSentAt: string;
-            resend: components["schemas"]["MailResendAccountView"];
+            relays: components["schemas"]["MailRelayAccountsView"][];
             source: string;
             /** Format: int64 */
             waiting: number;
         };
-        MailResendAccountView: {
+        MailRelayAccountsView: {
             broken: boolean;
             from: string;
             problem: string;
             /** Format: date-time */
             problemAt: string;
             problemText: string;
+            /** @enum {string} */
+            relay: "RESEND" | "BREVO";
             usage: components["schemas"]["UsedToday"];
         };
         MailboxRequest: {
@@ -12246,6 +12248,10 @@ export interface components {
             field: string;
             reason: string;
         };
+        RelayRequest: {
+            address?: string;
+            key?: string;
+        };
         ReleaseNoteDto: {
             after: string | null;
             attention: string[];
@@ -12380,10 +12386,6 @@ export interface components {
             totalUnits: number;
             /** Format: int64 */
             totalValueMinor: number;
-        };
-        ResendRequest: {
-            address?: string;
-            key?: string;
         };
         RestoreRequest: {
             entityId?: string;
@@ -13218,6 +13220,8 @@ export interface components {
         };
         TestRequest: {
             to?: string;
+            /** @enum {string} */
+            via?: "RESEND" | "BREVO";
         };
         TextCounts: {
             /** Format: int32 */
@@ -17153,16 +17157,18 @@ export interface operations {
             };
         };
     };
-    AdminMailController_connectResend: {
+    AdminMailController_connectRelay: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                relay: "RESEND" | "BREVO";
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResendRequest"];
+                "application/json": components["schemas"]["RelayRequest"];
             };
         };
         responses: {
@@ -17177,11 +17183,13 @@ export interface operations {
             };
         };
     };
-    AdminMailController_disconnectResend: {
+    AdminMailController_disconnectRelay: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                relay: "RESEND" | "BREVO";
+            };
             cookie?: never;
         };
         requestBody?: never;

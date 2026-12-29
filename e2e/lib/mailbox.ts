@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { FAKE_SMTP_URL } from "../env.js";
 
-async function taken(address: string): Promise<{ text: string; via: "smtp" | "resend" }[]> {
+async function taken(address: string): Promise<{ text: string; via: "smtp" | "resend" | "brevo" }[]> {
   const res = await fetch(`${FAKE_SMTP_URL}/__e2e/letters?to=${encodeURIComponent(address)}`);
   return await res.json();
 }
@@ -15,13 +15,18 @@ export async function lettersWith(address: string, text: string): Promise<number
 }
 
 /** How many letters to this address came each way. */
-export async function lettersVia(address: string, via: "smtp" | "resend"): Promise<number> {
+export async function lettersVia(address: string, via: "smtp" | "resend" | "brevo"): Promise<number> {
   return (await taken(address)).filter((l) => l.via === via).length;
 }
 
 /** Resend's stand-in: is its daily limit used up? */
 export async function resendQuota(state: "on" | "off"): Promise<void> {
   await fetch(`${FAKE_SMTP_URL}/__e2e/resend?quota=${state}`, { method: "POST" });
+}
+
+/** Brevo's stand-in: is its limit used up? */
+export async function brevoQuota(state: "on" | "off"): Promise<void> {
+  await fetch(`${FAKE_SMTP_URL}/__e2e/brevo?quota=${state}`, { method: "POST" });
 }
 
 /** Letters Resend's stand-in says have been sent today. */

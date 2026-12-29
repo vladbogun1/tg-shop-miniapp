@@ -1,6 +1,8 @@
 package com.maxsolch.shop.mail.app;
 
 import com.maxsolch.shop.mail.domain.Relay;
+import com.maxsolch.shop.mail.infra.RelayClient.Answer;
+import com.maxsolch.shop.mail.infra.RelayClient.Outcome;
 import com.maxsolch.shop.settings.app.SettingsService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -10,9 +12,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 /**
- * How much of a service's daily limit is used up, in its own words: Resend's answer to every letter names the number,
- * and it counts what we cannot see (letters of other programs on the account, incoming ones). A new day starts at
- * midnight UTC. Kept in the service part of the settings, as «2026-12-29 64».
+ * How much of a service's daily limit is used up. Resend says it itself in the answer to every letter, and it counts
+ * what we cannot see (letters of other programs on the account, incoming ones); for Brevo the shop counts the letters
+ * it took. A new day starts at midnight UTC. Kept in the service part of the settings, as «2026-12-29 64».
  */
 @Component
 class RelayUsage {
@@ -30,8 +32,30 @@ class RelayUsage {
         this.clock = clock;
     }
 
+    void note(Relay relay, Answer answer) {
+        boolean taken = answer.outcome() == Outcome.TAKEN;
+        if (!relay.tellsUsage()) {
+            if (taken) {
+                UsedToday before = today(relay);
+                set(relay, before == null ? 1 : before.used() + 1);
+            }
+        } else if (answer.usedToday() != null || taken) {
+            // A refusal without the number says nothing about it; a taken letter without it means there is no daily limit
+            set(relay, answer.usedToday());
+        }
+    }
+
+    /**
+     * The day's letters are over by our own count. Brevo does not document what it does with a letter above the limit,
+     * and one it would hold until tomorrow is worse than one from the mailbox.
+     */
+    boolean spent(Relay relay) {
+        UsedToday today = relay.tellsUsage() ? null : today(relay);
+        return today != null && today.used() >= today.limit();
+    }
+
     /** @param used null = not known */
-    void note(Relay relay, Integer used) {
+    private void set(Relay relay, Integer used) {
         String value = used == null ? "" : day() + " " + used;
         if (!value.equals(settings.getObject().system(setting(relay)).orElse(""))) {
             settings.getObject().putSystem(setting(relay), value);
