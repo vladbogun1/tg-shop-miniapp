@@ -50,12 +50,22 @@ final class Stitch {
         for (List<Row> part : split(rows)) {
             out.addAll(orders(part, p -> of(p, pages, out, overlaps, facts), whole));
         }
+        List<Hole> lost = pages.stream().filter(p -> p.rows().isEmpty()).flatMap(p -> p.holes().stream()).toList();
+        if (!lost.isEmpty() && !out.isEmpty()) {
+            // a picture nothing was read on is still a picture of some order
+            out.getLast().holes().addAll(lost);
+        }
         return out;
     }
 
     /** The rows with one number, or without any: other ways to read them count only when the goods meet their own totals. */
     private static List<Document> orders(List<Row> rows, Function<List<List<Row>>, List<Document>> made, Predicate<Document> whole) {
         List<Document> printed = made.apply(List.of(rows));
+        if (whole.test(printed.getFirst())) {
+            return printed;
+        }
+        // goods proven to be the same on two pictures are goods of one order
+        boolean joined = printed.getFirst().items().stream().anyMatch(i -> i.rows().stream().map(Row::pageId).distinct().count() > 1);
         List<Row> named = OnlySum.asTotal(rows);
         List<List<List<Row>>> ways = new ArrayList<>(List.of(OrdersByTotal.split(rows)));
         if (!named.equals(rows)) {
@@ -63,7 +73,7 @@ final class Stitch {
             ways.add(List.of(named));
         }
         boolean repeats = !printed.getFirst().seams().isEmpty();
-        return ways.stream().filter(w -> w.size() > 1 || w != ways.getFirst()).map(made)
+        return ways.stream().filter(w -> w.size() > 1 ? !joined : w != ways.getFirst()).map(made)
                 .filter(d -> d.stream().allMatch(x -> whole.test(x) || !repeats && x != d.getFirst() && OrdersByTotal.unfinished(x)))
                 .findFirst().orElse(printed);
     }

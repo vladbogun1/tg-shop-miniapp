@@ -48,10 +48,17 @@ final class OnlySum {
         return more || !clear ? null : sum;
     }
 
-    /** Delivery, a discount or an unclear sum outside the goods, on any picture: something is paid besides the sum of the goods. */
+    /** Delivery, a discount or an unclear sum, on any picture: something is paid besides the sum of the goods. */
     private static boolean changes(Row r, List<Row> rows) {
         return money(r) && (r.kind().takesOff() || r.kind().charges() || r.kind() == Kind.UNKNOWN)
-                && rows.stream().noneMatch(i -> i.item() && LinePlace.inside(r, i));
+                && rows.stream().noneMatch(i -> i.item() && LinePlace.inside(r, i) && price(r, i));
+    }
+
+    /** The second price of the line, old or new, and not a small sum on top of it or off it. */
+    private static boolean price(Row sum, Row item) {
+        Long amount = sum.amount().only(Printed::money);
+        Long unit = item.unit().only(Printed::money);
+        return !sum.kind().charges() && amount != null && unit != null && amount * 2 > unit;
     }
 
     private static boolean money(Row r) {

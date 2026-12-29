@@ -65,7 +65,7 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
         if (exact.size() == 1 && !spread(exact.getFirst(), nowhere)) {
             return new DocumentMoney(exact.getFirst(), List.of(), invoice(exact.getFirst(), lines, keys, total, rate));
         }
-        if (asPrinted.total() == Total.ROUNDED || tried && near.isEmpty()) {
+        if (asPrinted.total() == Total.ROUNDED && !spread(plain, nowhere) || tried && near.isEmpty()) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
         return new DocumentMoney(with(fixed, unknown), unknown, asPrinted);

@@ -175,7 +175,20 @@ public final class Reconcile {
     /** What the reader could not make out is no hole when it is a part of the row read at that very place: the shop itself shortens long names. */
     private static boolean read(Reading.Unread u, List<Row> rows) {
         String text = words(u.raw());
-        return !text.isEmpty() && u.box() != null && rows.stream().filter(r -> r.box() != null && u.box().sameRow(r.box()) >= 0.5).anyMatch(r -> words(r.raw()).contains(text) || words(r.title().shown()).contains(text));
+        return !text.isEmpty() && u.box() != null && rows.stream().filter(r -> r.box() != null && u.box().sameRow(r.box()) >= 0.5).anyMatch(r -> has(words(r.raw()), text) || has(words(r.title().shown()), text));
+    }
+
+    /** «x2» is not a part of «x20». */
+    private static boolean has(String row, String text) {
+        for (int at = row.indexOf(text); at >= 0; at = row.indexOf(text, at + 1)) {
+            int end = at + text.length();
+            boolean starts = at == 0 || !Character.isLetterOrDigit(row.charAt(at - 1)) || !Character.isLetterOrDigit(text.charAt(0));
+            boolean ends = end == row.length() || !Character.isLetterOrDigit(row.charAt(end)) || !Character.isLetterOrDigit(text.charAt(text.length() - 1));
+            if (starts && ends) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String words(String s) {

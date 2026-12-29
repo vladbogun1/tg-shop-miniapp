@@ -27,7 +27,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         /** Cut names of different goods are often equal; their prices are not. */
         boolean suits(Row r) {
             Long unit = r.unit().only(Printed::money);
-            return unit != null && Math.max(unit, unitMinor) * 4 <= Math.min(unit, unitMinor) * 5;
+            return unit != null && Math.max(unit, unitMinor) * 10 <= Math.min(unit, unitMinor) * 11;
         }
     }
 

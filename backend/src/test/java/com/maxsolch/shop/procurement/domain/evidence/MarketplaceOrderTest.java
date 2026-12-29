@@ -128,6 +128,44 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void aDiscountOfTheOrderDrawnOverALineStaysOfTheOrder() {
+        Block coupon = new Block(Kind.COUPON, "-10,00$", new Box(600, 530, 900, 560), null, null, null, null, null, null, null, null, null, "10,00$", "USD", "order", null, false, false);
+        assertThat(paid(coupon, "40,00$")).containsExactly(1600L, 2400L);
+    }
+
+    @Test
+    void aDiscountOfALineThatIsNotSeenIsAskedAboutAtACentOfRoundingToo() {
+        assertThat(discounted(inner(Kind.DISCOUNT, "3,00$", 600), "46,99$").questions()).extracting(Question::field).contains(Field.BELONGS);
+    }
+
+    @Test
+    void aSmallSumInsideALineIsNotHiddenByTheOnlySum() {
+        for (Kind k : List.of(Kind.FREIGHT, Kind.UNKNOWN, Kind.DISCOUNT)) {
+            ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "30,00$", 200), inner(k, "3,00$", 260), sum(Kind.SUBTOTAL, "30,00$", 700)), List.of());
+            assertThat(review(p).documents().getFirst().totalMinor()).isNull();
+        }
+    }
+
+    @Test
+    void goodsAPersonCalledTheSameAreNotBoughtTwice() {
+        Block goods = item(MOUSE, "Чорний A9 PLUS", "x1", "30,00$", 200);
+        ReadPage one = new ReadPage("p60", 1, List.of(goods, sum(Kind.TOTAL, "30,00$", 700)), List.of());
+        for (List<Block> below : List.of(List.of(goods), List.of(goods, sum(Kind.SUBTOTAL, "30,00$", 700)))) {
+            facts = Facts.NONE;
+            ReadPage two = new ReadPage("p61", 1, below, List.of());
+            Question repeat = review(one, two).questions().stream().filter(q -> q.field() == Field.REPEAT).findFirst().orElseThrow();
+            facts = facts.with(repeat.scope(), Field.REPEAT, "ONE", repeat.basis());
+            assertThat(review(one, two).documents()).singleElement().satisfies(d -> assertThat(d.lines()).hasSize(1));
+        }
+    }
+
+    @Test
+    void aPictureNothingWasReadOnIsAskedAbout() {
+        ReadPage empty = new ReadPage("p61", 1, List.of(), List.of(new Unread(new Box(0, 0, 1000, 500), "?", "POSSIBLE_ITEM")));
+        assertThat(review(first(Kind.STRUCK_PRICE), empty).questions()).extracting(Question::field).contains(Field.HOLE);
+    }
+
+    @Test
     void goodsOfAnOrderWithoutItsHeadDoNotStickToTheOneBefore() {
         ReadPage headless = new ReadPage("p61", 1, List.of(item(MOUSE, "Рожевий A9 PLUS", "x1", "20,11$", 200)), List.of());
         ReadPage third = new ReadPage("p62", 1, List.of(number("PO-1", 40), item(MOUSE, "Зелений A9 PLUS", "x1", "6,25$", 200), sum(Kind.TOTAL, "5,31$", 700)), List.of());
