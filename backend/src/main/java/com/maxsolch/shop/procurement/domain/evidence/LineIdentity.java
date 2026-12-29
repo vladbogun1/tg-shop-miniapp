@@ -176,12 +176,18 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         return said.get(r.key(), f, basis) == null ? f : null;
     }
 
-    /** Of two spellings of one option — the one the shop has words for. */
+    /** Of two spellings of one option — the one that tells the shop all the shown one does, and something more. */
     private static String clearest(Row r, VariantParser parser) {
         String shown = r.variant().shown();
-        return r.variant().empty() || r.variant().conflict(Printed::option) ? shown : r.variant().values(v -> v).stream()
-                .min(java.util.Comparator.comparingInt((String v) -> parser.line("", v).unclear().size() + parser.line("", v).words().size())
-                        .thenComparing(v -> !v.equals(shown))).orElse(shown);
+        if (r.variant().empty() || r.variant().conflict(Printed::option)) {
+            return shown;
+        }
+        ParsedVariant said = parser.line("", shown);
+        return r.variant().values(v -> v).stream().filter(v -> {
+            ParsedVariant p = parser.line("", v);
+            return java.util.Objects.equals(p.model(), said.model()) && p.features().size() > said.features().size()
+                    && p.features().entrySet().containsAll(said.features().entrySet());
+        }).findFirst().orElse(shown);
     }
 
     private static Map<Feature, String> without(ParsedVariant w) {

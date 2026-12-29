@@ -36,7 +36,7 @@ final class Questions {
             case "CUT" -> "Позиция обрезана краем скрина и не продолжается на следующем.";
             case "ITEMS_NOT_READ" -> "На скрине видно больше товаров, чем прочитано (" + h.raw() + ").";
             case "POSSIBLE_AMOUNT" -> "Здесь есть сумма, которая ни к чему не отнесена.";
-            case "POSSIBLE_QUANTITY" -> "Здесь может быть количество.";
+            case "POSSIBLE_QUANTITY", Adverts.LOOSE -> "Здесь может быть количество.";
             case "POSSIBLE_ITEM", Adverts.BELOW -> "Здесь может быть ещё один товар.";
             default -> "Этот участок не удалось прочитать.";
         };

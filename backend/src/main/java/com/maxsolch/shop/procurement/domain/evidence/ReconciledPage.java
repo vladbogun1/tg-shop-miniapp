@@ -18,7 +18,7 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
             return this;
         }
         List<Hole> asked = new java.util.ArrayList<>(holes);
-        names.forEach(r -> asked.add(r.place()));
+        names.stream().map(Row::place).filter(h -> asked.stream().noneMatch(x -> x.key().equals(h.key()))).forEach(asked::add);
         return new ReconciledPage(pageId, rows.stream().filter(r -> !names.contains(r)).toList(), asked);
     }
 

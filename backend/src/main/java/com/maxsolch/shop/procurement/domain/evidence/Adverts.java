@@ -24,17 +24,19 @@ final class Adverts {
     private static final Set<Kind> ORDER = EnumSet.of(Kind.SELLER, Kind.ORDER_NO, Kind.DATE, Kind.ITEM_COUNT, Kind.ITEM);
     /** The reason of a place that may be an advert. */
     static final String BELOW = "BELOW_TOTAL";
+    /** The reason of a number that may be of the page and not of the order. */
+    static final String LOOSE = "LOOSE_NUMBER";
     private static final Pattern PIECES = Pattern.compile("(\\d{1,4})\\s*(?:товар|шт|件|items?\\b|pcs)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private Adverts() {
     }
 
-    /** Keys of the unread places that are only an advert. */
+    /** Keys of the unread places that are no part of the order. */
     static Set<String> under(Stitch.Document doc, int pieces) {
         if (!printed(doc.heads()).equals(Set.of(pieces))) {
             return Set.of();
         }
-        return doc.holes().stream().filter(h -> BELOW.equals(h.reason()) && Printed.currency(h.raw()) == null)
+        return doc.holes().stream().filter(h -> (BELOW.equals(h.reason()) || LOOSE.equals(h.reason())) && Printed.currency(h.raw()) == null)
                 .map(Hole::key).collect(Collectors.toSet());
     }
 
@@ -49,14 +51,19 @@ final class Adverts {
         return out;
     }
 
-    /** Whether the place is under the only sum of the whole picture and nothing there says that another order begins. */
-    static boolean below(Reading.Unread u, List<Row> page) {
+    /**
+     * Why the place is asked about. On a picture with one order only, goods may be an advert when they are under its sum, and a loose
+     * number may be of the page itself (the badge of the cart) wherever it is: every line has a quantity of its own.
+     */
+    static String reason(Reading.Unread u, List<Row> page) {
         List<Row> sums = page.stream().filter(r -> SUMS.contains(r.kind())).toList();
-        if (!"POSSIBLE_ITEM".equals(u.reason()) || u.box() == null || sums.size() != 1 || sums.getFirst().box() == null) {
-            return false;
+        if (u.box() == null || sums.size() != 1 || sums.getFirst().box() == null) {
+            return u.reason();
         }
         Reading.Box sum = sums.getFirst().box();
-        return u.box().top() >= sum.bottom()
-                && page.stream().filter(r -> ORDER.contains(r.kind())).allMatch(r -> r.box() != null && r.box().bottom() <= sum.bottom());
+        if (page.stream().filter(r -> ORDER.contains(r.kind())).anyMatch(r -> r.box() == null || r.box().bottom() > sum.bottom())) {
+            return u.reason();
+        }
+        return "POSSIBLE_QUANTITY".equals(u.reason()) ? LOOSE : "POSSIBLE_ITEM".equals(u.reason()) && u.box().top() >= sum.bottom() ? BELOW : u.reason();
     }
 }

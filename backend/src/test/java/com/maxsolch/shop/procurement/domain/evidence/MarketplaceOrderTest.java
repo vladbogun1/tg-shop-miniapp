@@ -179,12 +179,12 @@ class MarketplaceOrderTest {
     @Test
     void anAdvertUnderAFinishedOrderIsNotAskedAbout() {
         Unread advert = new Unread(new Box(0, 820, 499, 1000), "MCHOSE A7V2 PRO", "POSSIBLE_ITEM");
+        Unread cart = new Unread(new Box(930, 700, 976, 730), "2", "POSSIBLE_QUANTITY");
         for (String pieces : List.of("3 товарів", "4 товари")) {
             List<Block> blocks = new ArrayList<>(first(Kind.STRUCK_PRICE).blocks());
             blocks.set(1, count(pieces, 90));
             blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "119,51$", 760));
-            assertThat(review(new ReadPage("p60", 2, blocks, List.of(advert))).questions().stream().anyMatch(q -> q.field() == Field.HOLE))
-                    .isEqualTo(pieces.startsWith("4"));
+            assertThat(review(new ReadPage("p60", 2, blocks, List.of(advert, cart))).questions().stream().filter(q -> q.field() == Field.HOLE)).hasSize(pieces.startsWith("4") ? 2 : 0);
         }
     }
 
@@ -231,6 +231,14 @@ class MarketplaceOrderTest {
             assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.MARKING, Field.COLOR);
             assertThat(lines(r, 0).getFirst().facts().features()).containsKey(Feature.COLOR);
         }
+    }
+
+    @Test
+    void wordsReadTogetherDoNotHideWhatWasReadApart() {
+        ReadPage a = new ReadPage("p60", 1, List.of(item(MOUSE, "Shadow White", "x1", "10,00$", 200)), List.of());
+        ReadPage b = new ReadPage("p60", 1, List.of(item(MOUSE, "ShadowWhite", "x1", "10,00$", 200)), List.of());
+        ParsedVariant alone = lines(review(a), 0).getFirst().facts();
+        assertThat(lines(reviewed(List.of(new PageReadings("p60", a, b, null))), 0).getFirst().facts()).isEqualTo(alone);
     }
 
     @Test
