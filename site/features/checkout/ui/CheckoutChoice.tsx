@@ -13,7 +13,7 @@ export function CheckoutChoice() {
   const { href } = useI18n();
   const t = useGuestT();
   return (
-    <div className="container-site flex min-h-[calc(100dvh-var(--header-h))] max-w-5xl flex-col py-4 sm:justify-center sm:py-10">
+    <div className="container-site flex min-h-[calc(100dvh-var(--header-h))] max-w-5xl flex-col pb-4 pt-6 sm:justify-center sm:py-10">
       <h1 className="text-balance text-center font-display text-[20px] font-extrabold uppercase leading-tight tracking-[.01em] text-[var(--ink)] sm:text-[38px] sm:tracking-[.02em]">
         {t("guest.choice.title")}
       </h1>
