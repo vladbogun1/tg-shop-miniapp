@@ -17,6 +17,7 @@ import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderItemChange.Cause;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.tx.DomainEvents;
@@ -167,6 +168,7 @@ public class OrderMerge {
             ledger(target, OrderMoneyMovement.Kind.PAYMENT, money, adminName, "перенесено из заказа #" + sourceShort);
         }
         target.absorbPaid(money, source, ops.now());
+        PaymentPostponement.carryOver(source, target);
 
         // 4. The merged order is closed, keeping its lines and money history.
         source.markMerged(ops.now(), RejectReason.merged(targetShort), target.getId());

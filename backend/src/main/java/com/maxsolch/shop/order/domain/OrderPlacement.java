@@ -47,6 +47,12 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         paymentDueAt = due;
     }
 
+    /** The admin agreed to wait for the money until {@code due}. */
+    void postponePayment(Instant due, Instant now) {
+        paymentDueAt = due;
+        paymentPostponedAt = now;
+    }
+
     /** The legal seller of the order: its cashier takes the money, its cabinet sends the parcel. */
     public void sellThrough(byte[] seller) {
         sellerId = seller;

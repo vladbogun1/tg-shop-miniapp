@@ -3,7 +3,7 @@
 /**
  * «Онлайн-оплата» section of the order card (monobank acquiring).
  *  - While unpaid: the deadline «Оплатить до …» (24 h after the order; past it the backend
- *    cancels the order with PAYMENT_TIMEOUT) with the time left, or «просрочено».
+ *    cancels the order with PAYMENT_TIMEOUT) with the time left, or «просрочено»; «Отложить» moves it.
  *  - The order's invoices, newest first: status chip, amount, card + method, fee, RRN, time,
  *    failure reason, refunds («возврат в обработке» until monobank confirms).
  *  - «Обновить статус» polls monobank; «Вернуть деньги» on a paid invoice with money left.
@@ -23,6 +23,7 @@ import { useOrderInvoicesQuery, useRefreshInvoices, useRefundInvoice } from "../
 import { Button } from "@shop/ui/admin-button";
 import { DeadlineNotice } from "./DeadlineNotice";
 import { InvoiceList } from "./InvoiceList";
+import { PostponeControls } from "./PostponeControls";
 import { Receipts } from "./Receipts";
 import { RefundModal } from "./RefundModal";
 
@@ -81,6 +82,7 @@ export const OnlinePaymentBlock = forwardRef<HTMLElement, { order: PaymentOrder;
         </div>
 
         {awaiting && <DeadlineNotice order={order} now={now} />}
+        {awaiting && order.status === "NEW" && order.receivedMinor <= 0 && <PostponeControls orderId={order.id} postponed={!!order.admin?.paymentPostponed} onChanged={onChanged} />}
 
         <InvoiceList q={q} currency={cur} onRefund={setRefundFor} />
 

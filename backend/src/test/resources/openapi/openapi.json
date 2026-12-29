@@ -1112,6 +1112,9 @@
             },
             "type" : "array"
           },
+          "paymentPostponed" : {
+            "type" : "boolean"
+          },
           "retainedMinor" : {
             "format" : "int64",
             "type" : "integer"
@@ -1160,6 +1163,7 @@
           "mergedIntoId",
           "monoRefundableMinor",
           "movements",
+          "paymentPostponed",
           "retainedMinor",
           "returnReceivedAt",
           "returnStatus",
@@ -13503,6 +13507,9 @@
           "paymentOptionTitle" : {
             "type" : "string"
           },
+          "paymentPostponed" : {
+            "type" : "boolean"
+          },
           "receivedMinor" : {
             "format" : "int64",
             "type" : "integer"
@@ -13583,6 +13590,7 @@
           "paid",
           "paymentDueAt",
           "paymentOptionTitle",
+          "paymentPostponed",
           "receivedMinor",
           "returnStatus",
           "returnedUnits",
@@ -15155,6 +15163,17 @@
           "seenAt",
           "user"
         ],
+        "type" : "object"
+      },
+      "PostponeRequest" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "maximum" : 30,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "PreAuthRequest" : {
@@ -30502,6 +30521,52 @@
         ]
       }
     },
+    "/api/admin/orders/{id}/postpone" : {
+      "post" : {
+        "operationId" : "AdminOrderPostponeController_postpone",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostponeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The payment deadline becomes now + days; the order is not cancelled for non-payment before it",
+        "tags" : [
+          "Admin Order Postpone"
+        ]
+      }
+    },
     "/api/admin/orders/{id}/receipts" : {
       "get" : {
         "operationId" : "AdminOnlinePaymentController_receipts",
@@ -40164,6 +40229,10 @@
     {
       "description" : "Admin panel client telemetry (errors, freezes, blocked taps)",
       "name" : "Admin Telemetry"
+    },
+    {
+      "description" : "More time to pay for a new order",
+      "name" : "Admin Order Postpone"
     },
     {
       "description" : "Customer profile, orders and chat",

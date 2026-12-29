@@ -108,6 +108,8 @@ public record OrderDetailDto(
     @lombok.Builder
     public record AdminExtras(/** Placed without signing in (V121): reached by e-mail, see /api/admin/orders/{id}/guest. */
                               boolean guest,
+                              /** V128: the admin agreed to wait for the money, and it has not come yet. */
+                              boolean paymentPostponed,
                               @Nullable Instant archivedAt,
                               @Nullable String archivedBy,
                               @Nullable String archiveReason,

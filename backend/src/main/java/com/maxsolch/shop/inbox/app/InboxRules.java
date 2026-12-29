@@ -208,8 +208,10 @@ public final class InboxRules {
         return OrderMoney.amountDueMinor(o.totalMinor(), o.prepaymentMinor(), o.receivedMinor());
     }
 
+    /** Not while it is «Отложен»: the admin has already agreed to wait for the money. */
     static boolean isNewStale(InboxOrderRow o, Instant now, int hours) {
-        return o.status() == OrderStatus.NEW && o.createdAt() != null
+        boolean postponed = o.paymentPostponed() && !o.paid() && o.receivedMinor() <= 0;
+        return o.status() == OrderStatus.NEW && !postponed && o.createdAt() != null
                 && !o.createdAt().isAfter(now.minus(Duration.ofHours(hours)));
     }
 
