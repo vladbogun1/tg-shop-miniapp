@@ -111,7 +111,7 @@ class ReceiptCalculation {
 
     List<Expected> expected(List<SupplyLine> own) {
         Map<Long, List<Units>> taken = items.findBySupplyLineIdIn(own.stream().map(SupplyLine::getId).toList()).stream()
-                .filter(i -> i.getReceiptKind() != null && !i.plan())
+                .filter(i -> i.getReceiptKind() != null && !i.plan() && i.getQtyArrived() != null && i.getQtyArrived() > 0)
                 .collect(Collectors.groupingBy(PreorderBatchItem::getSupplyLineId,
                         Collectors.mapping(i -> new Units(i.getUnitFrom(), i.getQtyArrived()), Collectors.toList())));
         List<Expected> out = new ArrayList<>();

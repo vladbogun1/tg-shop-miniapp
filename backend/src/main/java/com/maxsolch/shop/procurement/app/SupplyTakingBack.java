@@ -114,10 +114,10 @@ public class SupplyTakingBack {
         if (undone.stream().anyMatch(d -> d.action().bought())) {
             access.requireFinance();                          // a purchase goes away with it
         }
-        if (receipts.isEmpty()) {
+        List<Long> bought = undone.stream().filter(d -> d.action().bought()).map(Decision::lineId).toList();
+        if (receipts.isEmpty() && bought.isEmpty()) {
             return true;
         }
-        List<Long> bought = undone.stream().filter(d -> d.action().bought()).map(Decision::lineId).toList();
         boolean asBefore = removal.remove(s, receipts, bought, prices);
         site.allChanged();
         return asBefore;

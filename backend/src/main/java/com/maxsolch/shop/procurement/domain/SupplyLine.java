@@ -285,6 +285,17 @@ public class SupplyLine {
         updatedAt = now;
     }
 
+    /** The supplier brought more than the paper says, each for the price of the rest: the units that have come keep their numbers and price. */
+    public void grew(int units, Instant now) {
+        if (units < 1 || netUahMinor == null) {
+            throw new IllegalStateException("line " + id + ": " + units + " more");
+        }
+        netUahMinor += netUahMinor / qtyOrdered * units;
+        netFxMinor = netFxMinor == null ? null : (Long) (netFxMinor + netFxMinor / qtyOrdered * units);
+        qtyOrdered += units;
+        updatedAt = now;
+    }
+
     /** Something has happened to its units: it cannot be cut or moved whole any more. */
     public boolean touched() {
         return qtyReceived + qtyReplaced + qtyClosed > 0;

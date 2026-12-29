@@ -5153,7 +5153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Correct the purchase price of a line or the rate of an order */
+        /** Correct the purchase price of a line, the rate of an order or how many units have come */
         post: operations["AdminSupplyCorrectionsController_apply"];
         delete?: never;
         options?: never;
@@ -13815,12 +13815,14 @@ export interface components {
             currency?: string;
             documentId?: string;
             /** @enum {string} */
-            kind?: "PRICE" | "RATE";
+            kind?: "PRICE" | "RATE" | "QTY";
             lineId?: string;
             rate?: string;
             reason?: string;
             /** Format: int64 */
             unitMinor?: number;
+            /** Format: int32 */
+            units?: number;
         };
         SupplyCorrectionPreview: {
             became: string;

@@ -8,6 +8,7 @@ import com.maxsolch.shop.procurement.domain.SupplyLine;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /** One kind of a correction: writes only what was wrong. The expenses, the sums and the profit after it are the same for all kinds. */
 interface CorrectionStep {
@@ -25,6 +26,11 @@ interface CorrectionStep {
     }
 
     SupplyCorrectionKind kind();
+
+    /** Cards whose shelf it touches: they are locked before anything is read. */
+    default List<UUID> goods(Work w) {
+        return List.of();
+    }
 
     /** @return null — it was right already, nothing is written */
     Righted apply(Work w);

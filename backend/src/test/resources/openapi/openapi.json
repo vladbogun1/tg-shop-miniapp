@@ -20217,7 +20217,8 @@
           "kind" : {
             "enum" : [
               "PRICE",
-              "RATE"
+              "RATE",
+              "QTY"
             ],
             "type" : "string"
           },
@@ -20232,6 +20233,10 @@
           },
           "unitMinor" : {
             "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
             "type" : "integer"
           }
         },
@@ -39442,7 +39447,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Correct the purchase price of a line or the rate of an order",
+        "summary" : "Correct the purchase price of a line, the rate of an order or how many units have come",
         "tags" : [
           "Admin Supplies"
         ]

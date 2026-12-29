@@ -1,6 +1,8 @@
 package com.maxsolch.shop.procurement.app;
 
+import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.procurement.app.CorrectionStep.Righted;
 import com.maxsolch.shop.procurement.app.CorrectionStep.Work;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Command;
@@ -18,10 +20,12 @@ import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
 import com.maxsolch.shop.procurement.infra.SupplyEventStore.Marks;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
+import com.maxsolch.shop.site.app.SiteRevalidator;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -46,26 +50,30 @@ public class SupplyCorrections {
     private final PreorderBatchRepository batches;
     private final SupplyLineRepository lines;
     private final SupplyBoxes boxes;
+    private final Products products;
     private final ReceiptExpenses expenses;
     private final CorrectionImpact impact;
     private final SupplyProjection projection;
     private final SupplyAccess access;
+    private final SiteRevalidator site;
     private final ReceiptTokens tokens;
     private final SupplyJson json;
     private final Clock clock;
 
     SupplyCorrections(SupplyCommands commands, List<CorrectionStep> steps, PreorderBatchRepository batches, SupplyLineRepository lines, SupplyBoxes boxes,
-                      ReceiptExpenses expenses, CorrectionImpact impact, SupplyProjection projection, SupplyAccess access, ReceiptTokens tokens,
-                      SupplyJson json, Clock clock) {
+                      Products products, ReceiptExpenses expenses, CorrectionImpact impact, SupplyProjection projection, SupplyAccess access,
+                      SiteRevalidator site, ReceiptTokens tokens, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.steps = steps.stream().collect(Collectors.toMap(CorrectionStep::kind, Function.identity()));
         this.batches = batches;
         this.lines = lines;
         this.boxes = boxes;
+        this.products = products;
         this.expenses = expenses;
         this.impact = impact;
         this.projection = projection;
         this.access = access;
+        this.site = site;
         this.tokens = tokens;
         this.json = json;
         this.clock = clock;
@@ -74,7 +82,7 @@ public class SupplyCorrections {
     public SupplyCorrectionPreview preview(long id, SupplyCorrection c) {
         requireAsked(c);
         Done d = commands.rehearse(id, s -> right(s, c));
-        return d.what() == null ? d.seen() : signed(d);
+        return d.what() == null ? d.seen() : shown(d);
     }
 
     public SupplyMutation apply(long id, UUID key, Long version, SupplyCorrection c, String token) {
@@ -86,7 +94,10 @@ public class SupplyCorrections {
                 return Outcome.same();
             }
             if (!tokens.good(token, d.state())) {
-                throw new DomainException.Conflict(SupplyError.PREVIEW_CHANGED).withDetails(Map.of("preview", signed(d)));
+                throw new DomainException.Conflict(SupplyError.PREVIEW_CHANGED).withDetails(Map.of("preview", shown(d)));
+            }
+            if (!c.kind().money()) {
+                site.allChanged();
             }
             return Outcome.of(SupplyChange.corrected(told(c, d))).because(why).warning(d.what().warnings().toArray(String[]::new))
                     .marked(new Marks(d.what().lineId(), null, null, null));
@@ -97,7 +108,9 @@ public class SupplyCorrections {
         if (c == null || c.kind() == null) {
             throw new DomainException.BadRequest(SupplyError.VALIDATION);
         }
-        access.requireFinance();
+        if (c.kind().money()) {
+            access.requireFinance();
+        }
     }
 
     private Done right(Supply s, SupplyCorrection c) {
@@ -107,8 +120,12 @@ public class SupplyCorrections {
         PreorderBatch batch = batches.findForUpdate(s.getBatchId()).orElseThrow();
         requirePossible(s, batch);
         long revision = s.getCostRev();
-        CorrectionImpact.Seen before = impact.now(s, boxes.own(s.getId()));
-        Righted what = steps.get(c.kind()).apply(new Work(s, batch, boxes.own(s.getId()), c, clock.instant()));
+        Work w = new Work(s, batch, boxes.own(s.getId()), c, clock.instant());
+        CorrectionStep step = steps.get(c.kind());
+        // in the order of the text of the id, like everywhere; the lots are read only after it
+        step.goods(w).stream().distinct().sorted(Comparator.comparing(UUID::toString)).forEach(p -> products.findByIdForUpdate(UuidUtil.toBytes(p)));
+        CorrectionImpact.Seen before = impact.now(s, w.own());
+        Righted what = step.apply(w);
         if (what == null) {
             return new Done(null, CorrectionImpact.NOTHING, null);
         }
@@ -127,10 +144,9 @@ public class SupplyCorrections {
                 p.warnings()));
     }
 
-    private SupplyCorrectionPreview signed(Done d) {
-        SupplyCorrectionPreview p = d.seen();
-        return new SupplyCorrectionPreview(tokens.token(d.state(), p.expires()), p.expires(), p.was(), p.became(), p.rows(), p.sold(), p.reserved(),
-                p.profitBeforeMinor(), p.profitAfterMinor(), p.sales(), p.warnings());
+    private SupplyCorrectionPreview shown(Done d) {
+        SupplyCorrectionPreview p = d.seen().signed(tokens.token(d.state(), d.seen().expires()));
+        return access.finance() ? p : p.withoutMoney();
     }
 
     /** The lines of a supply of the old screen are also its plan until the first box: the version before could still receive it by them. */

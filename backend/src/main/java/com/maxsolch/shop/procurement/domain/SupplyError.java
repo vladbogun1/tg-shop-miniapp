@@ -111,7 +111,13 @@ public enum SupplyError implements ErrorCode {
     /** {@code gaps} — what is not known or not done yet */
     COSTS_NOT_READY,
     /** the costs are closed on the strength of this document */
-    FILE_LOCKED;
+    FILE_LOCKED,
+    /** fewer are on the shelf than are to be taken off it; {@code left} — how many */
+    NEGATIVE_STOCK,
+    /** some of these units are sold or written off already; {@code left} — how many are not */
+    SALE_PROOF_REQUIRED,
+    /** none of it has come: it is received with a box */
+    NOT_RECEIVED;
 
     @Override
     public String code() {

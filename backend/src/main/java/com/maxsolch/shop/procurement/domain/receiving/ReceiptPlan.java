@@ -123,6 +123,16 @@ public record ReceiptPlan(List<Row> rows, boolean complete) {
         return List.copyOf(out);
     }
 
+    /** {@code units} more of a line have come than was written down: its lowest free numbers. */
+    public static List<Receipt> more(Expected e, int units) {
+        if (units < 1 || units > e.remaining()) {
+            throw new IllegalArgumentException(units + " more of " + e.remaining());
+        }
+        List<Receipt> out = new ArrayList<>();
+        take(e, free(e), units, false, out);
+        return List.copyOf(out);
+    }
+
     /**
      * Other goods come instead of {@code units} of a line: they take its lowest free numbers with their purchase.
      *

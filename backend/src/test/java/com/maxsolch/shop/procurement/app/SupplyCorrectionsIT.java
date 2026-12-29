@@ -36,6 +36,8 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
     @Autowired
     private SupplyCosts costs;
     @Autowired
+    private SupplyTakingBack takingBack;
+    @Autowired
     private SupplyHistory history;
     @Autowired
     private Checkout checkout;
@@ -45,11 +47,11 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
     private CacheManager caches;
 
     private static SupplyCorrection price(String line, long unit, String currency) {
-        return new SupplyCorrection(SupplyCorrectionKind.PRICE, line, null, unit, currency, null, "ошиблись в накладной");
+        return new SupplyCorrection(SupplyCorrectionKind.PRICE, line, null, unit, currency, null, null, "ошиблись в накладной");
     }
 
     private static SupplyCorrection rate(String document, String rate) {
-        return new SupplyCorrection(SupplyCorrectionKind.RATE, null, document, null, null, rate, "другой курс");
+        return new SupplyCorrection(SupplyCorrectionKind.RATE, null, document, null, null, rate, null, "другой курс");
     }
 
     private SupplyCorrectionPreview apply(SupplyView v, SupplyCorrection c) {
@@ -119,7 +121,7 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
 
         refused(SupplyError.PREVIEW_CHANGED, () -> corrections.apply(id(v), key(), version(v), price(line(v), 90_000, "UAH"), p.token()));
         refused(SupplyError.REASON_REQUIRED, () -> corrections.apply(id(v), key(), version(v),
-                new SupplyCorrection(SupplyCorrectionKind.PRICE, line(v), null, 80_000L, "UAH", null, " "), p.token()));
+                new SupplyCorrection(SupplyCorrectionKind.PRICE, line(v), null, 80_000L, "UAH", null, null, " "), p.token()));
         assertThat(receipts(v)).containsExactly("NORMAL 5 70000 0");
         UUID once = key();
         SupplyMutation done = corrections.apply(id(v), once, before, dearer, p.token());
@@ -232,5 +234,131 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         assertThat(jdbc.queryForObject("SELECT CAST(details->>'$.tally.netUah' AS SIGNED) FROM supplies WHERE id = ?", Long.class, id(v))).isEqualTo(255_000);
         apply(v, price(part, 60_000, "UAH"));
         splitting.join(id(v), key(), version(v), Long.parseLong(part));
+    }
+
+    private static SupplyCorrection qty(String line, int units) {
+        return new SupplyCorrection(SupplyCorrectionKind.QTY, line, null, null, null, null, units, "пересчитали");
+    }
+
+    private String phase(SupplyView v) {
+        return jdbc.queryForObject("SELECT phase FROM supplies WHERE id = ?", String.class, id(v));
+    }
+
+    /** The shelf, its lots and the sales of the goods tell the same. */
+    private void agrees(Product p, int stock) {
+        assertThat(stockOf(p)).isEqualTo(stock);
+        assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(qty_left), 0) FROM stock_lots WHERE product_id = ?", Integer.class, (Object) p.getId())).isEqualTo(stock);
+        assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(i.quantity - COALESCE(a.qty, 0)), 0) FROM order_items i LEFT JOIN (SELECT order_item_id, SUM(qty) qty"
+                + " FROM order_item_lots GROUP BY order_item_id) a ON a.order_item_id = i.id WHERE i.product_id = ?", Integer.class, (Object) p.getId())).isZero();
+    }
+
+    @Test
+    void unitsThatNeverCameGoOffTheShelfAndAreExpectedAgain() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 5, "700.00"));
+        receive(v, mouse, 5, false);
+        sell(mouse, 2, 9_841_003L, "+380674481003");
+
+        refused(SupplyError.NEGATIVE_STOCK, () -> corrections.preview(id(v), qty(line(v), 1)));
+        refused(SupplyError.BAD_QUANTITY, () -> corrections.preview(id(v), qty(line(v), -1)));
+        as(OTHER);
+        SupplyCorrectionPreview p = apply(v, qty(line(v), 3));
+        assertThat(List.of(p.was(), p.became())).containsExactly("5", "3");
+        assertThat(p.rows()).singleElement().satisfies(r -> {
+            assertThat(List.of(r.cameBefore(), r.cameAfter())).containsExactly(5, 3);
+            assertThat(Arrays.asList(r.purchaseBefore(), r.purchaseAfter(), r.unitBefore(), r.unitAfter())).containsOnlyNulls();
+        });
+        assertThat(Arrays.asList(p.profitBeforeMinor(), p.profitAfterMinor())).containsOnlyNulls();
+        assertThat(p.warnings()).containsExactly("EXPECTED_AGAIN");
+        SupplyEntry told = history.page(id(v), null).items().getFirst();
+        assertThat(told.reason()).isEqualTo("пересчитали");
+        assertThat(told.correction().became()).isEqualTo("3");
+        // more than was ordered is a purchase
+        refused(SupplyError.FINANCE_ONLY, () -> corrections.preview(id(v), qty(line(v), 6)));
+        as(FINANCE);
+        assertThat(receipts(v)).containsExactly("NORMAL 3 70000 0");
+        assertThat(phase(v)).isEqualTo("PARTIAL");
+        agrees(mouse, 1);
+
+        // the rest comes with the next box: the numbers it had are free again
+        receive(v, mouse, 2, false);
+        assertThat(phase(v)).isEqualTo("RECEIVED");
+        assertThat(receipts(v)).containsExactly("NORMAL 3 70000 0", "NORMAL 2 70000 0");
+        agrees(mouse, 3);
+    }
+
+    @Test
+    void whatIsSoldOrPromisedIsNotTakenOff() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 3, "700.00"));
+        receive(v, mouse, 3, false);
+        sell(mouse, 2, 9_841_004L, "+380674481004");
+        jdbc.update("UPDATE products SET stock = stock + 4 WHERE id = ?", (Object) mouse.getId());
+        refused(SupplyError.SALE_PROOF_REQUIRED, () -> corrections.preview(id(v), qty(line(v), 1)));
+        jdbc.update("UPDATE products SET stock = stock - 4 WHERE id = ?", (Object) mouse.getId());
+
+        Product pad = shown(80_000);
+        waiting(pad);
+        waiting(pad);
+        SupplyView w = expected(new Bought(id(pad), 2, "300.00"));
+        receive(w, pad, 2, false);
+        refused(SupplyError.HOLD_CONFLICT, () -> corrections.preview(id(w), qty(line(w), 1)));
+    }
+
+    @Test
+    void whatCameBesidesTheOrderCostsTheSameAndServesTheQueue() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 3, "700.00"));
+        long all = jdbc.update("UPDATE supply_lines SET net_uah_minor = 210001, net_fx_minor = 210001 WHERE supply_id = ?", id(v));
+        assertThat(all).isEqualTo(1);
+        refused(SupplyError.NOT_RECEIVED, () -> corrections.preview(id(v), qty(line(v), 2)));
+        receive(v, mouse, 2, true);
+        long user = waiting(mouse);
+        jdbc.update("UPDATE preorder_subscriptions SET qty = 4 WHERE user_id = ?", user);
+
+        SupplyCorrectionPreview p = apply(v, qty(line(v), 5));
+        assertThat(p.warnings()).containsExactly("LINE_GROWS", "QUEUE_GETS");
+        assertThat(placeOf(user)).isEqualTo("HELD:4");
+        assertThat(sums(v)).isEqualTo("350001 350001");
+        assertThat(receipts(v)).containsExactly("NORMAL 1 70001 0", "NORMAL 1 70000 0", "NORMAL 3 70000 0");
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(350_001);
+        assertThat(priceOf(mouse)).isEqualTo(190_000);
+        assertThat(phase(v)).isEqualTo("RECEIVED");
+        agrees(mouse, 5);
+    }
+
+    /** Received on the old screen in yuan: the next box is in hryvnias, and what is on the shelf costs as before. */
+    @Test
+    void theRestOfAnOldSupplyComesInHryvnias() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 4, "600.00"));
+        receive(v, mouse, 4, false);
+        Object batch = batch(v).get("id");
+        jdbc.update("UPDATE supplies SET details = JSON_OBJECT('schemaVersion', 1, 'legacy', CAST('true' AS JSON)) WHERE id = ?", id(v));
+        jdbc.update("UPDATE preorder_batches SET currency = 'CNY', fx_rate = 6 WHERE id = ?", batch);
+        jdbc.update("UPDATE preorder_batch_items SET unit_price_fx = 10000, receipt_kind = 'LEGACY', unit_from = NULL WHERE batch_id = ?", batch);
+
+        apply(v, qty(line(v), 3));
+        assertThat(receipts(v)).containsExactly("LEGACY 3 60000 0");
+        assertThat(batch(v)).containsEntry("currency", "UAH");
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(240_000);
+        receive(v, mouse, 1, false);
+        assertThat(receipts(v)).containsExactly("LEGACY 3 60000 0", "NORMAL 1 60000 0");
+        agrees(mouse, 4);
+    }
+
+    @Test
+    void aBoxWithACorrectedNumberIsStillTakenBackWhole() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 5, "700.00"));
+        receive(v, mouse, 5, false);
+        apply(v, qty(line(v), 4));
+        apply(v, qty(line(v), 6));
+        long box = Long.parseLong(queries.one(id(v)).boxes().getLast().id());
+        takingBack.box(id(v), box, key(), version(v), "не та коробка");
+        assertThat(receipts(v)).isEmpty();
+        agrees(mouse, 0);
+        apply(v, price(line(v), 60_000, "UAH"));
+        refused(SupplyError.NOT_RECEIVED, () -> corrections.preview(id(v), qty(line(v), 1)));
     }
 }

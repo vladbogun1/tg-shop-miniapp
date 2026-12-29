@@ -6,6 +6,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyEntry;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyHistoryPage;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyWord;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
+import com.maxsolch.shop.procurement.domain.SupplyChange.SupplyCorrected;
 import com.maxsolch.shop.procurement.domain.SupplyChange.Said;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.evidence.Facts.Fact;
@@ -58,9 +59,9 @@ public class SupplyHistory {
 
     private SupplyEntry entry(Row r, boolean finance, String by) {
         SupplyChange c = json.read(r.after(), SupplyChange.class);
-        return new SupplyEntry(String.valueOf(r.id()), r.version(), r.type(), by, r.at(), (c.costs() != null || c.correction() != null) && !finance ? null : r.reason(), c.note(),
+        return new SupplyEntry(String.valueOf(r.id()), r.version(), r.type(), by, r.at(), hidden(c, finance) ? null : r.reason(), c.note(),
                 c.said().stream().map(x -> word(x, finance)).toList(), names(c.lines().stream().map(SupplyChange.Typed::after).toList()),
-                names(c.lines().stream().map(SupplyChange.Typed::before).toList()), c.reversible() && (finance || !c.money()), finance ? c.costs() : null, finance ? c.correction() : null);
+                names(c.lines().stream().map(SupplyChange.Typed::before).toList()), c.reversible() && (finance || !c.money()), finance ? c.costs() : null, corrected(c, finance));
     }
 
     private static List<String> names(List<TypedLine> all) {
@@ -74,5 +75,14 @@ public class SupplyHistory {
 
     private static String value(Fact f) {
         return f == null ? null : f.value();
+    }
+
+    /** Why the money was changed tells about the money. */
+    private static boolean hidden(SupplyChange c, boolean finance) {
+        return !finance && (c.costs() != null || c.correction() != null && c.correction().withoutMoney() == null);
+    }
+
+    private static SupplyCorrected corrected(SupplyChange c, boolean finance) {
+        return c.correction() == null || finance ? c.correction() : c.correction().withoutMoney();
     }
 }

@@ -132,7 +132,11 @@ class ReceiptRemoval {
                     i -> i.getReceiptKind() == PreorderBatchItem.Receipt.REPLACEMENT, Collectors.summingInt(PreorderBatchItem::getQtyArrived)));
             l.expectedAgain(units.get(false), units.get(true), now);
         });
-        purchases.drop(all.stream().filter(l -> bought.contains(l.getId())).toList(), now);
+        List<SupplyLine> mistaken = all.stream().filter(l -> bought.contains(l.getId())).toList();
+        if (mistaken.stream().anyMatch(l -> l.getQtyReceived() + l.getQtyReplaced() > 0)) {
+            throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);        // more of it was written down since
+        }
+        purchases.drop(mistaken, now);
         expenses.spread(s.getBatchId(), all);
         s.received(all.stream().anyMatch(l -> l.waiting() > 0));
     }

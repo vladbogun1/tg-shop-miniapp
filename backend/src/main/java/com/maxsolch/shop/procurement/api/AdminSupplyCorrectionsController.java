@@ -44,7 +44,7 @@ public class AdminSupplyCorrectionsController {
     }
 
     @PostMapping
-    @Operation(summary = "Correct the purchase price of a line or the rate of an order")
+    @Operation(summary = "Correct the purchase price of a line, the rate of an order or how many units have come")
     public SupplyMutation apply(@PathVariable long id, @RequestHeader(value = KEY, required = false) UUID key,
                                 @RequestHeader(value = VERSION, required = false) Long version, @RequestBody SupplyCorrectionRequest req) {
         return corrections.apply(id, key, version, req.correction(), req.token());

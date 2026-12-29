@@ -1,6 +1,8 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.procurement.domain.BatchCost;
+import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
@@ -8,7 +10,12 @@ import com.maxsolch.shop.procurement.domain.receiving.ExactUnitCosts;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /** The purchase price on the receipts: the cost of the lots, and so of everything sold from them, is counted from it. */
 @Component
@@ -34,6 +41,45 @@ class PurchasePrices {
     void set(SupplyLine line, List<PreorderBatchItem> receipts, long unitMinor) {
         receipts.forEach(i -> i.setUnitPriceFx(i.getReceiptKind() == PreorderBatchItem.Receipt.REPLACEMENT ? replacement(line, i, unitMinor) : (Long) unitMinor));
         items.saveAll(receipts);
+    }
+
+    /**
+     * What was received on the old screen is kept in the currency it was bought in and its units have no numbers. Before anything may come
+     * besides it, both are as they are now; what a unit costs stays the same to the kopeck.
+     *
+     * @param own all goods of the supply
+     */
+    void inHryvnias(PreorderBatch batch, List<SupplyLine> own, Instant now) {
+        BigDecimal rate = BatchCost.rateOf(batch.getCurrency(), batch.getFxRate());
+        if (rate == null || own.stream().anyMatch(l -> l.getNetUahMinor() == null)) {
+            throw new DomainException.Conflict(SupplyError.SOURCE_MISSING);
+        }
+        Map<Long, List<PreorderBatchItem>> came = of(own.stream().map(SupplyLine::getId).toList()).stream()
+                .sorted(Comparator.comparing(PreorderBatchItem::getId)).collect(Collectors.groupingBy(PreorderBatchItem::getSupplyLineId));
+        came.values().forEach(PurchasePrices::number);
+        own.stream().filter(l -> l.getQtyReceived() + l.getQtyReplaced() + l.getQtyClosed() > l.getQtyOrdered())
+                .forEach(l -> l.grew(l.getQtyReceived() + l.getQtyReplaced() + l.getQtyClosed() - l.getQtyOrdered(), now));
+        if (!"UAH".equals(batch.getCurrency())) {
+            own.stream().filter(l -> came.containsKey(l.getId())).forEach(l -> {
+                List<PreorderBatchItem> receipts = came.get(l.getId());
+                receipts.forEach(i -> i.setUnitPriceFx(BatchCost.toUah(i.getUnitPriceFx(), rate)));
+                l.repriced(l.getNetFxMinor(), Math.multiplyExact(receipts.getFirst().getUnitPriceFx(), (long) l.getQtyOrdered()), now);
+            });
+            batch.setCurrency("UAH");
+            batch.setFxRate(BigDecimal.ONE);
+        }
+        came.values().forEach(items::saveAll);
+    }
+
+    private static void number(List<PreorderBatchItem> receipts) {
+        if (receipts.stream().allMatch(i -> i.getUnitFrom() != null)) {
+            return;
+        }
+        int no = 1;
+        for (PreorderBatchItem i : receipts) {
+            i.setUnitFrom(no);
+            no += Math.max(1, i.getQtyArrived() == null ? 0 : i.getQtyArrived());
+        }
     }
 
     private static Long replacement(SupplyLine line, PreorderBatchItem i, long unitMinor) {
