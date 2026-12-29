@@ -7,6 +7,7 @@ import { QueryState } from "@/components/ui/QueryState";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
+import { UNKNOWN } from "../../model/count";
 import { plural, units } from "../../model/format";
 import { asideReason, planOf, receiptOf, type Receipt, type ReceivePlan } from "../../model/receipt";
 import type { SupplyBoxHead, SupplyReceiptPreview, SupplyReceiptRow } from "../../model/types";
@@ -142,7 +143,7 @@ function Row({ box, row, rows }: { box: string; row: SupplyReceiptRow; rows: rea
         <div className="min-w-0 p-3 md:p-4">
           <span className={cn("font-display text-[12px] font-semibold", comes ? "text-[#54D98A]" : "text-[#F6B84B]")}>{comes ? `Зачислим ${row.accepted}` : "Не зачислим"}</span>
           {aside && <span className="block text-[12px] text-[#F6B84B]">Отложим {row.putAside}</span>}
-          <Stock row={row} />
+          {!row.goods.startsWith(UNKNOWN) && <Stock row={row} />}
           {comes && <span className="mt-2 block text-[12px] leading-snug text-[var(--text-muted)]">{row.shown ? "Виден на сайте" : "Скрыт с сайта"}</span>}
           {row.heldPeople > 0 && <span className="block text-[12px] leading-snug text-[var(--text-muted)]">Бронь на {units(row.heldQty)}</span>}
         </div>

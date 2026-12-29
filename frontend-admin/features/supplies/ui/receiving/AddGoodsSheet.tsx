@@ -43,7 +43,7 @@ export function AddGoodsSheet({ start, onAdd, onClose }: { start: string; onAdd(
               {list.map((c) => (
                 <Candidate key={c.card.value} plain candidate={c} chosen={false} busy={false} onPick={(goods) => onAdd({ goods, title: c.card.title, variant: c.card.variant, picture: c.card.picture })} />
               ))}
-              {list.length === 0 && <li className="py-3 text-center text-[13px] text-[var(--text-muted)]">В магазине такого нет</li>}
+              {list.length === 0 && <li className="py-3 text-center text-[13px] text-[var(--text-muted)]">Ничего не нашли</li>}
             </ul>
           )
         )}

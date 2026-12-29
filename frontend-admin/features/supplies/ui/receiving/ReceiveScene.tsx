@@ -68,7 +68,7 @@ export function ReceiveScene({ now, onRetry, onLeave, onClose }: { now: Receivin
       onClick={skip}
       style={{ transitionDuration: `${LEAVE_MS}ms` }}
       className={cn(
-        "fixed inset-0 z-[200] flex flex-col items-center overflow-hidden bg-[radial-gradient(ellipse_80%_50%_at_75%_45%,rgba(34,197,94,.1),transparent_70%),#0E0E10] px-4 pb-[calc(16px+var(--safe-bottom))] pt-[calc(24px+var(--safe-top))] outline-none transition-transform ease-[cubic-bezier(.6,0,.2,1)] motion-reduce:transition-none",
+        "fixed inset-0 z-[200] flex flex-col items-center overflow-hidden bg-[#0E0E10] bg-[radial-gradient(ellipse_80%_50%_at_75%_45%,rgba(34,197,94,.1),transparent_70%)] px-4 pb-[calc(16px+var(--safe-bottom))] pt-[calc(24px+var(--safe-top))] outline-none transition-transform ease-[cubic-bezier(.6,0,.2,1)] motion-reduce:transition-none",
         leaving && "-translate-y-[102%]",
       )}
     >

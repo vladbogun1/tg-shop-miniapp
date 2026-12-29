@@ -224,7 +224,10 @@ class SupplyReceivingIT extends AbstractSupplyReceivingIT {
         assertThat(lotsLeftOf(mouse)).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT CONCAT(l.qty_in, ':', l.qty_left, ':', i.receipt_kind) FROM stock_lots l JOIN preorder_batch_items i "
                 + "ON i.id = l.batch_item_id WHERE l.product_id = ?", String.class, (Object) mouse.getId())).containsExactlyInAnyOrder("1:1:NORMAL", "1:0:DAMAGED");
-        assertThat(boxes.result(id(v), box).putAside()).extracting("goods", "kind", "qty").containsExactlyInAnyOrder(
+        SupplyBoxViews.SupplyBoxResult kept = boxes.result(id(v), box);
+        assertThat(queries.one(id(v)).boxes().getFirst().putAside()).as("units, not things")
+                .isEqualTo(kept.putAside().stream().mapToInt(SupplyBoxViews.SupplyPutAside::qty).sum()).isGreaterThan(kept.putAside().size());
+        assertThat(kept.putAside()).extracting("goods", "kind", "qty").containsExactlyInAnyOrder(
                 tuple(id(pad), Kind.DISPUTED, 3), tuple(id(alien), Kind.OTHER, 1), tuple(unknown, Kind.UNKNOWN, 1));
         assertThat(queries.one(id(v)).phase()).as("the pads are still expected").isEqualTo(Supply.Phase.PARTIAL);
     }

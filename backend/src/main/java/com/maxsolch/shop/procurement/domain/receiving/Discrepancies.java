@@ -141,6 +141,11 @@ public record Discrepancies(int schemaVersion, List<Item> items, List<Decision> 
         return (int) items.stream().filter(i -> !counted(i) || left(i).all() > 0).count();
     }
 
+    /** Units of the things that wait for a decision; a disputed thing stands for the number said first, at least one. */
+    public int openUnits() {
+        return items.stream().mapToInt(i -> counted(i) ? left(i).all() : Math.max(1, i.qty())).sum();
+    }
+
     /** Numbers are never given again: a decision that was taken back keeps its own. */
     public int nextDecision() {
         return decisions.size() + 1;

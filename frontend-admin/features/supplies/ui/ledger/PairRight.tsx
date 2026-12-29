@@ -7,7 +7,7 @@ import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
 import { goodsOf } from "../../model/goods";
 import { headText, missingText, type Pair } from "../../model/ledger";
-import { receivedText } from "../../model/shipment";
+import { receivedText, waitingOf } from "../../model/shipment";
 import { useDesk } from "../../queries/desk";
 import { EditableValue } from "./EditableValue";
 import type { PairActions } from "./pair-actions";
@@ -15,6 +15,9 @@ import type { PairActions } from "./pair-actions";
 const RIGHT = "col-start-3 min-w-0 pl-1 pr-2.5 md:pl-3 md:pr-4";
 
 const HEAD_TONE: Partial<Record<Pair["state"], string>> = { same: "text-[#54D98A]", fresh: "text-[#54D98A]", off: "text-[var(--text-muted)]" };
+
+/** После фиксации ждать — нормально: жёлтым не пугаем, зелёным отмечаем пришедшее целиком. */
+const fixedTone = (pair: Pair) => (waitingOf(pair.position) === 0 && pair.position.received > 0 ? "text-[#54D98A]" : "text-[var(--text-muted)]");
 
 /** В магазине: карточка, на которую придут штуки. */
 export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions }) {
@@ -25,7 +28,7 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
   const locked = !editable || pair.state === "off";
   return (
     <>
-      <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold text-[#F6B84B]", HEAD_TONE[pair.state])}>
+      <div className={cn(RIGHT, "row-start-1 flex min-h-[42px] items-center justify-between gap-1 font-display text-[12px] font-semibold text-[#F6B84B]", fixed ? fixedTone(pair) : HEAD_TONE[pair.state])}>
         <span className="min-w-0">{fixed ? receivedText(pair.position) : headText(pair)}</span>
         {menu.length > 0 && <ActionMenu title={side.title} items={menu} label="Действия со строкой" />}
       </div>
@@ -52,11 +55,13 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
         {!locked && <Swap onClick={() => actions.onPick(pair)} />}
       </div>
       <div className={cn(RIGHT, "row-start-5 pb-3 text-[12px] leading-snug text-[var(--text-muted)]")}>
-        {pair.stock && (
+        {pair.stock && (pair.stock.now === pair.stock.after ? (
+          <>Остаток {pair.stock.now}</>
+        ) : (
           <>
             Остаток {pair.stock.now} → <b className="text-[var(--text)]">{pair.stock.after}</b>
           </>
-        )}
+        ))}
       </div>
     </>
   );

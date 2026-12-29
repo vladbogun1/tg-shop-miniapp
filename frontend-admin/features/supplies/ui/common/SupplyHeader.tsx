@@ -24,7 +24,8 @@ const PHASE: Record<SupplyPhase, { label: string; tone: "neutral" | "accent" | "
 export function SupplyHeader({ actions }: { actions?: ReactNode }) {
   const { view } = useDesk();
   const seller = view.orders.map((o) => o.fields.SELLER).find(Boolean);
-  const phase = PHASE[view.phase];
+  // Единственную коробку отменили: приход начат, но на складе ничего нет.
+  const phase = PHASE[view.phase === "PARTIAL" && view.sums.received === 0 ? "FIXED" : view.phase];
   return (
     <header className="mb-4 flex flex-col gap-2">
       <Link href="/supplies" className="focusable inline-flex min-h-9 items-center gap-1.5 self-start rounded-[var(--r-sm)] text-[13px] text-[var(--text-muted)] hover:text-[var(--text)] pointer-coarse:min-h-11">
@@ -39,7 +40,7 @@ export function SupplyHeader({ actions }: { actions?: ReactNode }) {
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--text-muted)]">
             <Badge tone={view.deleted ? "neutral" : phase.tone}>{view.deleted ? "Удалена" : phase.label}</Badge>
             <span>№{view.id}</span>
-            {seller && <span className="min-w-0 break-words">· {seller}</span>}
+            {seller && seller !== view.title && <span className="min-w-0 break-words">· {seller}</span>}
             <span>
               · {positions(view.sums.lines)} · {units(view.sums.units)}
             </span>

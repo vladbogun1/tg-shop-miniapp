@@ -15,7 +15,7 @@ public final class SupplyBoxViews {
     private SupplyBoxViews() {
     }
 
-    /** @param putAside things of the box that wait for a decision */
+    /** @param putAside units of the box that wait for a decision */
     public record SupplyBoxHead(String id, int no, SupplyBox.State state, Instant receivedAt, Instant postedAt, int accepted, int damaged, int putAside) {
     }
 

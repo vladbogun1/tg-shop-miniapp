@@ -3,7 +3,7 @@ import { formatDayMonth } from "@shop/core/time";
 import { units } from "./format";
 import type { SupplyBoxHead, SupplyPosition, SupplyPutAside, SupplyView } from "./types";
 
-const waitingOf = (p: SupplyPosition) => (p.state === "ACTIVE" ? Math.max(0, (p.qty ?? 0) - p.received - p.replaced - p.closed) : 0);
+export const waitingOf = (p: SupplyPosition) => (p.state === "ACTIVE" ? Math.max(0, (p.qty ?? 0) - p.received - p.replaced - p.closed) : 0);
 
 export function orderSums(view: SupplyView): { units: number; received: number; aside: number; waiting: number } {
   return {
@@ -32,7 +32,7 @@ export function orderState(view: SupplyView): OrderState {
   const next = counting ? null : day ? `Ожидаем ${formatDayMonth(day)}` : "Срок не указан";
   switch (view.phase) {
     case "PARTIAL":
-      return { title: "Получена частично", onHand, counts: true, next };
+      return { title: view.sums.received > 0 ? "Получена частично" : "Ждём товар", onHand, counts: true, next };
     case "RECEIVED":
       return { title: "Получена", onHand, counts: true, next: null };
     case "CANCELLED":

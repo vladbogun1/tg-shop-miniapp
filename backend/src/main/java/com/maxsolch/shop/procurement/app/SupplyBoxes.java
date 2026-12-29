@@ -296,7 +296,7 @@ public class SupplyBoxes {
             List<BoxResult.Posted> done = result(b).goods();
             return new SupplyBoxHead(String.valueOf(b.getId()), b.getBoxNo(), b.getState(), b.getReceivedAt(), b.getPostedAt(),
                     done.stream().mapToInt(BoxResult.Posted::accepted).sum(), done.stream().mapToInt(BoxResult.Posted::damaged).sum(),
-                    b.getState() == SupplyBox.State.POSTED ? json.read(b.getDiscrepancies(), Discrepancies.class).open() : 0);
+                    b.getState() == SupplyBox.State.POSTED ? json.read(b.getDiscrepancies(), Discrepancies.class).openUnits() : 0);
         }).toList();
     }
 

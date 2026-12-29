@@ -10,7 +10,7 @@ import { Button } from "@shop/ui/admin-button";
 import { useConfirm } from "@shop/ui/confirm";
 import { toast } from "@shop/ui/toast";
 import { suppliesApi } from "../../api";
-import { counted, countLines, countTarget, matches, recounted, said, type Counted, type CountLine, type FoundGoods } from "../../model/count";
+import { counted, countLines, countTarget, matches, recounted, said, UNKNOWN, type Counted, type CountLine, type FoundGoods } from "../../model/count";
 import { positions, units } from "../../model/format";
 import type { SupplyBoxHead, SupplySheet } from "../../model/types";
 import { explain, useDesk } from "../../queries/desk";
@@ -82,7 +82,7 @@ function Counting({ box, sheet }: { box: SupplyBoxHead; sheet: SupplySheet }) {
       <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Найти товар в коробке" aria-label="Найти товар в коробке" type="search" className="text-[16px]" icon={<Search className="h-4 w-4" />} />
       <ul className="mt-3 grid gap-2.5 xl:grid-cols-2">
         {shown.map((l) => (
-          <CountRow key={l.goods} line={l} counted={valueOf(l)} onCount={(n) => write(l, recounted(valueOf(l), n, l.goods.startsWith("?") ? l.title : ""))} onChange={(next) => write(l, next)} onClear={() => clear(l)} />
+          <CountRow key={l.goods} line={l} counted={valueOf(l)} onCount={(n) => write(l, recounted(valueOf(l), n, l.goods.startsWith(UNKNOWN) ? l.title : ""))} onChange={(next) => write(l, next)} onClear={() => clear(l)} />
         ))}
       </ul>
       {shown.length === 0 && <p className="py-4 text-center text-[14px] text-[var(--text-muted)]">Товар не найден</p>}
