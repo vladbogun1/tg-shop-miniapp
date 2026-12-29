@@ -17,7 +17,7 @@ public final class ActivityFeed {
 
     /** One row of the feed. */
     public record Row(long id, Instant createdAt,
-                      @Schema(allowableValues = {"BOT", "SITE", "MINIAPP", "PAYMENT", "SYSTEM"}) String source,
+                      @Schema(allowableValues = {"BOT", "SITE", "MINIAPP", "PAYMENT", "SYSTEM", "MAIL"}) String source,
                       String type,
                       @Schema(allowableValues = {"OK", "FAILED", "SKIPPED"}) String result,
                       /** CUSTOMER | ADMINS — whom the bot wrote to; null for non-messages. */

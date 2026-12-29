@@ -229,6 +229,12 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Letters to customers who ordered without Telegram (empty = off). See .env.example.
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_TLS: ${MAIL_TLS:-true}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_APP_PASSWORD: ${MAIL_APP_PASSWORD:-}
       # Online payment via monobank acquiring (docs/MONOBANK-ACQUIRING.md). Empty token = off.
       # Numbers and the API URL carry real defaults: an empty value would override Spring's own.
       MONOBANK_TOKEN: ${MONOBANK_TOKEN:-}

@@ -6,7 +6,7 @@ export type RevalidateResult = Schemas["RevalidateResult"];
 /**
  * Поля, которых бэкенд сейчас не шлёт (форма до слияния эндпоинта), читаются терпимо — как раньше в админке.
  */
-export type RevalidateStatus = Schemas["Status"] & {
+export type RevalidateStatus = Schemas["SiteSiteRevalidatorStatus"] & {
   configured?: boolean;
   lastAt?: string | null;
   lastRunAt?: string | null;

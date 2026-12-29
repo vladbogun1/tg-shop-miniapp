@@ -4,6 +4,7 @@ import {
   Globe,
   Hourglass,
   LifeBuoy,
+  MailWarning,
   MessageCircle,
   Package,
   PackageCheck,
@@ -30,6 +31,7 @@ const GROUP_ICON: Record<KnownInboxType, LucideIcon> = {
   RETURN: Undo2,
   LOW_STOCK: PackageMinus,
   SITE_ERROR: Globe,
+  LETTER: MailWarning,
   REVIEW: Star,
   SUPPORT: LifeBuoy,
   SUPPLY_DRAFT: PackageCheck,
@@ -47,6 +49,7 @@ const GROUP_TONE: Record<KnownInboxType, string> = {
   RETURN: "var(--st-rejected)",
   LOW_STOCK: "var(--warn)",
   SITE_ERROR: "var(--text-muted)",
+  LETTER: "var(--warn)",
   REVIEW: "var(--accent)",
   SUPPORT: "var(--info)",
   SUPPLY_DRAFT: "var(--accent)",
@@ -95,6 +98,7 @@ const PRIMARY: Record<KnownInboxType, PrimaryAction> = {
   SUPPORT: { label: "Ответить", icon: MessageCircle },
   SUPPLY_DRAFT: { label: "Открыть черновик", icon: PackageCheck },
   PARCEL: OPEN_ORDER,
+  LETTER: OPEN_ORDER,
   NP_SYSTEM: { label: "К настройкам", icon: Settings },
 };
 

@@ -11,19 +11,20 @@
  * lives in ../queries (`usePaymentCheck`). Unpaid orders are cancelled by the server after
  * `paymentDueAt` (PAYMENT_TIMEOUT). A paid order stays NEW until an admin confirms it.
  */
-import { Ban, Clock, TriangleAlert } from "lucide-react";
+import { Clock, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { needsTopUp, paymentState } from "@shop/core/orders";
 import { type OrderDetail } from "@shop/core/types";
 import { Button } from "@shop/ui/primitives";
 import { toast } from "@shop/ui/toast";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useI18n } from "@/i18n/context";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 import { isPaymentTimeout } from "../model/helpers";
 import { useNow, usePageRestore, usePaymentCheck, useScrollTopWhenPaid } from "../queries";
 import { PaymentModal, type PaymentModalClose } from "./PaymentModal";
 import { AwaitingCard, CheckingCard, Notice, PaidCard } from "./PaymentStates";
+import { TimeoutNotice } from "./TimeoutNotice";
 
 export function OrderPayment({
   order,
@@ -39,6 +40,7 @@ export function OrderPayment({
   onCancel?: () => void;
 }) {
   const { t, locale } = useI18n();
+  const { api } = useOrderAccess();
   const [starting, setStarting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /** The monobank form (the framed invoice page) shown in the modal; null = closed. */
@@ -127,7 +129,7 @@ function PaymentState(props: StateProps) {
   const topUp = needsTopUp(order);
   const awaiting = (paymentState(order) === "AWAITING" || topUp) && order.amountDueMinor > 0;
 
-  if (order.status === "REJECTED") return isPaymentTimeout(order) ? <TimeoutNotice /> : null;
+  if (order.status === "REJECTED") return isPaymentTimeout(order) ? <TimeoutNotice order={order} /> : null;
   if (order.paid && !topUp) return <PaidCard order={order} />;
   if (props.checking) return <CheckingCard />;
   if (props.stalled) {
@@ -167,15 +169,4 @@ function AwaitingState({ order, created, topUp, err, starting, onPay, onCancel }
     );
   }
   return <AwaitingCard order={order} created={created} topUp={topUp} left={left} err={err} starting={starting} onPay={onPay} onCancel={onCancel} />;
-}
-
-function TimeoutNotice() {
-  const { t, href } = useI18n();
-  return (
-    <Notice tone="danger" icon={<Ban className="h-5 w-5" strokeWidth={2} />} title={t("pay.timeout")} text={t("pay.timeoutText")}>
-      <ButtonLink href={href("/catalog")} variant="surface" size="sm" className="mt-3">
-        {t("common.toCatalog")}
-      </ButtonLink>
-    </Notice>
-  );
 }

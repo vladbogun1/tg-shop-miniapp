@@ -262,6 +262,7 @@
     "toPack" : null,
     "itemHistory" : null,
     "admin" : {
+      "guest" : false,
       "archivedAt" : "2026-10-20T12:00:00Z",
       "archivedBy" : "claude-tech",
       "archiveReason" : "Закрыт",
@@ -419,6 +420,7 @@
     "paymentDueAt" : null,
     "amountDueMinor" : 0,
     "source" : "MINIAPP",
+    "guest" : false,
     "cancelRequestStatus" : null,
     "archived" : true,
     "returnStatus" : "RECEIVED",

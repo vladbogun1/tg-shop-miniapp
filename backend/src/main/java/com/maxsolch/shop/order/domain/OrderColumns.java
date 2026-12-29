@@ -80,6 +80,10 @@ public abstract class OrderColumns {
     @Column(name = "source", nullable = false, length = 32)
     protected OrderSource source = OrderSource.MINIAPP;
 
+    /** Set = placed on the site without signing in: the language of the letters ({@code order_guests} has the address). */
+    @Column(name = "guest_locale", length = 5)
+    protected String guestLocale;
+
     @Column(name = "tracking_number", length = 128)
     protected String trackingNumber;
 

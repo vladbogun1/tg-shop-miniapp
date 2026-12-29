@@ -1,6 +1,6 @@
 ---
 title: Terms of Use
-updated: 2026-11-12
+updated: 2026-12-28
 status: approved
 ---
 
@@ -12,7 +12,8 @@ These terms apply to purchases made on the chisetup.com.ua website and in the st
 
 ## Account
 
-- To place an order, you need to sign in with Telegram. There is no guest checkout: we use the Telegram bot to send you order status updates, tracking numbers (TTN), and manager replies.
+- To place an order, sign in with Telegram: we use the bot to send you order status updates, tracking numbers (TTN), and manager replies.
+- If the checkout page offers ordering without signing in, you need an e-mail address instead of Telegram: the status, the receipt, and a link to the order are sent there. Such an order is paid online, in full or as a prepayment if the checkout page offers one (you pay the rest on delivery), and delivered to a branch or parcel locker; promo codes, gifts, and bonuses do not apply to it. The link in the e-mail opens your order — do not forward it to others.
 - Sign-ins to the website are confirmed in the Telegram bot. Never forward your sign-in link to anyone, and do not confirm a sign-in you did not start.
 - You are responsible for actions taken from your account. If you notice someone else signed in, end all sessions in your account or message us.
 
@@ -25,7 +26,7 @@ These terms apply to purchases made on the chisetup.com.ua website and in the st
 ## Placing an order
 
 1. You select the goods, delivery method, and payment method and place the order.
-2. You pay for the order online by card (in full or as a prepayment) within 24 hours. An order not paid within this time is canceled automatically. If you collect the order yourself, you can choose to pay in cash on pickup — then nothing is paid online.
+2. You pay for the order online by card (in full or as a prepayment) within 24 hours (within one hour if you ordered without signing in). An order not paid within this time is canceled automatically. If you collect the order yourself, you can choose to pay in cash on pickup — then nothing is paid online.
 3. The manager checks stock availability and confirms the order. The sales contract is deemed concluded at the moment of confirmation.
 4. We ship the goods and send you the tracking number (TTN).
 

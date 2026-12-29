@@ -43,7 +43,7 @@ export function DrawerHeader({ order, archived, tabs }: { order: AdminOrderDetai
           {/* Phone: the status starts the second line, so the name in the first one is not cut to two letters. */}
           <StatusBadge status={order.status} className="shrink-0 sm:hidden" />
           <PaymentBadge order={order} />
-          <SourceBadge source={order.source} />
+          <SourceBadge source={order.source} guest={order.admin?.guest} />
           <AdBadge orderId={order.id} named />
           <ReturnBadge status={order.admin?.returnStatus} />
           {archived && <Badge>В архиве</Badge>}

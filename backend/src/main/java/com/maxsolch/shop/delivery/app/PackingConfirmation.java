@@ -178,7 +178,7 @@ public class PackingConfirmation {
         Measured m = measured(order, s, req, c);
         if (s != null && (!(OrderShipment.ORIGIN_API.equals(s.getOrigin()) && beforeHandover(s))
                 || unchanged(s, order, m))) {
-            return new PackingCommands.Check(List.of(), List.of());  // only recorded, nothing goes to NP
+            return new PackingCommands.Check(ShipmentPreparation.guestDebt(order), List.of());  // only recorded, nothing goes to NP
         }
         Options o = s == null ? firstWaybill(m) : options(s, m);
         Prepared p = preparation.prepare(id, o);
@@ -209,6 +209,7 @@ public class PackingConfirmation {
     /** {@code c} null = several seats ({@code req.places()}). */
     private Confirmed confirmLocked(byte[] orderId, ConfirmBox req, Choice c) {
         ShippingOrder order = orders.find(orderId).orElseThrow(NpErrors::orderNotFound);
+        ShipmentPreparation.requireGuestPaid(order);
         OrderShipment s = shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(orderId).orElse(null);
         String confirmedBefore = s != null && s.getBoxConfirmedAt() != null ? s.getBoxLabel() : null;
         Measured m = measured(order, s, req, c);

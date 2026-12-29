@@ -192,6 +192,7 @@ public class OrderQueryService {
         OrderPaymentState pay = OrderPaymentState.of(o);
         return OrderCardDto.builder()
                 .id(id)
+                .guest(o.isGuest())
                 .customerName(o.getCustomerName())
                 .totalMinor(o.getTotalMinor())
                 .currency(o.getCurrency())

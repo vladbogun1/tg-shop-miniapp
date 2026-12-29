@@ -14,13 +14,13 @@ import { type CatalogSchema } from "@shop/core/catalog";
 import { type CartLineInput, type ServerCart } from "@shop/core/cart";
 import { createAdsApi } from "@shop/customer/ads/api";
 import { createCartApi } from "@shop/customer/cart/api";
-import { createCheckoutApi } from "@shop/customer/checkout/api";
+import { type CreateOrderRequest, createCheckoutApi } from "@shop/customer/checkout/api";
+import { type GuestContact, type GuestOffer } from "@shop/core/types";
 import { createGiftApi } from "@shop/customer/gift/api";
 import { createReviewApi } from "@shop/customer/review/api";
-import { createOrderApi } from "@shop/customer/order/api";
+import { createOrderApi, noAuthRetry, type OrderApi } from "@shop/customer/order/api";
 import { getActiveLocale, getActiveTag } from "@shop/core/i18n";
 import { type PublicCategory, type PublicProductPage, type StorefrontProduct, type WebLoginStart, type WebLoginStatus, type WebSession } from "@shop/core/site";
-import { type Receipt } from "@shop/core/receipts";
 import { makeT } from "@/i18n";
 
 export { ApiError, newIdempotencyKey };
@@ -122,7 +122,28 @@ export function catalogSearchParams(q: CatalogQuery): URLSearchParams {
 // ---- endpoints -------------------------------------------------------------------
 
 /** Заказы, оплата, чеки, чат заказа (@shop/customer/order); закрытые вызовы — с «обнови сессию и повтори». */
-const orders = createOrderApi(http, authed, { returnTo: "SITE" });
+export const orderApi = createOrderApi(http, authed, { returnTo: "SITE" });
+
+const GUEST_ORDERS = "/api/guest/orders";
+
+/**
+ * Ordering without signing in. The right to an order is an HttpOnly cookie of that one order, set by `place` and
+ * `enter`; there is no session to refresh, so a 403 (GUEST_SESSION_REQUIRED) goes straight to the screen.
+ */
+export const guestApi = {
+  /** Whether the shop takes such orders now, and their limits. */
+  offer: () => http.get<GuestOffer>("/api/public/guest-checkout"),
+  place: (body: { email: string; locale: string; order: CreateOrderRequest }, idempotencyKey: string) =>
+    http.post<CreateOrderResult>(GUEST_ORDERS, body, { "Idempotency-Key": idempotencyKey }),
+  /** The link of a letter opened in another browser: its token plus the last digits of the phone. */
+  enter: (id: string, token: string, phoneEnd: string) => http.post<void>(`${GUEST_ORDERS}/${id}/session`, { token, phoneEnd }),
+  contact: (id: string) => http.get<GuestContact>(`${GUEST_ORDERS}/${id}/contact`),
+  correctEmail: (id: string, email: string) => http.put<GuestContact>(`${GUEST_ORDERS}/${id}/email`, { email }),
+  sendLetter: (id: string) => http.post<GuestContact>(`${GUEST_ORDERS}/${id}/letter`),
+  /** The order screen's calls for this one order (the upload address carries its id). */
+  order: (id: string): OrderApi =>
+    createOrderApi(http, noAuthRetry, { returnTo: "SITE", paths: { orders: GUEST_ORDERS, uploads: `${GUEST_ORDERS}/${id}/uploads` } }),
+};
 
 export const api = {
   /** Переходы с рекламы (@shop/customer/ads); доступно и гостю. */
@@ -163,25 +184,9 @@ export const api = {
   checkout: createCheckoutApi(http, authed),
   /** Подарок за сумму и кейс: публичный подарок, открытие/замена/размер (@shop/customer/gift). */
   gift: createGiftApi(http, authed),
-  orders: () => orders.list(),
-  order: (id: string) => orders.get(id),
-  messages: (id: string, before?: number) => orders.messages(id, before),
-  sendMessage: (id: string, body: SendMessageRequest) => orders.sendMessage(id, body),
-  /**
-   * Opens a monobank invoice for what is due now (see OrderApi.startPayment). `IFRAME`: `pageUrl` is shown inside
-   * our payment modal and monobank ends on /pay-return; `PAGE` (default): a normal page — the new-tab fallback —
-   * that sends the customer back to the order page with `?payment=return`.
-   */
-  startPayment: (id: string, locale: string, display: "IFRAME" | "PAGE" = "PAGE") => orders.startPayment(id, locale, display),
-  /** Asks monobank for the invoice status right now (server-side throttled to 1 per 5 s). */
-  refreshPayment: (id: string) => orders.refreshPayment(id),
-  /** Fiscal checks + bank receipt of the paid invoices; `downloadUrl` is signed and same-origin. */
-  receipts: (id: string) => orders.receipts(id),
-  cancelOrder: (id: string, reason?: string) => orders.cancel(id, reason),
-  /** Paid order: ask the shop to cancel it (reason required, ≤ 500). 400 + code on refusal. */
-  requestCancel: (id: string, reason: string) => orders.requestCancel(id, reason),
-  markRead: (id: string) => orders.markRead(id),
-  uploadAttachment: (file: File) => orders.uploadAttachment(file),
+  /** Список и заказ — для кабинета и подстановки в оформление; экран заказа ходит через lib/order-access. */
+  orders: () => orderApi.list(),
+  order: (id: string) => orderApi.get(id),
 
   /** Отзывы и бонус-коды (V44): лента, ожидающие строки, мои отзывы, отправка (@shop/customer/review). */
   reviews: createReviewApi(http, authed),

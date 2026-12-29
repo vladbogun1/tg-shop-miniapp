@@ -62,8 +62,7 @@ public class OrderLifecycle {
      * «При отриманні» and admin orders without a deadline have nothing to wait for.
      */
     private void requirePaidToApprove(Order order) {
-        if (order.getStatus() != OrderStatus.NEW || !OrderMoney.onlinePaymentMissing(order)
-                || !settings.get(CheckoutSettings.FORBID_APPROVE_UNPAID, true)) {
+        if (!approveBlockedUnpaid(order)) {
             return;
         }
         String shortId = com.maxsolch.shop.platform.util.UuidUtil.toString(order.getId()).substring(0, 8);
@@ -75,7 +74,7 @@ public class OrderLifecycle {
     /** Whether {@link #approve} would refuse it now for a missing online payment (the admin card greys the button). */
     public boolean approveBlockedUnpaid(Order order) {
         return order.getStatus() == OrderStatus.NEW && OrderMoney.onlinePaymentMissing(order)
-                && settings.get(CheckoutSettings.FORBID_APPROVE_UNPAID, true);
+                && (order.isGuest() || settings.get(CheckoutSettings.FORBID_APPROVE_UNPAID, true));
     }
 
     @Transactional
@@ -193,11 +192,22 @@ public class OrderLifecycle {
                               String reason, RejectReasonCode reasonCode, boolean restock, boolean allowUnpaid) {
         return switch (target) {
             case APPROVED -> approve(orderId);
-            case SHIPPED -> ship(orderId, trackingNumber, allowUnpaid);
+            case SHIPPED -> {
+                requireGuestPaid(ops.lock(orderId));
+                yield ship(orderId, trackingNumber, allowUnpaid);
+            }
             case DELIVERED -> deliver(orderId);
             case REJECTED -> reject(orderId, reason, reasonCode, restock, false);
             case NEW -> throw new DomainException.BadRequest(OrderError.CANNOT_RETURN_TO_NEW);
         };
+    }
+
+    /** Nothing is agreed with a guest and nothing is collected on delivery: the admin cannot send the parcel unpaid. */
+    private static void requireGuestPaid(Order order) {
+        if (order.isGuest() && OrderMoney.onlinePaymentMissing(order)) {
+            throw new DomainException.BadRequest(OrderError.GUEST_SHIP_UNPAID,
+                    MoneyFormat.uah(OrderMoney.amountDueMinor(order)));
+        }
     }
 
     /**
@@ -214,7 +224,7 @@ public class OrderLifecycle {
         }
         stock.restoreAll(order);
         return ops.reject(order, new RejectCause(now,
-                RejectReason.unpaid(Math.max(1, props.getPayment().getDueHours())),
+                RejectReason.unpaid(order.isGuest() ? 1 : Math.max(1, props.getPayment().getDueHours())),
                 RejectReasonCode.PAYMENT_TIMEOUT.name(), false));
     }
 

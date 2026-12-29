@@ -26,5 +26,7 @@ export const checkoutKeys = {
 /** Сайт: проверка корзины и способы оплаты (зависят от языка экрана). */
 export const siteCheckoutKeys = {
   cartValidate: (ids: readonly string[], locale: string) => ["cart-validate", ids, locale] as const,
+  /** Берёт ли магазин заказы без входа. */
+  guestOffer: () => ["public", "guest-checkout"] as const,
   paymentOptions: (locale: string) => ["payment-options", locale] as const,
 };

@@ -22,7 +22,7 @@ public class CustomerOrderActions {
     public MessageDto sendMessage(Order order, String rawId, SendMessageRequest req) {
         MessageDto sent = messageService.postCustomerMessage(order.getId(), order.getUserId(), order.getCustomerName(), req);
         // The text itself stays in the chat — the journal only notes that the customer wrote.
-        activity.record(activity.fromRequest("CHAT_MESSAGE").order(order.getId())
+        activity.record(entry("CHAT_MESSAGE", order)
                 .text("Покупатель написал в чат заказа #" + rawId.substring(0, Math.min(8, rawId.length())))
                 .detail("kind", req == null ? null : req.type()));
         return sent;
@@ -34,11 +34,11 @@ public class CustomerOrderActions {
         try {
             cancelled = cancelRequests.cancelUnpaid(order.getId(), reason);
         } catch (RuntimeException e) {
-            activity.record(activity.fromRequest("ORDER_CANCEL_FAILED").order(order.getId())
+            activity.record(entry("ORDER_CANCEL_FAILED", order)
                     .text("Отмена заказа не прошла: " + e.getMessage()).rejected(e));
             throw e;
         }
-        activity.record(activity.fromRequest("ORDER_CANCELLED").order(order.getId())
+        activity.record(entry("ORDER_CANCELLED", order)
                 .text("Покупатель отменил неоплаченный заказ" + reasonSuffix(reason)));
         return cancelled;
     }
@@ -48,13 +48,19 @@ public class CustomerOrderActions {
         try {
             updated = cancelRequests.request(order.getId(), reason);
         } catch (RuntimeException e) {
-            activity.record(activity.fromRequest("CANCEL_REQUEST_FAILED").order(order.getId())
+            activity.record(entry("CANCEL_REQUEST_FAILED", order)
                     .text("Заявка на отмену не принята: " + e.getMessage()).rejected(e));
             throw e;
         }
-        activity.record(activity.fromRequest("CANCEL_REQUESTED").order(order.getId())
+        activity.record(entry("CANCEL_REQUESTED", order)
                 .text("Заявка на отмену оплаченного заказа" + reasonSuffix(reason)));
         return updated;
+    }
+
+    /** A guest has no token to tell where the request came from: guest orders live on the site only. */
+    private ActivityLog.Entry entry(String type, Order order) {
+        return (order.isGuest() ? ActivityLog.Entry.of(ActivityLog.SITE, type) : activity.fromRequest(type))
+                .order(order.getId());
     }
 
     private static String reasonSuffix(String reason) {

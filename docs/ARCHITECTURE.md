@@ -58,6 +58,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
 | `customer` | покупатели, профиль, вход через Telegram/сайт, сессии, гео |
 | `staff` | админы, 2FA, приглашения, команда, инциденты (`adminauth`, часть `web`) |
 | `notification` | каналы доставки: бот покупателю, канал продавца, web push, рассылки (`tg`, `push`, `BroadcastService`) |
+| `mail` | письма покупателям без Telegram: очередь `mail_outbox`, SMTP, вид письма (`Mailer`); что написать — решает модуль, который пишет |
 | `settings` | настройки магазина, правимые из админки (то, что не в `application.yml`) |
 | `audit` | журнал действий админов (`AdminAuditService.record` — вызывается из `app`) |
 | `whatsnew` | «Что нового»: журнал обновлений магазина для админов, публикует релизный скрипт (`PUT /api/admin/whats-new/{version}`) |
@@ -85,7 +86,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
   `gift` его реализует — так уходит цикл gift↔order).
 - Направление модулей (сверху вниз, нижние не знают о верхних):
   `finance, analytics, inbox` → `review, support, gift` → `returns, payment, delivery` → `order` → `cart, promo` →
-  `preorder` → `procurement` → `inventory` → `catalog` → `customer, staff` → `translation, media, site, notification` → `settings` → `audit, journal` → `platform`.
+  `preorder` → `procurement` → `inventory` → `catalog` → `customer, staff` → `translation, media, site, notification, mail` → `settings` → `audit, journal` → `platform`.
 
 ### 2.3. Сознательные компромиссы (чтобы не было «архитектуры ради архитектуры»)
 
@@ -106,7 +107,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
 | Деньги | `long` minor; формулы только в `OrderMoney` / методах `Order` | ArchUnit + golden |
 | Ошибки | `platform.error`: `throw new DomainException.NotFound(OrderError.ORDER_NOT_FOUND, args)`. Причина — константа enum `<Модуль>Error` в `<модуль>.domain` (код для клиента + ключ `error.<модуль>.<ИМЯ>`); текст лежит только в `i18n/messages*.properties` (4 файла; админские — по-русски во всех), подбирается по языку запроса в одном обработчике; HTTP-статус — по типу исключения. Строк с текстом в коде нет, `ErrorCode.of("...")` и `ResponseStatusException` нет. Новая ошибка = константа + 4 строки в бандлах (`ErrorCatalogTest` не даст забыть) | ArchUnit E1/E2; `ErrorCatalogTest` |
 | Валидация | формат — Bean Validation на DTO в `api`; бизнес-правила — в `domain` | ревью |
-| События | публикуем только `platform.tx.DomainEvents.publish(...)`; слушаем только `@OnCommitted` (после коммита, и сразу, если публикация была вне транзакции) или `@OnCompleted` (после коммита и после отката — например сброс кэша). Тип события — в `<модуль>.domain`, имя в прошедшем времени (`OrderStatusChanged`-стиль); платформенное событие — в `platform` (`TopicMessagePosted`). `ApplicationEventPublisher`, `@TransactionalEventListener`, ручной `TransactionSynchronizationManager` запрещены | ArchUnit T1, T3, T4, T5 |
+| События | публикуем только `platform.tx.DomainEvents.publish(...)`; слушаем только `@OnCommitted` (после коммита, и сразу, если публикация была вне транзакции) или `@OnCompleted` (после коммита и после отката — например сброс кэша); `@BeforeCommit` — только чтобы записать строку в свою базу вместе с изменением (очередь писем), без внешних вызовов. Тип события — в `<модуль>.domain`, имя в прошедшем времени (`OrderStatusChanged`-стиль); платформенное событие — в `platform` (`TopicMessagePosted`). `ApplicationEventPublisher`, `@TransactionalEventListener`, ручной `TransactionSynchronizationManager` запрещены | ArchUnit T1, T3, T4, T5 |
 | Уведомления | модуль публикует событие → его `XxxNotifier` в `app` слушает и шлёт через порты `notification` (`CustomerBot`, `SellerChannel`; web push — `AdminPushService`, транспорт `PushTransport` в `notification/infra`) | ArchUnit: Telegram/push только из `notification` и названных `XxxNotifier` (список в `V2Rules.TELEGRAM_USERS`) |
 | Аудит админа | в сценарии `app`, не в контроллере; запись — `audit.app.AdminAuditService.record`; кто действует — `CurrentActor` (вместо статического `SecurityUtil`) | ArchUnit: контроллеры не зовут аудит |
 | Права | только аннотации: `@RequiredAdmin`, `@RequiredSuperAdmin`, `@RequiresFinance` | ArchUnit: нет ручных `require*` в контроллерах |

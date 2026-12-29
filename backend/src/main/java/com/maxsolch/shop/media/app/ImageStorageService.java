@@ -75,9 +75,24 @@ public class ImageStorageService {
      * document, could be attached to one's own order and fetched back through a signed URL.
      */
     public String uploadCustomerChatAttachment(UploadedFile file, long userId) {
-        String filename = sanitize(file.getOriginalFilename());
-        String key = customerChatPrefix(userId) + UUID.randomUUID() + "/" + filename;
-        return upload(file, key);
+        return uploadChatAttachment(file, customerChatPrefix(userId));
+    }
+
+    /** The same for a guest, who has no id: chat/g{orderId}/{uuid}/{filename}. */
+    public String uploadGuestChatAttachment(UploadedFile file, String orderId) {
+        return uploadChatAttachment(file, guestChatPrefix(orderId));
+    }
+
+    private String uploadChatAttachment(UploadedFile file, String prefix) {
+        return upload(file, prefix + UUID.randomUUID() + "/" + sanitize(file.getOriginalFilename()));
+    }
+
+    private static String guestChatPrefix(String orderId) {
+        return "chat/g" + orderId + "/";
+    }
+
+    public static boolean isGuestAttachmentKey(String key, String orderId) {
+        return key != null && key.startsWith(guestChatPrefix(orderId)) && !key.contains("..");
     }
 
     /**

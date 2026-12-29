@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "@/lib/http";
 export type AiFeature = NonNullable<Schemas["CreateJob"]["feature"]>;
 export type AiJobStatus = Schemas["AiJobDto"]["status"];
 export type AiJobMode = Schemas["AiJobDto"]["mode"];
-export type AiState = Schemas["State"];
+export type AiState = Schemas["AiAiStateState"];
 export type AiMoney = Schemas["Money"];
 export type AiSearchFound = Schemas["Found"];
 export type AiSearchProvider = Schemas["ProviderState"];

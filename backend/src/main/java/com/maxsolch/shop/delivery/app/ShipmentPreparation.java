@@ -12,6 +12,7 @@ import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
 import com.maxsolch.shop.order.domain.NpServiceType;
 import com.maxsolch.shop.order.domain.OrderStatus;
+import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.time.ShopZone;
 import com.maxsolch.shop.platform.util.CyrillicNames;
@@ -118,7 +119,7 @@ class ShipmentPreparation {
         LocalDate date = o.date() != null && !o.date().isBefore(today) ? o.date() : today;
         // The order module's rule (OrderMoney): a prepayment or a top-up still due counts, a balance the admin let
         // the parcel collect does not, «при отриманні» never.
-        boolean unpaid = order.onlinePaymentMissing();
+        boolean unpaid = order.onlinePaymentMissing() && !order.guest();
         String id = UuidUtil.toString(order.id());
         return new Prepared(id, order.shortId(), order.status().name(), service, cityRef, order.cityName(),
                 dest.ref(), dest.text(), blankToNull(order.streetRef()), blankToNull(order.streetName()),
@@ -141,6 +142,7 @@ class ShipmentPreparation {
         if (!order.novaPoshta()) {
             problems.add("Заказ не на доставку Новой почтой");
         }
+        problems.addAll(guestDebt(order));
     }
 
     private Destination destination(ShippingOrder order, NpServiceType service, List<String> problems,
@@ -253,6 +255,22 @@ class ShipmentPreparation {
             }
         }
         return from;
+    }
+
+    /**
+     * What an unpaid order placed without signing in is refused with; empty = nothing. Not the «unpaid» an admin may
+     * confirm: nothing is agreed with a guest. After a prepayment the rest is collected on delivery as usual.
+     */
+    static List<String> guestDebt(ShippingOrder order) {
+        return order.guest() && order.onlinePaymentMissing() ? List.of("Заказ оформлен без входа и не оплачен (ждём "
+                + MoneyFormat.uah(order.amountDueMinor()) + ") — отправлять такие нельзя") : List.of();
+    }
+
+    /** Also for a waybill made while the order was paid: an item added later stops the packing. */
+    static void requireGuestPaid(ShippingOrder order) {
+        if (!guestDebt(order).isEmpty()) {
+            throw NpErrors.bad(guestDebt(order).get(0));
+        }
     }
 
     /** Blocking problems, or an unpaid online order without the admin's confirmation. */

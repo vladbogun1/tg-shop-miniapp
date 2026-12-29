@@ -37,7 +37,7 @@ export function OrderRow({ order: o, onOpen }: { order: AdminOrderCard; onOpen: 
         {/* The name never breaks; the «Сайт» chip drops under it when the column is tight. */}
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="whitespace-nowrap">{o.customerName || "—"}</span>
-          <SourceBadge source={o.source} />
+          <SourceBadge source={o.source} guest={o.guest} />
           <AdBadge orderId={o.id} />
         </span>
       </td>

@@ -3,6 +3,7 @@ package com.maxsolch.shop.returns.app;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.returns.domain.ReturnsError;
 import com.maxsolch.shop.order.app.Checkout;
+import com.maxsolch.shop.order.app.GuestOrders;
 import com.maxsolch.shop.order.app.CreateOrderCommand;
 import com.maxsolch.shop.order.app.MoneyLedger;
 import com.maxsolch.shop.order.app.OrderChange;
@@ -52,6 +53,7 @@ public class Exchanges {
 
     private final OrderLookup orders;
     private final Checkout checkout;
+    private final GuestOrders guests;
     private final OrderPayments orderPayments;
     private final MoneyLedger moneyLedger;
     private final Returns returns;
@@ -61,12 +63,13 @@ public class Exchanges {
     private final DomainEvents events;
     private final Clock clock;
 
-    public Exchanges(OrderLookup orders, Checkout checkout, OrderPayments orderPayments, MoneyLedger moneyLedger,
-                     Returns returns, OrderExchangeRepository exchangeRepository,
+    public Exchanges(OrderLookup orders, Checkout checkout, GuestOrders guests, OrderPayments orderPayments,
+                     MoneyLedger moneyLedger, Returns returns, OrderExchangeRepository exchangeRepository,
                      OrderExchangeLineRepository exchangeLines, OrderReturnRepository returnRecords,
                      DomainEvents events, Clock clock) {
         this.orders = orders;
         this.checkout = checkout;
+        this.guests = guests;
         this.orderPayments = orderPayments;
         this.moneyLedger = moneyLedger;
         this.returns = returns;
@@ -132,6 +135,7 @@ public class Exchanges {
         Order child = checkout.createExchangeOrder(order,
                 out.stream().map(l -> new CreateOrderCommand.Line(l.productId(), l.variantId(), l.quantity())).toList(),
                 adminName);
+        guests.copyContact(order, child);
         String childShort = ReturnText.shortId(child.getId());
         long retainedBefore = moneyLedger.retainedMinor(order.getId());
         long moved = Math.max(0, Math.min(Math.min(credit, OrderMoney.refundableMinor(order) - retainedBefore),

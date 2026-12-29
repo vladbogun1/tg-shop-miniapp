@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { CheckoutView } from "@/features/checkout";
 import { checkoutTextsOf } from "@/features/checkout/server/texts";
+import { guestTextsOf } from "@/features/guest-order/server/texts";
 import { alternates, makeT } from "@/i18n";
 import { CheckoutTextsProvider } from "@/i18n/checkout";
+import { GuestTextsProvider } from "@/i18n/guest-order";
 import { localeOf, type LocaleParams } from "@/lib/route";
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
@@ -19,7 +21,9 @@ export default async function CheckoutPage({ params }: { params: LocaleParams })
   const locale = await localeOf(params);
   return (
     <CheckoutTextsProvider texts={checkoutTextsOf(locale)}>
-      <CheckoutView />
+      <GuestTextsProvider texts={guestTextsOf(locale)}>
+        <CheckoutView />
+      </GuestTextsProvider>
     </CheckoutTextsProvider>
   );
 }

@@ -183,6 +183,9 @@ public class OrderGiftCases {
     @Transactional
     public Order grantGiftCase(byte[] orderId, String tierName, boolean notifyCustomer, String adminName) {
         Order order = ops.lock(orderId);
+        if (order.isGuest()) {
+            throw new DomainException.BadRequest(OrderError.GUEST_NO_GIFT_CASE);
+        }
         order.requireEditable();
         parcels.requireNotHandedOver(order);
         if (order.getGiftCaseStatus() != null || GiftCaseRules.casePrizeLine(order).isPresent()) {

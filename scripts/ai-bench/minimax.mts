@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 export const PRICE = { in: 0.15, out: 0.6, cacheRead: 0.015, search: 0.01 } as const; // $ / 1M токенов, $ / поиск
 export const UAH_PER_USD = 45.35;
 
-const KEY_FILE = process.env.MINIMAX_ENV ?? "D:/CLOUDE/_private/minimax/.env";
+const KEY_FILE = process.env.MINIMAX_ENV ?? "C:/CLOUDE/_private/minimax/.env";
 const BASE = process.env.MINIMAX_BASE ?? "https://api.minimax.io/anthropic";
 
 function apiKey(): string {

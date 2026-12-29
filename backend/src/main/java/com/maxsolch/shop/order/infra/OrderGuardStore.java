@@ -7,6 +7,9 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -37,6 +40,20 @@ public class OrderGuardStore {
     public List<Instant> selfCancelsSince(long userId, Instant since) {
         return times("select rejected_at t from orders where user_id = ? and cancelled_by_customer = true "
                 + "and rejected_at >= ? order by rejected_at", userId, since);
+    }
+
+    /** Whether any order of these customers, of any age or status, has this number ({@code OrderGuest.phoneKey}). */
+    public boolean orderedWithPhone(Collection<Long> userIds, String phoneKey) {
+        if (userIds.isEmpty()) {
+            return false;
+        }
+        List<Object> args = new ArrayList<>(userIds);
+        args.add(phoneKey);
+        // The phone is stored as typed: with spaces, brackets, +380 or 0.
+        Boolean found = jdbc.queryForObject("select exists(select 1 from orders where user_id in ("
+                + String.join(",", Collections.nCopies(userIds.size(), "?"))
+                + ") and right(regexp_replace(phone, '[^0-9]', ''), 9) = ?)", Boolean.class, args.toArray());
+        return Boolean.TRUE.equals(found);
     }
 
     private List<Instant> times(String sql, long userId, Instant since) {

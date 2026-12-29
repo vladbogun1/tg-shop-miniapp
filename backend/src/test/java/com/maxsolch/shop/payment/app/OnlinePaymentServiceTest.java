@@ -403,4 +403,113 @@ class OnlinePaymentServiceTest {
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("REFUND_AMOUNT_OUT_OF_RANGE"));
         verify(mono, never()).cancel(anyString(), anyString(), any(), any());
     }
+
+    // ------------------------------------------------------------------ an order placed without signing in
+
+    @Test
+    void guest_noNewPageWhenThereIsNoTimeLeftToPay() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        o.payBefore(Instant.now().plus(Duration.ofMinutes(2)));
+        given(o);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo("PAYMENT_EXPIRED"));
+        org.mockito.Mockito.verify(mono, org.mockito.Mockito.never()).createInvoice(any());
+    }
+
+    @Test
+    void guest_noSecondPageUntilTheBankClosedTheFirst() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = invoice(o, PaymentInvoice.CREATED, 900_00, Instant.now().plus(Duration.ofMinutes(30)));
+        OrderFixtures.set(old, "id", UuidUtil.randomBytes());
+        given(o, old);
+        when(invoices.findById(old.getId())).thenReturn(Optional.of(old));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        org.mockito.Mockito.verify(mono, org.mockito.Mockito.never()).createInvoice(any());
+    }
+
+    @Test
+    void guest_theBankSendsBackToThePageOfTheLetter() {
+        Order o = order();
+        o.placeAsGuest("ru");
+        assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", false))
+                .isEqualTo("https://chisetup.com.ua/ru/o/" + UuidUtil.toString(o.getId()) + "?payment=return");
+        assertThat(new PaymentReturnUrls(props).redirectUrl(o, OnlinePaymentService.ReturnTo.SITE, "ru", true))
+                .isEqualTo("https://chisetup.com.ua/ru/pay-return?order=" + UuidUtil.toString(o.getId()) + "&embedded=1&guest=1");
+    }
+
+    // ------------------------------------------------------------------ a guest's declined card
+
+    private PaymentInvoice declined(Order o) {
+        PaymentInvoice inv = invoice(o, PaymentInvoice.FAILURE, 1000_00, Instant.now().plus(Duration.ofMinutes(20)));
+        given(o, inv);
+        return inv;
+    }
+
+    @Test
+    void start_aGuestsDeclinedPageIsClosedBeforeAnotherOneOpens() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(old));
+        when(mono.createInvoice(any())).thenReturn(new MonobankGateway.CreatedInvoice("inv-new", "https://pay/inv-new"));
+
+        assertThat(service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk").invoiceId()).isEqualTo("inv-new");
+
+        verify(mono).remove(old.getExternalId());
+    }
+
+    /** Not closed for certain = it may still take money: the customer goes on with it, there is never a second one. */
+    @Test
+    void start_aGuestsDeclinedPageTheBankDidNotCloseIsUsedAgain() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(old));
+        org.mockito.Mockito.doThrow(new MonobankGateway.MonobankException(0, null, "timeout"))
+                .when(mono).remove(old.getExternalId());
+
+        assertThat(service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk").invoiceId())
+                .isEqualTo(old.getExternalId());
+
+        OrderFixtures.set(old, "amountMinor", 500_00); // the sum changed meanwhile: nothing safe to offer
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        verify(mono, never()).createInvoice(any());
+    }
+
+    @Test
+    void start_aGuestsDeclinedPagePaidMeanwhileOpensNoOther() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        declined(o);
+        when(invoices.findById(any())).thenReturn(Optional.of(
+                invoice(o, PaymentInvoice.SUCCESS, 1000_00, Instant.now().plus(Duration.ofMinutes(20)))));
+
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        verify(mono, never()).createInvoice(any());
+    }
+
+    /** A page of another seller's cashier is never offered to a guest, even when the bank would not close it. */
+    @Test
+    void start_aGuestsDeclinedPageOfAnotherCashierIsNotGoneOnWith() {
+        Order o = order();
+        o.placeAsGuest("uk");
+        PaymentInvoice old = declined(o);
+        OrderFixtures.set(old, "sellerId", UuidUtil.randomBytes());
+        when(invoices.findById(any())).thenReturn(Optional.of(old));
+        org.mockito.Mockito.doThrow(new MonobankGateway.MonobankException(0, null, "timeout"))
+                .when(mono).remove(old.getExternalId());
+
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("PAYMENT_IN_PROGRESS"));
+        verify(mono, never()).createInvoice(any());
+    }
 }

@@ -69,7 +69,7 @@ public class OrderGuard {
     /** Throws when this customer may not place this order now. */
     public void check(long userId, List<CreateOrderCommand.Line> lines) {
         Limits l = limits();
-        checkQuantities(l, lines);
+        checkQuantities(l.maxQtyPerProduct(), l.maxUnitsPerOrder(), lines);
 
         Instant now = clock.instant();
         Instant dayAgo = now.minus(DAY);
@@ -102,7 +102,18 @@ public class OrderGuard {
         }
     }
 
-    private void checkQuantities(Limits l, List<CreateOrderCommand.Line> lines) {
+    /** The units a guest may take: the shop's limits, or tighter ones. */
+    public void checkUnits(List<CreateOrderCommand.Line> lines, int perProduct, int perOrder) {
+        Limits l = limits();
+        checkQuantities(tighter(l.maxQtyPerProduct(), perProduct), tighter(l.maxUnitsPerOrder(), perOrder), lines);
+    }
+
+    /** 0 = the shop has no limit. */
+    private static int tighter(int limit, int cap) {
+        return limit > 0 ? Math.min(limit, cap) : cap;
+    }
+
+    private void checkQuantities(int maxPerProduct, int maxPerOrder, List<CreateOrderCommand.Line> lines) {
         if (lines == null) {
             return;
         }
@@ -116,15 +127,15 @@ public class OrderGuard {
             productOf.put(key, line.productId());
             units += q;
         }
-        if (l.maxQtyPerProduct() > 0) {
+        if (maxPerProduct > 0) {
             for (Map.Entry<String, Integer> e : perLine.entrySet()) {
-                if (e.getValue() > l.maxQtyPerProduct()) {
-                    throw new DomainException.BadRequest(OrderError.QTY_LIMIT, l.maxQtyPerProduct(), catalog.titleOrId(productOf.get(e.getKey())));
+                if (e.getValue() > maxPerProduct) {
+                    throw new DomainException.BadRequest(OrderError.QTY_LIMIT, maxPerProduct, catalog.titleOrId(productOf.get(e.getKey())));
                 }
             }
         }
-        if (l.maxUnitsPerOrder() > 0 && units > l.maxUnitsPerOrder()) {
-            throw new DomainException.BadRequest(OrderError.QTY_LIMIT_UNITS, l.maxUnitsPerOrder());
+        if (maxPerOrder > 0 && units > maxPerOrder) {
+            throw new DomainException.BadRequest(OrderError.QTY_LIMIT_UNITS, maxPerOrder);
         }
     }
 

@@ -55,7 +55,8 @@ public final class ReturnsApp {
         Returns returns = new Returns(lookup, stock, ledger, defects, returnRecords, returnLines, events, clock);
         ReturnReceiving receiving = new ReturnReceiving(lookup, stock, defects, returnRecords, returnLines, events,
                 clock);
-        Exchanges exchanges = new Exchanges(lookup, app.checkout(), app.payments(), ledger, returns,
+        Exchanges exchanges = new Exchanges(lookup, app.checkout(),
+                org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestOrders.class), app.payments(), ledger, returns,
                 exchangeRepository, exchangeLines, returnRecords, events, clock);
         ReturnCancellation cancellation = new ReturnCancellation(lookup, app.lifecycle(), stock, ledger, new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffs, clock),
                 returnRecords, returnLines, exchangeRepository, events, clock);

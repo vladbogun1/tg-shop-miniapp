@@ -1,5 +1,7 @@
 package com.maxsolch.shop.payment.app;
 
+import com.maxsolch.shop.order.domain.Order;
+import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.journal.app.ActivityLog;
@@ -44,6 +46,7 @@ public class PaymentJobs {
     private final PaymentInvoiceRepository invoices;
     private final OrderLookup orders;
     private final OrderLifecycle lifecycle;
+    private final SumChangeGuard pages;
     private final AtomicBoolean running = new AtomicBoolean();
 
     /** «Журнал → Бот и сайт». */
@@ -51,11 +54,13 @@ public class PaymentJobs {
     private final Clock clock;
 
     public PaymentJobs(OnlinePaymentService payments, PaymentInvoiceRepository invoices,
-                       OrderLookup orders, OrderLifecycle lifecycle, ActivityLog activity, Clock clock) {
+                       OrderLookup orders, OrderLifecycle lifecycle, SumChangeGuard pages, ActivityLog activity,
+                       Clock clock) {
         this.payments = payments;
         this.invoices = invoices;
         this.orders = orders;
         this.lifecycle = lifecycle;
+        this.pages = pages;
         this.activity = activity;
         this.clock = clock;
     }
@@ -91,6 +96,23 @@ public class PaymentJobs {
         }
     }
 
+    /**
+     * A guest pays within the hour or loses the goods, so the money is often on its way at that very moment: their
+     * order is cancelled only once the bank has confirmed that its pages take nothing any more. Until then the goods
+     * stay reserved and the next run asks again.
+     */
+    private Order expire(byte[] orderId, Instant now) {
+        if (orders.find(orderId).filter(Order::isGuest).isEmpty()) {
+            return lifecycle.expireUnpaid(orderId, now);
+        }
+        try {
+            return pages.change(orderId, () -> lifecycle.expireUnpaid(orderId, now));
+        } catch (DomainException.Conflict e) {
+            log.warn("guest order {} stays reserved: {}", UuidUtil.toString(orderId), e.getMessage());
+            return null;
+        }
+    }
+
     private void cancelOverdue(Instant now) {
         Set<String> longOverdue = orders.overdueUnpaidIds(now.minus(UNKNOWN_GRACE)).stream()
                 .map(UuidUtil::toString).collect(Collectors.toSet());
@@ -102,7 +124,7 @@ public class PaymentJobs {
                 if (payments.hasPaymentInFlight(orderId) || !known && !longOverdue.contains(id)) {
                     continue;
                 }
-                if (lifecycle.expireUnpaid(orderId, now) != null) {
+                if (expire(orderId, now) != null) {
                     payments.closeOpenInvoices(orderId);
                     log.info("order {} rejected: not paid in time", id);
                     {

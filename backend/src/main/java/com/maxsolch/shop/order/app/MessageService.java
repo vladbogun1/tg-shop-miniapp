@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -81,12 +82,16 @@ public class MessageService {
     static final int MAX_TEXT_LENGTH = 2000;
     static final int MAX_PER_MINUTE = 20;
 
-    private void requireWithinLimits(Long senderId, SendMessageRequest req) {
+    private void requireWithinLimits(byte[] orderId, Long senderId, SendMessageRequest req) {
         if (req != null && req.text() != null && req.text().length() > MAX_TEXT_LENGTH) {
             throw new DomainException.BadRequest(OrderError.MESSAGE_TOO_LONG, MAX_TEXT_LENGTH);
         }
-        if (senderId != null && messageRepository.countBySenderTypeAndSenderIdAndCreatedAtAfter(
-                SenderType.CUSTOMER, senderId, clock.instant().minusSeconds(60)) >= MAX_PER_MINUTE) {
+        Instant since = clock.instant().minusSeconds(60);
+        // A guest has no id: the messages of the order are theirs.
+        long sent = senderId != null
+                ? messageRepository.countBySenderTypeAndSenderIdAndCreatedAtAfter(SenderType.CUSTOMER, senderId, since)
+                : messageRepository.countByOrderIdAndSenderTypeAndCreatedAtAfter(orderId, SenderType.CUSTOMER, since);
+        if (sent >= MAX_PER_MINUTE) {
             throw new DomainException.BadRequest(OrderError.MESSAGE_RATE_LIMIT, MAX_PER_MINUTE);
         }
     }
@@ -94,7 +99,7 @@ public class MessageService {
     @Transactional
     public MessageDto postCustomerMessage(byte[] orderId, Long senderId, String senderName,
                                           SendMessageRequest req) {
-        requireWithinLimits(senderId, req);
+        requireWithinLimits(orderId, senderId, req);
         Order order = order(orderId);
         OrderMessage saved = persist(order, SenderType.CUSTOMER, senderId, senderName, req);
         MessageDto dto = toDto(saved);
