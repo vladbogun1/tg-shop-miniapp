@@ -27,7 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Two orders of one marketplace on two pictures, as the model really read them on 30.12.2026: no order number, shortened names,
+ * Two orders of one marketplace on two pictures, in the way the model reads such pictures (the sums are invented): no order number, shortened names,
  * the old price and the price that was paid in one line. A person must not be asked a single question about money here.
  */
 class MarketplaceOrderTest {
@@ -50,11 +50,11 @@ class MarketplaceOrderTest {
 
         assertThat(r.documents()).hasSize(2);
         assertThat(r.documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);
-        assertThat(lines(r, 0)).extracting(Line::unitMinor).containsExactly(1837L, 5057L);
+        assertThat(lines(r, 0)).extracting(Line::unitMinor).containsExactly(1810L, 5040L);
         assertThat(lines(r, 0)).extracting(Line::qty).containsExactly(1, 2);
-        assertThat(lines(r, 1)).extracting(Line::unitMinor).containsExactly(1973L, 1905L);
+        assertThat(lines(r, 1)).extracting(Line::unitMinor).containsExactly(1960L, 1890L);
         assertThat(lines(r, 1)).extracting(Line::qty).containsExactly(2, 3);
-        assertThat(r.documents().stream().mapToLong(d -> d.lines().stream().mapToLong(Line::grossMinor).sum())).containsExactly(11951L, 9661L);
+        assertThat(r.documents().stream().mapToLong(d -> d.lines().stream().mapToLong(Line::grossMinor).sum())).containsExactly(11890L, 9590L);
         assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS, Field.UNIT, Field.QTY, Field.HOLE);
     }
 
@@ -74,14 +74,14 @@ class MarketplaceOrderTest {
 
     @Test
     void aCloserLookAtACutTotalSpoilsNothing() {
-        closer.put("p60-a7", new Block(Kind.TOTAL, "110,51$", new Box(0, 900, 1000, 1000), null, null, null, null, null, null, null, null, null, "110,51$", "USD",
+        closer.put("p60-a7", new Block(Kind.TOTAL, "110,90$", new Box(0, 900, 1000, 1000), null, null, null, null, null, null, null, null, null, "110,90$", "USD",
                 null, null, false, true));
         assertThat(review(first(Kind.DISCOUNT), second(Kind.DISCOUNT)).documents()).extracting(d -> d.money().total()).containsOnly(InvoiceMoney.Total.EXACT);
     }
 
     @Test
     void aPriceThatDoesNotMeetTheTotalIsNotTakenSilently() {
-        ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,99$", 200), inner(Kind.DISCOUNT, "18,37$", 260), sum(Kind.TOTAL, "40,00$", 700)), List.of());
+        ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,50$", 200), inner(Kind.DISCOUNT, "18,10$", 260), sum(Kind.TOTAL, "40,00$", 700)), List.of());
         ReviewResult r = review(p);
         assertThat(r.documents().getFirst().money().total()).isNotEqualTo(InvoiceMoney.Total.EXACT);
         assertThat(r.questions()).isNotEmpty();
@@ -101,7 +101,7 @@ class MarketplaceOrderTest {
         ReviewResult differ = reviewed(List.of(new PageReadings("p60", first(Kind.STRUCK_PRICE), one, null),
                 new PageReadings("p61", second(Kind.STRUCK_PRICE), second(Kind.STRUCK_PRICE), null)));
         for (ReviewResult r : List.of(both, differ)) {
-            assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, 9661L);
+            assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11890L, 9590L);
             assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS, Field.HOLE);
         }
     }
@@ -183,7 +183,7 @@ class MarketplaceOrderTest {
         for (String pieces : List.of("3 товарів", "4 товари")) {
             List<Block> blocks = new ArrayList<>(first(Kind.STRUCK_PRICE).blocks());
             blocks.set(1, count(pieces, 90));
-            blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "119,51$", 760));
+            blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "118,90$", 760));
             assertThat(review(new ReadPage("p60", 2, blocks, List.of(advert, cart))).questions().stream().filter(q -> q.field() == Field.HOLE)).hasSize(pieces.startsWith("4") ? 2 : 0);
         }
     }
@@ -192,7 +192,7 @@ class MarketplaceOrderTest {
     void aNumberNextToGoodsIsAlwaysAskedAbout() {
         List<Block> blocks = new ArrayList<>(first(Kind.STRUCK_PRICE).blocks());
         blocks.set(1, count("3 товарів", 90));
-        blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "119,51$", 960));
+        blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "118,90$", 960));
         int last = blocks.stream().filter(b -> b.kind() == Kind.ITEM).mapToInt(b -> b.box().bottom()).max().orElseThrow();
         for (int gap : List.of(-20, 40, 120)) {
             Unread number = new Unread(new Box(930, last + gap, 976, last + gap + 24), "x3", "POSSIBLE_QUANTITY");
@@ -223,7 +223,7 @@ class MarketplaceOrderTest {
         ReadPage one = first(Kind.STRUCK_PRICE);
         ReadPage two = second(Kind.STRUCK_PRICE);
         ReviewResult r = reviewed(List.of(new PageReadings("p60", one, one, null), new PageReadings("p61", two, new ReadPage("p61", 3, seen, List.of()), null)));
-        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, 9661L);
+        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11890L, 9590L);
         assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 2);
         assertThat(r.questions()).filteredOn(q -> q.field() == Field.HOLE).hasSize(1);
         assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.QTY, Field.UNIT, Field.TOTAL);
@@ -258,12 +258,12 @@ class MarketplaceOrderTest {
     void anEmptyEdgeOfAPictureIsNoRepeatOfTheGoodsAbove() {
         Block edge = new Block(Kind.ITEM, "PDF Посібник", new Box(70, 0, 967, 43), null, null, null, null, null, null, null, null, null, null, null, "item", null, true, false);
         ReadPage one = first(Kind.STRUCK_PRICE);
-        ReadPage two = new ReadPage("p61", 1, List.of(item("Ігрова механічна клавіатура A…", "Озеро Зелене", "x1", "45,36$", 200)), List.of());
+        ReadPage two = new ReadPage("p61", 1, List.of(item("Ігрова механічна клавіатура A…", "Озеро Зелене", "x1", "44,10$", 200)), List.of());
         List<Block> seen = new ArrayList<>(two.blocks());
         seen.addFirst(edge);
         ReviewResult r = reviewed(List.of(new PageReadings("p60", one, one, null), new PageReadings("p61", two, new ReadPage("p61", 2, seen, List.of()), null)));
         assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 1);
-        assertThat(r.documents().getFirst().totalMinor()).isEqualTo(11951L);
+        assertThat(r.documents().getFirst().totalMinor()).isEqualTo(11890L);
         assertThat(r.questions()).extracting(Question::field).contains(Field.HOLE).doesNotContain(Field.REPEAT, Field.QTY, Field.UNIT);
     }
 
@@ -291,12 +291,12 @@ class MarketplaceOrderTest {
 
     @Test
     void aNameThatTookInTheVariantAndALookAtTheNeighbourSpoilNothing() {
-        List<Block> a = List.of(item("2 набори (40 шт.) PTFE мале...", "чорний", "x1", "1,55$", 400), item("Кабель ATTACK SHARK C01 ULT... E", null, "x1", "4,70$", 600), sum(Kind.TOTAL, "6,25$", 900));
-        List<Block> b = List.of(a.get(0), item("Кабель ATTACK SHARK C01 ULT…", "E", "x1", "4,70$", 600), a.get(2));
+        List<Block> a = List.of(item("2 набори (40 шт.) PTFE мале...", "чорний", "x1", "1,50$", 400), item("Кабель ATTACK SHARK C01 ULT... E", null, "x1", "4,50$", 600), sum(Kind.TOTAL, "6,00$", 900));
+        List<Block> b = List.of(a.get(0), item("Кабель ATTACK SHARK C01 ULT…", "E", "x1", "4,50$", 600), a.get(2));
         closer.put("p60-a1", a.getFirst());
         ReviewResult r = reviewed(List.of(new PageReadings("p60", new ReadPage("p60", 2, a, List.of()), new ReadPage("p60", 2, b, List.of()), null)));
-        assertThat(lines(r, 0)).extracting(Line::grossMinor).containsExactly(155L, 470L);
-        assertThat(r.documents().getFirst().totalMinor()).isEqualTo(625L);
+        assertThat(lines(r, 0)).extracting(Line::grossMinor).containsExactly(150L, 450L);
+        assertThat(r.documents().getFirst().totalMinor()).isEqualTo(600L);
     }
 
     @Test
@@ -307,11 +307,11 @@ class MarketplaceOrderTest {
 
     @Test
     void goodsOfAnOrderWithoutItsHeadDoNotStickToTheOneBefore() {
-        ReadPage headless = new ReadPage("p61", 1, List.of(item(MOUSE, "Рожевий A9 PLUS", "x1", "20,11$", 200)), List.of());
-        ReadPage third = new ReadPage("p62", 1, List.of(number("PO-1", 40), item(MOUSE, "Зелений A9 PLUS", "x1", "6,25$", 200), sum(Kind.TOTAL, "5,31$", 700)), List.of());
-        ReadPage fourth = new ReadPage("p63", 1, List.of(number("PO-2", 40), item(MOUSE, "Синій A9 PLUS", "x1", "29,90$", 200), sum(Kind.SUBTOTAL, "29,90$", 700)), List.of());
+        ReadPage headless = new ReadPage("p61", 1, List.of(item(MOUSE, "Рожевий A9 PLUS", "x1", "20,40$", 200)), List.of());
+        ReadPage third = new ReadPage("p62", 1, List.of(number("PO-1", 40), item(MOUSE, "Зелений A9 PLUS", "x1", "6,00$", 200), sum(Kind.TOTAL, "5,10$", 700)), List.of());
+        ReadPage fourth = new ReadPage("p63", 1, List.of(number("PO-2", 40), item(MOUSE, "Синій A9 PLUS", "x1", "28,60$", 200), sum(Kind.SUBTOTAL, "28,60$", 700)), List.of());
         ReviewResult r = review(named(first(Kind.STRUCK_PRICE), Kind.SUBTOTAL), headless, third, fourth);
-        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, null, 531L, 2990L);
+        assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11890L, null, 510L, 2860L);
         assertThat(r.documents()).extracting(d -> d.lines().size()).containsExactly(2, 1, 1, 1);
         assertThat(r.documents()).extracting(Document::orderNo).containsExactly(null, null, "PO-1", "PO-2");
         assertThat(r.questions().stream().filter(q -> q.field() == Field.TOTAL)).extracting(Question::scope)
@@ -355,7 +355,7 @@ class MarketplaceOrderTest {
     @Test
     void anUnreadPlaceIsAHoleEvenWhenItsWordsAreSeenElsewhere() {
         for (String raw : List.of(MOUSE, "x2", "2")) {
-            ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,99$", 200)), List.of(new Unread(new Box(30, 900, 970, 960), raw, "POSSIBLE_ITEM")));
+            ReadPage p = new ReadPage("p60", 1, List.of(item(MOUSE, "Чорний A9 PLUS", "x2", "22,50$", 200)), List.of(new Unread(new Box(30, 900, 970, 960), raw, "POSSIBLE_ITEM")));
             assertThat(review(p).questions()).extracting(Question::field).contains(Field.HOLE);
         }
     }
@@ -401,13 +401,13 @@ class MarketplaceOrderTest {
     }
 
     private static ReadPage first(Kind price) {
-        return new ReadPage("p60", 2, List.of(head("TEMU", 40), count("3", 90), item(MOUSE, "Чорний A9 PLUS", "x1", "22,99$", 200), inner(price, "18,37$", 260),
-                item("Миша з електромагнітнім мік...", "[білий]", "x2", "63,26$", 400), inner(price, "50,57$", 460), coupon(), sum(Kind.TOTAL, "119,51$", 800)), List.of(new Unread(new Box(300, 200, 900, 230), MOUSE, "CUT"), new Unread(new Box(300, 400, 900, 430), "Миша з електромагнітнім мік...", "CUT")));
+        return new ReadPage("p60", 2, List.of(head("TEMU", 40), count("3", 90), item(MOUSE, "Чорний A9 PLUS", "x1", "22,50$", 200), inner(price, "18,10$", 260),
+                item("Миша з електромагнітнім мік...", "[білий]", "x2", "62,00$", 400), inner(price, "50,40$", 460), coupon(), sum(Kind.TOTAL, "118,90$", 800)), List.of(new Unread(new Box(300, 200, 900, 230), MOUSE, "CUT"), new Unread(new Box(300, 400, 900, 430), "Миша з електромагнітнім мік...", "CUT")));
     }
 
     private static ReadPage second(Kind price) {
-        return new ReadPage("p61", 2, List.of(head("TEMU", 40), count("5", 90), item(MOUSE, "Білий A9 PLUS", "x2", "23,82$", 200), inner(price, "19,73$", 260),
-                item(MOUSE, "Чорний A9 PLUS", "x3", "22,99$", 400), inner(price, "19,05$", 460), sum(Kind.TOTAL, "96,61$", 800)), List.of());
+        return new ReadPage("p61", 2, List.of(head("TEMU", 40), count("5", 90), item(MOUSE, "Білий A9 PLUS", "x2", "23,50$", 200), inner(price, "19,60$", 260),
+                item(MOUSE, "Чорний A9 PLUS", "x3", "22,50$", 400), inner(price, "18,90$", 460), sum(Kind.TOTAL, "95,90$", 800)), List.of());
     }
 
     private static Block head(String name, int top) {
