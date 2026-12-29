@@ -94,7 +94,7 @@ ORDER BY i.batch_id, i.id;
 -- Принятая поставка — одна историческая коробка; отдельных коробок старый раздел не знал.
 INSERT INTO supply_boxes (supply_id, box_no, state, received_at, posted_at, counts, discrepancies, result)
 SELECT b.id, 1, 'LEGACY', b.arrived_at, b.arrived_at,
-       JSON_OBJECT('schemaVersion', 1), JSON_ARRAY(),
+       JSON_OBJECT('schemaVersion', 1), JSON_OBJECT('schemaVersion', 1, 'items', JSON_ARRAY(), 'decisions', JSON_ARRAY(), 'prices', JSON_ARRAY()),
        JSON_OBJECT('schemaVersion', 1, 'legacy', CAST('true' AS JSON), 'batchId', b.id)
 FROM preorder_batches b
 WHERE b.status = 'ARRIVED'

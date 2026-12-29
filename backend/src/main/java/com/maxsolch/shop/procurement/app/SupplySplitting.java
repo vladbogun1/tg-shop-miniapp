@@ -141,7 +141,9 @@ public class SupplySplitting {
 
     private void divide(SupplyLine l, List<Integer> parts) {
         Instant now = clock.instant();
-        int no = lines.findByParentIdOrderById(l.getId()).size();        // the parts of an earlier division stay in the history
+        // the parts of an earlier division stay in the history, also when they went to another supply and came back
+        int no = lines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(l.getSupplyId()).stream().filter(p -> p.getDocumentId() == l.getDocumentId())
+                .mapToInt(p -> LineParts.no(l.getSourceKey(), p.getSourceKey())).max().orElse(0);
         int from = 1;
         for (int count : parts) {
             lines.save(l.part(l.getSupplyId(), l.getDocumentId(), LineParts.key(l.getSourceKey(), ++no), from, count, now));

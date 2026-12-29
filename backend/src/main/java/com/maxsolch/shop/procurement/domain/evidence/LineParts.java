@@ -38,6 +38,12 @@ public final class LineParts {
         return part(key) ? key.substring(0, key.lastIndexOf(OF)) : key;
     }
 
+    /** The number of a part among those of {@code line}; 0 — it is not one of them. */
+    public static int no(String line, String key) {
+        String no = part(key) && whole(key).equals(line) ? key.substring(line.length() + 1) : "";
+        return no.matches("\\d{1,6}") ? Integer.parseInt(no) : 0;
+    }
+
     public static String basis(int qty) {
         return "qty:" + qty;
     }

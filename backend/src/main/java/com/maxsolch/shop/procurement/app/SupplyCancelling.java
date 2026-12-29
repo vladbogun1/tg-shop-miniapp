@@ -166,7 +166,13 @@ public class SupplyCancelling {
         if (!own.keySet().containsAll(c.units().keySet())) {
             throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);        // a line is in another supply since
         }
-        c.units().forEach((line, units) -> own.get(line).unclosed(units, now));
+        // some may have come since, with the line in another supply for a while
+        Map<Long, Integer> back = c.units().entrySet().stream().filter(u -> own.get(u.getKey()).getQtyClosed() > 0)
+                .collect(Collectors.toMap(Map.Entry::getKey, u -> Math.min(u.getValue(), own.get(u.getKey()).getQtyClosed())));
+        if (back.isEmpty()) {
+            throw new DomainException.Conflict(SupplyError.ALREADY_RESOLVED);
+        }
+        back.forEach((line, units) -> own.get(line).unclosed(units, now));
         s.remembers(json.write(d.closings(d.closings().stream().map(x -> x.id() == closing ? x.undone(now) : x).toList())));
         regrouping.settle(s);
     }

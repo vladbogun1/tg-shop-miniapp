@@ -11,15 +11,19 @@ import com.maxsolch.shop.inventory.app.WrongGoods.Side;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.procurement.app.BoxGoods.Face;
+import com.maxsolch.shop.procurement.app.ReceiptCalculation.Position;
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyReceiptPrice;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplySoldGoods;
 import com.maxsolch.shop.procurement.domain.BatchCost;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.BatchQueue;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
+import com.maxsolch.shop.procurement.domain.SupplyBox;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
+import com.maxsolch.shop.procurement.domain.receiving.ReceiptPlan.Receipt;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import com.maxsolch.shop.procurement.infra.SupplyLineRepository;
 import org.springframework.stereotype.Component;
@@ -55,10 +59,11 @@ class GoodsCorrection implements CorrectionStep {
     private final BatchQueue queue;
     private final ProductShelf shelf;
     private final ReceiptExpenses expenses;
+    private final LaterPrices later;
     private final SupplyAccess access;
 
     GoodsCorrection(PurchasePrices prices, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, BoxGoods names,
-                    WrongGoods wrong, BatchQueue queue, ProductShelf shelf, ReceiptExpenses expenses, SupplyAccess access) {
+                    WrongGoods wrong, BatchQueue queue, ProductShelf shelf, ReceiptExpenses expenses, LaterPrices later, SupplyAccess access) {
         this.prices = prices;
         this.items = items;
         this.lines = lines;
@@ -68,6 +73,7 @@ class GoodsCorrection implements CorrectionStep {
         this.queue = queue;
         this.shelf = shelf;
         this.expenses = expenses;
+        this.later = later;
         this.access = access;
     }
 
@@ -122,11 +128,13 @@ class GoodsCorrection implements CorrectionStep {
         }
         expenses.spread(w.batch().getId(), w.own());                 // an expense of the old screen may be named for a receipt
         PurchasePrices.number(all);
+        boolean cheap = belowPurchase(w.batch(), b, last.getFirst());
+        SupplyReceiptPrice ask = a.product() == b.product() ? null : priced(w, l, to, last, plan.units());
         last.stream().filter(i -> plan.units().containsKey(i.getId())).forEach(i -> move(i, b, plan.units().get(i.getId())));
         wrong.count(a, b, moved);
         products.save(a.product());
         products.save(b.product());
-        List<String> warnings = given(w.batch(), b, last.getFirst(), units - moved);
+        List<String> warnings = given(w.batch(), b, cheap, units - moved);
         byte[] words = null;
         if (units == most && whole.size() == came.size()) {
             words = l.getMemoryKey();
@@ -135,11 +143,29 @@ class GoodsCorrection implements CorrectionStep {
             lines.save(l);
         }
         Map<String, Face> faces = names.faces(List.of(from, to));
-        return new Righted(SupplyCorrections.name(l), l.getId(), called(faces.get(from)), called(faces.get(to)), warnings, words, null);
+        return new Righted(SupplyCorrections.name(l), l.getId(), called(faces.get(from)), called(faces.get(to)), warnings, words, ask);
+    }
+
+    /** Another card gets on the shelf: a person says what it will be sold for. The variants of a card share a price that was agreed to. */
+    private SupplyReceiptPrice priced(Work w, SupplyLine l, String to, List<PreorderBatchItem> last, Map<Long, Integer> units) {
+        List<PreorderBatchItem> moved = last.stream().filter(i -> units.containsKey(i.getId())).toList();
+        BigDecimal rate = BatchCost.rateOf(w.batch().getCurrency(), w.batch().getFxRate());
+        List<Receipt> receipts = moved.stream().map(i -> new Receipt(l.getId(), i.getUnitFrom() + i.getQtyArrived() - units.get(i.getId()), units.get(i.getId()),
+                rate == null || i.getUnitPriceFx() == null ? 0 : BatchCost.toUah(i.getUnitPriceFx(), rate), false)).toList();
+        SupplyBox box = later.box(moved.getFirst().getSupplyBoxId());
+        Position p = later.position(w, box, to, receipts, l.waiting());
+        SupplyReceiptPrice ask = later.asked(w, p);
+        later.agree(w, box, p);
+        return ask;
+    }
+
+    private static boolean belowPurchase(PreorderBatch batch, Side b, PreorderBatchItem bought) {
+        BigDecimal rate = BatchCost.rateOf(batch.getCurrency(), batch.getFxRate());
+        return rate != null && bought.getUnitPriceFx() != null && b.product().getPriceMinor() < BatchCost.toUah(bought.getUnitPriceFx(), rate);
     }
 
     /** The right goods are on the shelf: whoever waits for them is served, and a card that waited for them is shown. */
-    private List<String> given(PreorderBatch batch, Side b, PreorderBatchItem bought, int kept) {
+    private List<String> given(PreorderBatch batch, Side b, boolean cheap, int kept) {
         List<String> warnings = new ArrayList<>();
         if (kept > 0) {
             warnings.add("ORDERS_NAME_OTHER_GOODS");
@@ -151,8 +177,7 @@ class GoodsCorrection implements CorrectionStep {
         if (shelf.arrived(b.product())) {
             warnings.add("SHOWN");
         }
-        BigDecimal rate = BatchCost.rateOf(batch.getCurrency(), batch.getFxRate());
-        if (rate != null && bought.getUnitPriceFx() != null && b.product().getPriceMinor() < BatchCost.toUah(bought.getUnitPriceFx(), rate)) {
+        if (cheap) {
             warnings.add(SupplyCorrectionViews.BELOW_PURCHASE);
         }
         return warnings;

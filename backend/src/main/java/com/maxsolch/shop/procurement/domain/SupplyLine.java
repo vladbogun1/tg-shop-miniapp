@@ -349,13 +349,14 @@ public class SupplyLine {
     }
 
     /**
-     * {@code units} have not come after all. Those a correction had added were not bought then.
+     * {@code units} have not come after all. Those a correction had added were not bought then: they have the last numbers.
      *
+     * @param last the last number of a unit that has come
      * @return how many of them are gone from the order
      */
-    public int neverCame(int units, Instant now) {
+    public int neverCame(int units, int last, Instant now) {
         expectedAgain(units, 0, now);
-        int gone = Math.min(units, qtyGrown);
+        int gone = Math.max(0, Math.min(Math.min(units, qtyGrown), qtyOrdered - last));
         if (gone > 0) {
             netUahMinor -= netUahMinor / qtyOrdered * gone;
             netFxMinor = netFxMinor == null ? null : (Long) (netFxMinor - netFxMinor / qtyOrdered * gone);

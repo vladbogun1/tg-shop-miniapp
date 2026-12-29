@@ -51,10 +51,13 @@ class ReceiptRemoval {
     private final CurrentActor actor;
     private final ExtraPurchase purchases;
     private final ReceiptExpenses expenses;
+    private final PurchasePrices costs;
+    private final SupplyAccess access;
     private final Clock clock;
 
     ReceiptRemoval(PreorderBatchRepository batches, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, ReceivedUnits shelf,
-                   ProcurementCards cards, ProductShelf display, CurrentActor actor, ExtraPurchase purchases, ReceiptExpenses expenses, Clock clock) {
+                   ProcurementCards cards, ProductShelf display, CurrentActor actor, ExtraPurchase purchases, ReceiptExpenses expenses, PurchasePrices costs,
+                   SupplyAccess access, Clock clock) {
         this.batches = batches;
         this.items = items;
         this.lines = lines;
@@ -65,6 +68,8 @@ class ReceiptRemoval {
         this.actor = actor;
         this.purchases = purchases;
         this.expenses = expenses;
+        this.costs = costs;
+        this.access = access;
         this.clock = clock;
     }
 
@@ -100,6 +105,7 @@ class ReceiptRemoval {
             products.save(p);
         }
         items.deleteAll(receipts);
+        items.flush();
         expectAgain(s, receipts, bought);
         return asBefore;
     }
@@ -153,7 +159,9 @@ class ReceiptRemoval {
             Map<Boolean, Integer> units = byLine.get(l.getId()).stream().collect(Collectors.partitioningBy(
                     i -> i.getReceiptKind() == PreorderBatchItem.Receipt.REPLACEMENT, Collectors.summingInt(PreorderBatchItem::getQtyArrived)));
             l.expectedAgain(0, units.get(true), now);
-            l.neverCame(units.get(false), now);
+            if (l.neverCame(units.get(false), costs.last(l), now) > 0) {
+                access.requireFinance();                    // a correction had bought them
+            }
         });
         List<SupplyLine> mistaken = all.stream().filter(l -> bought.contains(l.getId())).toList();
         if (mistaken.stream().anyMatch(l -> l.getQtyReceived() + l.getQtyReplaced() > 0)) {

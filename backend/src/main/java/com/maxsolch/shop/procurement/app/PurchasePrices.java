@@ -86,6 +86,12 @@ class PurchasePrices {
         }
     }
 
+    /** The last number of a unit of the line that has come; 0 — none has. */
+    int last(SupplyLine line) {
+        return of(List.of(line.getId())).stream().filter(i -> i.getUnitFrom() != null && i.getQtyArrived() != null && i.getQtyArrived() > 0)
+                .mapToInt(i -> i.getUnitFrom() + i.getQtyArrived() - 1).max().orElse(0);
+    }
+
     private static Long replacement(SupplyLine line, PreorderBatchItem i, long unitMinor) {
         if (i.getUnitFrom() == null) {
             return i.getUnitPriceFx();                               // all its units have become other goods

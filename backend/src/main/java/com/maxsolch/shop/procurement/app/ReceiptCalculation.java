@@ -156,7 +156,7 @@ class ReceiptCalculation {
 
     /** By the dearest purchase of the card: its lines of the supply, and what came instead of other goods or besides the order. */
     private static Long suggested(UUID product, List<SupplyLine> own, List<Receipt> whole) {
-        List<SupplyLine> paid = own.stream().filter(l -> product.equals(l.product()) && l.getNetUahMinor() > 0).toList();
+        List<SupplyLine> paid = own.stream().filter(l -> product.equals(l.product()) && l.getNetUahMinor() != null && l.getNetUahMinor() > 0).toList();
         Set<Long> ordered = paid.stream().map(SupplyLine::getId).collect(Collectors.toSet());
         Long byLines = SupplyCardValues.suggested(paid);
         OptionalLong others = whole.stream().filter(x -> x.unitMinor() > 0 && !ordered.contains(x.lineId())).mapToLong(x -> RetailPrice.suggested(x.unitMinor())).max();

@@ -40,9 +40,10 @@ class QuantityCorrection implements CorrectionStep {
     private final LotCorrections lots;
     private final ReceiptExpenses expenses;
     private final LateUnits late;
+    private final SupplyAccess access;
 
     QuantityCorrection(PurchasePrices prices, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, LotCorrections lots,
-                       ReceiptExpenses expenses, LateUnits late) {
+                       ReceiptExpenses expenses, LateUnits late, SupplyAccess access) {
         this.prices = prices;
         this.items = items;
         this.lines = lines;
@@ -50,6 +51,7 @@ class QuantityCorrection implements CorrectionStep {
         this.lots = lots;
         this.expenses = expenses;
         this.late = late;
+        this.access = access;
     }
 
     @Override
@@ -112,7 +114,11 @@ class QuantityCorrection implements CorrectionStep {
                 items.save(i);
             }
         }
-        int gone = l.neverCame(units, w.now());
+        items.flush();
+        int gone = l.neverCame(units, prices.last(l), w.now());
+        if (gone > 0) {
+            access.requireFinance();                                 // the purchase gets smaller
+        }
         w.supply().received(w.own().stream().anyMatch(x -> x.waiting() > 0));
         return Stream.of(gone > 0 ? "LINE_SHRINKS" : null, gone < units ? "EXPECTED_AGAIN" : null).filter(Objects::nonNull).toList();
     }

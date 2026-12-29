@@ -5,6 +5,9 @@ import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.order.app.OrderPayments;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyPriceChoice;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrection;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionPreview;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.SupplyChange.SupplyCorrectedSale;
@@ -34,6 +37,10 @@ class SupplyReassigningIT extends AbstractSupplyReceivingIT {
     private Checkout checkout;
     @Autowired
     private OrderPayments payments;
+    @Autowired
+    private SupplyCancelling cancelling;
+    @Autowired
+    private SupplyCorrections corrections;
     @Autowired
     private CacheManager caches;
 
@@ -190,6 +197,45 @@ class SupplyReassigningIT extends AbstractSupplyReceivingIT {
         assertThat(batch(a).get("currency")).isEqualTo("UAH");
         assertThat(costs.view(id(a)).purchaseMinor()).isEqualTo(80_000);
         assertThat(costs.view(id(b)).purchaseMinor()).isEqualTo(300_000);
+    }
+
+    @Test
+    void whatWasGivenUpAndCameInAnotherSupplyIsNotExpectedAgain() {
+        Product mouse = shown(190_000);
+        Product pad = shown(190_000);
+        Product other = shown(190_000);
+        SupplyView a = expected(new Bought(id(mouse), 4, "700.00"), new Bought(id(pad), 2, "700.00"));
+        SupplyView b = expected(new Bought(id(other), 2, "700.00"));
+        receive(a, false, mouse, pad);
+        receive(b, true, other);
+        cancelling.cancel(id(a), key(), version(a), List.of(), null, "не отправит", cancelling.preview(id(a), List.of()).token());
+        move(a, b, mouse);
+        came(b, mouse, 3);
+        move(b, a, mouse);
+        cancelling.restore(id(a), key(), version(a), 1);
+        assertThat(closed(a, mouse)).isEqualTo("4 3 0");
+
+        cancelling.cancel(id(a), key(), version(a), List.of(), null, "не отправит", cancelling.preview(id(a), List.of()).token());
+        move(a, b, mouse);
+        came(b, mouse, 4);
+        move(b, a, mouse);
+        refused(SupplyError.ALREADY_RESOLVED, () -> cancelling.restore(id(a), key(), version(a), 2));
+        assertThat(closed(a, mouse)).isEqualTo("4 4 0");
+        assertThat(stockOf(mouse)).isEqualTo(4);
+    }
+
+    private String closed(SupplyView v, Product p) {
+        return jdbc.queryForObject("SELECT CONCAT_WS(' ', qty_ordered, qty_received, qty_closed) FROM supply_lines WHERE id = ?", String.class, line(v, p));
+    }
+
+    private void came(SupplyView v, Product p, int units) {
+        String line = String.valueOf(line(v, p));
+        SupplyCorrectionPreview seen = corrections.preview(id(v), qty(line, units, null));
+        corrections.apply(id(v), key(), version(v), qty(line, units, new SupplyPriceChoice(id(p).toString(), Way.KEEP, null, seen.price().seen())), seen.token());
+    }
+
+    private static SupplyCorrection qty(String line, int units, SupplyPriceChoice price) {
+        return new SupplyCorrection(SupplyCorrectionKind.QTY, line, null, null, null, null, units, null, null, null, "пересчитали", price);
     }
 
     @Test

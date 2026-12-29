@@ -684,7 +684,62 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         as(OTHER);
         SupplyCorrectionPreview p = corrections.preview(id(v), c);
         assertThat(p.warnings()).isEmpty();
-        assertThat(corrections.apply(id(v), key(), version(v), c, p.token()).warnings()).isEmpty();
+        assertThat(p.price().unitMinor()).isNull();
+        assertThat(corrections.apply(id(v), key(), version(v), priced(c, p, Way.KEEP, null), p.token()).warnings()).isEmpty();
+    }
+
+    @Test
+    void otherGoodsGetOnTheShelfForAPriceThatIsAgreedTo() {
+        Product black = shown(190_000);
+        Product white = shown(60_000);
+        SupplyView v = expected(new Bought(id(black), 3, "700.00"));
+        receive(v, black, 3, false);
+        SupplyCorrection c = goods(line(v), 2, white);
+        SupplyCorrectionPreview p = corrections.preview(id(v), c);
+        assertThat(List.of(p.price().priceMinor(), p.price().suggestedMinor(), p.price().unitMinor())).containsExactly(60_000L, 140_000L, 70_000L);
+        refused(SupplyError.PRICE_CONFIRMATION_REQUIRED, () -> corrections.apply(id(v), key(), version(v), c, p.token()));
+        agrees(white, 0);
+        corrections.apply(id(v), key(), version(v), priced(c, p, Way.SUGGESTED, null), p.token());
+        assertThat(priceOf(white)).isEqualTo(140_000);
+        assertThat(priceOf(black)).isEqualTo(190_000);
+        agrees(white, 2);
+
+        takingBack.box(id(v), Long.parseLong(queries.one(id(v)).boxes().getLast().id()), key(), version(v), "не та коробка");
+        assertThat(priceOf(white)).as("the price goes back with the box").isEqualTo(60_000);
+        agrees(white, 0);
+        agrees(black, 0);
+    }
+
+    @Test
+    void moreUnitsOfABoxOfTheOldScreen() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 2, "700.00"));
+        receive(v, mouse, 2, false);
+        jdbc.update("UPDATE preorder_batch_items SET receipt_kind = 'LEGACY', unit_from = NULL WHERE batch_id = ?", batch(v).get("id"));
+        jdbc.update("UPDATE supply_boxes SET state = 'LEGACY', price_checks = NULL, discrepancies = JSON_OBJECT('schemaVersion', 1, 'items', JSON_ARRAY(),"
+                + " 'decisions', JSON_ARRAY(), 'prices', JSON_ARRAY()) WHERE supply_id = ?", id(v));
+        apply(v, qty(line(v), 3));
+        agrees(mouse, 3);
+        assertThat(counters(v)).isEqualTo("3 3 0 1 210000");
+    }
+
+    @Test
+    void whatWasBoughtByACorrectionIsTakenBackOnlyWithItsOwnUnits() {
+        Product mouse = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 5, "700.00"));
+        receive(v, mouse, 3, false);
+        receive(v, mouse, 2, false);
+        apply(v, qty(line(v), 7));
+        List<String> boxes = queries.one(id(v)).boxes().stream().map(b -> b.id()).toList();
+        takingBack.box(id(v), Long.parseLong(boxes.getFirst()), key(), version(v), "не та коробка");
+        assertThat(counters(v)).as("the first three are expected again").isEqualTo("7 4 0 2 490000");
+        as(OTHER);
+        refused(SupplyError.FINANCE_ONLY, () -> corrections.preview(id(v), qty(line(v), 3)));
+        as(FINANCE);
+        takingBack.box(id(v), Long.parseLong(boxes.getLast()), key(), version(v), "и эта");
+        assertThat(counters(v)).isEqualTo("5 0 0 0 350000");
+        receive(v, mouse, 5, false);
+        agrees(mouse, 5);
     }
 
     @Test

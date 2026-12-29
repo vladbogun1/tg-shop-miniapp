@@ -102,9 +102,11 @@ public class SupplyBox {
         this.discrepancies = discrepancies;
     }
 
-    /** What people decided about the things that were put aside. */
+    /** What people decided about the things that were put aside, and the prices agreed to later — also of a box of the old screen. */
     public void decided(String discrepancies) {
-        requirePosted();
+        if (state != State.LEGACY) {
+            requirePosted();
+        }
         this.discrepancies = discrepancies;
     }
 

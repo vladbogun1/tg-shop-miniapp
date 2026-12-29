@@ -117,6 +117,10 @@ class SupplySplittingIT extends AbstractSupplyReceivingIT {
         splitting.join(id(v), key(), version(v), Long.parseLong(live(v).getFirst().id()));
         split(v, live(v).getFirst(), 1, 2);
         assertThat(live(v)).extracting(SupplyPosition::qty).containsExactly(1, 2);
+        // a part of the first division is no longer known by its parent: its number is not given again
+        jdbc.update("UPDATE supply_lines SET parent_id = NULL WHERE supply_id = ? AND line_state = 'CANCELLED' LIMIT 1", id(v));
+        splitting.join(id(v), key(), version(v), Long.parseLong(live(v).getFirst().id()));
+        split(v, live(v).getFirst(), 1, 2);
         long box = open(v);
         refused(SupplyError.BOX_OPEN, () -> split(v, live(v).getLast(), 1, 1));
         count(v, box, id(mouse), 1, 1, 0);
