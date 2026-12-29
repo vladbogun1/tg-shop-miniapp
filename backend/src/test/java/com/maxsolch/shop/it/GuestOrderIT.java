@@ -53,7 +53,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     private static final String BASE = "/api/guest/orders";
 
     @MockitoBean
-    MonobankGateway monobank;
+    com.maxsolch.shop.payment.domain.MonobankConnections banks;
+    private final MonobankGateway monobank = org.mockito.Mockito.mock(MonobankGateway.class);
     /** The directory of branches is Nova Poshta's: the tests do not fill it. */
     @MockitoBean
     com.maxsolch.shop.order.app.DeliveryAddressCheck addressCheck;
@@ -93,6 +94,8 @@ class GuestOrderIT extends AbstractMysqlIT {
     @BeforeEach
     void open() {
         when(monobank.isEnabled()).thenReturn(true);
+        when(banks.serverToken()).thenReturn("token-of-the-server");
+        when(banks.api(org.mockito.ArgumentMatchers.any())).thenReturn(monobank);
         when(addressCheck.check(org.mockito.ArgumentMatchers.any())).thenReturn(
                 new com.maxsolch.shop.order.app.DeliveryAddressCheck.Resolved(NpServiceType.WAREHOUSE, "Відділення 1"));
         settings.update(Map.of(GuestSettings.GUEST_ENABLED, true));

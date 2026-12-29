@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { forgetLinkToken, takeLinkToken, tokenOf } from "./link-token";
 
-const TOKEN = "k3Jd_9-aZ0qLmN7pRsTuVwXyZ1234567890abcdEFG";
+const TOKEN = "made-up_link_".repeat(3);
 
 describe("the token of a letter's link", () => {
   beforeEach(() => {
