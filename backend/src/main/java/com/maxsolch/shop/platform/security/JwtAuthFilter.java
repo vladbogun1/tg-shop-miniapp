@@ -39,6 +39,7 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String GUEST_PREFIX = "/api/guest/";
     /** Where a pre-auth token is legitimately sent (in the body — never as a principal). */
     private static final String ADMIN_AUTH_PREFIX = "/api/auth/admin/";
 
@@ -66,6 +67,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain)
             throws ServletException, IOException {
 
+        if (request.getRequestURI().startsWith(GUEST_PREFIX) && CookieOriginGuard.isMutating(request)
+                && !originGuard.isTrustedOrigin(request)) {
+            // A guest order is opened by a cookie as well, and placing one sets it.
+            forbid(response, "ORIGIN_NOT_ALLOWED", "origin not allowed");
+            return;
+        }
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             String token;
             boolean fromCookie = false;

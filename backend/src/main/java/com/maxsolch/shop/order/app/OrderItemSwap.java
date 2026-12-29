@@ -116,7 +116,7 @@ public class OrderItemSwap {
 
     /** The prize of a sealed case stays a secret whatever the admin ticked. */
     private static Cause cause(Order order, Note note, String adminName, boolean secret) {
-        boolean reachable = order.getTgUserId() != null && order.getTgUserId() > 0;
+        boolean reachable = order.isGuest() || (order.getTgUserId() != null && order.getTgUserId() > 0);
         return new Cause(adminName, note.reason(), note.notifyCustomer() && reachable && !secret);
     }
 

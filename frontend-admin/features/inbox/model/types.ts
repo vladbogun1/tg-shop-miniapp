@@ -13,6 +13,8 @@ export const INBOX_TYPES = [
   "PARCEL",
   "LOW_STOCK",
   "SITE_ERROR",
+  /** A letter to a customer without Telegram did not go through: entityId = order id. */
+  "LETTER",
   "REVIEW",
   /** Support question waiting for an answer: entityId = thread id, no orderId. */
   "SUPPORT",

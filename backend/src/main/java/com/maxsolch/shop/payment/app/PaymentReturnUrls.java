@@ -28,9 +28,11 @@ final class PaymentReturnUrls {
             return trimSlash(props.getWebappBaseUrl()) + "/pay-return?order=" + id + "&lang=" + lang + embed;
         }
         if (embedded) {
-            return trimSlash(props.getSite().getBaseUrl()) + prefix + "/pay-return?order=" + id + embed;
+            return trimSlash(props.getSite().getBaseUrl()) + prefix + "/pay-return?order=" + id + embed
+                    + (order.isGuest() ? "&guest=1" : "");
         }
-        return trimSlash(props.getSite().getBaseUrl()) + prefix + "/account/orders/" + id + "?payment=return";
+        return trimSlash(props.getSite().getBaseUrl()) + prefix + (order.isGuest() ? "/o/" : "/account/orders/") + id
+                + "?payment=return";
     }
 
     /** Every cashier but the first has its own address: the signature is checked with that merchant's key. */

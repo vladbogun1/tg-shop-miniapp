@@ -2,7 +2,6 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.platform.time.ShopZone;
 import com.maxsolch.shop.notification.app.ChatQuote;
-import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.GiftCaseRules;
 import com.maxsolch.shop.order.domain.DeliveryMethod;
 import com.maxsolch.shop.order.domain.Order;
@@ -11,11 +10,9 @@ import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.i18n.ChatPreview;
 import com.maxsolch.shop.platform.i18n.Messages;
-import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.settings.app.SettingsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -31,7 +28,7 @@ import static com.maxsolch.shop.platform.util.Texts.escHtml;
 /**
  * What the order tells the customer in the bot: one method per event, each deciding WHAT is said (the texts come
  * from the bundle, in the customer's language). The sending, the language, the journal and the «no chat, no
- * message» rule are {@link CustomerBot}. Every method is best-effort: a Telegram failure is logged and swallowed,
+ * message» rule are {@link OrderCustomerChannel}. Every method is best-effort: a failure is logged and swallowed,
  * so the order/chat transaction never fails because of a bot hiccup. The seller's half is
  * {@link OrderSellerNotifier}.
  */
@@ -43,21 +40,22 @@ public class OrderCustomerNotifier {
     private final Messages messages;
     private final SettingsService settings;
     private final CustomerRejectReason customerRejectReason;
-    private final CustomerBot customerBot;
+    private final OrderCustomerChannel channel;
 
     public OrderCustomerNotifier(ShopZone shopZone, Messages messages, SettingsService settings,
-                                 CustomerRejectReason customerRejectReason, CustomerBot customerBot) {
+                                 CustomerRejectReason customerRejectReason, OrderCustomerChannel channel) {
         this.shopZone = shopZone;
         this.messages = messages;
         this.settings = settings;
         this.customerRejectReason = customerRejectReason;
-        this.customerBot = customerBot;
+        this.channel = channel;
     }
 
     /** DM the customer about a status change (only if tg_user_id is present and > 0). */
     public void notifyCustomerStatus(Order order) {
         // Admin switch (Настройки → Уведомления), e.g. while bulk-fixing statuses.
-        if (!canReach(order)) {
+        if (!canReach(order) || (order.isGuest() && order.getStatus() == OrderStatus.NEW)) {
+            // A guest's new order is confirmed by GuestCheckout: that letter carries the link and is not optional.
             return;
         }
         if (!settings.getBool(OrderSettings.NOTIFY_CUSTOMER_STATUS)) {
@@ -75,7 +73,7 @@ public class OrderCustomerNotifier {
                 text += (text.endsWith("\n") ? "" : "\n") + messages.get(locale, GiftCaseRules.giftCaseOpenable(order)
                         ? "bot.giftCase.grantedOpen" : "bot.giftCase.sealed");
             }
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -93,7 +91,7 @@ public class OrderCustomerNotifier {
                 t.append(" × ").append(qty);
             }
             t.append(messages.get(locale, "bot.gift.enjoy"));
-            return new CustomerBot.Dm(t.toString(), chatButton(order, locale));
+            return new CustomerNote(t.toString(), chatButton(order, locale));
         });
     }
 
@@ -104,7 +102,7 @@ public class OrderCustomerNotifier {
                     + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
                     + messages.get(locale, GiftCaseRules.giftCaseOpenable(order)
                             ? "bot.giftCase.grantedOpen" : "bot.giftCase.grantedAfterPay");
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -126,7 +124,7 @@ public class OrderCustomerNotifier {
                     + (expiresAt == null ? "" : messages.get(locale, "bot.giftCase.promoUntil",
                             expiresAt.atZone(shopZone.zone()).format(DAY)) + "\n")
                     + messages.get(locale, "bot.giftCase.promoHint");
-            return new CustomerBot.Dm(text, cartButton(locale));
+            return new CustomerNote(text, cartButton(locale));
         });
     }
 
@@ -147,7 +145,7 @@ public class OrderCustomerNotifier {
                     + messages.get(locale, "bot.giftCase.promoExpiringBody", "<code>" + escHtml(code) + "</code>",
                             expiresAt.atZone(shopZone.zone()).format(DAY)) + "\n"
                     + messages.get(locale, "bot.giftCase.promoHint");
-            return new CustomerBot.Dm(text, cartButton(locale));
+            return new CustomerNote(text, cartButton(locale));
         });
     }
 
@@ -163,7 +161,7 @@ public class OrderCustomerNotifier {
                             money(order.getDiscountMinor()) + " " + cur) + "\n"
                     + messages.get(locale, "bot.discount.newTotal",
                             money(order.getTotalMinor()) + " " + cur);
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -175,7 +173,7 @@ public class OrderCustomerNotifier {
                     + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
                     + messages.get(locale, "bot.changed.newTotal",
                             money(order.getTotalMinor()) + " " + cur);
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -184,7 +182,7 @@ public class OrderCustomerNotifier {
         send("notifyCustomerItemTaken", "ORDER_CHANGED", order, locale -> {
             String total = OrderMoney.topUpNotice(order) != null ? "" : "\n" + messages.get(locale, "bot.changed.total",
                     money(order.getTotalMinor()) + " " + nz(order.getCurrency()));
-            return new CustomerBot.Dm(messages.get(locale, "bot.changed.title") + "\n"
+            return new CustomerNote(messages.get(locale, "bot.changed.title") + "\n"
                     + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
                     + ItemTakenText.of(messages, locale, event) + total, orderButton(order, locale));
         });
@@ -206,13 +204,19 @@ public class OrderCustomerNotifier {
             // A replacement order: the difference is paid online in the order or наложкой — their choice.
             boolean payChoice = order.getExchangeOfOrderId() != null
                     && OrderMoney.amountDueMinor(order) > 0;
-            if (payChoice) {
+            if (payChoice && order.isGuest()) {
+                long now = OrderMoney.amountDueMinor(order);
+                t.append(messages.get(locale, "bot.merge.payOnline", money(now) + " " + cur)).append('\n');
+                if (cod > now) {
+                    t.append(messages.get(locale, "bot.exchange.toPay", money(cod - now) + " " + cur)).append('\n');
+                }
+            } else if (payChoice) {
                 t.append(messages.get(locale, "bot.exchange.payChoice", money(cod) + " " + cur)).append('\n');
             } else if (cod > 0) {
                 t.append(messages.get(locale, "bot.exchange.toPay", money(cod) + " " + cur)).append('\n');
             }
             t.append(messages.get(locale, "bot.exchange.ttn"));
-            return new CustomerBot.Dm(t.toString(), payChoice
+            return new CustomerNote(t.toString(), payChoice
                     ? orderButton(order, locale) : chatButton(order, locale));
         });
     }
@@ -235,7 +239,7 @@ public class OrderCustomerNotifier {
             } else {
                 t.append(messages.get(locale, "bot.merge.paid"));
             }
-            return new CustomerBot.Dm(t.toString(), orderButton(order, locale));
+            return new CustomerNote(t.toString(), orderButton(order, locale));
         });
     }
 
@@ -253,7 +257,7 @@ public class OrderCustomerNotifier {
                 t.append(messages.get(locale, "bot.return.refund", money(refundMinor) + " " + cur)).append('\n');
             }
             t.append(messages.get(locale, "bot.return.questions"));
-            return new CustomerBot.Dm(t.toString(), chatButton(order, locale));
+            return new CustomerNote(t.toString(), chatButton(order, locale));
         });
     }
 
@@ -265,7 +269,7 @@ public class OrderCustomerNotifier {
         send("notifyCustomerTracking", "ORDER_TRACKING", order, locale -> {
             String text = messages.get(locale, "bot.tracking.changed",
                     shortId(order), escHtml(order.getTrackingNumber()));
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -275,7 +279,7 @@ public class OrderCustomerNotifier {
             String text = messages.get(locale, "bot.newMessage", shortId(order)) + "\n"
                     + ChatQuote.html(ChatPreview.localize(message, locale, messages))
                     + messages.get(locale, "bot.newMessage.cta");
-            return new CustomerBot.Dm(text, chatButton(order, locale));
+            return new CustomerNote(text, chatButton(order, locale));
         });
     }
 
@@ -285,24 +289,27 @@ public class OrderCustomerNotifier {
         String amount = money(dueMinor) + " " + cur;
         String received = money(OrderMoney.receivedMinor(order)) + " " + cur;
         String keys = partlyPaid ? "bot.topUp.part." : "bot.topUp.";
-        String way = keys + (order.isBalanceOnDelivery() ? "cod" : "online");
-        send("notifyCustomerTopUp", "ORDER_TOPUP", order, locale -> new CustomerBot.Dm(
+        String way = keys + (order.isGuest() ? "letter" : order.isBalanceOnDelivery() ? "cod" : "online");
+        send("notifyCustomerTopUp", "ORDER_TOPUP", order, locale -> new CustomerNote(
                 messages.get(locale, keys + "title") + "\n"
                         + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
                         + (partlyPaid ? messages.get(locale, way, received, amount) : messages.get(locale, way, amount)),
-                customerBot.miniAppButton(messages.get(locale, "bot.topUp.button", amount), "view_" + idStr(order))));
+                CustomerNote.Button.shop(messages.get(locale, "bot.topUp.button", amount), "view_" + idStr(order))));
     }
 
     /** Money arrived online (monobank) → DM the customer that the payment went through. */
     public void onPaymentReceived(Order order, long amountMinor) {
         String cur = nz(order.getCurrency());
+        // A guest has only this letter to learn from what is left to pay after a prepayment.
+        long rest = order.isGuest() && OrderMoney.amountDueMinor(order) == 0 ? OrderMoney.codMinor(order) : 0;
         // A top-up of an order that had been paid before: nothing left to check, it is paid in full.
-        boolean topUp = order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
+        boolean topUp = rest == 0 && order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
         send("onPaymentReceived (customer)", "PAYMENT_RECEIVED", order, locale -> {
             String text = messages.get(locale, "bot.paid.title") + "\n"
                     + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                    + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + " " + cur);
-            return new CustomerBot.Dm(text, orderButton(order, locale));
+                    + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + " " + cur)
+                    + (rest > 0 ? "\n" + messages.get(locale, "bot.paid.rest", money(rest) + " " + cur) : "");
+            return new CustomerNote(text, orderButton(order, locale));
         });
     }
 
@@ -316,7 +323,7 @@ public class OrderCustomerNotifier {
                             money(received) + " " + nz(order.getCurrency()))
                     : messages.get(locale, "bot.cancelRequest.declined", shortId(order),
                             escHtml(nz(order.getCancelRequestAdminComment())));
-            return new CustomerBot.Dm(text, approved
+            return new CustomerNote(text, approved
                     ? orderButton(order, locale) : chatButton(order, locale));
         });
     }
@@ -324,36 +331,28 @@ public class OrderCustomerNotifier {
     // ----- sending and buttons -----
 
     private boolean canReach(Order order) {
-        return customerBot.canReach(order.getTgUserId());
+        return channel.canReach(OrderCustomerChannel.To.of(order));
     }
 
-    private boolean send(String name, String journalType, Order order, Function<Locale, CustomerBot.Dm> compose) {
-        return canReach(order) && customerBot.sendTo(name + " failed for order " + idStr(order),
-                order.getTgUserId(), journal(journalType, order), compose);
-    }
-
-    /** Journal entry for a message to this order's customer. */
-    private ActivityLog.Entry journal(String type, Order order) {
-        return ActivityLog.Entry.bot(type).toCustomer(order.getTgUserId()).order(order.getId());
+    private boolean send(String name, String journalType, Order order, Function<Locale, CustomerNote> compose) {
+        return channel.send(name, journalType, OrderCustomerChannel.To.of(order), compose);
     }
 
     private void skipped(Order order, String type, String text, String reason) {
-        customerBot.skipped(journal(type, order), text, reason);
+        channel.skipped(type, OrderCustomerChannel.To.of(order), text, reason);
     }
 
-    /** Opens the order page itself in the Mini App (deep link view_<id>). */
-    private InlineKeyboardMarkup orderButton(Order order, Locale locale) {
-        return customerBot.miniAppButton(messages.get(locale, "bot.openOrder"), "view_" + idStr(order));
+    /** Opens the order page itself. */
+    private CustomerNote.Button orderButton(Order order, Locale locale) {
+        return CustomerNote.Button.shop(messages.get(locale, "bot.openOrder"), "view_" + idStr(order));
     }
 
-    /** Opens the cart in the Mini App (deep link {@code cart}). */
-    private InlineKeyboardMarkup cartButton(Locale locale) {
-        return customerBot.miniAppButton(messages.get(locale, "bot.giftCase.toCart"), "cart");
+    private CustomerNote.Button cartButton(Locale locale) {
+        return CustomerNote.Button.shop(messages.get(locale, "bot.giftCase.toCart"), "cart");
     }
 
-    /** Opens the order's chat in the Mini App. */
-    private InlineKeyboardMarkup chatButton(Order order, Locale locale) {
-        return customerBot.miniAppButton(messages.get(locale, "bot.openChat"), "order_" + idStr(order));
+    private CustomerNote.Button chatButton(Order order, Locale locale) {
+        return CustomerNote.Button.chat(messages.get(locale, "bot.openChat"), idStr(order));
     }
 
     // ----- helpers -----

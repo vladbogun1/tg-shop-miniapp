@@ -12,4 +12,5 @@ paths = [
 ]
 regexes = [
   '''c29tZS1yZWFsbHktbG9uZy1zZWNyZXQtdmFsdWUtaGVyZQ==''',  # JWT_SECRET в ci.yml (backend-boot): base64 от "some-really-long-secret-value-here"
+  '''k3Jd_9-aZ0qLmN7pRsTuVwXyZ1234567890abcdEFG''',  # выдуманный токен ссылки в старом коммите теста link-token.test.ts
 ]

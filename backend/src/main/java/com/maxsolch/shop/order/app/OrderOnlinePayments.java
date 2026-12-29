@@ -10,6 +10,9 @@ import java.util.function.Supplier;
  */
 public interface OrderOnlinePayments {
 
+    /** Online payment is set up: without it an order that must be paid online cannot be placed. */
+    boolean enabled();
+
     /** Latest invoice of the order as the customer apps show it ("none" status when there is no invoice). */
     OnlinePaymentDto summary(byte[] orderId, long amountDueMinor);
 

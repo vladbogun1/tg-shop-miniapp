@@ -65,7 +65,7 @@ export function OrdersToolbar({ search, onSearch, view, onView, showRange, perio
       value={search}
       onChange={(e) => onSearch(e.target.value)}
       aria-label="Поиск заказов"
-      placeholder={phone ? "Имя, телефон, ТТН, №…" : "Поиск: имя, телефон, товар, ТТН, №…"}
+      placeholder={phone ? "Имя, телефон, ТТН, №…" : "Поиск: имя, телефон, e-mail, товар, ТТН, №…"}
       icon={<Search className="h-4 w-4" />}
       // 38 + 2px border = 40 (44 on touch): the same height as the buttons and segments beside it.
     />

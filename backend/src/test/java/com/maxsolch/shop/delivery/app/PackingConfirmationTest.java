@@ -362,6 +362,17 @@ class PackingConfirmationTest {
         verify(memory).remember(any(), any());
     }
 
+    /** The waybill was made while the order was paid; an item added since is not paid for. */
+    @Test
+    void aGuestsParcelWithADebtIsNotPackedEvenWithAWaybill() {
+        when(orders.find(ORDER)).thenReturn(Optional.of(NpFixtures.guestOwing(300_00)));
+        when(shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(ORDER)).thenReturn(Optional.of(row));
+
+        assertThatThrownBy(() -> confirmation.confirm(ORDER_ID, catalogBox(np5, 80)))
+                .hasMessageContaining("без входа и не оплачен");
+        verify(editing, never()).updateHeld(any(), any());
+    }
+
     private static Prepared prepared(List<String> problems, boolean unpaid, long dueMinor) {
         return new Prepared(null, "abc", "APPROVED", null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, 0, 0, false, null, null, null, null, problems, List.of("предупреждение"), unpaid,

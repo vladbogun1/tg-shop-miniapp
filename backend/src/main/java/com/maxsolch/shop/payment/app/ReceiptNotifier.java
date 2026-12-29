@@ -1,5 +1,7 @@
 package com.maxsolch.shop.payment.app;
 
+import com.maxsolch.shop.mail.app.Mailer;
+import com.maxsolch.shop.order.app.GuestMail;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.payment.domain.ReceiptKind;
@@ -29,10 +31,12 @@ public class ReceiptNotifier {
 
     private final Messages messages;
     private final CustomerBot customerBot;
+    private final GuestMail mail;
 
-    public ReceiptNotifier(Messages messages, CustomerBot customerBot) {
+    public ReceiptNotifier(Messages messages, CustomerBot customerBot, GuestMail mail) {
         this.messages = messages;
         this.customerBot = customerBot;
+        this.mail = mail;
     }
 
     /** A bot token is configured: worth preparing receipts at all. */
@@ -40,11 +44,33 @@ public class ReceiptNotifier {
         return customerBot.enabled();
     }
 
+    /** Mail is set up: receipts of guest orders go there, whatever the Telegram settings say. */
+    public boolean isMailEnabled() {
+        return mail.enabled();
+    }
+
+    private Delivery sendLetter(Order order, byte[] pdf, ReceiptKind kind, String taxUrl) {
+        String shortId = UuidUtil.toString(order.getId()).substring(0, 8);
+        Mailer.Sent sent = mail.sendReceipt(order, caption(GuestMail.localeOf(order), kind, shortId, taxUrl),
+                kind.fileName(shortId), pdf);
+        return sent.ok() ? Delivery.SENT : sent.badAddress() ? Delivery.BLOCKED : Delivery.FAILED;
+    }
+
+    private String caption(Locale locale, ReceiptKind kind, String shortId, String taxUrl) {
+        String text = messages.get(locale, "bot.receipt." + kind.name(), shortId);
+        return taxUrl == null || !isHttps(taxUrl) ? text
+                : text + "\n<a href=\"" + escHtml(taxUrl).replace("\"", "&quot;") + "\">"
+                        + messages.get(locale, "bot.receipt.taxLink") + "</a>";
+    }
+
     /**
      * A payment receipt (fiscal check of a sale / refund, or the bank receipt) as a PDF document in the customer's
      * DMs, with the tax-service link and the «open order» button.
      */
     public Delivery send(Order order, byte[] pdf, ReceiptKind kind, String taxUrl) {
+        if (order.isGuest() && pdf != null && pdf.length > 0) {
+            return sendLetter(order, pdf, kind, taxUrl);
+        }
         if (!customerBot.canReach(order.getTgUserId()) || pdf == null || pdf.length == 0) {
             return Delivery.FAILED;
         }
@@ -52,12 +78,7 @@ public class ReceiptNotifier {
         String shortId = id == null ? "?" : id.substring(0, 8);
         try {
             Locale locale = customerBot.localeOf(order.getTgUserId());
-            StringBuilder caption = new StringBuilder(messages.get(locale, "bot.receipt." + kind.name(), shortId));
-            if (taxUrl != null && isHttps(taxUrl)) {
-                caption.append('\n').append("<a href=\"").append(escHtml(taxUrl).replace("\"", "&quot;")).append("\">")
-                        .append(messages.get(locale, "bot.receipt.taxLink")).append("</a>");
-            }
-            customerBot.sendDocument(order.getTgUserId(), pdf, kind.fileName(shortId), caption.toString(),
+            customerBot.sendDocument(order.getTgUserId(), pdf, kind.fileName(shortId), caption(locale, kind, shortId, taxUrl),
                     customerBot.miniAppButton(messages.get(locale, "bot.openOrder"), "view_" + id),
                     ActivityLog.Entry.bot("RECEIPT").toCustomer(order.getTgUserId()).order(order.getId())
                             .text(messages.get(locale, "bot.receipt." + kind.name(), shortId))

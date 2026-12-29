@@ -15,7 +15,7 @@ import { IN_FLIGHT, POLL_EVERY_MS, POLL_FOR_MS } from "@shop/customer/payment/mo
 import { type OrderDetail } from "@shop/core/types";
 import { nowMs } from "@shop/core/time";
 import { useI18n } from "@/i18n/context";
-import { api } from "@/lib/api";
+import { useOrderAccess } from "@/lib/order-access";
 import { FINAL_PAYMENT_STATUSES, GIVE_UP_UNPAID_MS } from "./model/helpers";
 
 /**
@@ -65,6 +65,7 @@ export function useScrollTopWhenPaid(paid: boolean): void {
  */
 export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
   const { href, locale } = useI18n();
+  const { api, page } = useOrderAccess();
   const router = useRouter();
   const qc = useQueryClient();
   // The address is read when the order screen mounts (it mounts after the order is loaded, never on the server) and when the order changes.
@@ -118,7 +119,7 @@ export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [shouldCheck, order.id, setReturning]);
+  }, [shouldCheck, order.id, setReturning, api]);
 
   // Done checking: drop `?payment=return`, so a reload does not start it again (once per order).
   if (returnParam && !shouldCheck && returning) setReturning(false);
@@ -126,8 +127,8 @@ export function usePaymentCheck(order: OrderDetail, modalOpen: boolean) {
   useEffect(() => {
     if (!returnParam || shouldCheck || dropped.current === order.id) return;
     dropped.current = order.id;
-    router.replace(href(`/account/orders/${order.id}`), { scroll: false });
-  }, [returnParam, shouldCheck, router, href, order.id]);
+    router.replace(href(page(order.id)), { scroll: false });
+  }, [returnParam, shouldCheck, router, href, page, order.id]);
 
   return { inFlight, shouldCheck, stalled, setStalled, setReturning, apply };
 }

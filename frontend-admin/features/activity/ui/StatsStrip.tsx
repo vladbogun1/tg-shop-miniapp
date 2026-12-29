@@ -44,7 +44,7 @@ export function StatsStrip({ active, onPick }: { active: string; onPick: (source
                 className="hit tabular self-start text-left text-[11.5px] font-semibold text-[#F87171] hover:underline"
                 title="Показать только ошибки"
               >
-                {s === "BOT" ? "не доставлено" : "ошибок"}: {failed}
+                {s === "BOT" || s === "MAIL" ? "не доставлено" : "ошибок"}: {failed}
               </button>
             ) : (
               <span className="text-[11.5px] text-[var(--text-faint)]">без ошибок</span>

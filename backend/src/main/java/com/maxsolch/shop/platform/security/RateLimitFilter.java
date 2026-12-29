@@ -191,6 +191,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ((path.endsWith("/uploads") || path.endsWith("/attachments")) && "POST".equalsIgnoreCase(method)) {
             return new Bucket(uploadAttempts, UPLOAD_LIMIT, 60);
         }
+        if (path.startsWith("/api/guest/")) {
+            return path.equals("/api/guest/orders") && "POST".equalsIgnoreCase(method)
+                    ? new Bucket(orderCreates, ORDER_CREATE_LIMIT, ORDER_CREATE_WINDOW_MINUTES * 60)
+                    : new Bucket(publicReads, PUBLIC_LIMIT, 60);
+        }
         if (path.equals("/api/np/webhook")) {
             // Nova Poshta pushes bursts from a few addresses; guarded by its secret, not by the IP.
             return null;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatPhone } from "@shop/core/phone";
 import type { OrderField } from "@shop/customer/checkout/order-request";
 import { namePartShown, recipientErrors, type Recipient } from "@shop/customer/delivery/recipient";
@@ -18,10 +19,12 @@ interface Props {
   serverField?: OrderField | null;
   /** Pickup: no waybill, Latin letters are fine. */
   latinAllowed?: boolean;
+  /** One more field under the phone (a guest's e-mail). */
+  children?: ReactNode;
 }
 
 /** Получатель как в паспорте (прізвище, ім'я, по батькові — по ним выдают посылку) и телефон. */
-export function ContactsSection({ recipient, onRecipient, phone, onPhone, phoneOk, touched, prefilled, serverField, latinAllowed }: Props) {
+export function ContactsSection({ recipient, onRecipient, phone, onPhone, phoneOk, touched, prefilled, serverField, latinAllowed, children }: Props) {
   const t = useCheckoutT();
   const err = recipientErrors(recipient, latinAllowed);
   const serverName = serverField === "name";
@@ -71,6 +74,7 @@ export function ContactsSection({ recipient, onRecipient, phone, onPhone, phoneO
           name="tel"
           aria-invalid={phoneBad}
         />
+        {children}
       </div>
       <p className="mt-3 text-[13px] font-medium text-[var(--muted)]">{t("delivery.recipient.hint")}</p>
     </Section>

@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -51,6 +52,11 @@ public class CustomerFlags {
     /** Only full online payment for this buyer: no prepayment with the rest cash on delivery. */
     public boolean onlinePaymentOnly(Long telegramUserId) {
         return of(telegramUserId).isPresent();
+    }
+
+    /** Telegram ids of everyone marked now. */
+    public List<Long> markedIds() {
+        return flags.markedIds();
     }
 
     private static Flag toFlag(CustomerFlag f) {

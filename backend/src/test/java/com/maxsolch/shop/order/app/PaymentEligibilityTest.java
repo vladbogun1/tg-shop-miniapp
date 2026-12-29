@@ -24,7 +24,8 @@ class PaymentEligibilityTest {
 
     private final CustomerFlags flags = mock(CustomerFlags.class);
     private final OrderPaymentOptions options = mock(OrderPaymentOptions.class);
-    private final PaymentEligibility eligibility = new PaymentEligibility(flags, options);
+    private final PaymentEligibility eligibility = new PaymentEligibility(flags, options,
+            mock(com.maxsolch.shop.order.infra.OrderGuardStore.class));
 
     {
         when(options.findActive(any())).thenAnswer(i -> {

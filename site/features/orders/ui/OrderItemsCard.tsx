@@ -11,6 +11,7 @@ import { CasePrizeNote } from "@/features/gift/view/OrderGiftCase";
 import { useI18n } from "@/i18n/context";
 import { useOrderDeliveryT } from "@/i18n/order-delivery";
 import { Image } from "@/lib/image";
+import { useOrderAccess } from "@/lib/order-access";
 import { useFmt } from "@/lib/use-fmt";
 
 /** The items of an order with the money summary (sum, promo, partial pickup, payable). */
@@ -86,17 +87,22 @@ export function OrderItemsCard({ order, uncollected }: { order: OrderDetail; unc
 
 function useHistoryKit(currency: string): HistoryKit {
   const { href } = useI18n();
+  const { page, guest } = useOrderAccess();
   const t = useOrderDeliveryT();
   const fmt = useFmt();
   return {
     t: t as HistoryKit["t"],
     money: (minor) => fmt.money(minor, currency),
     image: (src, alt) => <Image src={src} alt={alt} size={80} className="h-full w-full opacity-80" />,
-    orderLink: (id) => (
-      <Link href={href(`/account/orders/${id}`)} className="font-semibold text-[var(--accent-hi)]">
-        {shortOrderId(id)}
-      </Link>
-    ),
+    // A guest opens each order by its own letter, so another order is named without a link.
+    orderLink: (id) =>
+      guest ? (
+        shortOrderId(id)
+      ) : (
+        <Link href={href(page(id))} className="font-semibold text-[var(--accent-hi)]">
+          {shortOrderId(id)}
+        </Link>
+      ),
   };
 }
 

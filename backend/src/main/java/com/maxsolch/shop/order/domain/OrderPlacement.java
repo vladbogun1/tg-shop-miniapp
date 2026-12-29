@@ -22,6 +22,20 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         source = orderSource == null ? OrderSource.MINIAPP : orderSource;
     }
 
+    /** Placed without signing in: no account, no Telegram; the customer is reached by e-mail in this language. */
+    public void placeAsGuest(String locale) {
+        guestLocale = locale;
+    }
+
+    public boolean isGuest() {
+        return guestLocale != null;
+    }
+
+    /** A shorter time to pay than the option gives. */
+    public void payBefore(Instant due) {
+        paymentDueAt = due;
+    }
+
     /** The legal seller of the order: its cashier takes the money, its cabinet sends the parcel. */
     public void sellThrough(byte[] seller) {
         sellerId = seller;

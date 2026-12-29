@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Sends the customer every payment receipt as a PDF in Telegram, exactly once.
+ * Sends the customer every payment receipt as a PDF, exactly once: in Telegram, or by e-mail for a guest order.
  *
  * <p>The PRRO (Вчасно.Каса) issues the fiscal check seconds to minutes after the payment, and a
  * return check after a refund; monobank sends no webhook for that, so this job polls
@@ -36,8 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * the payment (fiscalisation is off), the bank's receipt goes out instead.
  *
  * <p>Exactly-once comes from {@link ReceiptDeliveryStore} (V46): claimed before the send, recorded
- * after. monobank and Telegram are called outside any DB transaction. Off with the
- * {@code payment.sendReceiptsToTelegram} setting.
+ * after. monobank and Telegram are called outside any DB transaction. The
+ * {@code payment.sendReceiptsToTelegram} setting turns off Telegram only.
  */
 @Slf4j
 @Component
@@ -98,8 +98,7 @@ public class ReceiptDeliveryJob {
     }
 
     void deliver(Instant now) {
-        if (!cashiers.anyEnabled() || !notifications.isBotEnabled()
-                || !settings.getBool(PaymentSettings.PAYMENT_SEND_RECEIPTS_TO_TELEGRAM)) {
+        if (!cashiers.anyEnabled() || !(telegramOn() || notifications.isMailEnabled())) {
             return;
         }
         int released = store.releaseStale(now.minus(STUCK_AFTER));
@@ -121,13 +120,14 @@ public class ReceiptDeliveryJob {
             return;
         }
         Order order = orders.find(inv.getOrderId()).orElse(null);
-        if (order == null || !reachable(order.getTgUserId())) {
+        if (order == null || !reachable(order)) {
             return;
         }
         Map<String, ReceiptKind> handled = store.handled(inv.getId());
         if (inv.getRefundedMinor() == 0 && handled.values().stream()
-                .anyMatch(k -> k == ReceiptKind.FISCAL_SALE || k == ReceiptKind.BANK)) {
-            // The sale receipt is out and nothing was refunded: nothing more will come.
+                .anyMatch(k -> k == ReceiptKind.FISCAL_SALE || k == ReceiptKind.BANK && !order.isGuest())) {
+            // The sale receipt is out and nothing was refunded: nothing more will come. (A guest has nowhere else to
+            // get the fiscal check, so it is looked for after the bank's receipt too.)
             return;
         }
 
@@ -198,10 +198,12 @@ public class ReceiptDeliveryJob {
             }
             case BLOCKED -> {
                 store.finish(checkId, ReceiptDeliveryStore.BLOCKED);
-                try {
-                    users.markBotBlocked(order.getTgUserId(), now);
-                } catch (Exception ignore) {
-                    // best-effort, as in BroadcastService
+                if (!order.isGuest()) {
+                    try {
+                        users.markBotBlocked(order.getTgUserId(), now);
+                    } catch (Exception ignore) {
+                        // best-effort, as in BroadcastService
+                    }
                 }
                 return true;
             }
@@ -212,8 +214,16 @@ public class ReceiptDeliveryJob {
         }
     }
 
-    /** A Telegram account that has not blocked the bot. */
-    private boolean reachable(Long tgUserId) {
+    private boolean telegramOn() {
+        return notifications.isBotEnabled() && settings.getBool(PaymentSettings.PAYMENT_SEND_RECEIPTS_TO_TELEGRAM);
+    }
+
+    /** A guest's mail, or a Telegram account that has not blocked the bot. */
+    private boolean reachable(Order order) {
+        if (order.isGuest()) {
+            return notifications.isMailEnabled();
+        }
+        Long tgUserId = telegramOn() ? order.getTgUserId() : null;
         if (tgUserId == null || tgUserId <= 0) {
             return false;
         }

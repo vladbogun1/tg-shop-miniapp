@@ -34,6 +34,11 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     }
 
     @Override
+    public boolean enabled() {
+        return payments.isEnabled();
+    }
+
+    @Override
     public OnlinePaymentDto summary(byte[] orderId, long amountDueMinor) {
         List<PaymentInvoice> list = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
         if (list.isEmpty()) {

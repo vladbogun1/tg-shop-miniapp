@@ -84,11 +84,8 @@ public class MeOrderPaymentController {
             returnTo = actor.principal().isWeb()
                     ? OnlinePaymentService.ReturnTo.SITE : OnlinePaymentService.ReturnTo.MINIAPP;
         }
-        String lang = req != null && req.locale() != null && !req.locale().isBlank()
-                ? ContentLocale.normalize(Locale.forLanguageTag(req.locale())) : ContentLocale.normalize(locale);
-        boolean embedded = req != null && "IFRAME".equalsIgnoreCase(req.display());
-        OnlinePaymentService.StartedPayment p;
-        p = paymentStart.start(order, returnTo, lang, embedded);
+        OnlinePaymentService.StartedPayment p = paymentStart.start(order, returnTo,
+                StartPaymentRequest.lang(req, locale), StartPaymentRequest.embedded(req));
         return new PaymentStartResponse(p.invoiceId(), p.pageUrl(), p.amountMinor(), p.expiresAt());
     }
 

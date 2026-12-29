@@ -24,6 +24,8 @@ const ACTION_LABEL: Record<string, string> = {
   ORDER_MERGE: "Объединение заказов",
   ORDER_MERGED_INTO: "Объединён в другой заказ",
   ORDER_DELETE: "Удаление",
+  ORDER_GUEST_EMAIL: "E-mail покупателя",
+  ORDER_GUEST_LINK: "Ссылка на заказ",
 };
 
 export function OrderHistory({ orderId }: { orderId: string }) {

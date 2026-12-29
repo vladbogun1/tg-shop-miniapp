@@ -3,7 +3,8 @@
 /**
  * Checkout — ONE page, two columns on desktop, stacked on phones (see CheckoutForm).
  *
- * This is the gate: a guest is sent to /login first, the empty cart gets its own screen, and after
+ * This is the gate: a guest is sent to /login first (or orders right here, while the shop takes orders without
+ * signing in — `useGuestOffer`), the empty cart gets its own screen, and after
  * the order is placed the browser is on its way to the order page (and the monobank payment form,
  * docs/MONOBANK-ACQUIRING.md) — show a spinner, not a frozen form.
  */
@@ -18,12 +19,18 @@ import { trackCheckoutStart } from "@/lib/analytics";
 import { useCart } from "@/features/cart";
 import { useHydrated } from "@/lib/hooks";
 import { useSession } from "@/features/auth";
+import { guestOrderPath, orderPath } from "@/lib/order-paths";
+import { useGuestOffer } from "../queries";
 import { CheckoutForm } from "./CheckoutForm";
 
 export function CheckoutView() {
   const { t, href } = useI18n();
   const router = useRouter();
   const session = useSession();
+  // Only when the server said "not signed in": a failed check must not turn a customer into a guest.
+  const offer = useGuestOffer(session.confirmedGuest);
+  const guest = session.confirmedGuest && offer.data?.enabled ? offer.data : null;
+  const toLogin = session.status === "guest" && !guest && !(session.confirmedGuest && offer.isPending);
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
   /** The order just placed, while the browser is on its way to its page (and the payment form). */
@@ -32,7 +39,7 @@ export function CheckoutView() {
   // Back here with the browser's Back button (bfcache, e.g. from the new-tab payment page opened in
   // this tab): the cart is already empty and the order exists — show it, not a frozen spinner.
   usePageRestore(() => {
-    if (leavingFor) router.replace(href(`/account/orders/${leavingFor}`));
+    if (leavingFor) router.replace(href((guest ? guestOrderPath : orderPath)(leavingFor)));
   });
 
   // Funnel step "started checkout" — also for guests, who are sent to sign in from here: losing
@@ -45,14 +52,14 @@ export function CheckoutView() {
     ads.checkout();
   }, [hydrated, lines.length]);
 
-  // Guests are sent to sign in first and come straight back here.
+  // Sent to sign in first and straight back here.
   useEffect(() => {
-    if (session.status === "guest") {
+    if (toLogin) {
       router.replace(href(`/login?next=${encodeURIComponent(href("/checkout"))}`));
     }
-  }, [session.status, router, href]);
+  }, [toLogin, router, href]);
 
-  if (!hydrated || session.status !== "authed") {
+  if (!hydrated || (session.status !== "authed" && !guest)) {
     return (
       <div className="container-site pt-10">
         <p className="flex items-center gap-2 text-[15px] font-medium text-[var(--muted)]">
@@ -86,5 +93,5 @@ export function CheckoutView() {
     );
   }
 
-  return <CheckoutForm onPlaced={setLeavingFor} />;
+  return <CheckoutForm guest={guest} onPlaced={setLeavingFor} />;
 }

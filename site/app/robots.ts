@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/config";
 export const dynamic = "force-dynamic";
 
 /** Personal and service pages, in every language (they also carry noindex themselves). */
-const PRIVATE = ["/account", "/checkout", "/login", "/cart", "/search"];
+const PRIVATE = ["/account", "/checkout", "/login", "/cart", "/search", "/o/"];
 
 export default function robots(): MetadataRoute.Robots {
   if (process.env.SITE_INDEXABLE !== "true") {

@@ -106,7 +106,9 @@ public record OrderDetailDto(
         @Nullable AdminExtras admin) {
 
     @lombok.Builder
-    public record AdminExtras(@Nullable Instant archivedAt,
+    public record AdminExtras(/** Placed without signing in (V121): reached by e-mail, see /api/admin/orders/{id}/guest. */
+                              boolean guest,
+                              @Nullable Instant archivedAt,
                               @Nullable String archivedBy,
                               @Nullable String archiveReason,
                               /** IN_TRANSIT | RECEIVED | null — the refused parcel on its way back. */

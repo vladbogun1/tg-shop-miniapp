@@ -12,6 +12,7 @@ frontend /account/support/[id]/chat 269694
 frontend /cart 289275
 frontend /checkout 288430
 frontend /pay-return 256837
+site /[locale]/o/[id] 334828
 site /_global-error 180680
 site /_not-found 180854
 site /[locale] 266952

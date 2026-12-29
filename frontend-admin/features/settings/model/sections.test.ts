@@ -3,7 +3,7 @@ import type { SettingItem } from "../api";
 import { npPanelHits, settingHits } from "./global-search";
 import { legacyAnchorTarget, npTabOf, sectionOfGroup, settingHref, visibleSections } from "./sections";
 
-const ALL_GROUPS = ["orders", "payment", "stock", "notifications", "reviews", "support", "bot", "novaposhta", "inbox", "antibot", "gift", "preorder", "costing", "ai"];
+const ALL_GROUPS = ["orders", "payment", "stock", "notifications", "reviews", "support", "bot", "novaposhta", "inbox", "antibot", "gift", "preorder", "costing", "ai", "guest"];
 const ids = (groups: string[], superAdmin?: boolean) => visibleSections(groups, superAdmin).map((s) => s.id);
 
 const item = (key: string, group: string, label: string, subgroup: string | null = null) =>
@@ -11,7 +11,7 @@ const item = (key: string, group: string, label: string, subgroup: string | null
 
 describe("разделы настроек", () => {
   it("порядок как в макете; «Админы» только главному", () => {
-    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "sellers", "orders", "stock", "bot", "reviews", "support", "ai", "gift", "site", "admins", "system"]);
+    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "sellers", "orders", "stock", "bot", "guest", "reviews", "support", "ai", "gift", "site", "admins", "system"]);
     expect(ids(ALL_GROUPS, false)).not.toContain("admins");
     expect(ids(ALL_GROUPS, false)).not.toContain("sellers");
     expect(ids(ALL_GROUPS, undefined)).not.toContain("admins");

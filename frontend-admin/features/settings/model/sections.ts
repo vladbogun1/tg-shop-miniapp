@@ -10,6 +10,7 @@ import {
   Gift,
   Globe,
   LifeBuoy,
+  Mail,
   Scale,
   type LucideIcon,
   Server,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 
 /** Панели, которые живут в разделе рядом с полями настроек (или вместо них). */
-export type SectionPanel = "payment-methods" | "np" | "sellers" | "gift-link" | "site" | "admins" | "system";
+export type SectionPanel = "payment-methods" | "np" | "sellers" | "gift-link" | "site" | "admins" | "system" | "mail";
 
 export type SectionBlock = "shop" | "team";
 
@@ -108,6 +109,15 @@ export const SECTIONS: readonly SettingsSection[] = [
     description: "Что покупатель видит в Telegram: приветствие и уведомления о заказе.",
     groups: ["bot", "notifications"],
     panels: [],
+    block: "shop",
+  },
+  {
+    id: "guest",
+    title: "Заказ без входа",
+    icon: Mail,
+    description: "Покупка на сайте без Telegram: выключатель и почта, с которой уходят письма.",
+    groups: ["guest"],
+    panels: ["mail"],
     block: "shop",
   },
   {

@@ -6,6 +6,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { money } from "@/lib/money";
+import { NOTIFY_LABEL, reachOf } from "../../model/reach";
 import type { AdminOrderDetail } from "../../api";
 import { CHANGE_REASONS, moneyShift, type ChangeReason, type OrderItem } from "../../model/item-history";
 
@@ -91,7 +92,7 @@ export function TotalShift({ order, after }: { order: AdminOrderDetail; after: n
   );
 }
 
-/** Без Telegram писать некому: переключатель выключен и объясняет почему. */
+/** Ни Telegram, ни e-mail — писать некому: переключатель выключен и объясняет почему. */
 export function NotifyToggle({ order, value, onChange }: { order: AdminOrderDetail; value: boolean; onChange: (v: boolean) => void }) {
   const reachable = canNotify(order);
   return (
@@ -99,11 +100,11 @@ export function NotifyToggle({ order, value, onChange }: { order: AdminOrderDeta
       checked={reachable && value}
       disabled={!reachable}
       onChange={onChange}
-      label={reachable ? "Сообщить покупателю" : "Сообщить нельзя: нет Telegram"}
+      label={NOTIFY_LABEL[reachOf(order)]}
     />
   );
 }
 
 export function canNotify(order: AdminOrderDetail): boolean {
-  return (order.tgUserId ?? 0) > 0;
+  return reachOf(order) !== "none";
 }
