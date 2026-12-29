@@ -4,18 +4,18 @@
 import { payableMinor } from "@shop/core/orders";
 import { createGuestClaimApi } from "@shop/customer/order/claim-api";
 import { GuestOrderClaim } from "@shop/customer/order/guest-claim";
-import { useClientValue } from "@shop/ui/use-client-value";
-import { accountName, rememberedUser } from "@/features/auth";
+import { accountName, rememberedUser, useSession } from "@/features/auth";
 import { useI18n } from "@/i18n/context";
-import { authedPost } from "@/lib/api";
+import { authed, http } from "@/lib/api";
 import { useFmt } from "@/lib/use-fmt";
 
-const claimApi = createGuestClaimApi(authedPost);
+const claimApi = createGuestClaimApi((path, body) => authed(() => http.post(path, body)));
 
 export function GuestOrderForm({ onClose }: { onClose?: () => void }) {
   const { t, locale } = useI18n();
   const fmt = useFmt();
-  const account = useClientValue(() => accountName(rememberedUser()), null);
+  // The name is what the browser remembers of the sign-in: worth showing only while the server confirms it.
+  const account = useSession().status === "authed" ? accountName(rememberedUser()) : null;
   return (
     <GuestOrderClaim
       api={claimApi}

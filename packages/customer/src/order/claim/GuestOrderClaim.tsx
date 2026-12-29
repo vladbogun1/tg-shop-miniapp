@@ -4,7 +4,7 @@
  * «Замовляли без входу? Додати замовлення»: почта из заказа → код из письма → выбрать заказы → добавить в аккаунт.
  * Одна форма для сайта и Mini App; открывается по кнопке, грузится отдельным чанком (dynamic) вместе с текстами.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { shortOrderId } from "@shop/core/format";
 import { ApiError } from "@shop/core/errors";
@@ -16,11 +16,23 @@ import { toast } from "@shop/ui/toast";
 import { emailSuggestion, isEmail, normalEmail } from "../../checkout/email";
 import { GUEST_CLAIM_TEXTS } from "../../i18n/guest-claim";
 import { withScopedTexts } from "../../i18n/scoped-texts";
+import { meKeys } from "../../account/keys";
 import type { GuestClaimApi } from "../claim-api";
 import { orderKeys } from "../keys";
 import { forgetCode, pendingCodeEmail, rememberCodeSent } from "./pending-code";
 
 const DIGITS = 6;
+
+/** Столько же сервер помнит введённый код. */
+const FOUND_MS = 30 * 60_000;
+
+/** Найденные заказы живут в кэше: случайно закрытая форма не требует нового кода; выход из аккаунта их стирает. */
+function useFound() {
+  const qc = useQueryClient();
+  const { data } = useQuery<GuestOrderToAdd[] | null>({ queryKey: meKeys.guestClaim, queryFn: skipToken, gcTime: FOUND_MS });
+  const setFound = (orders: GuestOrderToAdd[] | null) => void qc.setQueryData(meKeys.guestClaim, orders);
+  return [data ?? null, setFound] as const;
+}
 
 interface Props {
   api: GuestClaimApi;
@@ -44,7 +56,7 @@ export function GuestOrderClaim({ api, t: appT, locale, account, describe, onClo
   const t = useClaimT(appT, locale);
   // Открывается только по нажатию, на сервере не рендерится: хранилище можно читать сразу.
   const [email, setEmail] = useState(pendingCodeEmail);
-  const [found, setFound] = useState<GuestOrderToAdd[] | null>(null);
+  const [found, setFound] = useFound();
 
   function restart() {
     forgetCode();
@@ -199,21 +211,20 @@ interface ChooseProps {
 }
 
 function ChooseStep({ api, t, account, describe, found, onLeft, onRestart }: ChooseProps) {
-  const qc = useQueryClient();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const chosen = found.filter((f) => f.canAdd && !skipped.includes(f.order.id)).map((f) => f.order.id);
   const add = useApiMutation({
     mutationFn: () => api.add(chosen),
     toastOnError: false,
-    onSuccess: async (results) => {
+    invalidate: [orderKeys.list()],
+    onSuccess: (results) => {
       const added = results.filter((r) => r.problem === null).map((r) => r.orderId);
       setProblems(Object.fromEntries(results.flatMap((r) => (r.problem === null ? [] : [[r.orderId, r.problem]]))));
       if (added.length === 0) return;
       forgetCode();
       toast.success(t("claim.added"));
       onLeft(found.filter((f) => !added.includes(f.order.id)));
-      await qc.invalidateQueries({ queryKey: orderKeys.list() });
     },
   });
 

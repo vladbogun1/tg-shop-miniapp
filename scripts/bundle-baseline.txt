@@ -19,6 +19,7 @@ site /[locale] 266952
 site /[locale]/[...rest] 254688
 site /[locale]/about 254688
 site /[locale]/account 261941
+site /[locale]/account/add-order 270848
 site /[locale]/account/orders/[id] 322839
 site /[locale]/account/reviews 266653
 site /[locale]/account/settings 258839

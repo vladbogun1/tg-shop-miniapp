@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 import { OrderDetailView } from "@/features/orders";
 import { useGuestT } from "@/i18n/guest-order";
-import { guestApi } from "@/lib/api";
+import { guestApi } from "@/lib/guest-api";
 import { OrderAccessProvider } from "@/lib/order-access";
 import { guestOrderPath } from "@/lib/order-paths";
 import { useGuestOrderGate, useLinkToken } from "../queries";
