@@ -1,7 +1,7 @@
 "use client";
 
 /** Все поставки: сверху то, что ждёт человека, ниже остальное по месяцам. */
-import { PackageSearch, Plus, Search, ShoppingCart, Store } from "lucide-react";
+import { Coins, PackageSearch, Plus, Search, ShoppingCart, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { QueryState } from "@/components/ui/QueryState";
 import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
+import { useFinanceAccess } from "@/features/procurement";
 import { cn } from "@/lib/cn";
 import { useDebounced } from "@/lib/use-debounced";
 import { Button } from "@shop/ui/admin-button";
@@ -18,11 +19,12 @@ import type { SupplyGroup, SupplyPage } from "../model/types";
 import { useSuppliersQuery, useSupplyList } from "../queries/supplies";
 import { useUrlChoice, useUrlValue } from "../queries/use-url-param";
 import { DemandView } from "./list/DemandView";
+import { OpeningLotsView } from "./list/OpeningLotsView";
 import { SuppliersView } from "./list/SuppliersView";
 import { COLUMNS, SupplyRow } from "./list/SupplyRow";
 
 const GROUPS: readonly SupplyGroup[] = ["ALL", "WAITING", "ON_THE_WAY", "RECEIVED", "OFF"];
-const VIEWS = ["list", "demand", "suppliers"] as const;
+const VIEWS = ["list", "demand", "suppliers", "opening"] as const;
 const EVERY = "";
 const TYPING_PAUSE = 300;
 
@@ -38,11 +40,13 @@ function View() {
   const [view] = useUrlChoice("view", VIEWS);
   if (view === "demand") return <DemandView />;
   if (view === "suppliers") return <SuppliersView />;
+  if (view === "opening") return <OpeningLotsView />;
   return <List />;
 }
 
 function List() {
   const router = useRouter();
+  const finance = useFinanceAccess();
   const [group, setGroup] = useUrlChoice("task", GROUPS);
   const [supplier, setSupplier] = useUrlValue("supplier");
   const [saved, setSaved] = useUrlValue("q");
@@ -72,6 +76,11 @@ function List() {
             <Button icon={<Store className="h-4 w-4" />} onClick={() => router.push("/supplies?view=suppliers")}>
               Поставщики
             </Button>
+            {finance && (
+              <Button icon={<Coins className="h-4 w-4" />} onClick={() => router.push("/supplies?view=opening")}>
+                Старые остатки
+              </Button>
+            )}
           </>
         }
       />

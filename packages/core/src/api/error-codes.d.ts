@@ -157,6 +157,7 @@ export type ServerErrorCode =
   | "KEY_REQUIRED"
   | "LAST_SUPER_ADMIN"
   | "LINE_SPLIT"
+  | "LOT_CHANGED"
   | "MAIL_BAD_ADDRESS"
   | "MAIL_LOGIN_REFUSED"
   | "MAIL_NOT_CONFIGURED"

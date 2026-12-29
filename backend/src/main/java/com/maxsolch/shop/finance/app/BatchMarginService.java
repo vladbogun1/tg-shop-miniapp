@@ -1,15 +1,8 @@
 package com.maxsolch.shop.finance.app;
 
 import com.maxsolch.shop.finance.domain.FinanceError;
-import com.maxsolch.shop.analytics.app.MetricsFactsLoader;
-import com.maxsolch.shop.analytics.domain.MetricsFacts;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
-import com.maxsolch.shop.finance.domain.MarginRows.Alloc;
-import com.maxsolch.shop.finance.domain.MarginRows.Bundle;
-import com.maxsolch.shop.finance.domain.MarginRows.LineMoney;
-import com.maxsolch.shop.finance.domain.MarginRows.OrderProfit;
-import com.maxsolch.shop.finance.infra.MarginQueries;
 import com.maxsolch.shop.inventory.app.LotLedger;
 import com.maxsolch.shop.inventory.domain.StockLot;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -21,7 +14,6 @@ import com.maxsolch.shop.procurement.app.CostingService;
 import com.maxsolch.shop.procurement.app.CostingService.CostBook;
 import com.maxsolch.shop.procurement.app.CostingService.UnitCost;
 import com.maxsolch.shop.procurement.app.LineProducts;
-import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import org.springframework.stereotype.Service;
@@ -34,34 +26,26 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * P&amp;L of one purchase batch (§5А.3): what was spent, what its units sold for and cost, what is left on the shelf.
- * The order math is {@link MarginMath}; inputs are shared with {@link MarginService} through {@link MarginInputs}.
+ * Where the units of its lots went is {@link LotSales}.
  */
 @Service
 public class BatchMarginService {
 
-    private final MarginInputs inputs;
-    private final MarginQueries queries;
+    private final LotSales lotSales;
     private final CostingService costing;
     private final LotLedger ledger;
     private final BatchCatalog batches;
     private final LineProducts queue;
-    private final MetricsFactsLoader facts;
 
-    BatchMarginService(MarginInputs inputs, MarginQueries queries, CostingService costing, LotLedger ledger,
-                       BatchCatalog batches, LineProducts queue, MetricsFactsLoader facts) {
-        this.inputs = inputs;
-        this.queries = queries;
+    BatchMarginService(LotSales lotSales, CostingService costing, LotLedger ledger, BatchCatalog batches, LineProducts queue) {
+        this.lotSales = lotSales;
         this.costing = costing;
         this.ledger = ledger;
         this.batches = batches;
         this.queue = queue;
-        this.facts = facts;
     }
 
     /** The money of a batch and every sale of its units, the last one first. */
@@ -83,8 +67,7 @@ public class BatchMarginService {
         List<PreorderBatchItem> lines = batches.receiptsOf(batchId);
         List<StockLot> batchLots = ledger.lotsOfBatchItems(lines.stream().map(PreorderBatchItem::getId).toList());
         CostBook book = costing.book(batchLots);
-        Map<Long, StockLot> lotById = batchLots.stream().collect(Collectors.toMap(StockLot::getId, Function.identity()));
-        Sales sales = salesByLine(batchLots, book, lotById);
+        Sales sales = salesByLine(batchLots, book);
         return new Detailed(summary(batchId, pb, lines, batchLots, book, sales),
                 sales.all().stream().sorted(Comparator.comparing(Sold::at, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Sold::orderId).thenComparing(Sold::itemId)).toList());
@@ -94,50 +77,21 @@ public class BatchMarginService {
     private record Sales(Map<Long, long[]> perLine, Instant last, List<Sold> all) {
     }
 
-    private Sales salesByLine(List<StockLot> batchLots, CostBook book, Map<Long, StockLot> lotById) {
-        Map<String, Bundle> bundles = Map.of();
-        if (!lotById.isEmpty()) {
-            List<String> orderIds = queries.orderIdsOfLots(lotById.keySet());
-            bundles = inputs.bundles(orderIds);
-        }
-        Set<String> soldIds = bundles.isEmpty() ? Set.of() : facts.load().orders().stream()
-                .filter(MetricsFacts.OrderFact::sold).map(MetricsFacts.OrderFact::id).collect(Collectors.toSet());
-        Map<Long, StockLot> allLots = new HashMap<>(inputs.lotsById(bundles.values()));
-        CostBook full = inputs.bookFor(bundles.values(), batchLots);
-
+    private Sales salesByLine(List<StockLot> batchLots, CostBook book) {
+        LotSales.Gone gone = lotSales.of(batchLots, book);
         Map<Long, long[]> perLine = new HashMap<>(); // itemId → {sold, revenue, cost, reserved}
+        // awaiting online payment: off the shelf, but not a sale yet
+        gone.reserved().forEach(r -> perLine.computeIfAbsent(r.lot().getBatchItemId(), k -> new long[4])[3] += r.qty());
         Instant last = null;
         List<Sold> all = new ArrayList<>();
-        for (Bundle b : bundles.values()) {
-            if (!soldIds.contains(b.order().id())) {
-                // awaiting online payment: off the shelf, but not a sale yet
-                b.allocs().values().forEach(al -> al.forEach(a -> {
-                    StockLot lot = lotById.get(a.lotId());
-                    if (lot != null) {
-                        perLine.computeIfAbsent(lot.getBatchItemId(), k -> new long[4])[3] += a.qty();
-                    }
-                }));
-                continue;
-            }
-            OrderProfit m = MarginMath.compute(b, id -> full.of(allLots.get(id)), inputs.feePercent());
-            for (LineMoney l : m.lines()) {
-                int out = Math.max(1, l.item().unitsOut());
-                for (Alloc a : l.allocs()) {
-                    StockLot lot = lotById.get(a.lotId());
-                    if (lot == null) {
-                        continue;
-                    }
-                    UnitCost u = book.of(lot);
-                    long[] s = perLine.computeIfAbsent(lot.getBatchItemId(), k -> new long[4]);
-                    Sold sold = new Sold(lot.getBatchItemId(), b.order().id(), a.qty(), l.revenue() * a.qty() / out, u, a.at());
-                    all.add(sold);
-                    s[0] += a.qty();
-                    s[1] += sold.revenueMinor();
-                    s[2] += u.minor() == null ? 0 : u.minor() * a.qty();
-                    if (a.at() != null && (last == null || a.at().isAfter(last))) {
-                        last = a.at();
-                    }
-                }
+        for (LotSales.Sold x : gone.sold()) {
+            all.add(new Sold(x.lot().getBatchItemId(), x.orderId(), x.qty(), x.revenueMinor(), x.cost(), x.at()));
+            long[] line = perLine.computeIfAbsent(x.lot().getBatchItemId(), k -> new long[4]);
+            line[0] += x.qty();
+            line[1] += x.revenueMinor();
+            line[2] += x.cost().minor() == null ? 0 : x.cost().minor() * x.qty();
+            if (x.at() != null && (last == null || x.at().isAfter(last))) {
+                last = x.at();
             }
         }
         return new Sales(perLine, last, all);

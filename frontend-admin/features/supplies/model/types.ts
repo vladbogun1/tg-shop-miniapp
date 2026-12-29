@@ -106,6 +106,10 @@ export type SupplierCard = Nullable<Schemas["SupplierCard"], "note">;
 export type SupplierEdit = Schemas["SupplierEdit"];
 /** Товар магазина и сколько его заказать. */
 export type SupplyWish = Required<Pick<Schemas["SupplyWish"], "productId" | "qty">> & Pick<Schemas["SupplyWish"], "variantId">;
+/** Старый остаток: одинаковые товары с одной и той же закупкой (или без неё). */
+export type SupplyOldGoods = Schemas["SupplyOldGoods"];
+export type SupplyOldPrice = Schemas["SupplyOldPrice"];
+export type SupplyOldPricesPreview = Schemas["SupplyOldPricesPreview"];
 /** Картинка на сервере до создания поставки; у обычного файла `page` пуст. */
 export type SupplyFile = Nullable<Schemas["FileDto"], "page">;
 

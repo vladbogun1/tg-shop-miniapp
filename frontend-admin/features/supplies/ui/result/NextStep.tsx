@@ -29,7 +29,7 @@ export function NextStep({ shelf, onCard }: { shelf: readonly SupplyShelfCard[];
     return <Bar step={step} disabled={!card} onAction={() => card && onCard(card.productId)} />;
   }
   // О скрытых товарах старых поставок сервер не напоминает, но и «всё выполнено» рядом с ними было бы неправдой.
-  const note = shelf.some(undecided) ? "Есть товары, которых покупатели не видят" : undefined;
+  const note = view.phase !== "CANCELLED" && shelf.some(undecided) ? "Есть товары, которых покупатели не видят" : undefined;
   return step === "NOTHING" ? <Bar step={step} note={note} onAction={() => router.push("/supplies")} /> : null;
 }
 

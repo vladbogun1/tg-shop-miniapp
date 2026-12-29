@@ -21902,6 +21902,207 @@
         ],
         "type" : "object"
       },
+      "SupplyOldGoods" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "gone" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lots" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "picture" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "priceMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variant" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "variantId" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "archived",
+          "gone",
+          "lots",
+          "picture",
+          "priceMinor",
+          "productId",
+          "title",
+          "unitMinor",
+          "units",
+          "variant",
+          "variantId"
+        ],
+        "type" : "object"
+      },
+      "SupplyOldPrice" : {
+        "properties" : {
+          "lots" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unitMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "wasMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "lots",
+          "productId",
+          "unitMinor",
+          "variantId",
+          "wasMinor"
+        ],
+        "type" : "object"
+      },
+      "SupplyOldPricesAsked" : {
+        "properties" : {
+          "prices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyOldPrice"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyOldPricesDone" : {
+        "properties" : {
+          "changed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "prices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyOldPrice"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "changed",
+          "prices",
+          "reason"
+        ],
+        "type" : "object"
+      },
+      "SupplyOldPricesPreview" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "profitAfterMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "profitBeforeMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "reasonNeeded" : {
+            "type" : "boolean"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sold" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "token" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "expiresAt",
+          "profitAfterMinor",
+          "profitBeforeMinor",
+          "reasonNeeded",
+          "reserved",
+          "sold",
+          "token",
+          "units"
+        ],
+        "type" : "object"
+      },
+      "SupplyOldPricesRequest" : {
+        "properties" : {
+          "prices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyOldPrice"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplyOrder" : {
         "properties" : {
           "fields" : {
@@ -38906,6 +39107,118 @@
           }
         ],
         "summary" : "A new draft with these goods of the shop; what they cost is asked in it",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/opening" : {
+      "get" : {
+        "operationId" : "AdminSupplyOldStockController_all",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplyOldGoods"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Goods on the shelf that came by no supply, by their purchase price",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/opening/apply" : {
+      "post" : {
+        "operationId" : "AdminSupplyOldStockController_apply",
+        "parameters" : [
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyOldPricesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyOldPricesDone"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Write the purchase prices down, all or none",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/opening/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyOldStockController_preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyOldPricesAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyOldPricesPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "What these purchase prices do to the profit of the units already sold",
         "tags" : [
           "Admin Supplies"
         ]

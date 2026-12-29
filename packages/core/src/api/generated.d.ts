@@ -4873,6 +4873,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goods on the shelf that came by no supply, by their purchase price */
+        get: operations["AdminSupplyOldStockController_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/opening/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write the purchase prices down, all or none */
+        post: operations["AdminSupplyOldStockController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/opening/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What these purchase prices do to the profit of the units already sold */
+        post: operations["AdminSupplyOldStockController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/resolve": {
         parameters: {
             query?: never;
@@ -14794,6 +14845,64 @@ export interface components {
                 [key: string]: string;
             };
         };
+        SupplyOldGoods: {
+            archived: boolean;
+            /** Format: int32 */
+            gone: number;
+            lots: number[];
+            picture: string | null;
+            /** Format: int64 */
+            priceMinor: number;
+            productId: string;
+            title: string;
+            /** Format: int64 */
+            unitMinor: number | null;
+            /** Format: int32 */
+            units: number;
+            variant: string | null;
+            variantId: string | null;
+        };
+        SupplyOldPrice: {
+            lots: number[];
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            unitMinor: number | null;
+            /** Format: uuid */
+            variantId: string | null;
+            /** Format: int64 */
+            wasMinor: number | null;
+        };
+        SupplyOldPricesAsked: {
+            prices?: components["schemas"]["SupplyOldPrice"][];
+        };
+        SupplyOldPricesDone: {
+            /** Format: int32 */
+            changed: number;
+            prices: components["schemas"]["SupplyOldPrice"][];
+            reason: string | null;
+        };
+        SupplyOldPricesPreview: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            profitAfterMinor: number | null;
+            /** Format: int64 */
+            profitBeforeMinor: number | null;
+            reasonNeeded: boolean;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            sold: number;
+            token: string | null;
+            /** Format: int32 */
+            units: number;
+        };
+        SupplyOldPricesRequest: {
+            prices?: components["schemas"]["SupplyOldPrice"][];
+            reason?: string;
+            token?: string;
+        };
         SupplyOrder: {
             fields: {
                 [key: string]: string;
@@ -23617,6 +23726,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyOldStockController_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyOldGoods"][];
+                };
+            };
+        };
+    };
+    AdminSupplyOldStockController_apply: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyOldPricesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyOldPricesDone"];
+                };
+            };
+        };
+    };
+    AdminSupplyOldStockController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyOldPricesAsked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyOldPricesPreview"];
                 };
             };
         };

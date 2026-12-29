@@ -117,7 +117,9 @@ public enum SupplyError implements ErrorCode {
     /** some of these units are sold or written off already; {@code left} — how many are not */
     SALE_PROOF_REQUIRED,
     /** none of it has come: it is received with a box */
-    NOT_RECEIVED;
+    NOT_RECEIVED,
+    /** The old stock is not what its author saw any more. */
+    LOT_CHANGED;
 
     @Override
     public String code() {

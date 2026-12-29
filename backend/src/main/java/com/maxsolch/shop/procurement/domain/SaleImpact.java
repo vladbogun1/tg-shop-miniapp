@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -26,8 +27,15 @@ public interface SaleImpact {
 
     /** @param reserved taken by orders that are not sales yet */
     record SupplySoldNow(int reserved, List<SupplyOrderSold> orders) {
+        /** Null — the cost of some of the units is not known. */
+        public Long profitMinor() {
+            return orders.stream().allMatch(o -> o.costMinor() != null) ? (Long) orders.stream().mapToLong(SupplyOrderSold::profitMinor).sum() : null;
+        }
     }
 
     /** By the costs written now; what the caller has changed must be flushed. */
     SupplySoldNow now(long batchId);
+
+    /** The same for units of any lots. */
+    SupplySoldNow ofLots(Collection<Long> lotIds);
 }

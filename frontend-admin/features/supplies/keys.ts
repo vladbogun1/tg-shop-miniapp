@@ -1,6 +1,6 @@
 import type { Correcting } from "./model/correction";
 import type { SupplyResolution } from "./model/issue";
-import type { ShelfAction, SupplyCostCommand, SupplyGroup, SupplyPreorderTerms } from "./model/types";
+import type { ShelfAction, SupplyCostCommand, SupplyGroup, SupplyOldPrice, SupplyPreorderTerms } from "./model/types";
 
 const SUPPLIES = ["supplies"] as const;
 
@@ -31,6 +31,8 @@ export const supplyKeys = {
   picture: (id: string, documentId: string, fileId: string, size: number) => [...SUPPLIES, "picture", id, documentId, fileId, size] as const,
   waiting: (fileId: number) => [...SUPPLIES, "waiting", fileId] as const,
   rate: (currency: string, date: string | null) => [...SUPPLIES, "rate", currency, date] as const,
+  oldStock: () => [...SUPPLIES, "old-stock"] as const,
+  oldPrices: (prices: readonly SupplyOldPrice[]) => [...SUPPLIES, "old-prices", prices] as const,
   suppliers: () => [...SUPPLIES, "suppliers"] as const,
   supplierBook: (archived: boolean) => [...SUPPLIES, "suppliers", "book", archived] as const,
 };

@@ -55,7 +55,7 @@ class CorrectionImpact {
 
     SupplyCorrectionPreview between(Seen before, Seen after, Righted what, Instant expires) {
         return new SupplyCorrectionPreview(null, expires, what.was(), what.became(), rows(before.goods(), after.goods()),
-                after.sales().orders().stream().mapToInt(SupplyOrderSold::units).sum(), after.sales().reserved(), profit(before.sales()), profit(after.sales()),
+                after.sales().orders().stream().mapToInt(SupplyOrderSold::units).sum(), after.sales().reserved(), before.sales().profitMinor(), after.sales().profitMinor(),
                 sold(before.sales(), after.sales()), what.warnings(), what.price());
     }
 
@@ -75,10 +75,6 @@ class CorrectionImpact {
         return new SupplyCorrectedRow(face.lineId(), face.goods(), face.title(), face.variant(), face.picture(), was == null ? 0 : was.came(), now == null ? 0 : now.came(),
                 was == null ? null : was.purchaseMinor(), now == null ? null : now.purchaseMinor(), was == null ? null : was.unitAfterMinor(),
                 now == null ? null : now.unitAfterMinor());
-    }
-
-    private static Long profit(SupplySoldNow s) {
-        return s.orders().stream().allMatch(o -> o.costMinor() != null) ? (Long) s.orders().stream().mapToLong(SupplyOrderSold::profitMinor).sum() : null;
     }
 
     private static List<SupplyCorrectedSale> sold(SupplySoldNow before, SupplySoldNow after) {
