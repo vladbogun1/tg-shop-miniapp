@@ -223,6 +223,17 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void oneOptionSpelledInTwoLikeLanguagesIsNotAskedAbout() {
+        for (List<String> way : List.of(List.of("Білый", "Білий"), List.of("Черний", "Чорний"))) {
+            ReadPage a = new ReadPage("p60", 1, List.of(item(MOUSE, way.getFirst(), "x1", "10,00$", 200)), List.of());
+            ReadPage b = new ReadPage("p60", 1, List.of(item(MOUSE, way.getLast(), "x1", "10,00$", 200)), List.of());
+            ReviewResult r = reviewed(List.of(new PageReadings("p60", a, b, null)));
+            assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.MARKING, Field.COLOR);
+            assertThat(lines(r, 0).getFirst().facts().features()).containsKey(Feature.COLOR);
+        }
+    }
+
+    @Test
     void anEmptyEdgeOfAPictureIsNoRepeatOfTheGoodsAbove() {
         Block edge = new Block(Kind.ITEM, "PDF Посібник", new Box(70, 0, 967, 43), null, null, null, null, null, null, null, null, null, null, null, "item", null, true, false);
         ReadPage one = first(Kind.STRUCK_PRICE);

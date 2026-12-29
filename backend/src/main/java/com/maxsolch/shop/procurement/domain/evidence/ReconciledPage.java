@@ -57,7 +57,7 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
         /** What decides the money or the goods is read differently: worth one closer look. */
         boolean unsure() {
             return one || disputed || qty.conflict(Printed::count) || unit.conflict(Printed::money) || total.conflict(Printed::money)
-                    || amount.conflict(Printed::money) || variant.conflict(Printed::text) || title.conflict(Printed::codes)
+                    || amount.conflict(Printed::money) || variant.conflict(Printed::option) || title.conflict(Printed::codes)
                     || (item() && (qty.empty() || (unit.empty() && total.empty())));
         }
     }

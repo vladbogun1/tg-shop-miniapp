@@ -69,6 +69,11 @@ public final class Printed {
         return plain(s).replace("...", "…").replaceAll("[^\\p{L}\\p{N}+…]", "");
     }
 
+    /** The same option whichever of two like languages the reader took it for: «білий» and «білый», «чорний» and «черный». */
+    static String option(String s) {
+        return text(s).replaceAll("[іїы]", "и").replace("чо", "че");
+    }
+
     /** Latin words and numbers of a name: two readings with the same ones name the same model. */
     static Set<String> codes(String s) {
         Set<String> out = new TreeSet<>();

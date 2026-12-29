@@ -53,7 +53,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
     static LineIdentity of(Row r, Facts said, Tools t) {
         String basis = basis(r);
         String title = or(said.get(r.key(), Field.MODEL, basis), r.title().shown());
-        String option = extra(or(said.get(r.key(), Field.MARKING, basis), r.variant().shown()), said.get(r.key(), Field.COLOR, basis), r);
+        String option = extra(or(said.get(r.key(), Field.MARKING, basis), clearest(r, t.parser())), said.get(r.key(), Field.COLOR, basis), r);
         ParsedVariant facts = t.parser().line(title, option);
         Remembered known = t.known(r.title().shown(), r.variant().shown());
         Field asks = asks(r, said, basis, t.parser());
@@ -163,7 +163,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         if (r.title().empty() || r.title().conflict(Printed::codes)) {
             return said.get(r.key(), Field.MODEL, basis) == null ? Field.MODEL : null;
         }
-        if (!r.variant().conflict(Printed::text)) {
+        if (!r.variant().conflict(Printed::option)) {
             return null;
         }
         Set<ParsedVariant> ways = r.variant().values(v -> parser.line("", v));
@@ -174,6 +174,14 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         ways.forEach(w -> rest.add(java.util.Arrays.asList(w.model(), w.words(), w.unclear(), without(w))));
         Field f = rest.size() == 1 ? Field.COLOR : Field.MARKING;
         return said.get(r.key(), f, basis) == null ? f : null;
+    }
+
+    /** Of two spellings of one option — the one the shop has words for. */
+    private static String clearest(Row r, VariantParser parser) {
+        String shown = r.variant().shown();
+        return r.variant().empty() || r.variant().conflict(Printed::option) ? shown : r.variant().values(v -> v).stream()
+                .min(java.util.Comparator.comparingInt((String v) -> parser.line("", v).unclear().size() + parser.line("", v).words().size())
+                        .thenComparing(v -> !v.equals(shown))).orElse(shown);
     }
 
     private static Map<Feature, String> without(ParsedVariant w) {
@@ -187,7 +195,7 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         if (color == null) {
             return option;
         }
-        return r.variant().conflict(Printed::text) ? color : or(option, "") + " " + color;
+        return r.variant().conflict(Printed::option) ? color : or(option, "") + " " + color;
     }
 
     private static String or(String a, String b) {
