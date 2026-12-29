@@ -40,7 +40,7 @@ export function CheckoutChoice() {
 /** The whole card is the link; both options look the same, so neither reads as the lesser one. */
 function Option({ href, icon, title, points, button }: { href: string; icon: ReactNode; title: string; points: string[]; button: string }) {
   return (
-    <Link href={href} aria-label={button} className="nb nb-press flex flex-col p-3.5 hover:border-[var(--accent)] sm:p-7">
+    <Link href={href} className="nb nb-press flex flex-col p-3.5 hover:border-[var(--accent)] sm:p-7">
       <span className="flex items-center gap-3">
         <span className="chamfer grid h-10 w-10 shrink-0 place-items-center bg-[var(--accent-soft)] text-[var(--accent-hi)] sm:h-12 sm:w-12">{icon}</span>
         <span className="min-w-0 font-display text-[17px] font-bold uppercase leading-tight tracking-[.04em] text-[var(--ink)] sm:text-[21px]">{title}</span>

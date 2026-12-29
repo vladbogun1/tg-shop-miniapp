@@ -67,7 +67,7 @@ test("без входу: e-mail → передоплата → лист із з�
     await expect(page.getByRole("heading", { name: "Як оформимо замовлення?" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveCount(0);
     await shot("choice");
-    await page.getByRole("link", { name: "Увійти", exact: true }).last().click();
+    await page.getByRole("link", { name: "Увійти через Telegram" }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.goBack();
     await openGuestForm(page);

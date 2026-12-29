@@ -45,6 +45,12 @@ export function CheckoutView() {
     if (leavingFor) router.replace(href((guest ? guestOrderPath : orderPath)(leavingFor)));
   });
 
+  // Back pressed while the order page was still loading: it only drops ?guest=1 and this screen stays mounted.
+  const backFromPlaced = leavingFor && guest && !guestForm ? leavingFor : null;
+  useEffect(() => {
+    if (backFromPlaced) router.replace(href(guestOrderPath(backFromPlaced)));
+  }, [backFromPlaced, router, href]);
+
   // Funnel step "started checkout" — also for guests, who are sent to sign in from here: losing
   // people at the login wall is exactly what the funnel should show.
   const checkoutTracked = useRef(false);
