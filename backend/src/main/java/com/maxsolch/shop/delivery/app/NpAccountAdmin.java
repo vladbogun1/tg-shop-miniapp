@@ -55,11 +55,12 @@ public class NpAccountAdmin {
      * @param keyState  BROKEN = entered, but does not open on this server
      * @param serverKey the key is the server's {@code NOVAPOSHTA_API_KEY}
      * @param inWork    parcels that still need this cabinet's key
+     * @param moving    of those, not picked up yet; the rest may only come back as a return
      * @param deletable it never made a waybill
      * @param notReady  why it cannot make new waybills; null = it can
      */
     public record AccountView(String id, String name, KeyState keyState, @Nullable String keyTail, boolean serverKey,
-                              boolean creating, boolean closed, @Nullable SenderConfig sender, long inWork,
+                              boolean creating, boolean closed, @Nullable SenderConfig sender, long inWork, long moving,
                               boolean deletable, @Nullable String notReady) {
     }
 
@@ -113,9 +114,8 @@ public class NpAccountAdmin {
         SenderConfig loaded = senders.loadFromCabinet(connections.api(key), old);
         if (old == null) {
             requireNewCounterparty(loaded);
-        } else if (!loaded.counterpartyRef().equals(old.counterpartyRef())) {
-            throw NpErrors.bad("Это ключ другого кабинета («" + loaded.counterpartyName() + "») — добавьте его как "
-                    + "новый, иначе старые ТТН нельзя будет изменить и напечатать");
+        } else {
+            requireSameOwner(loaded, old);
         }
         change(a, x -> {
             keys.seal(x, key);
@@ -173,8 +173,9 @@ public class NpAccountAdmin {
     public AccountsResponse eraseKey(String id) {
         NpAccount a = account(id);
         requireNotCreating(a, "стереть ключ");
-        use.requireIdle(a);
         change(a, x -> {
+            // Under the row's lock: a waybill about to be made in this cabinet waits for it, or is already noted.
+            use.requireIdle(x);
             requireNotCreating(x, "стереть ключ");
             NpAccountKeys.erase(x);
         });
@@ -185,12 +186,13 @@ public class NpAccountAdmin {
     public AccountsResponse delete(String id) {
         NpAccount a = account(id);
         requireNotCreating(a, "удалить");
-        use.requireIdle(a);
-        if (use.madeAny(a)) {
-            throw NpErrors.bad("В кабинете " + title(a) + " есть ТТН — удалить его нельзя, можно закрыть и стереть ключ");
-        }
         tx.executeWithoutResult(t -> {
             NpAccount now = locked(a);
+            use.requireIdle(now);
+            if (use.madeAny(now)) {
+                throw NpErrors.bad("В кабинете " + title(a) + " есть ТТН — удалить его нельзя, можно закрыть и стереть ключ");
+            }
+            use.forgetExpired();
             requireNotCreating(now, "удалить");
             repository.delete(now);
         });
@@ -209,6 +211,9 @@ public class NpAccountAdmin {
             throw NpErrors.keyMissing();
         }
         SenderConfig sender = senders.loadFromCabinet(c.api(), c.sender());
+        if (c.sender() != null) {
+            requireSameOwner(sender, c.sender());
+        }
         change(a, x -> accounts.setSender(x, sender));
         record("NP_SENDER_LOAD", a, title(a) + ": отправитель загружен из кабинета НП: " + sender.counterpartyName());
         return list();
@@ -232,7 +237,8 @@ public class NpAccountAdmin {
                 : NpAccount.KEY_SEALED.equals(a.getKeySource()) ? KeyState.BROKEN : KeyState.MISSING;
         return new AccountView(UuidUtil.toString(a.getId()), a.getName(), state, keys.tail(a),
                 NpAccount.KEY_ENV.equals(a.getKeySource()), Boolean.TRUE.equals(a.getCreating()), a.isClosed(),
-                accounts.sender(a), use.inWork(a), !Boolean.TRUE.equals(a.getCreating()) && !use.madeAny(a), notReady(a));
+                accounts.sender(a), use.inWork(a), use.moving(a),
+                !Boolean.TRUE.equals(a.getCreating()) && use.unused(a), notReady(a));
     }
 
     private String notReady(NpAccount a) {
@@ -244,6 +250,14 @@ public class NpAccountAdmin {
         }
         SenderConfig sender = accounts.sender(a);
         return sender == null || !sender.complete() ? "не выбраны отделения отправки" : null;
+    }
+
+    /** The waybills already made belong to {@code old}; the server's own key may have been replaced in its settings too. */
+    private static void requireSameOwner(SenderConfig loaded, SenderConfig old) {
+        if (!loaded.counterpartyRef().equals(old.counterpartyRef())) {
+            throw NpErrors.bad("Это ключ другого кабинета («" + loaded.counterpartyName() + "») — добавьте его как "
+                    + "новый, иначе старые ТТН нельзя будет изменить и напечатать");
+        }
     }
 
     private void requireNewCounterparty(SenderConfig sender) {

@@ -4,11 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.maxsolch.shop.delivery.app.NpAccounts.Cabinet;
 import com.maxsolch.shop.delivery.app.Prepared.NpResult;
-import com.maxsolch.shop.delivery.app.UnansweredSaves.Mark;
 import com.maxsolch.shop.delivery.domain.DeliveryError;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaException;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.NpJson;
+import com.maxsolch.shop.delivery.domain.NpSaveAttempt;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.WaybillRequest;
 import com.maxsolch.shop.order.domain.NpServiceType;
@@ -30,9 +30,9 @@ import java.util.regex.Pattern;
 
 /**
  * The waybill at Nova Poshta: recipient, address and {@code InternetDocument.save/update/delete}. Every write is
- * sent once ({@link NovaPoshtaGateway#write}); a {@code save} NP left unanswered is looked up by our order number
- * ({@code InfoRegClientBarcodes}) and the order is marked ({@link UnansweredSaves}) so the next
- * «Створити ТТН» looks again instead of making a second waybill. Under {@code NP_DRY_RUN} nothing is sent.
+ * sent once ({@link NovaPoshtaGateway#write}); a {@code save} is noted before it goes out ({@link SaveAttempts}), and
+ * one NP left unanswered is looked up by our order number ({@code InfoRegClientBarcodes}) instead of making a second
+ * waybill. Under {@code NP_DRY_RUN} nothing is sent.
  */
 @Slf4j
 @Component
@@ -47,13 +47,13 @@ class NpWaybillWriter {
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final NpAccounts accounts;
-    private final UnansweredSaves unanswered;
+    private final SaveAttempts attempts;
     private final ShopZone zone;
     private final Clock clock;
 
-    NpWaybillWriter(NpAccounts accounts, UnansweredSaves unanswered, ShopZone zone, Clock clock) {
+    NpWaybillWriter(NpAccounts accounts, SaveAttempts attempts, ShopZone zone, Clock clock) {
         this.accounts = accounts;
-        this.unanswered = unanswered;
+        this.attempts = attempts;
         this.zone = zone;
         this.clock = clock;
     }
@@ -65,43 +65,44 @@ class NpWaybillWriter {
     /** A made-up waybill of the dry run. */
     static NpResult fake(Prepared p) {
         return new NpResult(DryRunLabels.fakeRef(), DryRunLabels.fakeNumber(), null, p.date().plusDays(1),
-                p.cabinet() == null ? null : p.cabinet().id());
+                p.cabinet() == null ? null : p.cabinet().id(), false);
     }
 
     /** {@code InternetDocument.save} at most once per order (see the class note). */
     NpResult saveOnce(Prepared p) {
-        Optional<Mark> mark = unanswered.of(p.orderId());
-        if (mark.isPresent()) {
-            Optional<NpResult> earlier = lookUp(p, mark.get());
-            if (earlier.isPresent()) {
-                log.warn("NP waybill {} of order {} found after an unanswered save", earlier.get().number(),
-                        p.shortId());
-                unanswered.clear(p.orderId());
-                return earlier.get();
-            }
-        }
-        try {
-            NpResult r = save(p, null);
-            unanswered.clear(p.orderId());
-            return r;
-        } catch (NovaPoshtaException e) {
-            if (!e.isUncertain()) {
-                throw e;
-            }
-            Optional<NpResult> made = lookUp(p, unanswered.put(p.orderId(), p.cabinet().id()));
+        byte[] order = UuidUtil.toBytes(p.orderId());
+        Optional<NpSaveAttempt> earlier = attempts.of(order);
+        if (earlier.isPresent()) {
+            Optional<NpResult> made = lookUp(p, earlier.get().getAccountId(), earlier.get().getSentAt());
             if (made.isPresent()) {
-                unanswered.clear(p.orderId());
+                log.warn("NP waybill {} of order {} found after an unanswered save", made.get().number(), p.shortId());
                 return made.get();
             }
-            throw uncertain(p.shortId());
+            if (!attempts.settled(earlier.get())) {
+                throw uncertain(p.shortId());
+            }
+        }
+        Instant sent = clock.instant();
+        attempts.begin(order, p.cabinet().rowId());
+        try {
+            return save(p);
+        } catch (NovaPoshtaException e) {
+            if (e.isUncertain()) {
+                return lookUp(p, p.cabinet().rowId(), sent).orElseThrow(() -> uncertain(p.shortId()));
+            }
+            attempts.clear(order);
+            throw e;
+        } catch (DomainException e) {
+            // Refused by us before the waybill itself was sent (a street we could not find).
+            attempts.clear(order);
+            throw e;
         }
     }
 
     /** The waybill of the unanswered save; NP not answering here either stops the caller — it may well exist. */
-    private Optional<NpResult> lookUp(Prepared p, Mark mark) {
+    private Optional<NpResult> lookUp(Prepared p, byte[] cabinet, Instant sent) {
         try {
-            Cabinet asked = accounts.byId(UuidUtil.toBytes(mark.accountId()));
-            return findByBarcode(asked, p.shortId(), p.date(), mark.at());
+            return findByBarcode(accounts.byId(cabinet), p.shortId(), p.date(), sent);
         } catch (NovaPoshtaException e) {
             log.warn("NP waybill lookup for order {} failed: {}", p.shortId(), e.getMessage());
             throw uncertain(p.shortId());
@@ -111,13 +112,8 @@ class NpWaybillWriter {
     private static DomainException uncertain(String shortId) {
         return new DomainException.BadRequest(DeliveryError.NP_UNCERTAIN, "Новая почта не ответила вовремя — "
                 + "ТТН могла создаться. Проверьте кабинет Новой почты (номер заказа " + shortId
-                + " в поле «Інформація про відправлення»); повторное «Упаковано» (или «Создать ТТН») сначала поищет её там "
-                + "и не создаст вторую");
-    }
-
-    /** The waybill exists at NP but is not saved here: the next «Створити ТТН» finds it instead of making one. */
-    void markUncertain(String orderId, String accountId) {
-        unanswered.put(orderId, accountId);
+                + " в поле «Інформація про відправлення»); через пару минут нажмите «Упаковано» (или «Создать ТТН») ещё раз: "
+                + "сначала поищем её там и вторую не создадим");
     }
 
     /**
@@ -142,14 +138,27 @@ class NpWaybillWriter {
             String number = NpJson.trimmed(d, "IntDocNumber");
             if (barcode.equalsIgnoreCase(String.valueOf(code)) && number != null) {
                 return Optional.of(new NpResult(NpJson.trimmed(d, "Ref"), number, NpJson.minor(d, "CostOnSite"),
-                        NpJson.date(NpJson.text(d, "EstimatedDeliveryDate")), cabinet.id()));
+                        NpJson.date(NpJson.text(d, "EstimatedDeliveryDate")), cabinet.id(), true));
             }
         }
         return Optional.empty();
     }
 
+    NpResult save(Prepared p) {
+        return write(p, null);
+    }
+
+    /** The waybill {@code ref} with the data of {@code p}; safe to repeat. */
+    NpResult update(Prepared p, String ref) {
+        if (ref == null || ref.isBlank()) {
+            // Without it NP would take the request for a new waybill.
+            throw NovaPoshtaException.rejected("у этой ТТН нет внутреннего номера Новой почты — измените её в кабинете НП");
+        }
+        return write(p, ref);
+    }
+
     /** Recipient (+ courier address) and the waybill; {@code existingRef} non-null = {@code update} of it. */
-    NpResult save(Prepared p, String existingRef) {
+    private NpResult write(Prepared p, String existingRef) {
         NovaPoshtaGateway api = p.cabinet().api();
         ObjectNode cp = api.props();
         cp.put("CounterpartyType", "PrivatePerson");
@@ -182,14 +191,15 @@ class NpWaybillWriter {
                 p.service().npServiceType(), p.service() == NpServiceType.POSTOMAT, p.parcel(), p.declaredMinor(),
                 p.collectCod() ? p.codMinor() : 0, p.description(), p.date(), p.shortId(), null);
         String method = existingRef == null ? "save" : "update";
-        JsonNode doc = first(api.write("InternetDocument", method, WaybillRequest.build(spec)),
-                "InternetDocument." + method);
-        String number = NpJson.trimmed(doc, "IntDocNumber");
+        JsonNode data = api.write("InternetDocument", method, WaybillRequest.build(spec));
+        JsonNode doc = data == null ? null : data.path(0);
+        String number = doc == null ? null : NpJson.trimmed(doc, "IntDocNumber");
         if (number == null) {
-            throw NovaPoshtaException.rejected("Новая почта не вернула номер ТТН");
+            // NP said yes: the waybill is there, whatever its number is.
+            throw NovaPoshtaException.uncertain("Новая почта не вернула номер ТТН");
         }
         return new NpResult(ShipmentPreparation.firstNonBlank(NpJson.trimmed(doc, "Ref"), existingRef), number,
-                NpJson.minor(doc, "CostOnSite"), NpJson.date(NpJson.text(doc, "EstimatedDeliveryDate")), p.cabinet().id());
+                NpJson.minor(doc, "CostOnSite"), NpJson.date(NpJson.text(doc, "EstimatedDeliveryDate")), p.cabinet().id(), false);
     }
 
     /** {@code InternetDocument.delete}; an unanswered one says to repeat ({@code what}: «Отменить ТТН» …). */

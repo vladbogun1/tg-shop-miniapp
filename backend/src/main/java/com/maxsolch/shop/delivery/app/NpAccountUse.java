@@ -3,6 +3,7 @@ package com.maxsolch.shop.delivery.app;
 import com.maxsolch.shop.delivery.domain.NpAccount;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
+import com.maxsolch.shop.delivery.infra.ParcelLinkRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
 
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** What still depends on a cabinet's key: while anything does, the key stays. */
 @Component
@@ -19,35 +21,59 @@ class NpAccountUse {
     private static final Duration FOLLOWED = Duration.ofDays(90);
 
     private final OrderShipmentRepository shipments;
-    private final UnansweredSaves unanswered;
+    private final ParcelLinkRepository links;
+    private final SaveAttempts attempts;
     private final Clock clock;
 
-    NpAccountUse(OrderShipmentRepository shipments, UnansweredSaves unanswered, Clock clock) {
+    NpAccountUse(OrderShipmentRepository shipments, ParcelLinkRepository links, SaveAttempts attempts, Clock clock) {
         this.shipments = shipments;
-        this.unanswered = unanswered;
+        this.links = links;
+        this.attempts = attempts;
         this.clock = clock;
     }
 
+    /** Parcels that still need the key: on their way, or picked up so lately that the buyer may send them back. */
     long inWork(NpAccount a) {
-        Instant now = clock.instant();
-        return shipments.countServedBy(a.getId(), NpAccount.isFirst(a.getId()),
-                List.of(ShipmentStage.RECEIVED.name(), ShipmentStage.CANCELLED.name()),
-                now.minus(ShipmentTrackingService.WATCH_RECEIVED), now.minus(FOLLOWED));
+        return served(a, clock.instant().minus(ShipmentTrackingService.WATCH_RECEIVED));
+    }
+
+    /** Of those, not picked up yet. */
+    long moving(NpAccount a) {
+        return served(a, clock.instant());
+    }
+
+    private long served(NpAccount a, Instant receivedSince) {
+        boolean first = NpAccount.isFirst(a.getId());
+        List<String> done = List.of(ShipmentStage.RECEIVED.name(), ShipmentStage.CANCELLED.name());
+        return shipments.countServedBy(a.getId(), first, done, receivedSince, clock.instant().minus(FOLLOWED))
+                + links.countServedBy(a.getId(), first, done, clock.instant().minus(LinkedParcelPolling.FOLLOW));
     }
 
     boolean madeAny(NpAccount a) {
         return shipments.anyMadeBy(a.getId(), NpAccount.isFirst(a.getId()));
     }
 
+    /** It never made a waybill and none may be hiding there. */
+    boolean unused(NpAccount a) {
+        return !madeAny(a) && attempts.ordersIn(a.getId()).isEmpty();
+    }
+
+    void forgetExpired() {
+        attempts.forgetExpired();
+    }
+
     void requireIdle(NpAccount a) {
         long parcels = inWork(a);
         if (parcels > 0) {
-            throw NpErrors.bad("Ключ кабинета «" + a.getName() + "» ещё нужен: посылок в работе — " + parcels
-                    + " (в пути, на почте или получены меньше месяца назад)");
+            throw NpErrors.bad("Ключ кабинета «" + a.getName() + "» ещё нужен: посылок в работе — " + moving(a)
+                    + ", получены меньше месяца назад (покупатель может вернуть) — " + (parcels - moving(a)));
         }
-        if (unanswered.anyIn(UuidUtil.toString(a.getId()))) {
-            throw NpErrors.bad("Новая почта не ответила на создание ТТН в кабинете «" + a.getName()
-                    + "» — сначала нажмите «Упаковано» в том заказе ещё раз, чтобы найти её");
+        List<byte[]> unfinished = attempts.ordersIn(a.getId());
+        if (!unfinished.isEmpty()) {
+            throw NpErrors.bad("Новая почта не ответила на создание ТТН в кабинете «" + a.getName() + "»: "
+                    + unfinished.stream().map(id -> "#" + UuidUtil.toString(id).substring(0, 8))
+                    .collect(Collectors.joining(", "))
+                    + " — откройте заказ и нажмите «Упаковано» ещё раз, чтобы найти её");
         }
     }
 }

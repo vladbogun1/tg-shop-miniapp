@@ -15,10 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -91,6 +93,13 @@ public class NpAccounts {
     /** False on a stand without any key: nothing to ask NP about. */
     boolean anyKey() {
         return repository.findAll().stream().anyMatch(a -> keys.open(a) != null);
+    }
+
+    /** Whose key reads the branch directory: the creating cabinet's, else any that works; null without one. */
+    String directoryKey() {
+        List<NpAccount> all = new ArrayList<>(repository.findAllByOrderByCreatedAtAsc());
+        all.sort(Comparator.comparing(a -> !Boolean.TRUE.equals(a.getCreating())));
+        return all.stream().map(keys::open).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     boolean single() {

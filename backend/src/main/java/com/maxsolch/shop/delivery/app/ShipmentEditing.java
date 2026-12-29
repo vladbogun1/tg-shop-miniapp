@@ -95,10 +95,10 @@ public class ShipmentEditing {
         NpResult r = null;
         if (!printed && (DryRunLabels.isDry(s.getTtn()) || writer.dryRun())) {
             r = new NpResult(s.getNpRef(), s.getTtn(), s.getDeliveryCostMinor(), s.getScheduledDelivery(),
-                    p.cabinet().id());
+                    p.cabinet().id(), false);
         } else if (!printed) {
             try {
-                r = writer.save(p, s.getNpRef());
+                r = writer.update(p, s.getNpRef());
             } catch (NovaPoshtaException e) {
                 if (remakeIfPrinted && NpWaybillWriter.printedAtNp(e)) {
                     // Printed in NP's cabinet, or before we kept track of printing.
@@ -117,7 +117,7 @@ public class ShipmentEditing {
             // Checked before the old one is deleted: an order must not lose its waybill to an unready cabinet.
             Prepared next = preparation.replacement(orderId, o, p);
             ShipmentPreparation.requireReady(next, o.allowingUnpaid());
-            return remake(orderId, next, s);
+            return remake(orderId, o, next, s);
         }
         Long estimate = creation.estimateMinor(p);
         OrderShipment saved = store.refill(s.getId(), p, r, estimate);
@@ -129,7 +129,7 @@ public class ShipmentEditing {
      * A printed waybill: delete it at NP, then make a new one with the same choices (the old row stays as CANCELLED
      * history). If the new one fails, the order is left without a waybill and the admin is told to make one.
      */
-    private OrderShipment remake(byte[] orderId, Prepared p, OrderShipment old) {
+    private OrderShipment remake(byte[] orderId, Options o, Prepared p, OrderShipment old) {
         boolean fakeIt = writer.dryRun() || DryRunLabels.isDry(old.getTtn());
         if (!fakeIt) {
             try {
@@ -153,10 +153,8 @@ public class ShipmentEditing {
         }
         log.info("NP waybill {} of order {} remade as {} (the old one was printed)", old.getTtn(), p.shortId(),
                 r.number());
-        Long estimate = creation.estimateMinor(p);
-        OrderShipment s = store.persistSafely(orderId, p, r, estimate);
+        OrderShipment s = creation.keep(orderId, o, p, r);
         store.replaceTracking(orderId, old.getTtn(), r.number());
-        creation.checkTariff(p, r, estimate);
         return s;
     }
 
@@ -214,6 +212,9 @@ public class ShipmentEditing {
             log.warn("NP waybill {} not updated after the order changed: {}", s.getTtn(), reason(e));
             if (NpWaybillWriter.printedAtNp(e)) {
                 store.printedNow(s.getId());
+            } else if (busy(e) && s.getSyncError() != null) {
+                // A waybill found after an unanswered save is being brought in step right now: its own note stays.
+                log.debug("NP waybill {} is being changed by someone else", s.getTtn());
             } else {
                 store.syncError(s.getId(), "ТТН не обновилась после правки заказа: " + reason(e));
             }
@@ -234,6 +235,10 @@ public class ShipmentEditing {
         }
         return PackingPlaces.stored(s).size() > 1 ? null
                 : "ТТН на несколько мест не обновляется сама — нажмите «Переупаковать» и «Упаковано»";
+    }
+
+    private static boolean busy(RuntimeException e) {
+        return e instanceof DomainException d && DeliveryError.NP_TTN_BUSY.code().equals(d.getCode());
     }
 
     static String reason(RuntimeException e) {

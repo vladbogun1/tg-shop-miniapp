@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 /**
  * Background side of online payment, every couple of minutes:
@@ -31,6 +33,12 @@ public class PaymentJobs {
 
     /** Give the webhook a head start before polling a fresh invoice. */
     private static final Duration POLL_AFTER = Duration.ofMinutes(1);
+
+    /**
+     * While the bank does not answer, a payment may be sitting there unseen: the order is not cancelled. Only for this
+     * long — a bank silent forever must not hold the goods forever.
+     */
+    private static final Duration UNKNOWN_GRACE = Duration.ofHours(24);
 
     private final OnlinePaymentService payments;
     private final PaymentInvoiceRepository invoices;
@@ -84,12 +92,14 @@ public class PaymentJobs {
     }
 
     private void cancelOverdue(Instant now) {
+        Set<String> longOverdue = orders.overdueUnpaidIds(now.minus(UNKNOWN_GRACE)).stream()
+                .map(UuidUtil::toString).collect(Collectors.toSet());
         for (byte[] orderId : orders.overdueUnpaidIds(now)) {
             String id = UuidUtil.toString(orderId);
             try {
                 // Last word from the bank first: a payment made a minute before the deadline wins.
-                payments.refreshOrder(orderId);
-                if (payments.hasPaymentInFlight(orderId)) {
+                boolean known = payments.refreshOrder(orderId);
+                if (payments.hasPaymentInFlight(orderId) || !known && !longOverdue.contains(id)) {
                     continue;
                 }
                 if (lifecycle.expireUnpaid(orderId, now) != null) {

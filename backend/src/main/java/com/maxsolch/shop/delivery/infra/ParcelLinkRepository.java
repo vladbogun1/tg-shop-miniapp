@@ -25,6 +25,13 @@ public interface ParcelLinkRepository extends JpaRepository<ParcelLink, byte[]> 
                                     @Param("before") Instant before,
                                     Pageable page);
 
+    /** A cabinet's returns and redirects still followed; {@code first} as in {@code countServedBy}. */
+    @Query("select count(l) from ParcelLink l, OrderShipment s where s.id = l.shipmentId "
+            + "and (s.npAccountId = :account or (:first = true and s.npAccountId is null)) "
+            + "and l.stage not in :done and l.createdAt > :since")
+    long countServedBy(@Param("account") byte[] account, @Param("first") boolean first,
+                       @Param("done") Collection<String> doneStages, @Param("since") Instant since);
+
     /** Rows «Внимание → Посылки» may show: made after {@code since}. */
     List<ParcelLink> findByCreatedAtAfter(Instant since);
 }

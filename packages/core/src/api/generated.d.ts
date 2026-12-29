@@ -2527,7 +2527,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** «Загрузить из кабинета НП»: counterparty + contact persons via the API */
+        /** «Обновить данные из НП»: counterparty + contact persons via the API */
         post: operations["AdminNpAccountController_loadSender"];
         delete?: never;
         options?: never;
@@ -6719,6 +6719,8 @@ export interface components {
             /** @enum {string} */
             keyState: "SET" | "MISSING" | "BROKEN";
             keyTail: string | null;
+            /** Format: int64 */
+            moving: number;
             name: string;
             notReady: string | null;
             sender: components["schemas"]["SenderConfig"] | null;
@@ -7287,11 +7289,6 @@ export interface components {
             items?: number;
             /** @enum {string} */
             mode?: "NORMAL" | "THOROUGH";
-        };
-        AiAiManualMarksMark: {
-            /** @enum {string} */
-            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
-            subjectIds?: string[];
         };
         AiAiSafeAcceptApplied: {
             changed: string[];
@@ -10105,6 +10102,11 @@ export interface components {
             units: number;
             /** Format: int64 */
             unknownRevenueMinor: number;
+        };
+        Mark: {
+            /** @enum {string} */
+            feature?: "CARD" | "COMPLETION" | "TRANSLATION" | "SUPPLY_EXTRACT" | "SUPPLY_MATCH" | "SEARCH_TEST";
+            subjectIds?: string[];
         };
         MeProfileDto: {
             admin: boolean;
@@ -14282,7 +14284,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AiAiManualMarksMark"];
+                "application/json": components["schemas"]["Mark"];
             };
         };
         responses: {

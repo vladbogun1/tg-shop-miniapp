@@ -222,7 +222,7 @@ class ShipmentPreparation {
                                                                  OrderShipment active, boolean anew,
                                                                  List<String> problems) {
         if (cfg == null || !cfg.complete()) {
-            problems.add("Отправитель не настроен — «Настройки» → «Доставка» → «ТТН и отправитель» → «Загрузить из кабинета НП»");
+            problems.add("Отправитель не настроен — «Настройки» → «Доставка» → «Кабинеты Новой почты»: нажмите «Обновить данные из НП» и выберите отделение отправки");
             return null;
         }
         String stored = active != null && OrderShipment.ORIGIN_API.equals(active.getOrigin())

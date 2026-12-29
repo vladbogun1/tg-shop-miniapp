@@ -36,6 +36,7 @@ record Prepared(String orderId, String shortId, String status, NpServiceType ser
      * @param accountId the cabinet that holds it: not always {@link Prepared#cabinet} — a waybill found after an
      *                  unanswered save stays where it was made
      */
-    record NpResult(String ref, String number, Long costMinor, LocalDate estimatedDelivery, String accountId) {
+    record NpResult(String ref, String number, Long costMinor, LocalDate estimatedDelivery, String accountId,
+                    boolean recovered) {
     }
 }
