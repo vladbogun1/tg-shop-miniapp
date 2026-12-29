@@ -18459,6 +18459,55 @@
         },
         "type" : "object"
       },
+      "ShelfFixRequest" : {
+        "properties" : {
+          "expectedStock" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "what" : {
+            "enum" : [
+              "FOUND",
+              "MISSING",
+              "BROKEN",
+              "TAKEN",
+              "MIXED_UP",
+              "SOLD_ELSEWHERE",
+              "OTHER"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShelfFixed" : {
+        "properties" : {
+          "promised" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stock" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "promised",
+          "stock"
+        ],
+        "type" : "object"
+      },
       "ShipmentBatchRequest" : {
         "properties" : {
           "orderIds" : {
@@ -37367,6 +37416,53 @@
           }
         ],
         "summary" : "Quick edit from the list: price and/or stock only. 409 STOCK_CONFLICT / PRICE_CONFLICT when the stored value is no longer the expected one; 400 STOCK_REASON_REQUIRED when the stock goes down; 400 QUICK_STOCK_HAS_VARIANTS for a product with variants",
+        "tags" : [
+          "Admin Products"
+        ]
+      }
+    },
+    "/api/admin/products/{id}/stock" : {
+      "post" : {
+        "operationId" : "AdminShelfFixController_fix",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShelfFixRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShelfFixed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Put the stock right after counting the shelf: units found or gone, with what happened to them. 409 STOCK_CONFLICT when the stock is no longer the expected one, 409 UNITS_HELD when the units to take are kept for customers",
         "tags" : [
           "Admin Products"
         ]

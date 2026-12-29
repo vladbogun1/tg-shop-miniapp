@@ -180,6 +180,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   COSTING_LOT_COST: "Закупка партии вручную",
   COSTING_LOT_SOURCE: "Откуда штуки на складе",
   STOCK_ARRIVAL: "Приход на склад",
+  STOCK_FIX: "Остаток исправлен",
   COSTING_RECONCILE: "Сверка себестоимости",
   PREORDER_SUPPLIER_CREATE: "Поставщик создан",
   PREORDER_BATCH_CREATE: "Поставка создана",

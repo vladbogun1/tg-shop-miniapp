@@ -145,6 +145,7 @@ public class SupplyOldStock {
         own.forEach((p, its) -> its.forEach(l -> {
             l.setUnitCostMinor(p.unitMinor());
             l.setUnitExtraMinor(null);
+            l.setCostGuessed(false);
         }));
         ledger.saveLots(lots);
         SupplySoldNow after = sales.ofLots(ids);

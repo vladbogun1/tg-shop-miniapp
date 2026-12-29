@@ -4237,6 +4237,23 @@ export interface paths {
         patch: operations["AdminProductQuickEditController_quick"];
         trace?: never;
     };
+    "/api/admin/products/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put the stock right after counting the shelf: units found or gone, with what happened to them. 409 STOCK_CONFLICT when the stock is no longer the expected one, 409 UNITS_HELD when the units to take are kept for customers */
+        post: operations["AdminShelfFixController_fix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/promocodes": {
         parameters: {
             query?: never;
@@ -13946,6 +13963,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ShelfFixRequest: {
+            /** Format: int32 */
+            expectedStock?: number;
+            note?: string;
+            /** Format: int32 */
+            units?: number;
+            /** Format: uuid */
+            variantId?: string;
+            /** @enum {string} */
+            what?: "FOUND" | "MISSING" | "BROKEN" | "TAKEN" | "MIXED_UP" | "SOLD_ELSEWHERE" | "OTHER";
+        };
+        ShelfFixed: {
+            /** Format: int32 */
+            promised: number;
+            /** Format: int32 */
+            stock: number;
+        };
         ShipmentBatchRequest: {
             orderIds?: string[];
             senderWarehouseRef?: string;
@@ -22739,6 +22773,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminProductDto"];
+                };
+            };
+        };
+    };
+    AdminShelfFixController_fix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShelfFixRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShelfFixed"];
                 };
             };
         };

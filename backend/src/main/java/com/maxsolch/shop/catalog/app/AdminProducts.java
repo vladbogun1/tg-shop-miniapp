@@ -88,6 +88,11 @@ public class AdminProducts {
         return revalidated(saved, null);
     }
 
+    /** The stock was put right outside the product form: the site shows it, the journal is the caller's. */
+    public void stockChanged(String id) {
+        revalidated(products.get(id), null);
+    }
+
     /**
      * Rebuild the site pages this product appears on (no-op when revalidation is off): its page,
      * its category path (leaf and parent) and «Уценка» — and, after an edit, the path and slug it had

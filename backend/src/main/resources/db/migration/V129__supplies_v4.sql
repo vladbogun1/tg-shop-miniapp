@@ -242,9 +242,11 @@ ALTER TABLE preorder_batch_items
     ADD CONSTRAINT fk_receipt_box FOREIGN KEY (supply_box_id) REFERENCES supply_boxes (id);
 
 -- fifo_origin_id: место в очереди списания, если партию разделили. receipt_unit_id: один приход — одна партия.
+-- cost_guessed: штуки нашли на полке, закупка взята от последней известной партии.
 ALTER TABLE stock_lots
     ADD COLUMN fifo_origin_id  BIGINT NULL,
     ADD COLUMN receipt_unit_id BIGINT NULL,
+    ADD COLUMN cost_guessed    TINYINT(1) NOT NULL DEFAULT 0,
     ADD UNIQUE KEY uq_lot_receipt (receipt_unit_id),
     ADD KEY ix_lot_fifo (product_id, variant_id, fifo_origin_id, id);
 

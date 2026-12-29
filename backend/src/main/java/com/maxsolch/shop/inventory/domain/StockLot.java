@@ -81,6 +81,10 @@ public class StockLot {
     @Column(name = "unit_extra_minor")
     private Long unitExtraMinor;
 
+    /** The cost is that of an earlier lot, taken over because these units were found on the shelf (V129). */
+    @Column(name = "cost_guessed", nullable = false)
+    private boolean costGuessed;
+
     /** Set by Hibernate on insert (the domain does not read the clock). */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

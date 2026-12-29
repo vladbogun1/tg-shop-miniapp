@@ -86,7 +86,7 @@ public class CostingService {
             if (lot.batch()) {
                 return byBatchItem.getOrDefault(lot.getBatchItemId(), UnitCost.UNKNOWN);
             }
-            return new UnitCost(lot.getUnitCostMinor(), false);
+            return new UnitCost(lot.getUnitCostMinor(), lot.isCostGuessed());
         }
 
         /** The unit cost of a batch line, as a lot of it would sell. */

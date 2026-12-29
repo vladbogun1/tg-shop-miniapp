@@ -97,6 +97,20 @@ public class LotLedger {
         return lots.save(lot);
     }
 
+    /**
+     * Units nobody expected were found on the shelf: a lot of their own.
+     *
+     * @param cost  what a unit of the last known lot cost; null — nothing is known
+     * @param extra the delivery inside it
+     */
+    public StockLot found(byte[] productId, byte[] variantId, int qty, Long cost, Long extra) {
+        StockLot lot = newLot(productId, variantId, StockLot.Kind.MANUAL, qty);
+        lot.setUnitCostMinor(cost);
+        lot.setUnitExtraMinor(cost == null ? null : extra);
+        lot.setCostGuessed(cost != null);
+        return lots.save(lot);
+    }
+
     /** Units that came broken: a lot nothing can be sold from. */
     public StockLot receiveBroken(byte[] productId, byte[] variantId, long batchItemId, int qty) {
         StockLot lot = receive(productId, variantId, batchItemId, qty);

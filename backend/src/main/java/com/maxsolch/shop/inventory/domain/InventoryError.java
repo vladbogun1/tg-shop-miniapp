@@ -15,7 +15,10 @@ public enum InventoryError implements ErrorCode {
     /** The dialog confirmed another count than the save adds (the stock moved meanwhile). */
     STOCK_SOURCE_MISMATCH("STOCK_SOURCE_MISMATCH"),
     /** Unknown source, a negative cost, or a batch line that is not an arrived line of this product. */
-    BAD_STOCK_SOURCE("BAD_STOCK_SOURCE");
+    BAD_STOCK_SOURCE("BAD_STOCK_SOURCE"),
+    /** Fewer units are free than are to be taken: the others are kept for customers. */
+    UNITS_HELD("UNITS_HELD"),
+    BAD_UNITS("BAD_UNITS");
 
     private final String code;
 
