@@ -21,6 +21,7 @@ import { useUrlChoice, useUrlValue } from "../queries/use-url-param";
 import { DemandView } from "./list/DemandView";
 import { OpeningLotsView } from "./list/OpeningLotsView";
 import { SuppliersView } from "./list/SuppliersView";
+import { TableButton } from "./list/TableButton";
 import { COLUMNS, SupplyRow } from "./list/SupplyRow";
 
 const GROUPS: readonly SupplyGroup[] = ["ALL", "WAITING", "ON_THE_WAY", "RECEIVED", "OFF"];
@@ -53,7 +54,8 @@ function List() {
   const [text, setText] = useState(saved);
   const q = useDebounced(text.trim(), TYPING_PAUSE);
   useEffect(() => setSaved(q), [q, setSaved]);
-  const list = useSupplyList({ q, group, supplier: /^\d+$/.test(supplier) ? Number(supplier) : null });
+  const filter = { q, group, supplier: /^\d+$/.test(supplier) ? Number(supplier) : null };
+  const list = useSupplyList(filter);
   const pages = list.data?.pages ?? [];
   const reset = () => {
     setText("");
@@ -88,7 +90,10 @@ function List() {
         <div className="min-w-0 flex-1">
           <Input value={text} onChange={(e) => setText(e.target.value)} icon={<Search className="h-4 w-4" />} type="search" placeholder="Номер, товар или поставщик" aria-label="Найти поставку" className="text-[16px]" />
         </div>
-        <Suppliers value={supplier} onChange={setSupplier} />
+        <div className="flex gap-2">
+          <Suppliers value={supplier} onChange={setSupplier} />
+          <TableButton filter={filter} />
+        </div>
       </div>
       <Groups value={group} onChange={setGroup} tabs={pages[0]?.tabs ?? null} />
       <QueryState isLoading={list.isLoading} isError={list.isError && !list.data} error={list.error} refetch={() => void list.refetch()} loadingLabel="Загружаем поставки">
@@ -123,7 +128,7 @@ function Groups({ value, onChange, tabs }: { value: SupplyGroup; onChange(g: Sup
 function Suppliers({ value, onChange }: { value: string; onChange(v: string): void }) {
   const suppliers = useSuppliersQuery();
   if (!suppliers.data || suppliers.data.length < 2) return null;
-  return <Select className="sm:w-60" value={value} onChange={onChange} options={[{ value: EVERY, label: "Все поставщики" }, ...suppliers.data.map((s) => ({ value: String(s.id), label: s.name }))]} />;
+  return <Select className="min-w-0 flex-1 sm:w-60 sm:flex-none" value={value} onChange={onChange} options={[{ value: EVERY, label: "Все поставщики" }, ...suppliers.data.map((s) => ({ value: String(s.id), label: s.name }))]} />;
 }
 
 function Sections({ found, filtered, onReset }: { found: Section[]; filtered: boolean; onReset(): void }) {

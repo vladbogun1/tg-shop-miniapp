@@ -74,6 +74,8 @@ const regroup = (id: string, name: string, body: unknown, h: EditHead) => apiPos
 export const suppliesApi = {
   list: (f: { q: string; group: SupplyGroup; supplier: number | null }, cursor: string | null) =>
     apiGet<SupplyPage>(`${BASE}${query({ ...f, group: f.group === "ALL" ? null : f.group, cursor })}`),
+  /** Таблица для Excel по тем же фильтрам: строка на каждый товар. */
+  table: (f: { q: string; group: SupplyGroup; supplier: number | null }) => download(`${BASE}/export${query({ ...f, group: f.group === "ALL" ? null : f.group })}`, "Таблица не скачалась. Попробуйте ещё раз"),
   one: (id: string) => apiGet<SupplyView>(one(id)),
   history: (id: string, cursor: string | null) => apiGet<SupplyHistoryPage>(`${one(id)}/history${query({ cursor })}`),
   comparison: (id: string, documentId: string) => apiGet<SupplyComparison>(`${one(id)}/documents/${documentId}/comparison`),
@@ -157,7 +159,7 @@ export const suppliesApi = {
   applyCosts: (id: string, body: { command: SupplyCostCommand; token: string | null }, h: EditHead) => command(id, "costs", body, h),
   addPaper: (id: string, expense: string, file: File, h: EditHead) => uploadFile<SupplyMutation>(`${one(id)}/expenses/${expense}/files`, file, undefined, headers(h)),
   removePaper: (id: string, expense: string, file: string, h: EditHead) => apiDelete<SupplyMutation>(`${one(id)}/expenses/${expense}/files/${file}`, headers(h)),
-  paper: (id: string, expense: string, file: string) => picture(`${one(id)}/expenses/${expense}/files/${file}`, "Документ не открылся"),
+  paper: (id: string, expense: string, file: string) => download(`${one(id)}/expenses/${expense}/files/${file}`, "Документ не открылся"),
 
   /** «Исправить» принятое: что изменится и сама правка. */
   previewCorrection: (id: string, body: SupplyCorrection) => apiPost<SupplyCorrectionPreview>(`${one(id)}/corrections/preview`, body),
@@ -176,13 +178,13 @@ export const suppliesApi = {
   /** Загруженное, но ещё не ставшее поставкой: после перезагрузки страницы файлы на месте. */
   waitingFiles: () => apiGet<SupplyFile[]>(FILES),
   removeFile: (id: number) => apiDelete<void>(`${FILES}/${id}`),
-  fileContent: (id: number) => picture(`${FILES}/${id}/content`),
+  fileContent: (id: number) => download(`${FILES}/${id}/content`),
   /** Оригинал скрина: только с правом «Финансы» (на нём закупочные цены). */
-  original: (id: string, documentId: string, fileId: string, size: number) => picture(`${one(id)}/documents/${documentId}/image/${fileId}?size=${size}`),
+  original: (id: string, documentId: string, fileId: string, size: number) => download(`${one(id)}/documents/${documentId}/image/${fileId}?size=${size}`),
 };
 
-/** Картинка отдаётся только с токеном, поэтому blob, а не ссылка. */
-async function picture(path: string, failed?: string): Promise<Blob> {
+/** Файл отдаётся только с токеном, поэтому blob, а не ссылка. */
+async function download(path: string, failed?: string): Promise<Blob> {
   const res = await fetch(`${apiOrigin}${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` }, credentials: "include" });
   if (!res.ok) throw new ApiError(failed ?? (res.status === 404 || res.status === 409 ? "Оригинал скрина не сохранился" : "Скрин не открылся"), res.status);
   return res.blob();

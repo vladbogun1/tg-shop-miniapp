@@ -39140,6 +39140,67 @@
         ]
       }
     },
+    "/api/admin/supplies/export" : {
+      "get" : {
+        "operationId" : "AdminSupplyExportController_export",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "q",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "group",
+            "required" : false,
+            "schema" : {
+              "enum" : [
+                "ALL",
+                "WAITING",
+                "ON_THE_WAY",
+                "RECEIVED",
+                "OFF"
+              ],
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "supplier",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv;charset=utf-8" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The supplies of the list line by line as CSV (UTF-8 with BOM, ';'); what we pay only with the finance right",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
     "/api/admin/supplies/goods" : {
       "post" : {
         "operationId" : "AdminSupplyStartController_goods",

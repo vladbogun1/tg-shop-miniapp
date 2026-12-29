@@ -1,14 +1,12 @@
 package com.maxsolch.shop.preorder.app;
 
+import com.maxsolch.shop.platform.util.Csv;
 import com.maxsolch.shop.preorder.app.PreorderDtos.SubscriberDto;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * The waiting list as a CSV for Excel: UTF-8 with a BOM, {@code ;} as the separator (Ukrainian locale),
- * Kyiv time. Names come from Telegram, so a cell that starts like a formula gets a leading apostrophe.
- */
+/** The waiting list as a table for Excel, in Kyiv time. */
 public final class PreorderCsv {
 
     public static final String HEADER = "name;username;qty;status;source;createdAt;botBlocked";
@@ -18,32 +16,11 @@ public final class PreorderCsv {
     }
 
     public static String build(List<SubscriberDto> rows, java.time.ZoneId zone) {
-        StringBuilder sb = new StringBuilder("\uFEFF").append(HEADER).append("\r\n");
+        Csv table = new Csv().row((Object[]) HEADER.split(";"));
         for (SubscriberDto s : rows) {
-            sb.append(cell(s.name())).append(';')
-                    .append(cell(s.username())).append(';')
-                    .append(s.qty()).append(';')
-                    .append(cell(s.status())).append(';')
-                    .append(cell(s.source())).append(';')
-                    .append(s.createdAt() == null ? "" : s.createdAt().atZone(zone).format(TIME)).append(';')
-                    .append(s.botBlocked() ? "true" : "false")
-                    .append("\r\n");
+            table.row(s.name(), s.username(), s.qty(), s.status(), s.source(),
+                    s.createdAt() == null ? "" : s.createdAt().atZone(zone).format(TIME), s.botBlocked());
         }
-        return sb.toString();
-    }
-
-    static String cell(String value) {
-        if (value == null || value.isEmpty()) {
-            return "";
-        }
-        String v = value;
-        char c = v.charAt(0);
-        if (c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r') {
-            v = "'" + v;
-        }
-        if (v.indexOf(';') >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0) {
-            v = "\"" + v.replace("\"", "\"\"") + "\"";
-        }
-        return v;
+        return table.toString();
     }
 }

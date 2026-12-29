@@ -64,14 +64,27 @@ public class SupplyList {
     @Transactional(readOnly = true)
     public SupplyPageView page(SupplyFilter f) {
         int limit = f.limit() == null ? PAGE : Math.clamp(f.limit(), 1, PAGE_MOST);
-        String text = f.q() == null || f.q().isBlank() ? null : f.q().strip();
-        Map<Long, SupplyToDo> waiting = tasks.open(clock.instant()).stream().collect(Collectors.toMap(SupplyToDo::id, Function.identity()));
-        List<Long> ids = store.find(new SupplyListStore.Filter(f.group() == null ? SupplyGroup.ALL : f.group(), waiting.keySet(), text, number(text),
-                text == null ? List.of() : cards(text), f.supplier(), before(f.cursor()), limit + 1));
+        Map<Long, SupplyToDo> waiting = waiting();
+        List<Long> ids = find(f, waiting, limit + 1);
         boolean more = ids.size() > limit;
         List<Long> shown = more ? ids.subList(0, limit) : ids;
         return new SupplyPageView(rows.of(shown, waiting), more ? shown.getLast().toString() : null,
                 f.plain() ? rows.of(waiting.keySet(), waiting) : List.of(), f.first() ? tabs(waiting.size()) : null);
+    }
+
+    /** All of the filter, page or no page. */
+    List<Long> every(SupplyFilter f) {
+        return find(f, waiting(), Integer.MAX_VALUE);
+    }
+
+    private Map<Long, SupplyToDo> waiting() {
+        return tasks.open(clock.instant()).stream().collect(Collectors.toMap(SupplyToDo::id, Function.identity()));
+    }
+
+    private List<Long> find(SupplyFilter f, Map<Long, SupplyToDo> waiting, int limit) {
+        String text = f.q() == null || f.q().isBlank() ? null : f.q().strip();
+        return store.find(new SupplyListStore.Filter(f.group() == null ? SupplyGroup.ALL : f.group(), waiting.keySet(), text, number(text),
+                text == null ? List.of() : cards(text), f.supplier(), before(f.cursor()), limit));
     }
 
     private SupplyTabs tabs(int waiting) {

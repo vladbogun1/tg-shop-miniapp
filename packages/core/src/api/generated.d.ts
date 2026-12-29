@@ -4856,6 +4856,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The supplies of the list line by line as CSV (UTF-8 with BOM, ';'); what we pay only with the finance right */
+        get: operations["AdminSupplyExportController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/goods": {
         parameters: {
             query?: never;
@@ -23757,6 +23774,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyExportController_export: {
+        parameters: {
+            query?: {
+                q?: string;
+                group?: "ALL" | "WAITING" | "ON_THE_WAY" | "RECEIVED" | "OFF";
+                supplier?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv;charset=utf-8": string;
                 };
             };
         };

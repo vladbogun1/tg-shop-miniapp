@@ -86,6 +86,8 @@ class SupplyEditingIT extends AbstractMysqlIT {
     @Autowired
     SupplyList list;
     @Autowired
+    SupplyExport export;
+    @Autowired
     SupplyHistory history;
     @Autowired
     SupplyComparing comparing;
@@ -417,6 +419,22 @@ class SupplyEditingIT extends AbstractMysqlIT {
         assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.WAITING, null, null, null)).items()).extracting(SupplyCard::id).contains(v.id());
         assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.ON_THE_WAY, null, null, null)).items()).isEmpty();
         assertThat(list.page(new SupplyFilter(null, null, null, v.id(), 1)).tabs()).isNull();
+    }
+
+    @Test
+    void theTableHasARowForEachLineAndTellsWhatWePayOnlyToThoseWhoMaySee() {
+        SupplyView v = read(picture());
+        SupplyFilter mine = new SupplyFilter("№" + v.id(), null, null, null, null);
+        set(v, SupplyEdit.QTY, line(v).id(), "7", "2");
+        String[] blind = export.csv(mine).split("\r\n");
+        assertThat(blind).hasSize(2);
+        assertThat(blind[0]).doesNotContain("Закупка");
+        assertThat(blind[1]).startsWith(v.id() + ";").contains(";Сверка заказа;").endsWith(";7;0;0");
+
+        as(FINANCE);
+        String[] whole = export.csv(mine).split("\r\n");
+        assertThat(whole[0]).endsWith("Закупка за штуку, ₴;Закупка всего, ₴");
+        assertThat(whole[1].split(";", -1)).hasSize(whole[0].split(";").length);
     }
 
     @Test
