@@ -12,7 +12,6 @@ import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Choice;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * What the line is and which card of the shop it means. A verified memory or the single execution that fits decides;
@@ -166,10 +165,17 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
         if (!first.close()) {
             return "Точно такой карточки нет, есть похожие.";
         }
-        Set<String> open = new TreeSet<>();
-        first.missing().forEach(f -> open.add(label(f)));
-        return match.candidates().size() > 1 ? "Подходит несколько карточек: " + match.candidates().size() + "."
-                : open.isEmpty() ? "В названиях есть отличия." : "В заказе не указано: " + String.join(", ", open) + ".";
+        if (match.candidates().size() > 1) {
+            return "Подходит несколько карточек: " + match.candidates().size() + ".";
+        }
+        String order = labels(first, f -> facts.feature(f) == null);
+        String card = labels(first, first::silent);
+        return first.missing().isEmpty() ? "В названиях есть отличия." : !order.isEmpty() ? "В заказе не указано: " + order + "."
+                : !card.isEmpty() ? "В карточке не указано: " + card + "." : "Проверьте: " + labels(first, f -> true) + ".";
+    }
+
+    private static String labels(Candidate c, java.util.function.Predicate<Feature> which) {
+        return c.missing().stream().filter(which).map(LineIdentity::label).sorted().collect(java.util.stream.Collectors.joining(", "));
     }
 
     static String label(Feature f) {

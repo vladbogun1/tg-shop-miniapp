@@ -145,6 +145,28 @@ class CatalogMatcherTest {
     }
 
     @Test
+    void theSameBrandWrittenApartIsTheSameWord() {
+        assertThat(name(match("Xraypad Origin Pro", "黑色 soft 筒装", "X-Raypad Origin Pro Soft чёрный;Тубус", "X Raypad Origin Pro Soft белый;Тубус")))
+                .isEqualTo("X-Raypad Origin Pro Soft чёрный;Тубус");
+    }
+
+    @Test
+    void whatOnlyTheCardIsSilentAboutIsNotAskedOfTheOrder() {
+        Match m = match("ZQ4 Pro 黑色", null, "ZQ4 Pro");
+
+        assertThat(m.outcome()).isEqualTo(Outcome.ASK);
+        assertThat(m.question()).isEqualTo(QuestionCode.Q7);
+    }
+
+    @Test
+    void aCardWithACommonWordOnlyDoesNotChooseTheQuestion() {
+        Match m = match("ZQ4 Pro 490*420", null, "ZQ4 Pro 490×420 Zpmax", "Pro чёрный");
+
+        assertThat(m.candidates()).hasSize(1);
+        assertThat(m.question()).isEqualTo(QuestionCode.Q7);
+    }
+
+    @Test
     void aDifferenceIsSaidInWords() {
         assertThat(matcher.differences(parser.line("CM02 灰色", null), parser.offer("CM02 белый", null))).containsExactly("цвет (серый / белый)");
     }

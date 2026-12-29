@@ -30,6 +30,11 @@ public final class CatalogMatcher {
      */
     public record Candidate(ShopItem offer, Set<Feature> missing, Set<String> doubts, int score, boolean close) {
 
+        /** The card itself does not say it. */
+        boolean silent(Feature f) {
+            return offer.facts().feature(f) == null && !offer.facts().unclear().contains(f);
+        }
+
         boolean exact() {
             return missing.isEmpty() && doubts.isEmpty();
         }
@@ -84,7 +89,8 @@ public final class CatalogMatcher {
         if (fit.size() == 1 && fit.getFirst().exact() && !fit.getFirst().offer().archived()) {
             return new Match(Outcome.EXACT, fit, close, null);
         }
-        return new Match(Outcome.ASK, shown(fit), close, question(line, fit));
+        List<Candidate> shown = shown(fit);
+        return new Match(Outcome.ASK, shown, close, question(line, shown));
     }
 
     /** Next to a close one, those brought by a common word alone are only noise for the person who chooses. */
@@ -196,6 +202,7 @@ public final class CatalogMatcher {
         if (sure.isEmpty()) {
             return line.hasCode() ? QuestionCode.Q7 : QuestionCode.Q4;
         }
-        return sure.stream().flatMap(c -> c.missing().stream()).min(Comparator.naturalOrder()).map(Feature::question).orElse(QuestionCode.Q7);
+        return sure.stream().flatMap(c -> c.missing().stream().filter(f -> line.feature(f) == null || !c.silent(f))).min(Comparator.naturalOrder())
+                .map(Feature::question).orElse(QuestionCode.Q7);       // what only the card is silent about is no question about the order
     }
 }

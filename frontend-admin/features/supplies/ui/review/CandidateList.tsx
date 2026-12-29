@@ -9,6 +9,7 @@ import { Image } from "@/lib/image";
 import { useDebounced } from "@/lib/use-debounced";
 import { money } from "@shop/core/money";
 import { Button } from "@shop/ui/admin-button";
+import { missingText } from "../../model/ledger";
 import type { SupplyCandidate } from "../../model/types";
 import { useCandidates } from "../../queries/supplies";
 
@@ -69,7 +70,7 @@ export function Candidate({ candidate, chosen, busy, onPick, plain }: { candidat
         <span className="min-w-0 flex-1">
           <b className="block break-words text-[14px] font-semibold leading-snug">{card.title}</b>
           {card.variant && <span className="block text-[13px] text-[var(--text-muted)]">{card.variant}</span>}
-          {!plain && <Words differences={differences} doubts={doubts} />}
+          {!plain && <Words differences={differences} doubts={doubts} open={missingText(card)} />}
         </span>
         <span className="shrink-0 text-right text-[12px] text-[var(--text-muted)]">
           <b className="tabular block font-display text-[15px] text-[var(--text)]">{money(card.priceMinor)}</b>
@@ -90,8 +91,9 @@ export function Candidate({ candidate, chosen, busy, onPick, plain }: { candidat
   );
 }
 
-function Words({ differences, doubts }: { differences: readonly string[]; doubts: readonly string[] }) {
-  const unsure = doubts.filter((d) => d !== "?");
+/** `open` — что указано только с одной стороны или разными словами: такое не названо совпавшим. */
+function Words({ differences, doubts, open }: { differences: readonly string[]; doubts: readonly string[]; open: string }) {
+  const unsure = [...doubts.filter((d) => d !== "?"), ...(open ? [open] : [])];
   if (differences.length > 0) return <span className="mt-1 block text-[12px] leading-snug text-[#FFCA70]">Отличается: {differences.join(", ")}</span>;
   if (unsure.length > 0) return <span className="mt-1 block text-[12px] leading-snug text-[var(--text-muted)]">Проверьте: {unsure.join(", ")}</span>;
   if (doubts.length > 0) return <span className="mt-1 block text-[12px] leading-snug text-[var(--text-muted)]">В карточке мало сведений для сравнения</span>;

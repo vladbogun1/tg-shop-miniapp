@@ -36,16 +36,16 @@ export function typedNumber(value: string): string {
 /** «Скрин 2»; «№ 01» у строки. */
 export const ordinal = (n: number) => String(n).padStart(2, "0");
 
-/** Чем карточка отличается или чего в ней не хватает — слова для `missing`. */
+/** Что у товара не совпало с заказом или не указано — слова для `missing`; те же, что в вопросах с сервера. */
 export const FEATURE_LABEL: Record<string, string> = {
-  GENERATION: "модель",
+  GENERATION: "версия",
   COLOR: "цвет",
-  SURFACE: "покрытие",
-  BASE: "основание",
+  SURFACE: "поверхность",
+  BASE: "основа",
   PACKAGING: "упаковка",
   SIZE: "размер",
-  CUT: "форма",
-  SET_SIZE: "состав набора",
+  CUT: "раскрой",
+  SET_SIZE: "количество в комплекте",
   CONNECTOR: "разъём",
   MICROPHONE: "микрофон",
 };

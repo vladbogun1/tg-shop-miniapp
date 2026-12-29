@@ -72,7 +72,7 @@ export function RightSide({ pair, actions }: { pair: Pair; actions: PairActions 
 function Unnamed({ pair }: { pair: Pair }) {
   const { card } = pair.position;
   if (!card || card.missing.length === 0) return null;
-  return <span className="block text-[12px] text-[var(--text-muted)]">В карточке не указано: {missingText(card)}</span>;
+  return <span className="block text-[12px] text-[var(--text-muted)]">Проверьте: {missingText(card)}</span>;
 }
 
 /** Остаток до и после прихода; у зафиксированного заказа — ещё и видят ли товар покупатели. */

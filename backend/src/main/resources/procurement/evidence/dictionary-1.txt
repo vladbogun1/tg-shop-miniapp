@@ -100,6 +100,7 @@ CUT STRAIGHT = прямой | 直播款
 model = plus | pro | max | ultra | mini | air | lite | se | ultimate | extreme | advanced | turbo | he | super | light | evo | re | gt | ii | iii | iv | young | wave | balance | control | speed | nova | zero | phantom | duckbill | frost | fly | qi | rs | mk | v
 word ultimate = 大师版
 word advanced = 进阶版
+word xraypad = x raypad
 
 # --- что это за вещь: «кабель» и «коврик» — никогда не один товар, как бы ни совпали марка и цвет
 kind мышь = мышь | мышка | миша | gaming mouse | mouse | mice | 鼠标
