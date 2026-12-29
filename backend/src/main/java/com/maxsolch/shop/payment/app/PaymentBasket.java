@@ -28,23 +28,6 @@ final class PaymentBasket {
     private PaymentBasket() {
     }
 
-    /** Tax rate codes for every receipt line (setting payment.fiscalTaxCodes, e.g. "1" or "1,2"). */
-    static List<Integer> taxCodes(String raw) {
-        List<Integer> out = new ArrayList<>();
-        if (raw != null) {
-            for (String part : raw.split("[,;\\s]+")) {
-                if (!part.isBlank()) {
-                    try {
-                        out.add(Integer.parseInt(part.trim()));
-                    } catch (NumberFormatException e) {
-                        log.warn("payment.fiscalTaxCodes: '{}' is not a number — ignored", part);
-                    }
-                }
-            }
-        }
-        return out;
-    }
-
     /**
      * The basket shown on the payment page. Itemised when the lines add up to exactly the amount
      * (full payment, no discount); otherwise one line "оплата замовлення" — monobank (and a fiscal
