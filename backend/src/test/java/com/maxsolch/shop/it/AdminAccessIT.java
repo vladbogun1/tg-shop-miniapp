@@ -34,21 +34,18 @@ class AdminAccessIT extends AbstractMysqlIT {
     private static final Map<String, Integer> FINANCE_ENDPOINTS = new LinkedHashMap<>();
 
     static {
-        FINANCE_ENDPOINTS.put("GET /api/admin/costing/batches/999999999", 404);
-        FINANCE_ENDPOINTS.put("PUT /api/admin/costing/batches/999999999 {}", 404);
-        FINANCE_ENDPOINTS.put("POST /api/admin/costing/batches/999999999/expenses {}", 404);
-        FINANCE_ENDPOINTS.put("PUT /api/admin/costing/expenses/999999999 {}", 404);
-        FINANCE_ENDPOINTS.put("DELETE /api/admin/costing/expenses/999999999", 404);
-        FINANCE_ENDPOINTS.put("DELETE /api/admin/costing/expense-files/999999999", 404);
-        FINANCE_ENDPOINTS.put("GET /api/admin/costing/expense-files/999999999", 404);
         FINANCE_ENDPOINTS.put("GET /api/admin/costing/products/00000000-0000-0000-0000-000000000000", 404);
-        FINANCE_ENDPOINTS.put("GET /api/admin/costing/opening", 200);
-        FINANCE_ENDPOINTS.put("PUT /api/admin/costing/opening {}", 400);
         FINANCE_ENDPOINTS.put("POST /api/admin/costing/reconcile", 200);
-        FINANCE_ENDPOINTS.put("GET /api/admin/costing/batches/999999999/sales", 404);
         FINANCE_ENDPOINTS.put("GET /api/admin/costing/orders/00000000-0000-0000-0000-000000000000", 404);
         FINANCE_ENDPOINTS.put("GET /api/admin/costing/report", 200);
-        FINANCE_ENDPOINTS.put("GET /api/admin/costing/nbu-rate?currency=UAH", 200);
+        FINANCE_ENDPOINTS.put("GET /api/admin/supplies/999999999/money", 404);
+        FINANCE_ENDPOINTS.put("POST /api/admin/supplies/999999999/costs/preview {}", 404);
+        FINANCE_ENDPOINTS.put("GET /api/admin/supplies/999999999/sales", 404);
+        FINANCE_ENDPOINTS.put("GET /api/admin/supplies/999999999/expenses/1/files/1", 404);
+        FINANCE_ENDPOINTS.put("DELETE /api/admin/supplies/999999999/expenses/1/files/1", 400);
+        FINANCE_ENDPOINTS.put("GET /api/admin/supplies/opening", 200);
+        FINANCE_ENDPOINTS.put("POST /api/admin/supplies/opening/apply {}", 400);
+        FINANCE_ENDPOINTS.put("GET /api/admin/supplies/999999999/documents/1/image/1", 404);
     }
 
     @Autowired

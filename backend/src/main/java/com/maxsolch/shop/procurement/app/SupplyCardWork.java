@@ -93,7 +93,7 @@ class SupplyCardWork {
                     cards.prompt(List.of(input(supplyId, d, g, own))), "supply-card-2"), List.of());
             quietly(supplyId, key, w, x -> x.started(job));
         } catch (DomainException e) {
-            quietly(supplyId, key, w, x -> x.failed(SupplyDraftReasons.of(e.getCode())));
+            quietly(supplyId, key, w, x -> x.failed(AiReasons.of(e.getCode())));
         }
     }
 
@@ -121,7 +121,7 @@ class SupplyCardWork {
                 case DONE, BAD_ANSWER -> "ответ ИИ не удалось прочитать";
                 case CANCELED -> "остановлено";
                 case EMPTY -> "ИИ вернул пустой ответ";
-                default -> SupplyDraftReasons.of(j.errorCode());
+                default -> AiReasons.of(j.errorCode());
             };
             quietly(supplyId, key, w, x -> x.failed(why));
             return;

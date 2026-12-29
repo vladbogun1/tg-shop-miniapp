@@ -30,21 +30,11 @@ public class AdminPreorders {
         this.audit = audit;
     }
 
-    public List<SubscriberDto> batchSubscribers(long id) {
-        return admin.subscribersOfBatch(id);
-    }
-
     public List<SubscriberDto> productSubscribers(String productId, String variantId) {
         return admin.subscribersOfProduct(productId, variantId);
     }
 
-    /** The waiting list of a batch for a file: the export of personal data is audited. */
-    public List<SubscriberDto> exportBatchSubscribers(long id) {
-        List<SubscriberDto> rows = admin.subscribersOfBatch(id);
-        audit.record("PREORDER_SUBSCRIBERS_EXPORT", "PREORDER_BATCH", String.valueOf(id), rows.size() + " чел., CSV");
-        return rows;
-    }
-
+    /** The waiting list for a file: the export of personal data is audited. */
     public List<SubscriberDto> exportProductSubscribers(String productId, String variantId) {
         List<SubscriberDto> rows = admin.subscribersOfProduct(productId, variantId);
         audit.record("PREORDER_SUBSCRIBERS_EXPORT", "PRODUCT", productId, rows.size() + " чел., CSV");

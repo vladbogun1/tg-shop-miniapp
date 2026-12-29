@@ -171,67 +171,8 @@ class LotLedgerTest {
     }
 
     @Test
-    void reattach_movesUnitsToTheBatchLinesLot_shelfTotalStays() {
-        StockLot manual = lot(5, "MANUAL");
-        StockLot batch = lot(2, "BATCH");
-        batch.setBatchItemId(77L);
-
-        ledger.reattach(manual, 3, 77L);
-
-        assertThat(manual.getQtyLeft()).isEqualTo(2);
-        assertThat(manual.getQtyIn()).isEqualTo(2);
-        assertThat(batch.getQtyLeft()).isEqualTo(5);
-        assertThat(batch.getQtyIn()).isEqualTo(5);
-        assertThat(store.stream().mapToInt(StockLot::getQtyLeft).sum()).isEqualTo(7);
-    }
-
-    @Test
-    void reattach_toALineWithoutALot_makesOne() {
-        StockLot manual = lot(4, "MANUAL");
-
-        StockLot made = ledger.reattach(manual, 4, 9L);
-
-        assertThat(made.getKind()).isEqualTo("BATCH");
-        assertThat(made.getBatchItemId()).isEqualTo(9L);
-        assertThat(made.getQtyLeft()).isEqualTo(4);
-        assertThat(manual.getQtyLeft()).isZero();
-    }
-
-    @Test
-    void split_keepsKindAndKey_andRefusesMoreThanOnTheShelf() {
-        StockLot old = lot(6, "OPENING");
-        old.setQtyIn(9);                                   // 3 sold before
-
-        StockLot part = ledger.split(old, 2);
-
-        assertThat(part.getKind()).isEqualTo("OPENING");
-        assertThat(part.getQtyIn()).isEqualTo(2);
-        assertThat(old.getQtyLeft()).isEqualTo(4);
-        assertThat(old.getQtyIn()).isEqualTo(7);           // the 3 sold stay on it
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ledger.split(old, 5))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void aSplitPartIsSoldInTheTurnOfItsLot_notAtTheEndOfTheLine() {
-        StockLot first = lot(3, "MANUAL");
-        StockLot second = lot(4, "MANUAL");
-
-        StockLot part = ledger.split(first, 2);
-        StockLot again = ledger.split(part, 1);
-
-        assertThat(repo.findKey(PAD, null)).extracting(StockLot::getId)
-                .containsExactly(first.getId(), part.getId(), again.getId(), second.getId());
-        ledger.take(PAD, null, 4, null);
-        assertThat(second.getQtyLeft()).isEqualTo(3);
-        assertThat(part.getQtyLeft() + again.getQtyLeft() + first.getQtyLeft()).isZero();
-    }
-
-    @Test
     void anArrivalRemembersItsReceipt_soOneReceiptCannotMakeTwoLots() {
         assertThat(ledger.receive(PAD, null, 77, 5).getReceiptUnitId()).isEqualTo(77);
-        StockLot found = ledger.reattach(lot(2, "MANUAL"), 1, 78);
-        assertThat(found.getReceiptUnitId()).isNull();      // found on the shelf, not received
     }
 
     @Test

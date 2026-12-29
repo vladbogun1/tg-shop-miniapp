@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Tasks a server process starts for an admin (the supply draft walks its steps on a timer, long after the request that
+ * Tasks a server process starts for an admin (a supply walks its steps on a timer, long after the request that
  * created it): the same rules as {@link AiJobs#create} — the AI and the feature on, the limits, one active task per
  * object — but the admin is named, not read from a request. A task already running for the object is returned as it
  * is (a tick that repeats after a crash finds its own task, it does not start a second one). The pictures, if any, are

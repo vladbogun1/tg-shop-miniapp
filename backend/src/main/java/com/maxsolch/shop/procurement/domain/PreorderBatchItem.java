@@ -90,11 +90,6 @@ public class PreorderBatchItem {
         return receiptKind == Receipt.LEGACY_PLAN;
     }
 
-    /** Units added by hand may turn out to have come with this line; a receipt of the new section has its exact count. */
-    public boolean takesHandUnits() {
-        return receiptKind == null || receiptKind == Receipt.LEGACY;
-    }
-
     public Instant cameAt(PreorderBatch batch) {
         return physicalAt != null ? physicalAt : batch.getArrivedAt();
     }

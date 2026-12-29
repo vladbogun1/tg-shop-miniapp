@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * Pictures of invoices and order screenshots for «Прочитать с ИИ» in the supply. Every admin of the supply may upload;
- * purchase data, so every admin sees only his own files. Kept 90 days (an open supply draft holds its own longer).
+ * purchase data, so every admin sees only his own files. Kept 90 days (an open supply holds its own longer).
  */
 @RestController
 @RequestMapping("/api/admin/ai/files")

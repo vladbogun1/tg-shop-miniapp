@@ -17,8 +17,6 @@ class BatchCatalogIT extends AbstractMysqlIT {
 
     @Autowired
     BatchCatalog batches;
-    @Autowired
-    CostingService costing;
 
     @Test
     void aFixedSupplyBringsItsLines_andAnOldPlanUnderItIsNotCountedTwice() {
@@ -29,7 +27,6 @@ class BatchCatalogIT extends AbstractMysqlIT {
 
         assertThat(coming(p)).containsExactly(batch);
         assertThat(batches.publicLines(p.getId())).hasSize(1);
-        assertThat(batches.goodsOf(batch)).hasSize(1);
     }
 
     @Test
@@ -39,7 +36,6 @@ class BatchCatalogIT extends AbstractMysqlIT {
         item(batch, p, 3, null, null, null);
 
         assertThat(coming(p)).containsExactly(batch);
-        assertThat(batches.goodsOf(batch)).hasSize(1);
     }
 
     @Test
@@ -84,7 +80,6 @@ class BatchCatalogIT extends AbstractMysqlIT {
         assertThat(batches.arrivedUnitsBetween(first, first.plusSeconds(60))).isEqualTo(4);
         assertThat(batches.arrivedUnitsBetween(second, second.plusSeconds(60))).isEqualTo(2);
         assertThat(batches.receiptsOf(batch)).hasSize(3);
-        assertThat(costing.money(batch).lines()).hasSize(3);
     }
 
     private List<Long> coming(Product p) {

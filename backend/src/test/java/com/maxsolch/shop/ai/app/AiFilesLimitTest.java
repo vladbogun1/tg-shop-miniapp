@@ -88,14 +88,14 @@ class AiFilesLimitTest {
 
     @Test
     void aTaskTakesOneToTenPictures() {
-        assertThatThrownBy(() -> files.attach(List.of(), 5L))
+        assertThatThrownBy(() -> files.attach(7L, List.of(), 5L))
                 .isInstanceOfSatisfying(DomainException.BadRequest.class,
                         e -> assertThat(e.errorCode()).isEqualTo(AiError.FILES_LIMIT));
         List<Long> eleven = new ArrayList<>();
         for (long i = 1; i <= 11; i++) {
             eleven.add(i);
         }
-        assertThatThrownBy(() -> files.attach(eleven, 5L)).isInstanceOfSatisfying(DomainException.BadRequest.class,
+        assertThatThrownBy(() -> files.attach(7L, eleven, 5L)).isInstanceOfSatisfying(DomainException.BadRequest.class,
                 e -> assertThat(e.errorCode()).isEqualTo(AiError.FILES_LIMIT));
     }
 

@@ -42,23 +42,11 @@ public class AdminPreorderController {
         this.shopZone = shopZone;
     }
 
-    @GetMapping("/batches/{id}/subscribers")
-    @Operation(summary = "Who waits for the lines of a batch")
-    public List<SubscriberDto> batchSubscribers(@PathVariable long id) {
-        return preorders.batchSubscribers(id);
-    }
-
     @GetMapping("/subscribers")
     @Operation(summary = "Who waits for a product (all variants, or one with variantId), live first")
     public List<SubscriberDto> productSubscribers(@RequestParam String productId,
                                                   @RequestParam(required = false) String variantId) {
         return preorders.productSubscribers(productId, variantId);
-    }
-
-    @GetMapping(value = "/batches/{id}/subscribers.csv", produces = "text/csv;charset=utf-8")
-    @Operation(summary = "The waiting list of a batch as CSV (UTF-8 with BOM, ';')")
-    public ResponseEntity<byte[]> batchSubscribersCsv(@PathVariable long id) {
-        return csv(preorders.exportBatchSubscribers(id), "batch-" + id + "-subscribers.csv");
     }
 
     @GetMapping(value = "/subscribers.csv", produces = "text/csv;charset=utf-8")

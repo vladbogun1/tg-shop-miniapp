@@ -1181,23 +1181,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/ai/supply-jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Read my uploaded pictures (1 to 10, ids from POST /files) with the AI: one task, low effort, no web search; the answer is the invoice json of the manual prompt. Any admin of the supply; the answer (purchase prices) is shown to the admin who started it and to admins with the finance right, the price of the task only to the latter. 409 AI_JOB_ACTIVE for the same set, 409 AI_FILES_GONE for expired pictures, 404 AI_FILE_NOT_FOUND for a foreign or used one; the same Idempotency-Key returns the first task */
-        post: operations["AdminAiSupplyController_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/ai/translation-batches": {
         parameters: {
             query?: never;
@@ -1710,163 +1693,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/costing/batches/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Batch money: purchase, rate, expenses, cost per unit and margin */
-        get: operations["AdminCostingController_money"];
-        /** Save currency, rate, allocation, «Все расходы внесены» and line prices / weights */
-        put: operations["AdminCostingController_saveMoney"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/batches/{id}/expenses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an expense to the batch (or to one line) */
-        post: operations["AdminCostingController_addExpense"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/batches/{id}/sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** P&L of the batch: spent, sold, profit, left on the shelf, days to sell out */
-        get: operations["AdminMarginController_sales"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/expense-files/{fileId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The bytes of an expense document (inline; «Финансы» only) */
-        get: operations["AdminCostingController_expenseFile"];
-        put?: never;
-        post?: never;
-        /** Remove an expense document */
-        delete: operations["AdminCostingController_deleteExpenseFile"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/expenses/{expenseId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit an expense */
-        put: operations["AdminCostingController_updateExpense"];
-        post?: never;
-        /** Delete an expense */
-        delete: operations["AdminCostingController_deleteExpense"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/expenses/{expenseId}/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Attach a document to an expense: a photo or a PDF (invoice, declaration, statement) */
-        post: operations["AdminCostingController_addExpenseFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/lots/{lotId}/cost": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Purchase + delivery per unit of an old-stock / hand-added lot; purchase null clears it */
-        put: operations["AdminLotSourcesController_setLotCost"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/nbu-rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The official NBU rate for a date (a hint; the admin may type his own) */
-        get: operations["AdminCostingController_nbuRate"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/opening": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Old stock without a known cost («Начальная себестоимость») */
-        get: operations["AdminCostingController_opening"];
-        /** Type the cost of the old stock of one product (variant); null clears it */
-        put: operations["AdminCostingController_setOpening"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/costing/orders/{orderId}": {
         parameters: {
             query?: never;
@@ -1895,23 +1721,6 @@ export interface paths {
         get: operations["AdminCostingController_product"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/costing/products/{productId}/lot-source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Units without a cost came from an arrived batch line, or get a typed purchase + delivery */
-        post: operations["AdminLotSourcesController_assign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3824,127 +3633,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/preorders/batches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Batches: filter open (default) | arrived | cancelled | all */
-        get: operations["AdminBatchController_list"];
-        put?: never;
-        /** New batch (ordered from a factory) */
-        post: operations["AdminBatchController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A batch with its lines and queues */
-        get: operations["AdminBatchController_get"];
-        /** Edit a batch: ETA, notes, lines (lines only before arrival) */
-        put: operations["AdminBatchController_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}/arrive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Приехала»: add stock, set prices, hand out holds; dryRun=true only previews */
-        post: operations["AdminBatchController_arrive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a batch; closeQueue=true also closes the queues of its lines */
-        post: operations["AdminBatchController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Move an open batch: ORDERED / IN_TRANSIT / CUSTOMS */
-        post: operations["AdminBatchController_status"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}/subscribers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Who waits for the lines of a batch */
-        get: operations["AdminPreorderController_batchSubscribers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/batches/{id}/subscribers.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The waiting list of a batch as CSV (UTF-8 with BOM, ';') */
-        get: operations["AdminPreorderController_batchSubscribersCsv"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/preorders/demand": {
         parameters: {
             query?: never;
@@ -4042,42 +3730,6 @@ export interface paths {
         post?: never;
         /** Remove a person from a queue (a held unit goes to the next one) */
         delete: operations["AdminPreorderController_removeSubscriber"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/suppliers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suppliers (factories) */
-        get: operations["AdminBatchController_suppliers"];
-        put?: never;
-        /** New supplier */
-        post: operations["AdminBatchController_createSupplier"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/preorders/suppliers/{supplierId}/aliases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Supplier memory: line text → product */
-        get: operations["AdminSupplierAliasController_aliases"];
-        /** Remember confirmed lines of a supplier (insert or overwrite) */
-        put: operations["AdminSupplierAliasController_save"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4797,23 +4449,6 @@ export interface paths {
         get: operations["AdminCatalogController_groups"];
         /** Replace the list of groups (409 GROUP_IN_USE when removing a used one) */
         put: operations["AdminCatalogController_putGroups"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/stock-arrivals/{productId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Arrived batch lines, people waiting and (with «Финансы») the last cost of each line */
-        get: operations["AdminStockArrivalController_options"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -6026,128 +5661,6 @@ export interface paths {
         put?: never;
         /** Take back what an event of the history did */
         post: operations["AdminSuppliesController_undo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Open supply drafts (own; all of them with the finance right) */
-        get: operations["AdminSupplyDraftController_list"];
-        put?: never;
-        /** Create a draft from invoice pictures and start the AI */
-        post: operations["AdminSupplyDraftController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/same-invoice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Drafts (open or accepted, of the last 90 days) that already have these invoice files uploaded again */
-        get: operations["AdminSupplyDraftController_sameInvoice"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A draft with its AI progress */
-        get: operations["AdminSupplyDraftController_get"];
-        /** Save the corrections of the check screen (409 DRAFT_CHANGED for an older version) */
-        put: operations["AdminSupplyDraftController_save"];
-        post?: never;
-        /** Delete a draft that did not become a batch */
-        delete: operations["AdminSupplyDraftController_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/{id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create the supplier, new products, the batch and the supplier memory */
-        post: operations["AdminSupplyDraftController_accept"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/{id}/reread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reread the invoice thoroughly and add the lines that bring the draft to its total */
-        post: operations["AdminSupplyDraftController_reread"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/{id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Read again / let the AI finish what is missing */
-        post: operations["AdminSupplyDraftController_retry"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/supply-drafts/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop the AI of a running draft */
-        post: operations["AdminSupplyDraftController_stop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9187,11 +8700,6 @@ export interface components {
             /** Format: int32 */
             running: number;
         };
-        AiAiSupplyJobsStart: {
-            fileIds?: number[];
-            prompt?: string;
-            promptVersion?: string;
-        };
         AiAiTaskListCounts: {
             /** Format: int64 */
             active: number;
@@ -9369,14 +8877,6 @@ export interface components {
             /** Format: int64 */
             stale: number;
         };
-        AliasDto: {
-            productId: string;
-            sourceKey: string;
-            variantId: string | null;
-        };
-        AliasesRequest: {
-            aliases?: components["schemas"]["AliasDto"][];
-        };
         AnalyticsChannelRow: {
             /** Format: int64 */
             aovMinor: number;
@@ -9475,51 +8975,6 @@ export interface components {
         ArchiveRequest: {
             reason?: string;
         };
-        ArriveLine: {
-            /** Format: int64 */
-            itemId?: number;
-            /** Format: int64 */
-            priceMinor?: number;
-            /** Format: int32 */
-            qtyArrived?: number;
-        };
-        ArriveLineResult: {
-            /** Format: int32 */
-            arrived: number;
-            /** Format: int32 */
-            freeAfter: number;
-            /** Format: int32 */
-            heldPeople: number;
-            /** Format: int32 */
-            heldQty: number;
-            /** Format: int64 */
-            itemId: number;
-            /** Format: int32 */
-            notifiedPeople: number;
-            /** Format: int64 */
-            priceMinor: number;
-            /** Format: int32 */
-            shortPeople: number;
-            /** Format: int32 */
-            stockAfter: number;
-            title: string;
-            variantName: string | null;
-        };
-        ArriveRequest: {
-            distribution?: string;
-            dryRun?: boolean;
-            /** Format: int32 */
-            holdHours?: number;
-            items?: components["schemas"]["ArriveLine"][];
-        };
-        ArriveResult: {
-            /** @enum {string} */
-            distribution: "QUEUE_HOLD" | "ALL_AT_ONCE";
-            dryRun: boolean;
-            /** Format: int32 */
-            holdHours: number;
-            lines: components["schemas"]["ArriveLineResult"][];
-        };
         AuditEntryDto: {
             action: string;
             /** Format: int64 */
@@ -9602,193 +9057,12 @@ export interface components {
             seed?: number;
             superCategories?: string[];
         };
-        BatchDto: {
-            /** Format: date-time */
-            arrivedAt: string | null;
-            cancelReason: string | null;
-            /** Format: date-time */
-            cancelledAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            createdBy: string | null;
-            currency: string | null;
-            /** @enum {string} */
-            distribution: "QUEUE_HOLD" | "ALL_AT_ONCE";
-            eta: components["schemas"]["EtaDto"];
-            /** Format: date */
-            etaFrom: string | null;
-            /** @enum {string} */
-            etaMode: "DATE" | "RANGE" | "APPROX" | "HIDDEN";
-            /** Format: date */
-            etaTo: string | null;
-            fxRate: number | null;
-            /** Format: int32 */
-            holdHours: number;
-            /** Format: int64 */
-            id: number;
-            /** Format: date-time */
-            inTransitAt: string | null;
-            items: components["schemas"]["ItemDto"][];
-            moneyVisible: boolean;
-            preorderOpen: boolean;
-            privateNote: string | null;
-            publicNote: string | null;
-            /** @enum {string} */
-            status: "ORDERED" | "IN_TRANSIT" | "CUSTOMS" | "ARRIVED" | "CANCELLED";
-            /** Format: int64 */
-            supplierId: number | null;
-            supplierName: string | null;
-            title: string;
-        };
-        BatchLineOptionDto: {
-            /** Format: date-time */
-            arrivedAt: string | null;
-            /** Format: int64 */
-            batchId: number;
-            /** Format: int64 */
-            batchItemId: number;
-            batchTitle: string;
-            /** Format: int64 */
-            costUnitMinor: number | null;
-            /** Format: int32 */
-            onLots: number;
-            preliminary: boolean;
-            /** Format: int32 */
-            qtyArrived: number;
-            variantId: string | null;
-            variantName: string | null;
-        };
-        BatchMoneyDto: {
-            /** @enum {string} */
-            allocation: "BY_VALUE" | "BY_QTY" | "BY_WEIGHT" | "MANUAL";
-            /** Format: int64 */
-            batchId: number;
-            costsFinal: boolean;
-            currency: string;
-            expenses: components["schemas"]["ExpenseDto"][];
-            /** Format: int64 */
-            expensesMinor: number;
-            /** Format: double */
-            expensesPct: number | null;
-            fxRate: number | null;
-            lines: components["schemas"]["MoneyLineDto"][];
-            preliminary: boolean;
-            problems: string[];
-            /** Format: int64 */
-            purchaseMinor: number;
-            status: string;
-            title: string;
-            /** Format: int64 */
-            totalMinor: number;
-            /** Format: int64 */
-            unassignedMinor: number;
-        };
-        BatchRequest: {
-            currency?: string;
-            distribution?: string;
-            /** Format: date */
-            etaFrom?: string;
-            etaMode?: string;
-            /** Format: date */
-            etaTo?: string;
-            fxRate?: number;
-            /** Format: int32 */
-            holdHours?: number;
-            items?: components["schemas"]["ItemRequest"][];
-            preorderOpen?: boolean;
-            privateNote?: string;
-            publicNote?: string;
-            /** Format: int64 */
-            supplierId?: number;
-            title?: string;
-        };
         BatchResult: {
             error: string;
             ok: boolean;
             orderId: string;
             shortId: string;
             ttn: string;
-        };
-        BatchSalesDto: {
-            /** Format: int32 */
-            arrived: number;
-            /** Format: date-time */
-            arrivedAt: string | null;
-            /** Format: int64 */
-            batchId: number;
-            /** Format: int64 */
-            costOfSoldMinor: number;
-            /** Format: int32 */
-            daysToSellOut: number | null;
-            /** Format: int32 */
-            left: number;
-            /** Format: int64 */
-            leftValueMinor: number;
-            lines: components["schemas"]["BatchSalesLineDto"][];
-            /** Format: double */
-            marginPct: number | null;
-            preliminary: boolean;
-            /** Format: int64 */
-            profitMinor: number;
-            /** Format: int32 */
-            reserved: number;
-            /** Format: int64 */
-            revenueMinor: number;
-            /** Format: int32 */
-            sold: number;
-            /** Format: date-time */
-            soldOutAt: string | null;
-            /** Format: int64 */
-            spentMinor: number;
-        };
-        BatchSalesLineDto: {
-            /** Format: int32 */
-            arrived: number;
-            /** Format: int64 */
-            costMinor: number;
-            /** Format: int64 */
-            costUnitMinor: number | null;
-            /** Format: int64 */
-            itemId: number;
-            /** Format: int32 */
-            left: number;
-            /** Format: int64 */
-            profitMinor: number;
-            /** Format: int32 */
-            reserved: number;
-            /** Format: int64 */
-            revenueMinor: number;
-            /** Format: int32 */
-            sold: number;
-            title: string;
-            variantName: string | null;
-        };
-        BatchSummaryDto: {
-            /** Format: date-time */
-            arrivedAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date */
-            etaFrom: string | null;
-            /** @enum {string} */
-            etaMode: "DATE" | "RANGE" | "APPROX" | "HIDDEN";
-            /** Format: date */
-            etaTo: string | null;
-            /** Format: int64 */
-            id: number;
-            /** Format: int32 */
-            itemsCount: number;
-            preorderOpen: boolean;
-            /** Format: int32 */
-            qtyOrdered: number;
-            /** @enum {string} */
-            status: "ORDERED" | "IN_TRANSIT" | "CUSTOMS" | "ARRIVED" | "CANCELLED";
-            supplierName: string | null;
-            title: string;
-            /** Format: int64 */
-            waitingPeople: number;
-            /** Format: int64 */
-            waitingQty: number;
         };
         Begun: {
             /** Format: int64 */
@@ -9981,10 +9255,6 @@ export interface components {
         CancelOrderRequest: {
             reason?: string;
         };
-        CancelRequest: {
-            closeQueue?: boolean;
-            reason?: string;
-        };
         CancelReturnRequest: {
             money?: string;
             note?: string;
@@ -9998,34 +9268,6 @@ export interface components {
             title?: string;
             translations?: {
                 [key: string]: components["schemas"]["CardTranslation"];
-            };
-        };
-        CardDraft: {
-            brand: string;
-            categoryId: string;
-            categorySlug: string;
-            conditionNote: {
-                [key: string]: string;
-            };
-            confidence: {
-                [key: string]: number;
-            };
-            description: {
-                [key: string]: string;
-            };
-            fieldSources: {
-                [key: string]: string;
-            };
-            notes: string;
-            /** Format: int32 */
-            overall: number;
-            photos: string[];
-            sources: string[];
-            specs: {
-                [key: string]: unknown;
-            };
-            title: {
-                [key: string]: string;
             };
         };
         CardExportItem: {
@@ -10921,63 +10163,6 @@ export interface components {
             totalMinor: number;
             trackingNumber: string | null;
         };
-        DraftAcceptRequest: {
-            /** Format: int64 */
-            version?: number;
-        };
-        DraftAcceptResult: {
-            /** Format: int64 */
-            batchId: number;
-            /** Format: int32 */
-            newProducts: number;
-        };
-        DraftCreateRequest: {
-            fileIds?: number[];
-        };
-        DraftDto: {
-            /** Format: int64 */
-            batchId: number | null;
-            cards: {
-                [key: string]: components["schemas"]["CardDraft"];
-            };
-            /** Format: int64 */
-            costMinor: number | null;
-            /** Format: date-time */
-            createdAt: string;
-            currency: string | null;
-            doc: components["schemas"]["ExtractedDoc"] | null;
-            docNotes: string[];
-            /** Format: int32 */
-            etaWeeks: number;
-            failure: string | null;
-            fxRate: number | null;
-            /** Format: int64 */
-            id: number;
-            jobs: components["schemas"]["DraftJobView"][];
-            lineNotes: {
-                [key: string]: string;
-            };
-            preorderOpen: boolean;
-            prices: {
-                [key: string]: number;
-            };
-            /** Format: date-time */
-            readyAt: string | null;
-            rows: components["schemas"]["ReviewRow"][];
-            /** @enum {string} */
-            status: "RUNNING" | "READY" | "FAILED" | "ACCEPTED";
-            /** @enum {string} */
-            step: "READ" | "MATCH" | "CARDS" | "DONE";
-            stopped: boolean;
-            sum: components["schemas"]["DraftSumInfo"];
-            /** Format: int64 */
-            supplierId: number | null;
-            supplierName: string | null;
-            title: string | null;
-            /** Format: int64 */
-            version: number;
-            warnings: string[];
-        };
         DraftItemDto: {
             active: boolean;
             category: string | null;
@@ -11001,70 +10186,6 @@ export interface components {
             title: string;
             /** Format: int32 */
             weight: number;
-        };
-        DraftJobView: {
-            /** Format: int64 */
-            costMinor: number | null;
-            error: string | null;
-            /** Format: int64 */
-            jobId: number;
-            key: string | null;
-            /** @enum {string} */
-            kind: "READ" | "VERIFY" | "MATCH" | "CARD";
-            label: string;
-            status: string;
-            step: string | null;
-        };
-        DraftSaveRequest: {
-            addLines?: components["schemas"]["ManualLine"][];
-            currency?: string;
-            decisions?: {
-                [key: string]: components["schemas"]["LineDecision"];
-            };
-            descriptions?: {
-                [key: string]: string;
-            };
-            /** Format: int32 */
-            etaWeeks?: number;
-            fxRate?: number;
-            preorderOpen?: boolean;
-            prices?: {
-                [key: string]: number;
-            };
-            removeLines?: string[];
-            /** Format: int64 */
-            supplierId?: number;
-            supplierName?: string;
-            title?: string;
-            /** Format: int64 */
-            version?: number;
-        };
-        DraftSumInfo: {
-            removedRepeats: string[];
-            /** Format: int32 */
-            rereads: number;
-        };
-        DraftSummary: {
-            /** Format: date-time */
-            createdAt: string;
-            failure: string | null;
-            /** Format: int64 */
-            id: number;
-            /** Format: int32 */
-            lines: number;
-            /** Format: int32 */
-            newProducts: number;
-            /** Format: int32 */
-            open: number;
-            /** Format: date-time */
-            readyAt: string | null;
-            /** @enum {string} */
-            status: "RUNNING" | "READY" | "FAILED" | "ACCEPTED";
-            /** @enum {string} */
-            step: "READ" | "MATCH" | "CARDS" | "DONE";
-            title: string | null;
-            /** Format: date-time */
-            updatedAt: string;
         };
         Dto: {
             /** Format: int32 */
@@ -11178,49 +10299,6 @@ export interface components {
             returned?: components["schemas"]["ReturnsReturnWizardRequestWizardLine"][];
             targetStatus?: string;
         };
-        ExpenseDto: {
-            /** Format: int64 */
-            amountMinor: number;
-            /** Format: int64 */
-            amountUahMinor: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdBy: string | null;
-            currency: string;
-            files: components["schemas"]["ExpenseFileDto"][];
-            fxRate: number | null;
-            /** Format: int64 */
-            id: number;
-            /** Format: int64 */
-            itemId: number | null;
-            /** @enum {string} */
-            kind: "FREIGHT" | "CUSTOMS" | "BROKER" | "DOMESTIC" | "BANK" | "OTHER";
-            note: string | null;
-            /** Format: date */
-            spentOn: string | null;
-        };
-        ExpenseFileDto: {
-            contentType: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: int64 */
-            id: number;
-            name: string;
-            /** Format: int64 */
-            sizeBytes: number;
-        };
-        ExpenseRequest: {
-            /** Format: int64 */
-            amountMinor?: number;
-            currency?: string;
-            fxRate?: number;
-            /** Format: int64 */
-            itemId?: number;
-            kind?: string;
-            note?: string;
-            /** Format: date */
-            spentOn?: string;
-        };
         ExportItem: {
             builtinAi: boolean;
             entityId: string;
@@ -11235,16 +10313,6 @@ export interface components {
             sourceHash: string;
             status: string;
             text: string;
-        };
-        ExtractedDoc: {
-            currency: string;
-            docDate: string;
-            docNo: string;
-            lines: components["schemas"]["SourceLine"][];
-            supplier: string;
-            title: string;
-            /** Format: double */
-            total: number;
         };
         FacetBucketDto: {
             id: string;
@@ -11691,45 +10759,12 @@ export interface components {
             message: string;
             reason: string;
         };
-        ItemDto: {
-            /** Format: int64 */
-            id: number;
-            imageUrl: string | null;
-            /** Format: int64 */
-            priceMinor: number;
-            productId: string;
-            /** Format: int32 */
-            qtyArrived: number | null;
-            /** Format: int32 */
-            qtyOrdered: number;
-            /** Format: int32 */
-            stock: number;
-            title: string;
-            /** Format: int64 */
-            unitPriceFx: number | null;
-            variantId: string | null;
-            variantName: string | null;
-            /** Format: int64 */
-            waitingPeople: number;
-            /** Format: int64 */
-            waitingQty: number;
-        };
         ItemHistoryDto: {
             groups: components["schemas"]["GroupDto"][];
             /** Format: int64 */
             initialTotalMinor: number | null;
             recentlyAddedIds: number[];
             returns: components["schemas"]["ReturnedDto"][];
-        };
-        ItemRequest: {
-            /** Format: int64 */
-            id?: number;
-            productId?: string;
-            /** Format: int32 */
-            qtyOrdered?: number;
-            /** Format: int64 */
-            unitPriceFx?: number;
-            variantId?: string;
         };
         Journal: {
             /** Format: int32 */
@@ -11792,14 +10827,6 @@ export interface components {
             count: number;
             language: string;
         };
-        /** @description Empty without «Финансы» */
-        LastCostDto: {
-            /** Format: int64 */
-            extraMinor: number | null;
-            /** Format: int64 */
-            purchaseMinor: number;
-            variantId: string | null;
-        };
         LastLogin: {
             /** Format: date-time */
             at: string;
@@ -11820,13 +10847,6 @@ export interface components {
             maxUnpaidOrders: number;
             /** Format: int32 */
             orderCooldownSec: number;
-        };
-        LineDecision: {
-            by: string;
-            draft: components["schemas"]["NewProductDraft"];
-            kind: string;
-            productId: string;
-            variantId: string;
         };
         LineDto: {
             eta: components["schemas"]["EtaDto"];
@@ -11870,12 +10890,6 @@ export interface components {
             result: string;
             secondFactor: string;
         };
-        LotCostRequest: {
-            /** Format: int64 */
-            extraMinor?: number;
-            /** Format: int64 */
-            purchaseMinor?: number;
-        };
         LotDto: {
             /** Format: date-time */
             arrivedAt: string | null;
@@ -11907,20 +10921,6 @@ export interface components {
             unitPriceFx: number | null;
             variantId: string | null;
             variantName: string | null;
-        };
-        LotSourceRequest: {
-            /** Format: int64 */
-            batchItemId?: number;
-            /** Format: int64 */
-            extraMinor?: number;
-            note?: string;
-            /** Format: int64 */
-            purchaseMinor?: number;
-            /** Format: int32 */
-            qty?: number;
-            /** @enum {string} */
-            source?: "BATCH" | "PRICE" | "OLD";
-            variantId?: string;
         };
         LowMarginBrandDto: {
             name: string;
@@ -12029,14 +11029,6 @@ export interface components {
         };
         ManualDraft: {
             draft?: string;
-        };
-        ManualLine: {
-            /** Format: int32 */
-            qty?: number;
-            text?: string;
-            /** Format: double */
-            unitPrice?: number;
-            variant?: string;
         };
         MarginReportDto: {
             byBatch: components["schemas"]["MarginRowDto"][];
@@ -12161,53 +11153,6 @@ export interface components {
             /** Format: int64 */
             spentMinor: number;
         };
-        MoneyLineDto: {
-            /** Format: int64 */
-            costUnitMinor: number | null;
-            /** Format: int64 */
-            extraLineMinor: number;
-            /** Format: int64 */
-            extraUnitMinor: number;
-            imageUrl: string | null;
-            /** Format: int64 */
-            itemId: number;
-            /** Format: int64 */
-            manualExtraMinor: number | null;
-            /** Format: double */
-            marginPct: number | null;
-            /** Format: int64 */
-            marginUnitMinor: number | null;
-            /** Format: int64 */
-            priceMinor: number;
-            productId: string;
-            /** Format: int64 */
-            purchaseLineMinor: number | null;
-            /** Format: int64 */
-            purchaseUnitMinor: number | null;
-            /** Format: int32 */
-            qty: number;
-            /** Format: int32 */
-            qtyArrived: number | null;
-            /** Format: int32 */
-            qtyOrdered: number;
-            title: string;
-            /** Format: int64 */
-            unitPriceFx: number | null;
-            variantId: string | null;
-            variantName: string | null;
-            /** Format: int32 */
-            weightG: number | null;
-        };
-        MoneyLineRequest: {
-            /** Format: int64 */
-            itemId?: number;
-            /** Format: int64 */
-            manualExtraMinor?: number;
-            /** Format: int64 */
-            unitPriceFx?: number;
-            /** Format: int32 */
-            weightG?: number;
-        };
         MoneyNow: {
             /** Format: int64 */
             awaitingPaymentConfirm: number;
@@ -12221,13 +11166,6 @@ export interface components {
             codInTransitOrders: number;
             /** Format: int64 */
             refundedMinor: number;
-        };
-        MoneyRequest: {
-            allocation?: string;
-            costsFinal?: boolean;
-            currency?: string;
-            fxRate?: number;
-            lines?: components["schemas"]["MoneyLineRequest"][];
         };
         MonobankStatusDto: {
             enabled: boolean;
@@ -12344,13 +11282,6 @@ export interface components {
             key?: string;
             name?: string;
         };
-        NewProductDraft: {
-            brand: string;
-            categoryId: string;
-            source: string;
-            title: string;
-            variant: string;
-        };
         NoEdits: {
             /** Format: int32 */
             cardsPercent: number;
@@ -12464,26 +11395,6 @@ export interface components {
         };
         OpenRequest: {
             code: string;
-        };
-        OpeningRequest: {
-            productId?: string;
-            /** Format: int64 */
-            unitCostMinor?: number;
-            variantId?: string;
-        };
-        OpeningRowDto: {
-            archived: boolean;
-            imageUrl: string | null;
-            /** Format: int64 */
-            priceMinor: number;
-            productId: string;
-            title: string;
-            /** Format: int64 */
-            unitCostMinor: number | null;
-            /** Format: int32 */
-            units: number;
-            variantId: string | null;
-            variantName: string | null;
         };
         Operations: {
             approvedNotShipped: components["schemas"]["AnalyticsViolation"][];
@@ -13077,13 +11988,6 @@ export interface components {
             unpaid: boolean;
             warnings: string[];
         };
-        ProcurementCandidate: {
-            ai: boolean;
-            productId: string;
-            /** Format: double */
-            score: number;
-            variantId: string;
-        };
         ProcurementQuestionChoice: {
             label: string;
             value: string;
@@ -13102,7 +12006,6 @@ export interface components {
             subjectVersion?: string;
         };
         ProductCostDto: {
-            batchLines: components["schemas"]["BatchLineOptionDto"][];
             /** Format: int64 */
             currentCostMinor: number | null;
             currentPreliminary: boolean | null;
@@ -13382,12 +12285,6 @@ export interface components {
             lowMinor: number;
             /** Format: int64 */
             totalMinor: number;
-        };
-        RateDto: {
-            currency: string;
-            /** Format: date */
-            date: string;
-            rate: number;
         };
         ReadingCommand: {
             /** @enum {string} */
@@ -13751,11 +12648,6 @@ export interface components {
             id: number;
             key: string;
         };
-        ReviewRow: {
-            candidates: components["schemas"]["ProcurementCandidate"][];
-            decision: components["schemas"]["LineDecision"];
-            line: components["schemas"]["SourceLine"];
-        };
         ReviewSummary: {
             /** Format: double */
             avg: number | null;
@@ -13768,17 +12660,6 @@ export interface components {
             reserveMinor?: number;
             /** @enum {string} */
             rule: "FIXED" | "TURNOVER";
-        };
-        SameInvoice: {
-            /** Format: int64 */
-            batchId: number | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: int64 */
-            id: number;
-            /** @enum {string} */
-            status: "RUNNING" | "READY" | "FAILED" | "ACCEPTED";
-            title: string | null;
         };
         SchemeRow: {
             /** Format: int64 */
@@ -14101,22 +12982,6 @@ export interface components {
             /** Format: int32 */
             updated: number;
         };
-        SourceLine: {
-            brand: string;
-            color: string;
-            en: string;
-            id: string;
-            /** Format: double */
-            lineTotal: number;
-            model: string;
-            notes: string;
-            /** Format: int32 */
-            qty: number;
-            text: string;
-            /** Format: double */
-            unitPrice: number;
-            variant: string;
-        };
         SourceRef: {
             entityId?: string;
             entityType?: string;
@@ -14230,9 +13095,6 @@ export interface components {
             };
             texts: components["schemas"]["TextCounts"];
         };
-        StatusRequest: {
-            status?: string;
-        };
         StatusResponse: {
             status: string;
         };
@@ -14245,16 +13107,6 @@ export interface components {
             period: components["schemas"]["PeriodInfo"];
             reorder: components["schemas"]["Reorder"];
             topProducts: components["schemas"]["TopProduct"][];
-        };
-        StockArrivalOptionsDto: {
-            batchLines: components["schemas"]["BatchLineOptionDto"][];
-            /** @description Empty without «Финансы» */
-            lastCosts: components["schemas"]["LastCostDto"][];
-            showCost: boolean;
-            /** Format: int32 */
-            waitingPeople: number;
-            /** Format: int32 */
-            waitingUnits: number;
         };
         StockKpis: {
             /** Format: double */
@@ -14338,19 +13190,9 @@ export interface components {
             note: string;
             stamp: string;
         };
-        SupplierDto: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            note: string | null;
-        };
         SupplierEdit: {
             archived?: boolean;
             expectedStamp?: string;
-            name?: string;
-            note?: string;
-        };
-        SupplierRequest: {
             name?: string;
             note?: string;
         };
@@ -17772,32 +16614,6 @@ export interface operations {
             };
         };
     };
-    AdminAiSupplyController_start: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiAiSupplyJobsStart"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiJobDto"];
-                };
-            };
-        };
-    };
     AdminTranslationAiController_start: {
         parameters: {
             query?: never;
@@ -18615,316 +17431,6 @@ export interface operations {
             };
         };
     };
-    AdminCostingController_money: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_saveMoney: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoneyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_addExpense: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminMarginController_sales: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchSalesDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_expenseFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fileId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    AdminCostingController_deleteExpenseFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fileId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_updateExpense: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expenseId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_deleteExpense: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expenseId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_addExpenseFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expenseId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchMoneyDto"];
-                };
-            };
-        };
-    };
-    AdminLotSourcesController_setLotCost: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                lotId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LotCostRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProductCostDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_nbuRate: {
-        parameters: {
-            query: {
-                currency: string;
-                date?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RateDto"];
-                };
-            };
-        };
-    };
-    AdminCostingController_opening: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OpeningRowDto"][];
-                };
-            };
-        };
-    };
-    AdminCostingController_setOpening: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OpeningRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OpeningRowDto"][];
-                };
-            };
-        };
-    };
     AdminMarginController_order: {
         parameters: {
             query?: never;
@@ -18957,32 +17463,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProductCostDto"];
-                };
-            };
-        };
-    };
-    AdminLotSourcesController_assign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                productId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LotSourceRequest"];
-            };
-        };
         responses: {
             /** @description OK */
             200: {
@@ -22062,222 +20542,6 @@ export interface operations {
             };
         };
     };
-    AdminBatchController_list: {
-        parameters: {
-            query?: {
-                filter?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchSummaryDto"][];
-                };
-            };
-        };
-    };
-    AdminBatchController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchDto"];
-                };
-            };
-        };
-    };
-    AdminBatchController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchDto"];
-                };
-            };
-        };
-    };
-    AdminBatchController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchDto"];
-                };
-            };
-        };
-    };
-    AdminBatchController_arrive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ArriveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ArriveResult"];
-                };
-            };
-        };
-    };
-    AdminBatchController_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CancelRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchDto"];
-                };
-            };
-        };
-    };
-    AdminBatchController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StatusRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchDto"];
-                };
-            };
-        };
-    };
-    AdminPreorderController_batchSubscribers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SubscriberDto"][];
-                };
-            };
-        };
-    };
-    AdminPreorderController_batchSubscribersCsv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/csv;charset=utf-8": string;
-                };
-            };
-        };
-    };
     AdminPreorderController_demand: {
         parameters: {
             query?: never;
@@ -22408,98 +20672,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    AdminBatchController_suppliers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupplierDto"][];
-                };
-            };
-        };
-    };
-    AdminBatchController_createSupplier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupplierDto"];
-                };
-            };
-        };
-    };
-    AdminSupplierAliasController_aliases: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                supplierId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AliasDto"][];
-                };
-            };
-        };
-    };
-    AdminSupplierAliasController_save: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                supplierId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AliasesRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AliasDto"][];
-                };
             };
         };
     };
@@ -23685,28 +21857,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminSpecGroupDto"][];
-                };
-            };
-        };
-    };
-    AdminStockArrivalController_options: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                productId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["StockArrivalOptionsDto"];
                 };
             };
         };
@@ -25721,232 +23871,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyMutation"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftSummary"][];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_sameInvoice: {
-        parameters: {
-            query: {
-                fileIds: number[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SameInvoice"][];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_save: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftSaveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AdminSupplyDraftController_accept: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftAcceptRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftAcceptResult"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_reread: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_retry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
-                };
-            };
-        };
-    };
-    AdminSupplyDraftController_stop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DraftDto"];
                 };
             };
         };

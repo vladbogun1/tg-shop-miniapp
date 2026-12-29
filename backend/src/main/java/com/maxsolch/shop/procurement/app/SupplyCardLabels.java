@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Names of the card tasks in «ИИ-задачи → История»: «Поставка №12 · карточка». */
+/** Names of the card tasks in «ИИ-задачи → История»: «Поставка №12». */
 @Component
 class SupplyCardLabels implements SubjectLabels {
 
@@ -26,7 +26,7 @@ class SupplyCardLabels implements SubjectLabels {
         for (String s : subjectIds) {
             Matcher m = ID.matcher(s);
             if (m.matches()) {
-                out.put(s, "Поставка №" + m.group(1) + " · карточка");
+                out.put(s, "Поставка №" + m.group(1));
             }
         }
         return out;

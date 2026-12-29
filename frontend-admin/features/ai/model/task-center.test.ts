@@ -32,19 +32,26 @@ describe("центр задач", () => {
     expect(reviewHref(job({ feature: "TRANSLATION" }))).toBeNull();
   });
 
-  it("задачи поставки решаются в поставке: без ревью карточки, со ссылкой на черновик", () => {
-    const card = { feature: "CARD" as const, subjectType: "SUPPLY_DRAFT", subjectId: "d12-c-L3" };
+  it("задачи поставки проверяют в поставке: без ревью карточки, со ссылкой на неё", () => {
+    const card = { feature: "CARD" as const, subjectType: "SUPPLY_CARD", subjectId: "s12-p0a1b2c3d" };
     expect(reviewHref(job(card))).toBeNull();
-    const waiting = taskRowView(row(card, "Черновик поставки №12 · Грипсы · карточка «Грипсы X»"), NOW);
-    expect(waiting.title).toBe("Черновик поставки №12 · Грипсы · карточка «Грипсы X»");
-    expect(waiting.stateLabel).toBe("Ждёт решения в поставке");
-    expect(waiting.tone).not.toBe("accent");
-    expect(waiting.open).toEqual({ href: "/preorders/drafts/12", label: "Открыть черновик" });
-    expect(taskRowView(row({ ...card, outcome: "REJECTED" }), NOW).open).toBeNull();
-    const manual = taskRowView(row({ feature: "SUPPLY_MATCH", subjectType: "SUPPLY_FILES", subjectId: "mabc" }), NOW);
-    expect(manual.stateLabel).toBe("Ждёт решения в поставке");
-    expect(manual.open).toBeNull();
+    const done = taskRowView(row(card, "Поставка №12"), NOW);
+    expect(done.title).toBe("Карточка · Поставка №12");
+    expect(done.stateLabel).toBe("Готово, смотрите в поставке");
+    expect(done.tone).not.toBe("accent");
+    expect(done.open).toEqual({ href: "/supplies/12", label: "Открыть поставку" });
+    const read = taskRowView(row({ feature: "SUPPLY_EXTRACT", subjectType: "SUPPLY_V4", subjectId: "abc" }, undefined), NOW);
+    expect(read.stateLabel).toBe("Готово, смотрите в поставке");
+    expect(read.open).toBeNull();
     expect(taskRowView(row(), NOW).open).toEqual({ href: "/cards/ai-review/5", label: "Открыть проверку" });
+  });
+
+  it("задачи прежнего раздела поставок остались в истории с названием и ссылкой", () => {
+    const former = { feature: "CARD" as const, subjectType: "SUPPLY_DRAFT", subjectId: "d12-c-L3" };
+    const nameless = { ...row(former), subjectLabel: null } as unknown as AiTaskRow;
+    expect(taskTitle(nameless)).toBe("Карточка · Черновик поставки №12");
+    expect(taskRowView(nameless, NOW).open).toEqual({ href: "/preorders/drafts/12", label: "Открыть поставку" });
+    expect(taskRowView(row({ ...former, outcome: "REJECTED" }), NOW).open).toBeNull();
   });
 
   it("ждущий больше двух недель помечен «может устареть»", () => {

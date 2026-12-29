@@ -75,14 +75,7 @@ public class PreorderQueueAdmin {
         this.shopZone = shopZone;
     }
 
-    /** Everybody queued for the lines of a batch, live first, in line order. */
-    @Transactional(readOnly = true)
-    public List<SubscriberDto> subscribersOfBatch(long id) {
-        batches.require(id);
-        return waitingFor(batches.goodsOf(id));
-    }
-
-    /** The same for a supply, or for one of its lines. */
+    /** Everybody queued for the goods of a supply, or of one of its lines: live first, in line order. */
     @Transactional(readOnly = true)
     public List<SubscriberDto> subscribersOfSupply(long id, Long lineId) {
         return waitingFor(batches.goodsOfSupply(id, lineId));

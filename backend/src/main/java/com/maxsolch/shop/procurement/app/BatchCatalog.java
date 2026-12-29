@@ -1,7 +1,6 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.platform.error.DomainException;
-import com.maxsolch.shop.procurement.domain.ProcurementError;
 import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
@@ -54,25 +53,9 @@ public class BatchCatalog {
         return batches.findById(id);
     }
 
-    public PreorderBatch require(long id) {
-        return batches.findById(id).orElseThrow(() -> new DomainException.NotFound(ProcurementError.BATCH_NOT_FOUND_BY_ID, String.valueOf(id)));
-    }
-
     /** What came with a batch, as the money sees it (a plan carried over from the old screen is not an arrival). */
     public List<PreorderBatchItem> receiptsOf(long batchId) {
         return items.findByBatchIdOrderByIdAsc(batchId).stream().filter(i -> !i.plan()).toList();
-    }
-
-    /** What was ordered in a batch, whether it came or not. */
-    public List<Goods> goodsOf(long batchId) {
-        Optional<Supply> supply = supplies.findByBatchId(batchId);
-        if (supply.isEmpty()) {
-            return items.findByBatchIdOrderByIdAsc(batchId).stream()
-                    .map(i -> new Goods(i.getProductId(), i.getVariantId())).toList();
-        }
-        return supplyLines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(supply.get().getId()).stream()
-                .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null)
-                .map(l -> new Goods(l.getProductId(), l.getVariantId())).toList();
     }
 
     /** The goods chosen for a supply, also before it is fixed. @param lineId null — all of them */

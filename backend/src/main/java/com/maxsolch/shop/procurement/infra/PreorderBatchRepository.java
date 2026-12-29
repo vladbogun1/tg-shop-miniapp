@@ -7,8 +7,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
 
 public interface PreorderBatchRepository extends JpaRepository<PreorderBatch, Long> {
@@ -17,8 +15,4 @@ public interface PreorderBatchRepository extends JpaRepository<PreorderBatch, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from PreorderBatch b where b.id = :id")
     Optional<PreorderBatch> findForUpdate(@Param("id") Long id);
-
-    List<PreorderBatch> findByStatusInOrderByCreatedAtDesc(Collection<PreorderBatch.Status> statuses);
-
-    List<PreorderBatch> findAllByOrderByCreatedAtDesc();
 }

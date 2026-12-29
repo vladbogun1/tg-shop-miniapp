@@ -42,7 +42,7 @@ export interface TaskRowView {
   tone: AiTone;
   /** Ждёт проверки дольше двух недель: показываем «может устареть». */
   stale: boolean;
-  /** Куда вести: в ревью карточки, если результат ждёт проверки, или в черновик поставки. */
+  /** Куда вести: в ревью карточки, если результат ждёт проверки, или в поставку. */
   open: { href: string; label: string } | null;
   /** Сумма в копейках: только у финансиста, у остальных поля нет. */
   costMinor: number | null;
@@ -52,26 +52,42 @@ export interface TaskRowView {
 }
 
 /**
- * Объекты, чьи задачи решаются на своём экране, а не во «Проверить»: черновик поставки и накладная ручного пути
- * (OwnScreen.java). Решение ставит сама поставка: «Принять» — применено, «Удалить» — отклонено.
+ * Объекты, чьи задачи решаются на своём экране, а не во «Проверить»: чтение скринов и карточки поставки, а в старой
+ * истории — черновик и накладная прежнего раздела (OwnScreen.java).
  */
-const OWN_SCREEN = new Set(["SUPPLY_DRAFT", "SUPPLY_FILES"]);
+const OWN_SCREEN = new Set(["SUPPLY_V4", "SUPPLY_CARD", "SUPPLY_DRAFT", "SUPPLY_FILES"]);
 
 export function isOwnScreen(job: Pick<AiJob, "subjectType">): boolean {
   return OWN_SCREEN.has(job.subjectType);
 }
 
-/** Черновик поставки, к которому относится задача (d12-read, d12-c-L3 → /preorders/drafts/12). */
-export function draftHref(job: Pick<AiJob, "subjectType" | "subjectId">): string | null {
-  const m = job.subjectType === "SUPPLY_DRAFT" ? /^d(\d+)-/.exec(job.subjectId ?? "") : null;
-  return m ? `/preorders/drafts/${m[1]}` : null;
+type Subject = Pick<AiJob, "subjectType" | "subjectId">;
+
+function subjectNumber(job: Subject, type: string, id: RegExp): string | null {
+  return job.subjectType === type ? (id.exec(job.subjectId ?? "")?.[1] ?? null) : null;
+}
+
+/** Черновик прежнего раздела: d12-read, d12-c-L3 → 12. */
+const formerDraftId = (job: Subject) => subjectNumber(job, "SUPPLY_DRAFT", /^d(\d+)-/);
+
+/** Экран поставки, к которой относится задача; старый адрес черновика сам ведёт в перенесённую поставку. */
+export function supplyHref(job: Subject): string | null {
+  const supply = subjectNumber(job, "SUPPLY_CARD", /^s(\d+)-/);
+  if (supply) return `/supplies/${supply}`;
+  const draft = formerDraftId(job);
+  return draft ? `/preorders/drafts/${draft}` : null;
+}
+
+/** Задачи прежнего раздела «Поставки»: сервер их объекты уже не называет. */
+function formerDraftLabel(job: Subject): string | null {
+  const id = formerDraftId(job);
+  return id ? `Черновик поставки №${id}` : null;
 }
 
 export function taskTitle(row: Pick<AiTaskRow, "job" | "subjectLabel">): string {
-  // подпись задачи черновика уже говорит, что за шаг: «Черновик поставки №12 · … · сопоставление»
-  if (row.job.subjectType === "SUPPLY_DRAFT" && row.subjectLabel) return row.subjectLabel;
+  const label = row.subjectLabel ?? formerDraftLabel(row.job);
   const what = featureLabel(row.job.feature);
-  return row.subjectLabel ? `${what} · ${row.subjectLabel}` : what;
+  return label ? `${what} · ${label}` : what;
 }
 
 /** Ревью есть только у карточки товара с готовым ответом, который ещё не применили и не отклонили. */
@@ -79,28 +95,28 @@ export function reviewHref(job: Pick<AiJob, "id" | "feature" | "status" | "outco
   return job.feature === "CARD" && !isOwnScreen(job) && reviewState(job) === "review" ? `/cards/ai-review/${job.id}` : null;
 }
 
-/** Кнопка в строке: проверка карточки или черновик поставки (удалённого черновика нет — без ссылки). */
+/** Кнопка в строке: проверка карточки или поставка (удалённого черновика нет — без ссылки). */
 function openOf(job: AiJob, state: ReviewState): TaskRowView["open"] {
   const review = reviewHref(job);
   if (review) return { href: review, label: "Открыть проверку" };
-  const draft = state === "rejected" ? null : draftHref(job);
-  return draft ? { href: draft, label: "Открыть черновик" } : null;
+  const supply = state === "rejected" ? null : supplyHref(job);
+  return supply ? { href: supply, label: "Открыть поставку" } : null;
 }
 
-/** Готовый результат задачи поставки ждёт не «Проверить», а решения в самой поставке. */
-const OWN_SCREEN_WAITING = "Ждёт решения в поставке";
+/** Готовый результат задачи поставки проверяют в самой поставке, и о решении она сюда не сообщает. */
+const OWN_SCREEN_DONE = "Готово, смотрите в поставке";
 
 export function taskRowView(row: AiTaskRow, nowMs: number): TaskRowView {
   const state = reviewState(row.job);
-  const waitsForSupply = state === "review" && isOwnScreen(row.job);
+  const inSupply = state === "review" && isOwnScreen(row.job);
   return {
     id: row.job.id,
     title: taskTitle(row),
     admin: row.adminName,
     state,
-    stateLabel: waitsForSupply ? OWN_SCREEN_WAITING : reviewStateLabel(state),
-    tone: state === "review" && !waitsForSupply ? "accent" : statusTone(row.job.status),
-    stale: state === "review" && !waitsForSupply && isStale(row.job, nowMs),
+    stateLabel: inSupply ? OWN_SCREEN_DONE : reviewStateLabel(state),
+    tone: state === "review" && !inSupply ? "accent" : statusTone(row.job.status),
+    stale: state === "review" && !inSupply && isStale(row.job, nowMs),
     open: openOf(row.job, state),
     costMinor: row.job.costMinor ?? null,
     when: row.job.finishedAt || row.job.createdAt,

@@ -97,30 +97,6 @@ public class AiFiles {
         return saved.stream().map(FileDto::of).toList();
     }
 
-    /**
-     * Other stored pictures with the same content as these (the same file uploaded again): what a supply checks to say
-     * «this invoice is already in draft №N». Only files still kept (90 days) and stored since V95 take part.
-     */
-    @Transactional(readOnly = true)
-    public Set<Long> sameContentAs(Collection<Long> ids) {
-        Set<Long> given = new HashSet<>(ids == null ? List.of() : ids);
-        if (given.isEmpty()) {
-            return Set.of();
-        }
-        Set<String> hashes = new HashSet<>();
-        files.findByIdIn(given).forEach(f -> {
-            if (f.getContentSha256() != null) {
-                hashes.add(f.getContentSha256());
-            }
-        });
-        Set<Long> out = new HashSet<>();
-        if (!hashes.isEmpty()) {
-            files.findByContentSha256In(hashes).forEach(f -> out.add(f.getId()));
-        }
-        out.removeAll(given);
-        return out;
-    }
-
     /** @param used a task or a supply has it already */
     public record Kept(long id, String name, String sha256, Integer page, boolean used) {
     }
@@ -173,14 +149,8 @@ public class AiFiles {
 
     /**
      * Gives the pictures to a task (in the transaction that creates it, so no worker can take the task before they are
-     * its own). Refuses a missing, foreign, expired or already used picture and an empty or too long list.
+     * its own); only pictures of this admin. Refuses a missing, foreign, expired or already used picture and an empty or too long list.
      */
-    @Transactional
-    public int attach(Collection<Long> ids, long jobId) {
-        return attach(actor.userId(), ids, jobId);
-    }
-
-    /** The same for a task started on the admin's behalf outside his request (a supply draft): his pictures only. */
     @Transactional
     public int attach(long adminId, Collection<Long> ids, long jobId) {
         Set<Long> wanted = new HashSet<>(ids == null ? List.of() : ids);
@@ -219,7 +189,7 @@ public class AiFiles {
     }
 
     /**
-     * Sets when these files are deleted (missing ids are skipped): a supply draft holds its invoice while it is open
+     * Sets when these files are deleted (missing ids are skipped): a supply holds its pictures while it is open
      * and lets it go for {@link AiFile#KEEP} once it is accepted or deleted.
      */
     @Transactional

@@ -13,10 +13,6 @@ public interface PreorderBatchItemRepository extends JpaRepository<PreorderBatch
 
     List<PreorderBatchItem> findByBatchIdOrderByIdAsc(Long batchId);
 
-    List<PreorderBatchItem> findByBatchIdIn(Collection<Long> batchIds);
-
-    List<PreorderBatchItem> findByProductIdOrderByIdAsc(byte[] productId);
-
     /** Everything a box put on the shelf. */
     List<PreorderBatchItem> findBySupplyBoxId(Long boxId);
 

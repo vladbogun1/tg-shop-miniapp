@@ -47,7 +47,15 @@ class StockLotOrderIT extends AbstractMysqlIT {
         Product p = product(10_000, 5, 1, 9);
         StockLot first = lotRepository.findKey(p.getId(), null).getFirst();
 
-        StockLot part = lots.split(first, 2);
+        StockLot part = new StockLot();
+        part.setProductId(p.getId());
+        part.setKind(first.getKind());
+        part.setQtyIn(2);
+        part.setQtyLeft(2);
+        part.setFifoOriginId(first.place());
+        lotRepository.save(part);
+        first.setQtyLeft(3);
+        lotRepository.save(first);
 
         assertThat(part.getId()).isGreaterThan(first.getId());
         assertThat(lotRepository.findKey(p.getId(), null)).extracting(StockLot::getQtyLeft).containsExactly(3, 2, 1, 9);

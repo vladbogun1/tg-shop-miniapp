@@ -3,7 +3,6 @@ package com.maxsolch.shop.finance.api;
 import com.maxsolch.shop.finance.app.AdminMargin;
 import com.maxsolch.shop.platform.security.RequiredAdmin;
 import com.maxsolch.shop.platform.security.RequiresFinance;
-import com.maxsolch.shop.procurement.app.CostingDtos.BatchSalesDto;
 import com.maxsolch.shop.procurement.app.CostingDtos.MarginReportDto;
 import com.maxsolch.shop.procurement.app.CostingDtos.OrderProfitDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,12 +30,6 @@ public class AdminMarginController {
 
     public AdminMarginController(AdminMargin margin) {
         this.margin = margin;
-    }
-
-    @GetMapping("/batches/{id}/sales")
-    @Operation(summary = "P&L of the batch: spent, sold, profit, left on the shelf, days to sell out")
-    public BatchSalesDto sales(@PathVariable long id) {
-        return margin.batch(id);
     }
 
     @GetMapping("/orders/{orderId}")

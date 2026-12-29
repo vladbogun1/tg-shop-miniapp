@@ -2,9 +2,11 @@ package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
-import com.maxsolch.shop.procurement.domain.ProcurementError;
+import com.maxsolch.shop.procurement.domain.BatchCost;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Way;
+import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
+import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -19,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
 
     @Autowired
-    private PreorderBatchService before;
-    @Autowired
     private CostingService costing;
+    @Autowired
+    private PreorderBatchRepository batches;
+    @Autowired
+    private PreorderBatchItemRepository items;
     @Autowired
     private SupplyTakingBack takingBack;
 
@@ -43,8 +47,20 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
         return ((Number) batch(v).get("id")).longValue();
     }
 
+    /** The version before receives a batch only while it is on its way. */
     private void refusedBefore(SupplyView v) {
-        refused(ProcurementError.BATCH_CLOSED, () -> before.arrive(batchId(v), null));
+        assertThat(batch(v)).containsEntry("status", "ARRIVED");
+    }
+
+    /** «Приехала» of the version before, after a step back to it: the batch and its lines, without the boxes of the supply. */
+    private void receivedBefore(SupplyView v) {
+        jdbc.update("UPDATE preorder_batch_items SET qty_arrived = qty_ordered WHERE batch_id = ?", batchId(v));
+        jdbc.update("UPDATE preorder_batches SET status = 'ARRIVED', arrived_at = UTC_TIMESTAMP(6) WHERE id = ?", batchId(v));
+    }
+
+    private BatchCost.Result money(long batch) {
+        return costing.compute(batches.findById(batch).orElseThrow(),
+                items.findByBatchIdOrderByIdAsc(batch).stream().filter(i -> !i.plan()).toList());
     }
 
     private List<String> receipts(SupplyView v) {
@@ -97,7 +113,7 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
 
         // the goods of one box are booked in the order of their ids
         assertThat(receipts(v)).containsExactlyInAnyOrder("LEGACY_PLAN 0 1000", "LEGACY_PLAN 0 500", "NORMAL 2 40000 8600", "NORMAL 1 40000 4300", "NORMAL 1 20000 2000");
-        CostingDtos.BatchMoneyDto money = costing.money(batch);
+        BatchCost.Result money = money(batch);
         assertThat(List.of(money.purchaseMinor(), money.expensesMinor(), money.unassignedMinor())).containsExactly(140_000L, 14_900L, 0L);
         assertThat(money.problems()).isEmpty();
     }
@@ -110,19 +126,19 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
         count(v, box, id(mouse), 3, null, 0);
         agree(v, box, id(mouse), Way.KEEP, null);
         post(v, box, true);
-        assertThat(costing.money(batchId(v)).unassignedMinor()).isEqualTo(2_000);
+        assertThat(money(batchId(v)).unassignedMinor()).isEqualTo(2_000);
 
         takingBack.box(id(v), box, key(), version(v), "не та коробка");
 
         assertThat(stockOf(mouse)).isZero();
         assertThat(receipts(v)).containsExactly("LEGACY_PLAN 0 1000", "LEGACY_PLAN 0 500");
-        assertThat(costing.money(batchId(v)).unassignedMinor()).isEqualTo(14_900);
+        assertThat(money(batchId(v)).unassignedMinor()).isEqualTo(14_900);
         refusedBefore(v);
         assertThat(boxes.sheet(id(v), open(v)).rows()).hasSize(2);
     }
 
     @Test
-    void anUntouchedOneIsReceivedByTheVersionBeforeOnceAndNotHereAfterIt() {
+    void oneReceivedByTheVersionBeforeIsNotReceivedHereAgain() {
         Product mouse = shown(190_000);
         SupplyView v = carriedOver(mouse, shown(80_000));
         long box = open(v);                                    // a count that was not finished changes nothing
@@ -130,12 +146,10 @@ class CarriedOverSupplyIT extends AbstractSupplyReceivingIT {
         agree(v, box, id(mouse), Way.KEEP, null);
         String token = receiving.compare(id(v), box, true).token();
 
-        before.arrive(batchId(v), null);
+        receivedBefore(v);
 
-        assertThat(stockOf(mouse)).isEqualTo(3);
-        refusedBefore(v);
         refused(SupplyError.RECEIVED_BEFORE, () -> receiving.post(id(v), box, key(), version(v), token, true));
-        assertThat(stockOf(mouse)).isEqualTo(3);
+        assertThat(stockOf(mouse)).isZero();
     }
 
     @Test

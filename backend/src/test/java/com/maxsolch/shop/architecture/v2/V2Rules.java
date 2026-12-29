@@ -107,7 +107,6 @@ final class V2Rules {
                     "translation.app.AdminTranslations", "deleting a whole language (blank entityId) is for the main admin: the rule reads a request parameter"),
             "O2", java.util.Map.of(
                     "inventory.app.Stock", "the stock owner: reserves and returns units by the product's own methods (changeStock, syncStockFromVariants)",
-                    "procurement.app.PreorderBatchService", "a landed batch reprices the product by its own method (reprice)",
                     "returns.app.Returns", "the return wizard moves money and units of the order by the order's own methods",
                     "returns.app.ReturnReceiving", "receiving a return books units back by the order's own methods",
                     "returns.app.ReturnCancellation", "cancelling a return undoes what the wizard booked, by the order's own methods",

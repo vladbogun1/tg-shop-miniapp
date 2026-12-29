@@ -3,7 +3,6 @@ package com.maxsolch.shop.procurement.app;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import org.springframework.lang.Nullable;
 
@@ -11,48 +10,6 @@ import org.springframework.lang.Nullable;
 public final class CostingDtos {
 
     private CostingDtos() {
-    }
-
-    // ----- batch money (§5А.1)
-
-    public record MoneyLineDto(long itemId, String productId, @Nullable String variantId, String title, @Nullable String variantName,
-                               @Nullable String imageUrl, int qtyOrdered, @Nullable Integer qtyArrived, int qty, @Nullable Long unitPriceFx,
-                               @Nullable Integer weightG, @Nullable Long manualExtraMinor, @Nullable Long purchaseUnitMinor,
-                               @Nullable Long purchaseLineMinor, long extraLineMinor, long extraUnitMinor,
-                               @Nullable Long costUnitMinor, long priceMinor, @Nullable Long marginUnitMinor, @Nullable Double marginPct) {
-    }
-
-    public record ExpenseDto(long id, @Nullable Long itemId, @Schema(allowableValues = {"FREIGHT", "CUSTOMS", "BROKER", "DOMESTIC", "BANK", "OTHER"}) String kind, long amountMinor, String currency,
-                             @Nullable BigDecimal fxRate, long amountUahMinor, @Nullable LocalDate spentOn, @Nullable String note,
-                             @Nullable String createdBy, Instant createdAt, List<ExpenseFileDto> files) {
-    }
-
-    /** A document of an expense; the bytes come from {@code GET /api/admin/costing/expense-files/{id}}. */
-    public record ExpenseFileDto(long id, String name, @Nullable String contentType, long sizeBytes, Instant createdAt) {
-    }
-
-    /**
-     * @param preliminary not every expense is in yet («Все расходы внесены» not pressed) or something is missing
-     */
-    public record BatchMoneyDto(long batchId, String title, String status, String currency, @Nullable BigDecimal fxRate,
-                                @Schema(allowableValues = {"BY_VALUE", "BY_QTY", "BY_WEIGHT", "MANUAL"}) String allocation, boolean costsFinal, boolean preliminary,
-                                List<MoneyLineDto> lines, List<ExpenseDto> expenses, long purchaseMinor,
-                                long expensesMinor, @Nullable Double expensesPct, long unassignedMinor, long totalMinor,
-                                List<String> problems) {
-    }
-
-    public record MoneyLineRequest(long itemId, Long unitPriceFx, Integer weightG, Long manualExtraMinor) {
-    }
-
-    public record MoneyRequest(String currency, BigDecimal fxRate, String allocation, Boolean costsFinal,
-                               List<MoneyLineRequest> lines) {
-    }
-
-    public record ExpenseRequest(Long itemId, String kind, Long amountMinor, String currency, BigDecimal fxRate,
-                                 LocalDate spentOn, String note) {
-    }
-
-    public record RateDto(String currency, LocalDate date, BigDecimal rate) {
     }
 
     // ----- P&L of a batch (§5А.3)
@@ -83,41 +40,10 @@ public final class CostingDtos {
                          @Nullable BigDecimal fxRate, @Nullable Instant arrivedAt) {
     }
 
-    /**
-     * {@code current*} = the lot that sells next (the oldest with units left, FIFO); {@code batchLines} = lines of
-     * arrived batches with this product, which units without a cost can be attached to.
-     */
+    /** {@code current*} = the lot that sells next (the oldest with units left, FIFO). */
     public record ProductCostDto(String productId, long priceMinor, @Nullable Long currentCostMinor,
                                  @Nullable Boolean currentPreliminary, @Nullable Long marginMinor, @Nullable Double marginPct,
-                                 @Nullable Double markupPct, int stock, int onLots, List<LotDto> lots,
-                                 List<BatchLineOptionDto> batchLines) {
-    }
-
-    /** A line of an arrived batch: {@code onLots} units of it were put on the shelf (lots), {@code qtyArrived} came. */
-    public record BatchLineOptionDto(long batchItemId, long batchId, String batchTitle, @Nullable String variantId,
-                                     @Nullable String variantName, int qtyArrived, int onLots,
-                                     @Nullable Long costUnitMinor, boolean preliminary, @Nullable Instant arrivedAt) {
-    }
-
-    /** The cost of an OPENING / MANUAL lot per unit, as purchase + delivery; {@code purchaseMinor} null clears it. */
-    public record LotCostRequest(Long purchaseMinor, Long extraMinor) {
-    }
-
-    /**
-     * Where {@code qty} units without a cost came from: {@code BATCH} = a line of an arrived batch (its cost),
-     * {@code PRICE} = old stock / anything else with a typed purchase + delivery ({@code note} goes to the journal).
-     */
-    public record LotSourceRequest(String variantId, Integer qty,
-                                   @Schema(allowableValues = {"BATCH", "PRICE", "OLD"}) String source, Long batchItemId,
-                                   Long purchaseMinor, Long extraMinor, String note) {
-    }
-
-    public record OpeningRowDto(String productId, @Nullable String variantId, String title, @Nullable String variantName,
-                                @Nullable String imageUrl, int units, @Nullable Long unitCostMinor, long priceMinor,
-                                boolean archived) {
-    }
-
-    public record OpeningRequest(String productId, String variantId, Long unitCostMinor) {
+                                 @Nullable Double markupPct, int stock, int onLots, List<LotDto> lots) {
     }
 
     public record ReconcileDto(int keys, int fixed, List<String> details) {
