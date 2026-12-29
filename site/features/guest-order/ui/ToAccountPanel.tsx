@@ -2,7 +2,7 @@
 
 /**
  * «Add to Telegram»: the paid order of a guest goes to an account. In the browser it was placed in the sign-in is
- * enough; opened from a letter it needs a code to the e-mail (/account/add-order). Never by itself after the
+ * enough; opened from a letter it needs a code to the e-mail (/account/orders/add). Never by itself after the
  * sign-in: the customer sees which account it is and presses the button.
  */
 import { Send } from "lucide-react";

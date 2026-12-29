@@ -54,7 +54,7 @@ const textOf = (e: unknown, t: ClaimT) => (e instanceof ApiError && e.message ? 
 
 export function GuestOrderClaim({ api, t: appT, locale, account, describe, onClose }: Props) {
   const t = useClaimT(appT, locale);
-  // Открывается только по нажатию, на сервере не рендерится: хранилище можно читать сразу.
+  // На сервере не рендерится (открывают кнопкой или внутри кабинета, который ждёт входа): хранилище можно читать сразу.
   const [email, setEmail] = useState(pendingCodeEmail);
   const [found, setFound] = useFound();
 

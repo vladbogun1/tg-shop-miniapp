@@ -262,7 +262,6 @@ export const sharedRu = {
   "case.sealedTitle": "🎁 К заказу — кейс с подарком",
   "case.sealedText": "Откройте его — девайс добавим в заказ бесплатно, скидку дадим промокодом",
   "case.openShort": "Открыть",
-  "account.addGuestOrder": "Заказывали без входа? Добавить заказ",
   "case.waiting": "🎁 Кейс ждёт",
   "case.waitingPay": "🎁 Кейс после оплаты",
   "case.fromCase": "{rarity} · из кейса",

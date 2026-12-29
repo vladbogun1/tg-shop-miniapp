@@ -254,7 +254,6 @@ export const sharedUk: SharedDictionary = {
   "case.sealedTitle": "🎁 До замовлення — кейс із подарунком",
   "case.sealedText": "Відкрийте його — девайс додамо до замовлення безкоштовно, знижку дамо промокодом",
   "case.openShort": "Відкрити",
-  "account.addGuestOrder": "Замовляли без входу? Додати замовлення",
   "case.waiting": "🎁 Кейс чекає",
   "case.waitingPay": "🎁 Кейс після оплати",
   "case.fromCase": "{rarity} · з кейса",

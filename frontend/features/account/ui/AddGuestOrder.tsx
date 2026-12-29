@@ -4,6 +4,7 @@
 import { UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { GUEST_ADD_TEXTS } from "@shop/customer/i18n/guest-add";
 import { withChunkStub } from "@shop/ui/chunk-stub";
 import { Button } from "@shop/ui/primitives";
 import { useI18n } from "@/i18n/context";
@@ -15,7 +16,7 @@ const GuestOrderForm = dynamic(() => withChunkStub(import("./GuestOrderForm").th
 });
 
 export function AddGuestOrder() {
-  const { t } = useI18n();
+  const { locale } = useI18n();
   const [open, setOpen] = useState(false);
   if (open) return <GuestOrderForm onClose={() => setOpen(false)} />;
   return (
@@ -30,7 +31,7 @@ export function AddGuestOrder() {
         setOpen(true);
       }}
     >
-      {t("account.addGuestOrder")}
+      {GUEST_ADD_TEXTS[locale]["account.addGuestOrder"]}
     </Button>
   );
 }
