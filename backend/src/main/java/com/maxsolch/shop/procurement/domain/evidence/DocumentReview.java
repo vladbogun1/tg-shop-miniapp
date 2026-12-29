@@ -79,6 +79,7 @@ final class DocumentReview {
         }
         if (counted.money().invoice().total() == Total.EXACT && complete(numbers)) {
             explained = explained(explained, counted.money());
+            explained.addAll(Adverts.under(doc, numbers.values().stream().mapToInt(LineNumbers::qty).sum()));
         }
         boolean whole = holes(explained) && doc.seams().isEmpty();
         List<Item> priced = counted.priced();
@@ -154,19 +155,19 @@ final class DocumentReview {
     /** The order adds up without a sum printed inside a line and without discounts: it may be an old price or a picture of the goods. */
     private Set<String> explained(Set<String> prices, DocumentMoney money) {
         if (money.amounts().stream().anyMatch(a -> a.kind().takesOff())) {
-            return prices;
+            return new HashSet<>(prices);
         }
         Set<String> all = new HashSet<>(prices);
         all.addAll(LinePlace.owners(doc.items(), doc.heads().stream().filter(r -> r.kind() == Kind.UNKNOWN).toList()).keySet());
         return all;
     }
 
-    /** @param explained keys of the rows whose meaning became clear from the money */
+    /** @param explained keys of the rows and the places whose meaning became clear from the money */
     private boolean holes(Set<String> explained) {
         boolean closed = true;
         List<Row> clear = doc.heads().stream().filter(r -> explained.contains(r.key())).toList();
         for (ReconciledPage.Hole h : doc.holes()) {
-            if (clear.stream().anyMatch(r -> r.pageId().equals(h.pageId()) && r.box().equals(h.box()))) {
+            if (explained.contains(h.key()) || clear.stream().anyMatch(r -> r.pageId().equals(h.pageId()) && r.box().equals(h.box()))) {
                 continue;
             }
             String said = in.facts().get(h.key(), Field.HOLE, h.key());

@@ -51,14 +51,27 @@ final class OnlySum {
     /** Delivery, a discount or an unclear sum, on any picture: something is paid besides the sum of the goods. */
     private static boolean changes(Row r, List<Row> rows) {
         return money(r) && (r.kind().takesOff() || r.kind().charges() || r.kind() == Kind.UNKNOWN)
-                && rows.stream().noneMatch(i -> i.item() && LinePlace.inside(r, i) && price(r, i));
+                && (r.kind().charges() || rows.stream().noneMatch(i -> i.item() && LinePlace.inside(r, i)));
     }
 
-    /** The second price of the line, old or new, and not a small sum on top of it or off it. */
-    private static boolean price(Row sum, Row item) {
-        Long amount = sum.amount().only(Printed::money);
-        Long unit = item.unit().only(Printed::money);
-        return !sum.kind().charges() && amount != null && unit != null && amount * 2 > unit;
+    /** The goods meet the sum at the prices without the sums inside the lines: a smaller sum there may still be to take off. */
+    static boolean before(Stitch.Document d) {
+        long goods = 0;
+        boolean less = false;
+        for (Stitch.Item i : d.items()) {
+            Row r = i.row();
+            Long unit = r.unit().only(Printed::money);
+            Integer qty = r.qty().only(Printed::count);
+            Long line = unit != null && qty != null ? Long.valueOf(unit * qty) : r.total().only(Printed::money);
+            if (line == null) {
+                return true;
+            }
+            goods += line;
+            less |= d.heads().stream().anyMatch(h -> (h.kind().takesOff() || h.kind() == Kind.UNKNOWN) && i.rows().stream().anyMatch(x -> LinePlace.inside(h, x))
+                    && h.amount().values(Printed::money).stream().anyMatch(v -> v < line));
+        }
+        long met = goods;
+        return less && d.heads().stream().anyMatch(h -> h.kind() == Kind.TOTAL && h.amount().values(Printed::money).contains(met));
     }
 
     private static boolean money(Row r) {

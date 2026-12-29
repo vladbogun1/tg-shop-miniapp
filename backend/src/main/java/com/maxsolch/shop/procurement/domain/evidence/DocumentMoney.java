@@ -30,7 +30,6 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
     static final String DELIVERY = "DELIVERY";
     static final String INCLUDED = "INCLUDED";
     private static final int TRIED = 6;
-    private static final Set<String> LINE = Set.of("item", "line", "unit");
 
     /**
      * @param lines  the lines with money, in the order of the document; {@code id} = its number there
@@ -40,7 +39,7 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
                             Map<String, String> owners) {
         List<AmountRow> fixed = new ArrayList<>();
         List<AmountRow> unknown = new ArrayList<>();
-        Set<String> nowhere = new HashSet<>();
+        Set<String> unclear = new HashSet<>();
         for (Row r : heads) {
             Long amount = r.amount().only(Printed::money);
             if (amount == null || amount == 0 || !(r.kind().takesOff() || r.kind().charges())) {
@@ -50,22 +49,22 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
             String belongs = said != null ? said : Boolean.TRUE.equals(r.included()) ? INCLUDED : null;
             AmountRow row = new AmountRow(r.key(), r.kind(), r.raw(), amount, belongs, new Place(r.pageId(), r.box()));
             (said == null ? unknown : fixed).add(row);
-            if (said == null && r.kind().takesOff() && ofLine(r) && lines.size() > 1 && !keys.contains(owners.get(r.key()))) {
-                nowhere.add(r.key());
+            if (said == null && r.kind().takesOff() && lines.size() > 1 && !LinePlace.clear(r, keys.contains(owners.get(r.key())))) {
+                unclear.add(r.key());
             }
         }
         List<AmountRow> plain = with(fixed, unknown.stream().map(a -> a.belongs() == null ? as(a, counted(a, owners)) : a).toList());
         Invoice asPrinted = invoice(plain, lines, keys, total, rate);
-        if (unknown.isEmpty() || asPrinted.total() == Total.EXACT && !spread(plain, nowhere)) {
+        if (unknown.isEmpty() || asPrinted.total() == Total.EXACT && !spread(plain, unclear)) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
         boolean tried = total != null && unknown.size() <= TRIED;
         List<Way> near = tried ? near(fixed, unknown, lines, keys, total, rate, owners) : List.of();
         List<List<AmountRow>> exact = near.stream().filter(w -> w.total() == Total.EXACT).map(Way::amounts).toList();
-        if (exact.size() == 1 && !spread(exact.getFirst(), nowhere)) {
+        if (exact.size() == 1 && !spread(exact.getFirst(), unclear)) {
             return new DocumentMoney(exact.getFirst(), List.of(), invoice(exact.getFirst(), lines, keys, total, rate));
         }
-        if (asPrinted.total() == Total.ROUNDED && !spread(plain, nowhere) || tried && near.isEmpty()) {
+        if (asPrinted.total() == Total.ROUNDED && !spread(plain, unclear) || tried && near.isEmpty()) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
         return new DocumentMoney(with(fixed, unknown), unknown, asPrinted);
@@ -116,18 +115,13 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
         return InvoiceMoney.calculate(lines, discounts, charges, total, rate);
     }
 
-    /** The total is met, but a discount of one line went to all of them: which line became cheaper is not seen. */
-    private static boolean spread(List<AmountRow> amounts, Set<String> nowhere) {
-        return amounts.stream().anyMatch(a -> nowhere.contains(a.key()) && ORDER.equals(a.belongs()));
+    /** The total is met, but which of the lines became cheaper is not seen. */
+    private static boolean spread(List<AmountRow> amounts, Set<String> unclear) {
+        return amounts.stream().anyMatch(a -> unclear.contains(a.key()) && !INCLUDED.equals(a.belongs()));
     }
 
     private static String counted(AmountRow a, Map<String, String> owners) {
         return a.kind().charges() ? DELIVERY : owners.getOrDefault(a.key(), ORDER);
-    }
-
-    /** The reader saw it at a line, not under the goods. */
-    private static boolean ofLine(Row r) {
-        return r.scope() != null && LINE.contains(r.scope().strip().toLowerCase(java.util.Locale.ROOT));
     }
 
     private static AmountRow as(AmountRow a, String belongs) {

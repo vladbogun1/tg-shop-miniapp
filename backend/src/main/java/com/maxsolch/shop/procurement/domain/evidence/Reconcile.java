@@ -117,12 +117,26 @@ public final class Reconcile {
         int s = near(a, b) ? 20 : 0;
         if (same(a.title(), b.title(), Printed::text) || (!Printed.codes(a.title()).isEmpty() && Printed.codes(a.title()).equals(Printed.codes(b.title())))) {
             s += 25;
+        } else if (blank(a.variant()) != blank(b.variant()) && !Printed.codes(name(a)).isEmpty() && Printed.codes(name(a)).equals(Printed.codes(name(b)))) {
+            s += 40;                        // one of the readers took the variant for the end of the name
         } else if (!Printed.codes(a.title()).isEmpty() && !Printed.codes(b.title()).isEmpty()) {
             s -= 25;
         }
         s += same(a.variant(), b.variant(), Printed::text) || (blank(a.variant()) && blank(b.variant())) ? 15 : 0;
         s += same(a.qty(), b.qty(), Printed::count) ? 10 : 0;
         return s + (same(a.unitPrice(), b.unitPrice(), Printed::money) || same(a.lineTotal(), b.lineTotal(), Printed::money) ? 10 : 0);
+    }
+
+    private static String name(Block b) {
+        return Objects.toString(b.title(), "") + " " + Objects.toString(b.variant(), "");
+    }
+
+    /** Another model at another price: the neighbour was looked at. */
+    private static boolean other(Block t, Block x) {
+        Set<String> seen = new java.util.HashSet<>(Printed.codes(t.title()));
+        Set<String> read = x == null ? Set.of() : Printed.codes(x.title());
+        boolean apart = !seen.isEmpty() && !read.isEmpty() && !seen.removeAll(read);
+        return x == null || apart && !same(t.unitPrice(), x.unitPrice(), Printed::money);
     }
 
     /** The boxes the AI gives are approximate: they help to pair, a distance between them forbids nothing. */
@@ -156,13 +170,16 @@ public final class Reconcile {
                 number(read.apply(Block::unitPrice), here, can, Printed::money),
                 number(read.apply(Block::lineTotal), here, can, Printed::money),
                 number(read.apply(Block::amount), here, can, Printed::money), first(a, b, t, Block::currency),
-                first(a, b, t, Block::scope), included(a, b, t), main.cutTop() || (b != null && b.cutTop()),
+                t != null && t.scope() != null ? t.scope() : LinePlace.scope(of(a, Block::scope), of(b, Block::scope)), included(a, b, t), main.cutTop() || (b != null && b.cutTop()),
                 main.cutBottom() || (b != null && b.cutBottom()), (a == null || b == null) && t == null, disputed, t != null);
     }
 
     /** A closer look that shows a cut row, or something neither reader saw there, is a look at the wrong place. */
     private static boolean useful(Block t, Block a, Block b) {
         if (t == null || (t.cutTop() || t.cutBottom()) && !cut(a) && !cut(b)) {
+            return false;
+        }
+        if (t.kind() == Kind.ITEM && other(t, a) && other(t, b)) {
             return false;
         }
         return a != null && a.kind() == t.kind() || b != null && b.kind() == t.kind();
@@ -192,7 +209,7 @@ public final class Reconcile {
     }
 
     private static String words(String s) {
-        return Printed.text(s).replace("…", "");
+        return Printed.plain(s).replaceAll("\\.{2,}|…", " ").replaceAll("\\s+", " ").strip();
     }
 
     /** Two names for one block of money are a doubt about what it is; the closer look settles it. */

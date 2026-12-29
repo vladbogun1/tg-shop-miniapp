@@ -79,7 +79,7 @@ public final class Printed {
         return out;
     }
 
-    private static String plain(String s) {
+    static String plain(String s) {
         return s == null ? "" : Normalizer.normalize(s, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[\\s\\u00a0\\u202f]+", " ").trim();
     }
 }
