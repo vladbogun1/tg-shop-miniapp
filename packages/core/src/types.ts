@@ -133,6 +133,9 @@ export type OrderItem = Schemas["OrderItemDto"];
 export type GuestOffer = Schemas["Offer"];
 /** Куда уходят письма гостевого заказа и что с последним. */
 export type GuestContact = Schemas["GuestContactDto"];
+/** An order placed without signing in that may be moved to the account; what became of each one asked for. */
+export type GuestOrderToAdd = Schemas["GuestOrderToAdd"];
+export type GuestOrderAdded = Schemas["GuestOrderAdded"];
 
 /** Latest monobank invoice state: "none" = the customer never opened the payment page. */
 export type OnlinePaymentStatus = Schemas["AdminInvoiceDto"]["status"];

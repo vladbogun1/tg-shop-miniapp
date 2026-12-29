@@ -10,6 +10,7 @@
     "./ads/choice": "./src/ads/AdChoice.tsx",
     "./delivery/map/parts": "./src/delivery/map/parts.tsx",
     "./gift/use-order-gift-case": "./src/gift/use-order-gift-case.tsx",
+    "./order/guest-claim": "./src/order/claim/GuestOrderClaim.tsx",
     "./order/item-history-tree": "./src/order/ItemHistoryTree.tsx",
     "./review/photos": "./src/review/photos.tsx",
     "./review/orders": "./src/review/ReviewOrders.tsx",

@@ -27,6 +27,17 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         guestLocale = locale;
     }
 
+    /** The guest turned out to be this customer: the order is theirs like any other, and nothing else in it changes. */
+    public void moveToAccount(long telegramUserId, String username) {
+        if (!isGuest()) {
+            throw new IllegalStateException("the order already belongs to an account");
+        }
+        userId = telegramUserId;
+        tgUserId = telegramUserId;
+        tgUsername = username;
+        guestLocale = null;
+    }
+
     public boolean isGuest() {
         return guestLocale != null;
     }

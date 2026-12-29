@@ -11,7 +11,8 @@ import type { CreateOrderResult } from "@shop/core/types";
 import type { CreateOrderRequest } from "@shop/customer/checkout/api";
 import { normalEmail } from "@shop/customer/checkout/email";
 import { useI18n } from "@/i18n/context";
-import { ApiError, guestApi } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { guestApi } from "@/lib/guest-api";
 
 export function useGuestPlacement(email: string, phone: string) {
   const { locale } = useI18n();

@@ -6,6 +6,7 @@ import { useGuestT } from "@/i18n/guest-order";
 import { ApiError } from "@/lib/api";
 import { useEnterOrder } from "../queries";
 import { LinkProblem } from "./LinkProblem";
+import { InAccount } from "./ToAccountPanel";
 
 const DIGITS = 4;
 
@@ -16,6 +17,7 @@ export function EnterOrder({ id, token }: { id: string; token: string }) {
   const { mutate, isPending, error, reset } = useEnterOrder(id, token);
 
   if (error instanceof ApiError && error.code === "GUEST_LINK_INVALID") return <LinkProblem kind="stale" />;
+  if (error instanceof ApiError && error.code === "GUEST_ORDER_LINKED") return <InAccount id={id} />;
 
   function submit(e: FormEvent) {
     e.preventDefault();

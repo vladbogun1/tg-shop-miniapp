@@ -102,6 +102,11 @@ public class GuestLinks {
         return sign("key|" + idempotencyKey);
     }
 
+    /** Bound to who asked and for which mailbox: a code is of no use to anybody else. */
+    byte[] hashClaimCode(long userId, String email, String code) {
+        return sign("claim|" + userId + "|" + email + "|" + code);
+    }
+
     private static String id(OrderGuest guest) {
         return UuidUtil.toString(guest.getOrderId());
     }
