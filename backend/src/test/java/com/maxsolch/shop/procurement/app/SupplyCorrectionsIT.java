@@ -2,6 +2,7 @@ package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.order.app.Checkout;
+import com.maxsolch.shop.order.app.OrderLifecycle;
 import com.maxsolch.shop.order.app.OrderPayments;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -49,6 +50,8 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
     private Checkout checkout;
     @Autowired
     private OrderPayments payments;
+    @Autowired
+    private OrderLifecycle lifecycle;
     @Autowired
     private CacheManager caches;
 
@@ -255,7 +258,8 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         assertThat(stockOf(p)).isEqualTo(stock);
         assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(qty_left), 0) FROM stock_lots WHERE product_id = ?", Integer.class, (Object) p.getId())).isEqualTo(stock);
         assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(i.quantity - COALESCE(a.qty, 0)), 0) FROM order_items i LEFT JOIN (SELECT order_item_id, SUM(qty) qty"
-                + " FROM order_item_lots GROUP BY order_item_id) a ON a.order_item_id = i.id WHERE i.product_id = ?", Integer.class, (Object) p.getId())).isZero();
+                + " FROM order_item_lots GROUP BY order_item_id) a ON a.order_item_id = i.id JOIN orders o ON o.id = i.order_id"
+                + " WHERE o.status <> 'REJECTED' AND i.product_id = ?", Integer.class, (Object) p.getId())).isZero();
     }
 
     @Test
@@ -470,6 +474,94 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         refused(SupplyError.BAD_QUANTITY, () -> corrections.preview(id(v), goods(line(v), 6, white)));
         refused(SupplyError.PRODUCT_GONE, () -> corrections.preview(id(v), new SupplyCorrection(SupplyCorrectionKind.GOODS, line(v), null, null, null, null,
                 null, null, UUID.randomUUID() + ":", null, null)));
+    }
+
+    @Test
+    void anOrderReturnedLaterGivesBackWhatItNames() {
+        Product black = shown(190_000);
+        Product white = shown(190_000);
+        SupplyView v = expected(new Bought(id(black), 3, "700.00"));
+        receive(v, black, 3, true);
+        Order sold = checkout.createOrder(checkout(9_841_009L, "+380674481009", black, 1));
+        apply(v, goods(line(v), null, white, new SupplySoldGoods(UuidUtil.toUuid(sold.getId()), true)));
+        agrees(black, 0);
+        agrees(white, 2);
+        lifecycle.reject(sold.getId(), "передумал", true);
+        agrees(black, 1);
+        agrees(white, 2);
+        assertThat(receipts(v)).containsExactly("NORMAL 1 70000 0", "NORMAL 2 70000 0");
+    }
+
+    @Test
+    void aBoxIsTakenBackWithItsCorrectedGoods() {
+        // cards are gone through by id: the answer must not depend on which of the two is first
+        takenBack(true);
+        takenBack(false);
+    }
+
+    private void takenBack(boolean boughtIsFirst) {
+        Product black = shown(190_000);
+        Product white = shown(190_000);
+        if (id(black).compareTo(id(white)) < 0 != boughtIsFirst) {
+            Product p = black;
+            black = white;
+            white = p;
+        }
+        SupplyView v = expected(new Bought(id(black), 3, "700.00"));
+        receive(v, black, 3, true);
+        apply(v, goods(line(v), 1, white));
+        long box = jdbc.queryForObject("SELECT id FROM supply_boxes WHERE supply_id = ?", Long.class, id(v));
+        takingBack.box(id(v), box, key(), version(v), "не та коробка");
+        agrees(black, 0);
+        agrees(white, 0);
+        assertThat(receipts(v)).isEmpty();
+        receive(v, black, 3, true);
+        agrees(black, 3);
+    }
+
+    @Test
+    void anotherVariantOfTheSameCard() {
+        Product mouse = withVariants("чёрный", "белый");
+        UUID card = UuidUtil.toUuid(mouse.getId());
+        String black = Known.key(card, UUID.fromString(variant(mouse, "чёрный")));
+        String white = Known.key(card, UUID.fromString(variant(mouse, "белый")));
+        SupplyView v = expected(new Bought(black, 3, "700.00"));
+        long box = open(v);
+        count(v, box, black, 3, null, 0);
+        agree(v, box, black, Way.KEEP, null);
+        post(v, box, true);
+        apply(v, new SupplyCorrection(SupplyCorrectionKind.GOODS, line(v), null, null, null, null, 2, null, white, null, "другой цвет"));
+        assertThat(jdbc.queryForList("SELECT CONCAT_WS(' ', v.name, v.stock, SUM(l.qty_left)) FROM product_variants v JOIN stock_lots l ON l.variant_id = v.id"
+                + " WHERE v.product_id = ? GROUP BY v.id, v.name, v.stock", String.class, (Object) mouse.getId())).containsExactlyInAnyOrder("чёрный 1 1", "белый 2 2");
+        assertThat(stockOf(mouse)).isEqualTo(3);
+    }
+
+    @Test
+    void anExpenseOfUnitsThatNeverCameIsNotLost() {
+        Product mouse = shown(190_000);
+        Product pad = shown(190_000);
+        SupplyView v = expected(new Bought(id(mouse), 2, "700.00"), new Bought(id(pad), 2, "700.00"));
+        long box = open(v);
+        for (Product p : List.of(mouse, pad)) {
+            count(v, box, id(p), 2, null, 0);
+        }
+        for (Product p : List.of(mouse, pad)) {
+            agree(v, box, id(p), Way.KEEP, null);
+        }
+        post(v, box, true);
+        jdbc.update("UPDATE preorder_batch_items SET receipt_kind = 'LEGACY', unit_from = NULL WHERE batch_id = ?", batch(v).get("id"));
+        jdbc.update("INSERT INTO batch_expenses (batch_id, batch_item_id, kind, amount_minor, currency) SELECT batch_id, id, 'OTHER', 900, 'UAH'"
+                + " FROM preorder_batch_items WHERE batch_id = ? AND product_id = ?", batch(v).get("id"), mouse.getId());
+        long all = costs.view(id(v)).purchaseMinor();
+        apply(v, qty(line(v), 0));
+        agrees(mouse, 0);
+        agrees(pad, 2);
+        // they are expected again, and the money for them is on the way with them
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(all);
+        assertThat(costs.view(id(v)).expensesMinor()).isEqualTo(900);
+        receive(v, mouse, 2, true);
+        assertThat(jdbc.queryForObject("SELECT SUM(manual_extra_minor * 1) FROM preorder_batch_items WHERE batch_id = ? AND product_id = ?", Long.class,
+                batch(v).get("id"), mouse.getId())).isEqualTo(900);
     }
 
     @Test

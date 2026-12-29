@@ -5178,6 +5178,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/corrections/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A received line goes to the supply it was bought with, with its purchase, stock and sales */
+        post: operations["AdminSupplyCorrectionsController_reassign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/corrections/supply/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What changes in both supplies when a received line turns out to be of another one; nothing is written */
+        post: operations["AdminSupplyCorrectionsController_reassignPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/costs": {
         parameters: {
             query?: never;
@@ -14367,6 +14401,22 @@ export interface components {
             end: "FULL" | "PARTLY" | "STOPPED";
             why: string[];
         };
+        SupplyReassignLook: {
+            /** Format: int64 */
+            lineId?: number;
+            /** Format: int64 */
+            targetId?: number;
+        };
+        SupplyReassignRequest: {
+            /** Format: int64 */
+            lineId?: number;
+            reason?: string;
+            /** Format: int64 */
+            targetId?: number;
+            /** Format: int64 */
+            targetVersion?: number;
+            token?: string;
+        };
         SupplyReceiptPreview: {
             /** Format: int32 */
             accepted: number;
@@ -23398,6 +23448,61 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupplyCorrection"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCorrectionPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyCorrectionsController_reassign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyReassignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
+    AdminSupplyCorrectionsController_reassignPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyReassignLook"];
             };
         };
         responses: {

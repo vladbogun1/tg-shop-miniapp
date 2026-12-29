@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -71,16 +72,20 @@ class ReceiptRemoval {
      * @return whether every price is as it was; false — somebody has decided about one since, and it stays
      */
     boolean remove(Supply s, List<PreorderBatchItem> receipts, Collection<Long> bought, PriceTrail.Cut prices) {
+        if (receipts.stream().anyMatch(i -> !s.getBatchId().equals(i.getBatchId()))) {
+            throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);        // the goods were given to the supply they were bought with
+        }
         batches.findForUpdate(s.getBatchId()).orElseThrow();
         Map<String, List<PreorderBatchItem>> byCard = receipts.stream()
                 .collect(Collectors.groupingBy(i -> UuidUtil.toString(i.getProductId()), TreeMap::new, Collectors.toList()));
         // every card is locked before anything is touched, in the order all receivings use
         Map<String, Product> locked = byCard.keySet().stream().sorted().collect(Collectors.toMap(id -> id,
                 id -> products.findByIdForUpdate(UuidUtil.toBytes(UUID.fromString(id))).orElseThrow(() -> gone(id)), (a, b) -> a, TreeMap::new));
+        Set<Long> together = receipts.stream().map(PreorderBatchItem::getId).collect(Collectors.toSet());
         boolean asBefore = true;
         for (Map.Entry<String, Product> e : locked.entrySet()) {
             Product p = e.getValue();
-            takeOff(p, byCard.get(e.getKey()));
+            takeOff(p, byCard.get(e.getKey()), together);
             asBefore &= priceBack(p, prices);
             products.save(p);
         }
@@ -89,7 +94,7 @@ class ReceiptRemoval {
         return asBefore;
     }
 
-    private void takeOff(Product p, List<PreorderBatchItem> receipts) {
+    private void takeOff(Product p, List<PreorderBatchItem> receipts, Set<Long> together) {
         Map<String, List<PreorderBatchItem>> byGoods = receipts.stream()
                 .collect(Collectors.groupingBy(i -> Known.key(UuidUtil.toUuid(i.getProductId()), i.getVariantId() == null ? null : UuidUtil.toUuid(i.getVariantId())),
                         TreeMap::new, Collectors.toList()));
@@ -100,7 +105,7 @@ class ReceiptRemoval {
                 throw gone(goods);
             }
             ReceivedUnits.Refusal no = shelf.takeBack(p, v, own.stream()
-                    .map(i -> new Received(i.getId(), i.getQtyArrived(), i.getReceiptKind() == PreorderBatchItem.Receipt.DAMAGED)).toList());
+                    .map(i -> new Received(i.getId(), i.getQtyArrived(), i.getReceiptKind() == PreorderBatchItem.Receipt.DAMAGED)).toList(), together);
             if (no != null) {
                 throw new DomainException.Conflict(no == ReceivedUnits.Refusal.HELD ? SupplyError.HOLD_CONFLICT : SupplyError.UNITS_USED)
                         .withDetails(Map.of("goods", goods));

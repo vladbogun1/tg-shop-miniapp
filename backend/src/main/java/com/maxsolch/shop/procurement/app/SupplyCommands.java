@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
@@ -190,9 +191,17 @@ public class SupplyCommands {
 
     /** What a command would do: done under the same locks and taken back. No version, no event and nothing after the transaction. */
     public <T> T rehearse(long supplyId, Function<Supply, T> work) {
+        return rehearse(Set.of(supplyId), all -> work.apply(all.get(supplyId)));
+    }
+
+    /** The same for {@link #together}. */
+    public <T> T rehearse(Set<Long> supplyIds, Function<Map<Long, Supply>, T> work) {
         return unlocked(t -> {
             t.setRollbackOnly();
-            return work.apply(supplies.lockById(supplyId).filter(s -> !s.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND)));
+            Map<Long, Supply> locked = new LinkedHashMap<>();
+            supplyIds.stream().sorted().forEach(id -> locked.put(id,
+                    supplies.lockById(id).filter(s -> !s.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND))));
+            return work.apply(locked);
         });
     }
 

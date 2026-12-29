@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,9 +41,10 @@ public class ReceivedUnits {
     /**
      * Within the caller's transaction, the product row is locked.
      *
+     * @param together every batch line that goes in the same transaction, of other goods too: a part split off by a correction goes with them
      * @return null — done; otherwise nothing is changed
      */
-    public Refusal takeBack(Product product, ProductVariant variant, List<Received> units) {
+    public Refusal takeBack(Product product, ProductVariant variant, List<Received> units, Set<Long> together) {
         Map<Long, Received> byItem = units.stream().collect(Collectors.toMap(Received::batchItemId, Function.identity()));
         List<StockLot> own = lots.findByBatchItemIdIn(byItem.keySet());
         List<Long> ids = own.stream().map(StockLot::getId).toList();
@@ -50,7 +52,8 @@ public class ReceivedUnits {
             Received r = byItem.get(l.getBatchItemId());
             return l.getQtyIn() == r.qty() && l.getQtyLeft() == (r.broken() ? 0 : r.qty());
         });
-        if (!asTheyCame || lots.existsByFifoOriginIdIn(ids) || sales.sold(ids)) {
+        boolean splitOff = lots.findByFifoOriginIdIn(ids).stream().anyMatch(l -> l.getBatchItemId() == null || !together.contains(l.getBatchItemId()));
+        if (!asTheyCame || splitOff || sales.sold(ids)) {
             return Refusal.USED;
         }
         int back = units.stream().filter(r -> !r.broken()).mapToInt(Received::qty).sum();

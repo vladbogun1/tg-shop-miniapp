@@ -43,7 +43,7 @@ public class SupplyLine {
     @Column(name = "supply_id", nullable = false)
     private long supplyId;
 
-    @Column(name = "document_id", nullable = false, updatable = false)
+    @Column(name = "document_id", nullable = false)
     private long documentId;
 
     @Column(name = "parent_id")
@@ -189,6 +189,32 @@ public class SupplyLine {
     public void movesTo(long supply, Instant now) {
         supplyId = supply;
         updatedAt = now;
+    }
+
+    /**
+     * It was bought with the goods of another supply: from now on it is there, with everything that has happened to its units.
+     *
+     * @return what stays in the order it is printed on; saved after this line, then {@link #cameFrom} ties them
+     */
+    public SupplyLine goesTo(long supply, long document, Instant now) {
+        SupplyLine left = of(supplyId, documentId, sourceKey, now);
+        left.parentId = parentId;
+        left.originLineId = originLineId;
+        left.reviewed(positionNo, State.SPLIT, new Words(titleOriginal, titleRu, variantOriginal, variantRu),
+                new Sums(qtyOrdered, unitFxMinor, grossFxMinor, discountFxMinor, netFxMinor, netUahMinor), facts, proof, now);
+        left.link = link;
+        left.productId = productId;
+        left.variantId = variantId;
+        left.weightG = weightG;
+        supplyId = supply;
+        documentId = document;
+        updatedAt = now;
+        return left;
+    }
+
+    public void cameFrom(SupplyLine left) {
+        parentId = left.id;
+        originLineId = left.originLineId == null ? left.id : left.originLineId;
     }
 
     /** The words of the document. */

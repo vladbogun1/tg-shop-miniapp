@@ -28,6 +28,14 @@ class CorrectionImpact {
     static final SupplyCorrectionPreview NOTHING = new SupplyCorrectionPreview(null, null, null, null, List.of(), 0, 0, null, null, List.of(), List.of());
 
     record Seen(List<SupplyCostRow> goods, SupplySoldNow sales) {
+        /** Of two supplies: an order may have units of both. */
+        Seen and(Seen other) {
+            Map<String, SupplyOrderSold> orders = new TreeMap<>(byOrder(sales));
+            other.sales.orders().forEach(o -> orders.merge(o.orderId(), o, (a, b) -> new SupplyOrderSold(a.orderId(), a.units() + b.units(),
+                    a.revenueMinor() + b.revenueMinor(), a.costMinor() == null || b.costMinor() == null ? null : (Long) (a.costMinor() + b.costMinor()))));
+            return new Seen(Stream.concat(goods.stream(), other.goods.stream()).toList(),
+                    new SupplySoldNow(sales.reserved() + other.sales.reserved(), List.copyOf(orders.values())));
+        }
     }
 
     private final SupplyCostLook look;

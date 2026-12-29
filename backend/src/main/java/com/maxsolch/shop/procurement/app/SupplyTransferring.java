@@ -6,13 +6,10 @@ import com.maxsolch.shop.platform.web.CurrentActor;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Command;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Joint;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
-import com.maxsolch.shop.procurement.domain.OrderEvidence;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
-import com.maxsolch.shop.procurement.domain.SupplyDocument;
-import com.maxsolch.shop.procurement.domain.SupplyDocument.OrderHead;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.SupplyShipment;
@@ -50,6 +47,7 @@ public class SupplyTransferring {
     private final SupplyDraftMoves drafts;
     private final SupplyOpening opening;
     private final SupplyDelivery delivery;
+    private final SupplyCarrier carrier;
     private final SupplyRepository supplies;
     private final SupplyDocumentRepository documents;
     private final SupplyLineRepository lines;
@@ -62,7 +60,7 @@ public class SupplyTransferring {
     private final ShopZone zone;
 
     public SupplyTransferring(SupplyCommands commands, SupplyAccess access, SupplyRegrouping regrouping, SupplyDraftMoves drafts, SupplyOpening opening,
-                              SupplyDelivery delivery, SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines,
+                              SupplyDelivery delivery, SupplyCarrier carrier, SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines,
                               PreorderBatchRepository batches, SupplyBatchStore store, SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock,
                               ShopZone zone) {
         this.commands = commands;
@@ -71,6 +69,7 @@ public class SupplyTransferring {
         this.drafts = drafts;
         this.opening = opening;
         this.delivery = delivery;
+        this.carrier = carrier;
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -205,13 +204,7 @@ public class SupplyTransferring {
     private void carry(Supply to, List<SupplyLine> chosen, Instant now) {
         Map<Long, List<SupplyLine>> byOrder = chosen.stream().collect(Collectors.groupingBy(SupplyLine::getDocumentId, TreeMap::new, Collectors.toList()));
         byOrder.forEach((order, goods) -> {
-            SupplyDocument of = documents.findById(order).orElseThrow();
-            long gross = goods.stream().mapToLong(l -> l.getGrossFxMinor() == null ? 0 : l.getGrossFxMinor()).sum();
-            long net = goods.stream().mapToLong(l -> l.getNetFxMinor() == null ? 0 : l.getNetFxMinor()).sum();
-            SupplyDocument d = SupplyDocument.of(to.getId(), actor.userId(), SupplyDocument.State.REVIEW, null, now);
-            d.reviewed(new OrderHead(of.getSupplierId(), null, null, true, of.getOrderedOn(), of.getCurrency(), of.getFxRate(), of.getRateOn(), of.getRateSource(),
-                    gross, net, null), json.write(OrderEvidence.NONE), SupplyDocument.State.FIXED, now);
-            long id = documents.save(d).getId();
+            long id = carrier.document(order, to, goods, now);
             for (SupplyLine l : goods) {
                 int no = lines.findByParentIdOrderById(l.getId()).size() + 1;
                 lines.save(l.part(to.getId(), id, LineParts.key(l.getSourceKey(), no), 1, l.getQtyOrdered(), now));

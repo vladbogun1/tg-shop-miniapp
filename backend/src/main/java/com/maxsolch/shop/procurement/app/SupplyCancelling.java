@@ -163,6 +163,9 @@ public class SupplyCancelling {
         batches.findForUpdate(s.getBatchId()).orElseThrow();
         Instant now = clock.instant();
         Map<Long, SupplyLine> own = boxes.own(s.getId()).stream().collect(Collectors.toMap(SupplyLine::getId, l -> l));
+        if (!own.keySet().containsAll(c.units().keySet())) {
+            throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);        // a line is in another supply since
+        }
         c.units().forEach((line, units) -> own.get(line).unclosed(units, now));
         s.remembers(json.write(d.closings(d.closings().stream().map(x -> x.id() == closing ? x.undone(now) : x).toList())));
         regrouping.settle(s);
