@@ -189,6 +189,16 @@ public class Supply {
         phase = rest ? Phase.PARTIAL : Phase.RECEIVED;
     }
 
+    /** The calculation of the cost is another one now. */
+    public void costsChanged() {
+        costRev++;
+    }
+
+    /** All the expenses are in: the cost of its goods is final. */
+    public void costsClosed(boolean closed) {
+        freightClosed = closed;
+    }
+
     /** The rest of the goods moves along its way. */
     public void goes(Transport next) {
         requireExpecting();

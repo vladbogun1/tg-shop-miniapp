@@ -58,9 +58,9 @@ public class SupplyHistory {
 
     private SupplyEntry entry(Row r, boolean finance, String by) {
         SupplyChange c = json.read(r.after(), SupplyChange.class);
-        return new SupplyEntry(String.valueOf(r.id()), r.version(), r.type(), by, r.at(), r.reason(), c.note(),
+        return new SupplyEntry(String.valueOf(r.id()), r.version(), r.type(), by, r.at(), c.costs() != null && !finance ? null : r.reason(), c.note(),
                 c.said().stream().map(x -> word(x, finance)).toList(), names(c.lines().stream().map(SupplyChange.Typed::after).toList()),
-                names(c.lines().stream().map(SupplyChange.Typed::before).toList()), c.reversible() && (finance || !c.money()));
+                names(c.lines().stream().map(SupplyChange.Typed::before).toList()), c.reversible() && (finance || !c.money()), finance ? c.costs() : null);
     }
 
     private static List<String> names(List<TypedLine> all) {

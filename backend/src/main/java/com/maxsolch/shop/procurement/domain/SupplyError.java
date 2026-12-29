@@ -100,7 +100,16 @@ public enum SupplyError implements ErrorCode {
     /** the card is not what the action is for; {@code cards} — why */
     CATALOG_CHANGED,
     /** there is nothing to promise yet; {@code refused} — why */
-    PREORDER_NOT_ALLOWED;
+    PREORDER_NOT_ALLOWED,
+    EXPENSE_GONE,
+    /** the same sum for the same thing is there already */
+    DUPLICATE_EXPENSE,
+    /** the shares typed by hand do not make up the expense */
+    UNALLOCATED,
+    /** goods would cost less than nothing */
+    COST_BELOW_ZERO,
+    /** {@code gaps} — what is not known or not done yet */
+    COSTS_NOT_READY;
 
     @Override
     public String code() {

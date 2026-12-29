@@ -2,12 +2,14 @@ package com.maxsolch.shop.procurement.domain;
 
 import com.maxsolch.shop.procurement.domain.BatchCost.Allocation;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * How the expenses of a supply lie on its units. An expense is spread over everything it was paid for, also over the units that are
@@ -19,32 +21,79 @@ public final class ExpenseShares {
     /**
      * One row of the accounting, or the units of a line that are still expected.
      *
+     * @param documentId the order the line was bought with; null — not known
      * @param receiptId  null — on the way
      * @param valueMinor purchase of all the units, UAH
      */
-    public record Portion(long lineId, Long receiptId, int qty, long valueMinor, Integer weightG) {
+    public record Portion(long lineId, Long documentId, Long receiptId, int qty, long valueMinor, Integer weightG) {
     }
 
     /**
      * What an expense was paid for and how it is divided; kept with the expense.
      *
-     * @param lines   only these lines; empty — the whole supply
-     * @param weights MANUAL: how much each line carries, any unit
+     * @param lines       only these lines; empty — the whole supply
+     * @param weights     MANUAL: how much each line carries, any unit
+     * @param document    only the goods of this order, however its lines are divided later; null — see {@code lines}
+     * @param compensates the expense this one gives back
      */
-    public record Spread(int schemaVersion, Allocation method, Set<Long> lines, Map<Long, Long> weights) {
-        public static final Spread BY_VALUE = new Spread(1, Allocation.BY_VALUE, Set.of(), Map.of());
+    public record Spread(int schemaVersion, Allocation method, Set<Long> lines, Map<Long, Long> weights, Long document, Long compensates) {
+        public static final Spread BY_VALUE = of(Allocation.BY_VALUE, Set.of(), Map.of());
 
         public Spread {
             method = method == null ? Allocation.BY_VALUE : method;
             lines = lines == null ? Set.of() : Set.copyOf(lines);
             weights = weights == null ? Map.of() : Map.copyOf(weights);
         }
+
+        public static Spread of(Allocation method, Set<Long> lines, Map<Long, Long> weights) {
+            return new Spread(1, method, lines, weights, null, null);
+        }
+
+        /** By value over the goods of one order. */
+        public static Spread ofDocument(long document) {
+            return new Spread(1, Allocation.BY_VALUE, Set.of(), Map.of(), document, null);
+        }
+
+        /** Paid for everything there is: what comes under the supply later would carry it too. */
+        public boolean whole() {
+            return document == null && lines.isEmpty();
+        }
+
+        public Spread only(Set<Long> these) {
+            return new Spread(schemaVersion, method, these, weights, document, compensates);
+        }
+
+        boolean covers(Portion p) {
+            return p.qty() > 0 && (document != null ? document.equals(p.documentId()) : lines.isEmpty() || lines.contains(p.lineId()));
+        }
     }
 
     public record Expense(long uahMinor, Spread spread) {
     }
 
+    /**
+     * One expense on the portions.
+     *
+     * @param method how it was really divided: by weight only when everything is weighed
+     * @param shares of every portion, in their order
+     * @param left   what no portion took: nothing it was paid for is there any more
+     */
+    public record Laid(Allocation method, List<Long> shares, long left) {
+    }
+
     private ExpenseShares() {
+    }
+
+    public static Laid lay(Expense e, List<Portion> parts) {
+        Spread s = e.spread();
+        List<Integer> places = IntStream.range(0, parts.size()).filter(i -> s.covers(parts.get(i))).boxed().toList();
+        List<Portion> own = places.stream().map(parts::get).toList();
+        Allocation real = real(s.method(), own);
+        Map<Long, Long> shares = real == Allocation.MANUAL ? byLines(e.uahMinor(), s.weights(), own) : split(e.uahMinor(), own.size(), weights(real, own));
+        Long[] all = new Long[parts.size()];
+        Arrays.fill(all, 0L);
+        shares.forEach((i, minor) -> all[places.get(i.intValue())] = minor);
+        return new Laid(real, List.of(all), own.isEmpty() ? e.uahMinor() : 0);
     }
 
     /** The share of every receipt, by its id. */
@@ -52,23 +101,23 @@ public final class ExpenseShares {
         Map<Long, Long> out = new HashMap<>();
         parts.stream().filter(p -> p.receiptId() != null).forEach(p -> out.put(p.receiptId(), 0L));
         for (Expense e : expenses) {
-            Spread s = e.spread();
-            List<Portion> own = parts.stream().filter(p -> p.qty() > 0 && (s.lines().isEmpty() || s.lines().contains(p.lineId()))).toList();
-            Map<Long, Long> shares = s.method() == Allocation.MANUAL ? byLines(e.uahMinor(), s.weights(), own)
-                    : split(e.uahMinor(), own.size(), weights(s.method(), own));
-            shares.forEach((i, minor) -> {
-                Long receipt = own.get(i.intValue()).receiptId();
+            List<Long> shares = lay(e, parts).shares();
+            for (int i = 0; i < parts.size(); i++) {
+                Long receipt = parts.get(i).receiptId();
                 if (receipt != null) {
-                    out.merge(receipt, minor, Long::sum);
+                    out.merge(receipt, shares.get(i), Long::sum);
                 }
-            });
+            }
         }
         return out;
     }
 
-    /** By weight only when everything is weighed; by nothing at all — by units. */
-    private static IntFunction<Long> weights(Allocation method, List<Portion> own) {
-        Allocation real = method == Allocation.BY_WEIGHT && own.stream().anyMatch(p -> p.weightG() == null) ? Allocation.BY_VALUE : method;
+    private static Allocation real(Allocation method, List<Portion> own) {
+        return method == Allocation.BY_WEIGHT && own.stream().anyMatch(p -> p.weightG() == null) ? Allocation.BY_VALUE : method;
+    }
+
+    /** Where there is nothing to go by — by units. */
+    private static IntFunction<Long> weights(Allocation real, List<Portion> own) {
         IntFunction<Long> by = i -> {
             Portion p = own.get(i);
             return switch (real) {

@@ -17,7 +17,7 @@ public enum SupplyEdit {
 
     TITLE(Target.SUPPLY, Form.TEXT, true),
     ON_HAND(Target.SUPPLY, Form.CHOICE, false, "YES"),
-    FREIGHT(Target.SUPPLY, Form.CHOICE, false, "INCLUDED", "FREE", "INVOICED", "WAITING", Facts.UNKNOWN),
+    FREIGHT(Target.SUPPLY, Form.CHOICE, true, "INCLUDED", "FREE", "INVOICED", "WAITING", Facts.UNKNOWN),
     FREIGHT_DUE(Target.SUPPLY, Form.DATE, true),
     /** its target is the currency */
     RATE(Target.SUPPLY, Form.RATE, false),
@@ -86,7 +86,7 @@ public enum SupplyEdit {
         return target;
     }
 
-    /** May still be changed when the order is fixed: it touches neither the goods nor the money. */
+    /** May still be changed when the order is fixed: it touches neither the goods nor what was paid for them. */
     public boolean afterFix() {
         return afterFix;
     }

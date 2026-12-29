@@ -293,6 +293,11 @@ public class SupplyLine {
         return state != State.ACTIVE || qtyOrdered == null ? 0 : Math.max(0, qtyOrdered - qtyReceived - qtyReplaced - qtyClosed);
     }
 
+    /** @param grams of one unit */
+    public void weighs(int grams) {
+        weightG = grams;
+    }
+
     public UUID product() {
         return UuidUtil.toUuid(productId);
     }

@@ -181,7 +181,7 @@ public class SupplyEdits {
         say(said, d, line, Field.NAME, new Fact("LOOKED", null));
         say(said, d, line, Field.UNIT, unit == null ? null : new Fact(unit, null));
         say(said, d, line, Field.PRODUCT, product == null ? null : new Fact(product, null));
-        return apply(s, d, new SupplyChange(1, said, List.of(new Typed(null, new TypedLine(line, document, title, variant))), null));
+        return apply(s, d, new SupplyChange(1, said, List.of(new Typed(null, new TypedLine(line, document, title, variant))), null, null));
     }
 
     /** The caller has checked the rights. */
@@ -240,7 +240,7 @@ public class SupplyEdits {
             return;
         }
         boolean later = s.getPhase() != Supply.Phase.CANCELLED && s.getPhase() != Supply.Phase.MERGED
-                && changed.stream().allMatch(f -> f == Field.TITLE || f == Field.FREIGHT_DUE);
+                && changed.stream().allMatch(f -> f == Field.TITLE || !s.isFreightClosed() && (f == Field.FREIGHT || f == Field.FREIGHT_DUE));
         if (!later) {
             throw new DomainException.Conflict(SupplyError.FIELD_LOCKED);
         }

@@ -49,6 +49,7 @@ public class SupplyFixing {
     private final BatchQueue queue;
     private final NewCardLock lock;
     private final SupplyOpening opening;
+    private final SupplyCharges charges;
     private final SiteRevalidator site;
     private final CurrentActor actor;
     private final SupplyJson json;
@@ -56,7 +57,7 @@ public class SupplyFixing {
 
     public SupplyFixing(SupplyCommands commands, SupplyAccess access, SupplyReview review, SupplyNewCards newCards, SupplyProjection projection,
                         SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyBatchStore batches, SupplyBoxes boxes, BatchQueue queue, NewCardLock lock,
-                        SupplyOpening opening, SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock) {
+                        SupplyOpening opening, SupplyCharges charges, SiteRevalidator site, CurrentActor actor, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.access = access;
         this.review = review;
@@ -69,6 +70,7 @@ public class SupplyFixing {
         this.queue = queue;
         this.lock = lock;
         this.opening = opening;
+        this.charges = charges;
         this.site = site;
         this.actor = actor;
         this.json = json;
@@ -115,6 +117,7 @@ public class SupplyFixing {
         Instant at = clock.instant();
         docs.forEach(d -> d.fixed(at));
         opening.open(s, at);
+        charges.book(s.getBatchId(), docs);
         site.allChanged();
         return Outcome.of(SupplyChange.note(s.getTitle()));
     }
@@ -135,6 +138,7 @@ public class SupplyFixing {
                 case PARTIAL, RECEIVED -> throw new DomainException.Conflict(SupplyError.HAS_DEPENDENCIES);
                 default -> throw new DomainException.Conflict(SupplyError.WRONG_PHASE);
             }
+            charges.drop(s.getBatchId());
             batches.cancel(s.getBatchId(), why, clock.instant());
             s.reopened();
             review.run(s, d);

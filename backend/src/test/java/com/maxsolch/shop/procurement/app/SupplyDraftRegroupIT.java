@@ -43,7 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
-/** Orders of drafts go from one supply to another with their pictures and with what was said about them. */
+/** Orders read from pictures go from one supply to another with the pictures, with what was said about them and with their own charges. */
 class SupplyDraftRegroupIT extends AbstractMysqlIT {
 
     private static final long FINANCE = 8_500_001L;
@@ -65,6 +65,10 @@ class SupplyDraftRegroupIT extends AbstractMysqlIT {
     @Autowired
     SupplyMerging merging;
     @Autowired
+    SupplyFixing fixing;
+    @Autowired
+    SupplyCosts costs;
+    @Autowired
     AiFileRepository files;
     @MockitoBean
     AiDocumentReads ai;
@@ -78,6 +82,7 @@ class SupplyDraftRegroupIT extends AbstractMysqlIT {
     private final Map<Long, Long> fileOfLook = new HashMap<>();
     private long looks;
     private boolean numbered = true;
+    private boolean delivered;
 
     @BeforeEach
     void setUp() {
@@ -102,12 +107,15 @@ class SupplyDraftRegroupIT extends AbstractMysqlIT {
     }
 
     private Outcome answer(long file) {
+        String more = !delivered ? "" : """
+                , {"kind": "FREIGHT", "raw": "运费", "amount": "10.00", "bbox": [0, 210, 1000, 240]},
+                  {"kind": "TOTAL", "raw": "合计", "amount": "256.90", "bbox": [0, 250, 1000, 290]}""";
         String no = !numbered ? "" : """
                 {"kind": "ORDER_NO", "raw": "77%08d", "bbox": [0, 10, 1000, 60]},""".formatted(file);
         return new Outcome(State.DONE, """
                 {"pages": [{"pageId": "p%d", "visibleItemCount": 1, "blocks": [%s{"kind": "ITEM", "raw": "x", "bbox": [0, 100, 1000, 200],
-                  "title": "ATTACK SHARK X%d", "variant": "white", "qty": "2", "unitPrice": "123.45", "currency": "CNY"}], "unresolved": []}]}
-                """.formatted(file, no, file), null, null);
+                  "title": "ATTACK SHARK X%d", "variant": "white", "qty": "2", "unitPrice": "123.45", "currency": "CNY"}%s], "unresolved": []}]}
+                """.formatted(file, no, file, more), null, null);
     }
 
     private static UUID key() {
@@ -192,6 +200,48 @@ class SupplyDraftRegroupIT extends AbstractMysqlIT {
         assertThat(lines(v)).extracting(SupplyPosition::qty).containsExactly(2);
         assertThat(lines(w)).extracting(SupplyPosition::qty).containsExactly(6);
         assertThat(see(w).rates()).containsEntry("CNY", "6.1");
+    }
+
+    private long fixed(long picture) {
+        long v = read(picture);
+        set(v, SupplyEdit.NAME, lines(v).getFirst().id(), "LOOKED", "");
+        set(v, SupplyEdit.PRODUCT, lines(v).getFirst().id(), id(product(190_000)), "");
+        set(v, SupplyEdit.PRODUCT_REASON, lines(v).getFirst().id(), "тот же товар", "");
+        set(v, SupplyEdit.FREIGHT, "supply", "FREE", "");
+        assertThat(see(v).blockers()).as("%s", see(v).questions()).isEmpty();
+        fixing.fix(v, key(), version(v));
+        return v;
+    }
+
+    private List<String> charges(long id) {
+        return costs.view(id).expenses().stream().map(e -> e.kind() + " " + e.amountMinor() + " " + e.currency() + " " + e.uahMinor() + " " + e.charge()).toList();
+    }
+
+    @Test
+    void whatTheSupplierTookOnTheOrderIsBookedWithItOnceAndGoesWithIt() {
+        delivered = true;
+        String charge = "FREIGHT 1000 CNY 6100 true";
+        long v = fixed(picture());
+        assertThat(charges(v)).containsExactly(charge);
+        assertThat(costs.view(v).rows()).singleElement().satisfies(r -> {
+            assertThat(r.purchaseMinor()).isEqualTo(150_609);
+            assertThat(r.extraAfterMinor()).isEqualTo(6_100);
+        });
+        String expense = costs.view(v).expenses().getFirst().id();
+        refused(SupplyError.FIELD_LOCKED, () -> costs.preview(v, new SupplyCostViews.SupplyCostCommand(SupplyCostViews.SupplyCostAction.REMOVE, expense, null, false, false, null)));
+        assertThat(costs.view(v).gaps()).containsExactly(com.maxsolch.shop.procurement.domain.SupplyCostGap.GOODS_COMING);
+
+        fixing.reopen(v, key(), version(v), "проверить ещё раз");
+        fixing.fix(v, key(), version(v));
+        assertThat(charges(v)).containsExactly(charge);
+
+        long w = fixed(picture());
+        merging.merge(v, key(), version(v), Map.of(w, version(w)));
+        assertThat(charges(v)).containsExactly(charge, charge);
+        assertThat(costs.view(v).rows()).extracting(SupplyCostViews.SupplyCostRow::extraAfterMinor).containsExactly(6_100L, 6_100L);
+        merging.undo(v, key(), version(v), w, version(w));
+        assertThat(charges(v)).containsExactly(charge);
+        assertThat(charges(w)).containsExactly(charge);
     }
 
     @Test

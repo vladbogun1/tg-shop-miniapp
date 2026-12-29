@@ -67,11 +67,12 @@ public class SupplyBatchStore {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM batch_expenses WHERE batch_id = ?)", Boolean.class, id));
     }
 
-    /** Something already stands on the fixed order: a box (even a cancelled one), goods, an expense, or it was received by the old screen. */
+    /** Something already stands on the fixed order: a box (even a cancelled one), goods, an expense somebody entered or proved with a file, or it was received by the old screen. */
     public boolean used(long supplyId, long batchId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM supply_boxes WHERE supply_id = ?) OR EXISTS (SELECT 1 FROM preorder_batch_items WHERE batch_id = ?)
-                    OR EXISTS (SELECT 1 FROM batch_expenses WHERE batch_id = ?)
+                    OR EXISTS (SELECT 1 FROM batch_expenses e WHERE e.batch_id = ?
+                        AND (e.supply_source_key IS NULL OR EXISTS (SELECT 1 FROM batch_expense_files f WHERE f.expense_id = e.id)))
                     OR EXISTS (SELECT 1 FROM preorder_batches WHERE id = ? AND status IN ('ARRIVED', 'CANCELLED'))""",
                 Boolean.class, supplyId, batchId, batchId, batchId));
     }

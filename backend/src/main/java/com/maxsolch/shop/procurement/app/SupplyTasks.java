@@ -9,6 +9,7 @@ import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyTask;
 import com.maxsolch.shop.procurement.domain.SupplyTask.Kind;
 import com.maxsolch.shop.procurement.domain.receiving.Discrepancies;
+import com.maxsolch.shop.procurement.infra.BatchExpenseRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
 import com.maxsolch.shop.procurement.infra.SupplyBoxRepository;
 import com.maxsolch.shop.procurement.infra.SupplyRepository;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -37,16 +39,19 @@ public class SupplyTasks {
     private final SupplyRepository supplies;
     private final SupplyBoxRepository boxes;
     private final PreorderBatchRepository batches;
+    private final BatchExpenseRepository expenses;
     private final SupplyAccess access;
     private final CurrentActor actor;
     private final SupplyJson json;
     private final ShopZone zone;
 
-    public SupplyTasks(SupplyRepository supplies, SupplyBoxRepository boxes, PreorderBatchRepository batches, SupplyAccess access, CurrentActor actor,
+    public SupplyTasks(SupplyRepository supplies, SupplyBoxRepository boxes, PreorderBatchRepository batches, BatchExpenseRepository expenses,
+                       SupplyAccess access, CurrentActor actor,
                        SupplyJson json, ShopZone zone) {
         this.supplies = supplies;
         this.boxes = boxes;
         this.batches = batches;
+        this.expenses = expenses;
         this.access = access;
         this.actor = actor;
         this.json = json;
@@ -64,17 +69,18 @@ public class SupplyTasks {
                 .collect(Collectors.groupingBy(SupplyBox::getSupplyId));
         Map<Long, PreorderBatch> terms = batches.findAllById(all.stream().map(Supply::getBatchId).filter(Objects::nonNull).toList()).stream()
                 .collect(Collectors.toMap(PreorderBatch::getId, Function.identity()));
+        Set<Long> billed = terms.isEmpty() ? Set.of() : expenses.billed(terms.keySet());
         boolean finance = access.finance();
         return all.stream().map(s -> {
             SupplyDetails d = json.read(s.getDetails(), SupplyDetails.class);
             PreorderBatch b = s.getBatchId() == null ? null : terms.get(s.getBatchId());
-            return SupplyTask.of(facts(s, d, opened.getOrDefault(s.getId(), List.of()), b), now, zone.zone())
+            return SupplyTask.of(facts(s, d, opened.getOrDefault(s.getId(), List.of()), b, billed), now, zone.zone())
                     .filter(t -> t.kind() == Kind.CHECK ? access.mayChange(s) : t.kind() != Kind.FREIGHT_BILL || finance)
                     .map(t -> new SupplyToDo(s.getId(), s.getTitle(), t, d.tally().lines(), d.tally().lines() == 0)).orElse(null);
         }).filter(Objects::nonNull).toList();
     }
 
-    private SupplyTask.Facts facts(Supply s, SupplyDetails d, List<SupplyBox> own, PreorderBatch b) {
+    private SupplyTask.Facts facts(Supply s, SupplyDetails d, List<SupplyBox> own, PreorderBatch b, Set<Long> billed) {
         int aside = 0;
         Instant since = null;
         for (SupplyBox x : own) {
@@ -85,16 +91,29 @@ public class SupplyTasks {
             aside += left;
         }
         return new SupplyTask.Facts(s.getPhase(), s.getReviewRev(), s.getUpdatedAt(), d.questions().size(),
-                own.stream().anyMatch(x -> x.getState() == SupplyBox.State.COUNTING), aside, since, b == null ? null : term(b), bill(s));
+                own.stream().anyMatch(x -> x.getState() == SupplyBox.State.COUNTING), aside, since, b == null ? null : term(b), b == null ? null : bill(s, d, b, billed.contains(b.getId())));
     }
 
     private static LocalDate term(PreorderBatch b) {
         return b.getEtaTo() != null ? b.getEtaTo() : b.getEtaFrom();
     }
 
-    private LocalDate bill(Supply s) {
-        if (s.getFreightState() != Supply.Freight.WAITING || s.isFreightClosed()) {
+    /**
+     * The day somebody named, or a week after the order; the goods are here — at once. What was never said about an order of the old
+     * screen is not asked about.
+     */
+    private LocalDate bill(Supply s, SupplyDetails d, PreorderBatch b, boolean billed) {
+        boolean asked = switch (s.getFreightState()) {
+            case WAITING -> true;
+            case UNKNOWN -> !Boolean.TRUE.equals(d.legacy()) && b.getArrivedAt() != null;
+            case INVOICED -> !Boolean.TRUE.equals(d.legacy()) && !billed;
+            case INCLUDED, FREE -> false;
+        };
+        if (!asked || s.isFreightClosed()) {
             return null;
+        }
+        if (s.getFreightState() != Supply.Freight.WAITING && b.getArrivedAt() != null) {
+            return LocalDate.ofInstant(b.getArrivedAt(), zone.zone());
         }
         return s.getFreightDue() != null ? s.getFreightDue() : LocalDate.ofInstant(s.getCreatedAt(), zone.zone()).plusDays(BILL_DAYS);
     }

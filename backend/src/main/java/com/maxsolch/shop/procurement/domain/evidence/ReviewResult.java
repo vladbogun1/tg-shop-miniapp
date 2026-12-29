@@ -52,6 +52,16 @@ public record ReviewResult(List<Document> documents, List<Question> questions, L
 
     /** @param belongs ORDER, DELIVERY, INCLUDED or the key of a line; null — not known yet */
     public record AmountRow(String key, Reading.Kind kind, String text, long amountMinor, String belongs, Place place) {
+
+        /** It changes what is paid; the others are already in the prices or nobody knows. */
+        boolean counts() {
+            return belongs != null && !DocumentMoney.INCLUDED.equals(belongs) && !Facts.UNKNOWN.equals(belongs);
+        }
+
+        /** Paid on top of the goods: these are what {@link InvoiceMoney.Invoice#chargesMinor()} adds up. */
+        public boolean onTop() {
+            return kind.charges() && counts();
+        }
     }
 
     /**

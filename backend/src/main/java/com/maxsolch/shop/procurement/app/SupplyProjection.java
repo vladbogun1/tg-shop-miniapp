@@ -220,7 +220,7 @@ class SupplyProjection {
         String due = value(d, Field.FREIGHT_DUE);
         String freight = value(d, Field.FREIGHT);
         s.describe(title != null ? title : seller != null ? cut(seller) : s.getTitle(), supplier, value(d, Field.ON_HAND) != null,
-                freight == null ? Supply.Freight.UNKNOWN : Supply.Freight.valueOf(freight), due == null ? null : java.time.LocalDate.parse(due),
+                freight != null ? Supply.Freight.valueOf(freight) : s.getPhase().draft() ? Supply.Freight.UNKNOWN : s.getFreightState(), due == null ? null : java.time.LocalDate.parse(due),
                 json.write(d));
     }
 

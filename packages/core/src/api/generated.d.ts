@@ -5144,6 +5144,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add, change or remove an expense; close the costs or open them again */
+        post: operations["AdminSupplyCostsController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/costs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a change of the expenses does to the cost of the goods and to the profit of those sold */
+        post: operations["AdminSupplyCostsController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/discrepancies/preview": {
         parameters: {
             query?: never;
@@ -5376,6 +5410,23 @@ export interface paths {
         put?: never;
         /** Take the last merged supply out again */
         post: operations["AdminSupplyRegroupController_mergeUndo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was paid and what every unit costs; why the costs are not final yet */
+        get: operations["AdminSupplyCostsController_money"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13613,6 +13664,165 @@ export interface components {
         SupplyComparison: {
             differences: components["schemas"]["SupplyDifference"][];
         };
+        SupplyCostChange: {
+            action: string;
+            /** Format: int64 */
+            amountMinor: number;
+            currency: string;
+            /** @enum {string} */
+            kind: "FREIGHT" | "CUSTOMS" | "BROKER" | "DOMESTIC" | "BANK" | "OTHER";
+            /** Format: int64 */
+            profitAfter: number;
+            /** Format: int64 */
+            profitBefore: number;
+            /** Format: int32 */
+            sold: number;
+            /** Format: int32 */
+            units: number;
+        };
+        SupplyCostCommand: {
+            /** @enum {string} */
+            action?: "ADD" | "CHANGE" | "REMOVE" | "CLOSE" | "OPEN";
+            again?: boolean;
+            belowZero?: boolean;
+            expenseId?: string;
+            reason?: string;
+            terms?: components["schemas"]["SupplyCostTerms"];
+        };
+        SupplyCostExpense: {
+            /** Format: int64 */
+            amountMinor: number;
+            /** Format: date-time */
+            at: string;
+            by: string;
+            charge: boolean;
+            compensates: string;
+            currency: string;
+            documentId: string;
+            files: components["schemas"]["SupplyCostFile"][];
+            id: string;
+            /** @enum {string} */
+            kind: "FREIGHT" | "CUSTOMS" | "BROKER" | "DOMESTIC" | "BANK" | "OTHER";
+            lineIds: string[];
+            /** @enum {string} */
+            method: "BY_VALUE" | "BY_QTY" | "BY_WEIGHT" | "MANUAL";
+            note: string;
+            parts: {
+                [key: string]: number;
+            };
+            rate: string;
+            /** Format: date */
+            spentOn: string;
+            /** Format: int64 */
+            uahMinor: number;
+            /** @enum {string} */
+            used: "BY_VALUE" | "BY_QTY" | "BY_WEIGHT" | "MANUAL";
+        };
+        SupplyCostFile: {
+            contentType: string;
+            id: string;
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
+        SupplyCostImpact: {
+            /** Format: int64 */
+            profitAfterMinor: number;
+            /** Format: int64 */
+            profitBeforeMinor: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            sold: number;
+            /** Format: int32 */
+            units: number;
+        };
+        SupplyCostPreview: {
+            belowZero: boolean;
+            duplicate: boolean;
+            /** Format: date-time */
+            expires: string;
+            gaps: ("GOODS_COMING" | "BOX_OPEN" | "THINGS_ASIDE" | "FREIGHT_UNKNOWN" | "FREIGHT_WAITING" | "BILL_MISSING" | "BILL_UNEXPECTED" | "NO_RATE" | "NO_PRICE" | "NOT_SPREAD")[];
+            impact: components["schemas"]["SupplyCostImpact"];
+            /** Format: int64 */
+            leftMinor: number;
+            /** @enum {string} */
+            method: "BY_VALUE" | "BY_QTY" | "BY_WEIGHT" | "MANUAL";
+            rows: components["schemas"]["SupplyCostRow"][];
+            token: string;
+            /** Format: int64 */
+            totalAfterMinor: number;
+            /** Format: int64 */
+            totalBeforeMinor: number;
+        };
+        SupplyCostRequest: {
+            command?: components["schemas"]["SupplyCostCommand"];
+            token?: string;
+        };
+        SupplyCostRow: {
+            /** Format: int32 */
+            came: number;
+            /** Format: int64 */
+            extraAfterMinor: number;
+            /** Format: int64 */
+            extraBeforeMinor: number;
+            lineId: string;
+            picture: string;
+            /** Format: int64 */
+            purchaseMinor: number;
+            /** Format: int64 */
+            shareMinor: number;
+            title: string;
+            /** Format: int64 */
+            unitAfterMinor: number;
+            /** Format: int64 */
+            unitBeforeMinor: number;
+            /** Format: int32 */
+            units: number;
+            variant: string;
+            /** Format: int32 */
+            weightG: number;
+        };
+        SupplyCostTerms: {
+            /** Format: int64 */
+            amountMinor?: number;
+            compensates?: string;
+            currency?: string;
+            /** @enum {string} */
+            kind?: "FREIGHT" | "CUSTOMS" | "BROKER" | "DOMESTIC" | "BANK" | "OTHER";
+            lineIds?: string[];
+            /** @enum {string} */
+            method?: "BY_VALUE" | "BY_QTY" | "BY_WEIGHT" | "MANUAL";
+            note?: string;
+            parts?: {
+                [key: string]: number;
+            };
+            rate?: string;
+            /** Format: date */
+            spentOn?: string;
+        };
+        SupplyCostView: {
+            closed: boolean;
+            expenses: components["schemas"]["SupplyCostExpense"][];
+            /** Format: int64 */
+            expensesMinor: number;
+            /** @enum {string} */
+            freight: "UNKNOWN" | "INCLUDED" | "FREE" | "WAITING" | "INVOICED";
+            /** Format: date */
+            freightDue: string;
+            gaps: ("GOODS_COMING" | "BOX_OPEN" | "THINGS_ASIDE" | "FREIGHT_UNKNOWN" | "FREIGHT_WAITING" | "BILL_MISSING" | "BILL_UNEXPECTED" | "NO_RATE" | "NO_PRICE" | "NOT_SPREAD")[];
+            /** Format: int64 */
+            leftMinor: number;
+            /** Format: int64 */
+            lostMinor: number;
+            /** Format: int64 */
+            purchaseMinor: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            roundingMinor: number;
+            rows: components["schemas"]["SupplyCostRow"][];
+        };
         SupplyCount: {
             /** Format: int32 */
             again?: number;
@@ -13670,6 +13880,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             by: string;
+            costs: components["schemas"]["SupplyCostChange"];
             id: string;
             note: string;
             reason: string;
@@ -22911,6 +23122,61 @@ export interface operations {
             };
         };
     };
+    AdminSupplyCostsController_apply: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyCostsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyCostCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCostPreview"];
+                };
+            };
+        };
+    };
     AdminSupplyDiscrepanciesController_preview: {
         parameters: {
             query?: never;
@@ -23294,6 +23560,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
+    AdminSupplyCostsController_money: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyCostView"];
                 };
             };
         };

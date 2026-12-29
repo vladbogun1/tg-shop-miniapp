@@ -15,15 +15,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ExpenseSharesTest {
 
     private static Portion came(long line, long receipt, int qty, long value) {
-        return new Portion(line, receipt, qty, value, null);
+        return new Portion(line, line * 10, receipt, qty, value, null);
     }
 
     private static Portion coming(long line, int qty, long value) {
-        return new Portion(line, null, qty, value, null);
+        return new Portion(line, line * 10, null, qty, value, null);
     }
 
     private static Expense paid(long minor, Allocation method, Set<Long> lines, Map<Long, Long> weights) {
-        return new Expense(minor, new Spread(1, method, lines, weights));
+        return new Expense(minor, Spread.of(method, lines, weights));
     }
 
     private static Expense paid(long minor, Allocation method) {
@@ -37,6 +37,17 @@ class ExpenseSharesTest {
         assertThat(ExpenseShares.of(freight, List.of(came(1, 11, 10, 1), coming(1, 6, 1)))).containsExactly(Map.entry(11L, 60_000L));
         assertThat(ExpenseShares.of(freight, List.of(came(1, 11, 10, 1), came(1, 12, 6, 1)))).containsOnly(Map.entry(11L, 60_000L), Map.entry(12L, 36_000L));
         assertThat(ExpenseShares.of(freight, List.of(came(1, 11, 10, 1)))).as("the rest was given up").containsExactly(Map.entry(11L, 96_000L));
+    }
+
+    @Test
+    void whatWasPaidWithAnOrderLiesOnItsGoodsAndIsLeftWhenTheyAreGone() {
+        Expense charge = new Expense(900, Spread.ofDocument(10));
+
+        assertThat(ExpenseShares.lay(charge, List.of(came(1, 11, 1, 100), coming(1, 2, 200), came(2, 12, 1, 100))).shares()).containsExactly(300L, 600L, 0L);
+        assertThat(ExpenseShares.lay(charge, List.of(came(2, 12, 1, 100)))).satisfies(x -> {
+            assertThat(x.shares()).containsExactly(0L);
+            assertThat(x.left()).isEqualTo(900);
+        });
     }
 
     @Test
@@ -68,8 +79,8 @@ class ExpenseSharesTest {
 
     @Test
     void byWeightOnlyWhenEverythingIsWeighedAndByUnitsWhenThereIsNothingToGoBy() {
-        Portion heavy = new Portion(1, 11L, 1, 100, 900);
-        Portion light = new Portion(2, 12L, 1, 300, 100);
+        Portion heavy = new Portion(1, 10L, 11L, 1, 100, 900);
+        Portion light = new Portion(2, 20L, 12L, 1, 300, 100);
 
         assertThat(ExpenseShares.of(List.of(paid(1_000, Allocation.BY_WEIGHT)), List.of(heavy, light))).containsOnly(Map.entry(11L, 900L), Map.entry(12L, 100L));
         assertThat(ExpenseShares.of(List.of(paid(1_000, Allocation.BY_WEIGHT)), List.of(heavy, came(2, 12, 1, 300)))).containsOnly(Map.entry(11L, 250L), Map.entry(12L, 750L));

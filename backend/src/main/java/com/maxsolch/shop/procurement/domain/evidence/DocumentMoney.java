@@ -85,7 +85,7 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
             ids.put(keys.get(i), (long) i);
         }
         for (AmountRow a : amounts) {
-            if (INCLUDED.equals(a.belongs()) || a.belongs() == null || Facts.UNKNOWN.equals(a.belongs())) {
+            if (!a.counts()) {
                 continue;
             }
             if (a.kind().charges()) {
