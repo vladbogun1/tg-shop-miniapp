@@ -1,6 +1,7 @@
 package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.app.Products;
+import com.maxsolch.shop.inventory.app.WrongGoods;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.procurement.app.CorrectionStep.Righted;
@@ -51,6 +52,8 @@ public class SupplyCorrections {
     private final SupplyLineRepository lines;
     private final SupplyBoxes boxes;
     private final Products products;
+    private final WrongGoods sold;
+    private final SupplyMemory memory;
     private final ReceiptExpenses expenses;
     private final CorrectionImpact impact;
     private final SupplyProjection projection;
@@ -61,7 +64,7 @@ public class SupplyCorrections {
     private final Clock clock;
 
     SupplyCorrections(SupplyCommands commands, List<CorrectionStep> steps, PreorderBatchRepository batches, SupplyLineRepository lines, SupplyBoxes boxes,
-                      Products products, ReceiptExpenses expenses, CorrectionImpact impact, SupplyProjection projection, SupplyAccess access,
+                      Products products, WrongGoods sold, SupplyMemory memory, ReceiptExpenses expenses, CorrectionImpact impact, SupplyProjection projection, SupplyAccess access,
                       SiteRevalidator site, ReceiptTokens tokens, SupplyJson json, Clock clock) {
         this.commands = commands;
         this.steps = steps.stream().collect(Collectors.toMap(CorrectionStep::kind, Function.identity()));
@@ -69,6 +72,8 @@ public class SupplyCorrections {
         this.lines = lines;
         this.boxes = boxes;
         this.products = products;
+        this.sold = sold;
+        this.memory = memory;
         this.expenses = expenses;
         this.impact = impact;
         this.projection = projection;
@@ -96,11 +101,14 @@ public class SupplyCorrections {
             if (!tokens.good(token, d.state())) {
                 throw new DomainException.Conflict(SupplyError.PREVIEW_CHANGED).withDetails(Map.of("preview", shown(d)));
             }
+            if (d.what().forgotten() != null) {
+                memory.forgotten(s, d.what().forgotten());
+            }
             if (!c.kind().money()) {
                 site.allChanged();
             }
             return Outcome.of(SupplyChange.corrected(told(c, d))).because(why).warning(d.what().warnings().toArray(String[]::new))
-                    .marked(new Marks(d.what().lineId(), null, null, null));
+                    .marked(new Marks(d.what().lineId(), null, d.what().forgotten(), null));
         });
     }
 
@@ -122,6 +130,7 @@ public class SupplyCorrections {
         long revision = s.getCostRev();
         Work w = new Work(s, batch, boxes.own(s.getId()), c, clock.instant());
         CorrectionStep step = steps.get(c.kind());
+        sold.hold(step.orders(w));
         // in the order of the text of the id, like everywhere; the lots are read only after it
         step.goods(w).stream().distinct().sorted(Comparator.comparing(UUID::toString)).forEach(p -> products.findByIdForUpdate(UuidUtil.toBytes(p)));
         CorrectionImpact.Seen before = impact.now(s, w.own());
@@ -140,8 +149,8 @@ public class SupplyCorrections {
 
     /** What the person agreed to: the change and what every unit costs after it. A sale made meanwhile changes nothing here. */
     private String state(Supply s, long revision, SupplyCorrection c, SupplyCorrectionPreview p) {
-        return "correction|" + s.getId() + "|" + revision + "|" + json.write(Arrays.asList(c.kind(), c.lineId(), c.documentId(), p.was(), p.became(), p.rows(),
-                p.warnings()));
+        return "correction|" + s.getId() + "|" + revision + "|" + json.write(Arrays.asList(c.kind(), c.lineId(), c.documentId(), c.sales(), p.was(), p.became(),
+                p.rows(), p.warnings()));
     }
 
     private SupplyCorrectionPreview shown(Done d) {

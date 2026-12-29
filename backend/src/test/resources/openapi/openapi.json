@@ -20132,6 +20132,9 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "goods" : {
+            "type" : "string"
+          },
           "lineId" : {
             "type" : "string"
           },
@@ -20164,6 +20167,7 @@
         "required" : [
           "cameAfter",
           "cameBefore",
+          "goods",
           "lineId",
           "picture",
           "purchaseAfter",
@@ -20214,11 +20218,18 @@
           "documentId" : {
             "type" : "string"
           },
+          "goods" : {
+            "type" : "string"
+          },
+          "instead" : {
+            "type" : "string"
+          },
           "kind" : {
             "enum" : [
               "PRICE",
               "RATE",
-              "QTY"
+              "QTY",
+              "GOODS"
             ],
             "type" : "string"
           },
@@ -20230,6 +20241,12 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "sales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplySoldGoods"
+            },
+            "type" : "array"
           },
           "unitMinor" : {
             "format" : "int64",
@@ -20674,6 +20691,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "goods" : {
+            "type" : "string"
+          },
           "lineId" : {
             "type" : "string"
           },
@@ -20715,6 +20735,7 @@
           "came",
           "extraAfterMinor",
           "extraBeforeMinor",
+          "goods",
           "lineId",
           "picture",
           "purchaseMinor",
@@ -23038,6 +23059,18 @@
           "variant",
           "variantId"
         ],
+        "type" : "object"
+      },
+      "SupplySoldGoods" : {
+        "properties" : {
+          "corrected" : {
+            "type" : "boolean"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplySplitRequest" : {
@@ -39447,7 +39480,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Correct the purchase price of a line, the rate of an order or how many units have come",
+        "summary" : "Correct the purchase price of a line, the rate of an order, how many units or which goods have come",
         "tags" : [
           "Admin Supplies"
         ]

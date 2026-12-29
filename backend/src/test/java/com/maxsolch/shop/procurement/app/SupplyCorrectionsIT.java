@@ -8,6 +8,10 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrection;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionKind;
 import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectionPreview;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
+import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplyCorrectedRow;
+import com.maxsolch.shop.procurement.app.SupplyCorrectionViews.SupplySoldGoods;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostAction;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostCommand;
 import com.maxsolch.shop.procurement.app.SupplyCostViews.SupplyCostRow;
@@ -25,6 +29,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 /** «Исправить»: the cost of what is sold follows the correction, the order of the customer does not. */
 class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
@@ -47,11 +53,11 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
     private CacheManager caches;
 
     private static SupplyCorrection price(String line, long unit, String currency) {
-        return new SupplyCorrection(SupplyCorrectionKind.PRICE, line, null, unit, currency, null, null, "ошиблись в накладной");
+        return new SupplyCorrection(SupplyCorrectionKind.PRICE, line, null, unit, currency, null, null, null, null, null, "ошиблись в накладной");
     }
 
     private static SupplyCorrection rate(String document, String rate) {
-        return new SupplyCorrection(SupplyCorrectionKind.RATE, null, document, null, null, rate, null, "другой курс");
+        return new SupplyCorrection(SupplyCorrectionKind.RATE, null, document, null, null, rate, null, null, null, null, "другой курс");
     }
 
     private SupplyCorrectionPreview apply(SupplyView v, SupplyCorrection c) {
@@ -121,7 +127,7 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
 
         refused(SupplyError.PREVIEW_CHANGED, () -> corrections.apply(id(v), key(), version(v), price(line(v), 90_000, "UAH"), p.token()));
         refused(SupplyError.REASON_REQUIRED, () -> corrections.apply(id(v), key(), version(v),
-                new SupplyCorrection(SupplyCorrectionKind.PRICE, line(v), null, 80_000L, "UAH", null, null, " "), p.token()));
+                new SupplyCorrection(SupplyCorrectionKind.PRICE, line(v), null, 80_000L, "UAH", null, null, null, null, null, " "), p.token()));
         assertThat(receipts(v)).containsExactly("NORMAL 5 70000 0");
         UUID once = key();
         SupplyMutation done = corrections.apply(id(v), once, before, dearer, p.token());
@@ -237,7 +243,7 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
     }
 
     private static SupplyCorrection qty(String line, int units) {
-        return new SupplyCorrection(SupplyCorrectionKind.QTY, line, null, null, null, null, units, "пересчитали");
+        return new SupplyCorrection(SupplyCorrectionKind.QTY, line, null, null, null, null, units, null, null, null, "пересчитали");
     }
 
     private String phase(SupplyView v) {
@@ -360,5 +366,122 @@ class SupplyCorrectionsIT extends AbstractSupplyReceivingIT {
         agrees(mouse, 0);
         apply(v, price(line(v), 60_000, "UAH"));
         refused(SupplyError.NOT_RECEIVED, () -> corrections.preview(id(v), qty(line(v), 1)));
+    }
+
+    private static SupplyCorrection goods(String line, Integer units, Product instead, SupplySoldGoods... sales) {
+        return new SupplyCorrection(SupplyCorrectionKind.GOODS, line, null, null, null, null, units, null, keyOf(instead), List.of(sales), "другой цвет");
+    }
+
+    private static String keyOf(Product p) {
+        return Known.key(UuidUtil.toUuid(p.getId()), null);
+    }
+
+    /** Which lots the units of an order came from: goods, how many. */
+    private int soldFrom(byte[] orderId, Product p) {
+        return jdbc.queryForObject("SELECT COALESCE(SUM(a.qty), 0) FROM order_item_lots a JOIN order_items i ON i.id = a.order_item_id"
+                + " JOIN stock_lots l ON l.id = a.lot_id WHERE i.order_id = ? AND l.product_id = ?", Integer.class, orderId, p.getId());
+    }
+
+    @Test
+    void theWholeLineIsOtherGoods() {
+        Product black = shown(190_000);
+        Product white = shown(210_000);
+        SupplyView v = expected(new Bought(id(black), 5, "700.00"));
+        receive(v, black, 3, false);
+        long user = waiting(white);
+        long lot = jdbc.queryForObject("SELECT id FROM stock_lots WHERE product_id = ?", Long.class, (Object) black.getId());
+
+        as(OTHER);
+        SupplyCorrectionPreview p = apply(v, goods(line(v), null, white));
+        assertThat(p.rows()).extracting(SupplyCorrectedRow::goods, SupplyCorrectedRow::cameBefore, SupplyCorrectedRow::cameAfter)
+                .containsExactlyInAnyOrder(tuple(keyOf(black), 3, 0), tuple(keyOf(white), 0, 3));
+        assertThat(p.warnings()).containsExactly("QUEUE_GETS");
+        as(FINANCE);
+        assertThat(placeOf(user)).startsWith("HELD:");
+        // the same lot: its turn and its cost have not changed
+        assertThat(jdbc.queryForObject("SELECT id FROM stock_lots WHERE product_id = ?", Long.class, (Object) white.getId())).isEqualTo(lot);
+        agrees(black, 0);
+        agrees(white, 3);
+        // the rest of the line is the right goods too
+        receive(v, white, 2, true);
+        agrees(white, 5);
+        assertThat(receipts(v)).containsExactly("NORMAL 3 70000 0", "NORMAL 2 70000 0");
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(350_000);
+    }
+
+    @Test
+    void whatIsSoldAsksWhatTheCustomerHasGot() {
+        Product black = product(190_000, 4);
+        Product white = shown(210_000);
+        SupplyView v = expected(new Bought(id(black), 5, "700.00"));
+        receive(v, black, 5, true);
+        byte[] old = sell(black, 4, 9_841_005L, "+380674481005").getId();         // the stock there was before is sold first
+        assertThat(soldFrom(old, black)).isEqualTo(4);
+        byte[] first = sell(black, 1, 9_841_006L, "+380674481006").getId();
+        byte[] second = sell(black, 1, 9_841_007L, "+380674481007").getId();
+        jdbc.update("UPDATE products SET stock = stock + 1 WHERE id = ?", (Object) black.getId());
+        jdbc.update("INSERT INTO stock_lots (product_id, kind, qty_in, qty_left, unit_cost_minor, created_at) VALUES (?, 'MANUAL', 1, 1, 50000, NOW())", (Object) black.getId());
+
+        UUID a = UuidUtil.toUuid(first);
+        UUID b = UuidUtil.toUuid(second);
+        assertThatThrownBy(() -> corrections.preview(id(v), goods(line(v), null, white, new SupplySoldGoods(a, true)))).isInstanceOfSatisfying(
+                DomainException.Conflict.class, e -> {
+                    assertThat(e.getCode()).isEqualTo(SupplyError.SALE_PROOF_REQUIRED.code());
+                    assertThat(e.getDetails()).containsEntry("orders", List.of(b.toString())).containsEntry("left", 4);
+                });
+        as(OTHER);
+        refused(SupplyError.FINANCE_ONLY, () -> corrections.preview(id(v), goods(line(v), null, white, new SupplySoldGoods(a, true))));
+        as(FINANCE);
+        SupplyCorrectionPreview p = apply(v, goods(line(v), null, white, new SupplySoldGoods(a, true), new SupplySoldGoods(b, false)));
+        assertThat(p.warnings()).containsExactly("ORDERS_NAME_OTHER_GOODS");
+        agrees(black, 0);
+        agrees(white, 4);
+        assertThat(List.of(soldFrom(first, black), soldFrom(second, black), soldFrom(second, white))).containsExactly(1, 1, 0);
+        // the second one took the unit that lay there before: it is no sale of this supply any more
+        assertThat(p.sales()).singleElement().satisfies(s -> assertThat(List.of(s.orderId(), String.valueOf(s.unitsAfter()))).containsExactly(b.toString(), "0"));
+        assertThat(costs.view(id(v)).purchaseMinor()).isEqualTo(350_000);
+    }
+
+    @Test
+    void someUnitsAreOtherGoodsAndCanBePutBack() {
+        Product black = shown(190_000);
+        Product white = shown(60_000);
+        SupplyView v = expected(new Bought(id(black), 6, "700.00"));
+        receive(v, black, 5, false);
+        sell(black, 2, 9_841_008L, "+380674481008");
+
+        SupplyCorrectionPreview p = apply(v, goods(line(v), 2, white));
+        assertThat(p.warnings()).containsExactly("PRICE_BELOW_PURCHASE");
+        agrees(black, 1);
+        agrees(white, 2);
+        assertThat(receipts(v)).containsExactly("NORMAL 3 70000 0", "NORMAL 2 70000 0");
+        // the line is still the black ones: the next box, the number of units and the price know which are which
+        receive(v, black, 1, true);
+        agrees(black, 2);
+        apply(v, qty(line(v), 5));
+        agrees(black, 1);
+        agrees(white, 2);
+        apply(v, price(line(v), 65_000, "UAH"));
+        assertThat(receipts(v)).allMatch(r -> r.contains(" 65000 "));
+
+        apply(v, new SupplyCorrection(SupplyCorrectionKind.GOODS, line(v), null, null, null, null, null, keyOf(white), keyOf(black), null, "всё-таки чёрные"));
+        agrees(black, 3);
+        agrees(white, 0);
+        refused(SupplyError.BAD_QUANTITY, () -> corrections.preview(id(v), goods(line(v), 6, white)));
+        refused(SupplyError.PRODUCT_GONE, () -> corrections.preview(id(v), new SupplyCorrection(SupplyCorrectionKind.GOODS, line(v), null, null, null, null,
+                null, null, UUID.randomUUID() + ":", null, null)));
+    }
+
+    @Test
+    void promisedUnitsAreNotGivenToOtherGoods() {
+        Product black = shown(190_000);
+        waiting(black);
+        SupplyView v = expected(new Bought(id(black), 2, "700.00"));
+        receive(v, black, 2, true);
+        Product white = shown(190_000);
+        refused(SupplyError.HOLD_CONFLICT, () -> corrections.preview(id(v), goods(line(v), null, white)));
+        apply(v, goods(line(v), 1, white));
+        agrees(black, 1);
+        agrees(white, 1);
     }
 }

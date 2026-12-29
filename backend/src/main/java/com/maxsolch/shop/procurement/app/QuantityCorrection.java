@@ -46,10 +46,12 @@ class QuantityCorrection implements CorrectionStep {
     private final LotCorrections lots;
     private final ReceiptCalculation calculation;
     private final ReceiptShelf shelf;
+    private final ReceiptExpenses expenses;
     private final SupplyAccess access;
 
     QuantityCorrection(PurchasePrices prices, PreorderBatchItemRepository items, SupplyLineRepository lines, SupplyBoxRepository boxes, Products products,
-                       LotCorrections lots, ReceiptCalculation calculation, ReceiptShelf shelf, SupplyAccess access) {
+                       LotCorrections lots, ReceiptCalculation calculation, ReceiptShelf shelf, ReceiptExpenses expenses,
+                       SupplyAccess access) {
         this.prices = prices;
         this.items = items;
         this.lines = lines;
@@ -58,6 +60,7 @@ class QuantityCorrection implements CorrectionStep {
         this.lots = lots;
         this.calculation = calculation;
         this.shelf = shelf;
+        this.expenses = expenses;
         this.access = access;
     }
 
@@ -87,6 +90,7 @@ class QuantityCorrection implements CorrectionStep {
         if (came.isEmpty()) {
             throw new DomainException.Conflict(SupplyError.NOT_RECEIVED);
         }
+        expenses.spread(w.batch().getId(), w.own());                 // an expense of the old screen may be named for a receipt that is about to go
         prices.inHryvnias(w.batch(), w.own(), w.now());
         List<String> warnings = units < was ? fewer(w, l, came, was - units) : more(w, l, came, units - was);
         lines.saveAll(w.own());
@@ -99,7 +103,7 @@ class QuantityCorrection implements CorrectionStep {
         if (l.getVariantId() == null ? p.hasVariants() : v == null) {
             throw gone(l);
         }
-        List<PreorderBatchItem> last = came.stream().filter(i -> i.getReceiptKind() != PreorderBatchItem.Receipt.DAMAGED)
+        List<PreorderBatchItem> last = came.stream().filter(i -> i.getReceiptKind() != PreorderBatchItem.Receipt.DAMAGED && BoxGoods.key(i).equals(BoxGoods.key(l)))
                 .sorted(Comparator.comparing(PreorderBatchItem::getUnitFrom).reversed()).toList();
         TakenOff t = lots.takeOff(p, v, last.stream().map(i -> new Came(i.getId(), i.getQtyArrived())).toList(), units);
         if (t.refusal() != null) {

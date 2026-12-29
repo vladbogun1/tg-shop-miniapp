@@ -123,12 +123,17 @@ public class SupplyMemory {
             if (words == null || !store.known(words)) {
                 throw new DomainException.Conflict(SupplyError.ALREADY_REVOKED);
             }
-            after.publish(new MemoryRevoked(HexFormat.of().formatHex(words), s.getId(), s.getVersion() + 1));
+            forgotten(s, words);
             return Outcome.of(SupplyChange.note(null)).because(why).marked(new Marks(lineId, null, words, null));
         });
         byte[] words = lineOf(id, lineId).getMemoryKey();
         return new MemoryRevocation(done, words == null ? List.of() : store.linked(words).stream()
                 .map(l -> new LinkedSupply(String.valueOf(l.id()), l.title(), Supply.Phase.valueOf(l.phase()))).toList());
+    }
+
+    /** The words are taken back by the event of the running command: the drafts that relied on them are reviewed after it. */
+    void forgotten(Supply s, byte[] words) {
+        after.publish(new MemoryRevoked(HexFormat.of().formatHex(words), s.getId(), s.getVersion() + 1));
     }
 
     private SupplyLine lineOf(long supplyId, long lineId) {

@@ -46,10 +46,11 @@ public final class SupplyCostViews {
     }
 
     /**
+     * @param goods         a line has several rows when other goods came by it
      * @param purchaseMinor null — not known
      * @param shareMinor    of the expense in question
      */
-    public record SupplyCostRow(String lineId, String title, String variant, String picture, int units, int came, Integer weightG, Long purchaseMinor,
+    public record SupplyCostRow(String lineId, String goods, String title, String variant, String picture, int units, int came, Integer weightG, Long purchaseMinor,
                                 long extraBeforeMinor, long extraAfterMinor, long shareMinor, Long unitBeforeMinor, Long unitAfterMinor) {
     }
 

@@ -31,7 +31,7 @@ public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines
      * Whole — only with «Финансы».
      *
      * @param about        the goods or the order that was wrong
-     * @param was          and {@code became} — by the kind: kopecks of a unit, a rate, units
+     * @param was          and {@code became} — by the kind: kopecks of a unit, a rate, units, goods
      * @param units        whose cost it changed, {@code sold} — of the supply by then
      * @param profitBefore of the sold ones; null — not known
      * @param sales        those it changed
@@ -40,7 +40,7 @@ public record SupplyChange(int schemaVersion, List<Said> said, List<Typed> lines
                                   List<SupplyCorrectedSale> sales) {
         /** For those who do not see what we pay; null — it was about the money only. */
         public SupplyCorrected withoutMoney() {
-            return "QTY".equals(kind) ? new SupplyCorrected(kind, about, was, became, units, sold, null, null, List.of()) : null;
+            return "QTY".equals(kind) || "GOODS".equals(kind) ? new SupplyCorrected(kind, about, was, became, units, sold, null, null, List.of()) : null;
         }
     }
 

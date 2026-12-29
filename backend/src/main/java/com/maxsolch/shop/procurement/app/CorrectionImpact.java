@@ -52,15 +52,19 @@ class CorrectionImpact {
     }
 
     private static List<SupplyCorrectedRow> rows(List<SupplyCostRow> before, List<SupplyCostRow> after) {
-        Map<String, SupplyCostRow> was = before.stream().collect(Collectors.toMap(SupplyCostRow::lineId, Function.identity()));
-        Map<String, SupplyCostRow> now = after.stream().collect(Collectors.toMap(SupplyCostRow::lineId, Function.identity()));
-        return Stream.concat(after.stream(), before.stream().filter(r -> !now.containsKey(r.lineId()))).map(r -> row(r, was.get(r.lineId()), now.get(r.lineId())))
+        Map<String, SupplyCostRow> was = before.stream().collect(Collectors.toMap(CorrectionImpact::place, Function.identity()));
+        Map<String, SupplyCostRow> now = after.stream().collect(Collectors.toMap(CorrectionImpact::place, Function.identity()));
+        return Stream.concat(after.stream(), before.stream().filter(r -> !now.containsKey(place(r)))).map(r -> row(r, was.get(place(r)), now.get(place(r))))
                 .filter(r -> r.cameBefore() != r.cameAfter() || !Objects.equals(r.purchaseBefore(), r.purchaseAfter()) || !Objects.equals(r.unitBefore(), r.unitAfter()))
                 .toList();
     }
 
+    private static String place(SupplyCostRow r) {
+        return r.lineId() + "|" + r.goods();
+    }
+
     private static SupplyCorrectedRow row(SupplyCostRow face, SupplyCostRow was, SupplyCostRow now) {
-        return new SupplyCorrectedRow(face.lineId(), face.title(), face.variant(), face.picture(), was == null ? 0 : was.came(), now == null ? 0 : now.came(),
+        return new SupplyCorrectedRow(face.lineId(), face.goods(), face.title(), face.variant(), face.picture(), was == null ? 0 : was.came(), now == null ? 0 : now.came(),
                 was == null ? null : was.purchaseMinor(), now == null ? null : now.purchaseMinor(), was == null ? null : was.unitAfterMinor(),
                 now == null ? null : now.unitAfterMinor());
     }

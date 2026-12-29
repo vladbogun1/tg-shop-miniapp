@@ -5153,7 +5153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Correct the purchase price of a line, the rate of an order or how many units have come */
+        /** Correct the purchase price of a line, the rate of an order, how many units or which goods have come */
         post: operations["AdminSupplyCorrectionsController_apply"];
         delete?: never;
         options?: never;
@@ -13787,6 +13787,7 @@ export interface components {
             cameAfter: number;
             /** Format: int32 */
             cameBefore: number;
+            goods: string;
             lineId: string;
             picture: string;
             /** Format: int64 */
@@ -13814,11 +13815,14 @@ export interface components {
         SupplyCorrection: {
             currency?: string;
             documentId?: string;
+            goods?: string;
+            instead?: string;
             /** @enum {string} */
-            kind?: "PRICE" | "RATE" | "QTY";
+            kind?: "PRICE" | "RATE" | "QTY" | "GOODS";
             lineId?: string;
             rate?: string;
             reason?: string;
+            sales?: components["schemas"]["SupplySoldGoods"][];
             /** Format: int64 */
             unitMinor?: number;
             /** Format: int32 */
@@ -13948,6 +13952,7 @@ export interface components {
             extraAfterMinor: number;
             /** Format: int64 */
             extraBeforeMinor: number;
+            goods: string;
             lineId: string;
             picture: string;
             /** Format: int64 */
@@ -14606,6 +14611,11 @@ export interface components {
             value: string;
             variant: string;
             variantId: string;
+        };
+        SupplySoldGoods: {
+            corrected?: boolean;
+            /** Format: uuid */
+            orderId?: string;
         };
         SupplySplitRequest: {
             parts?: number[];

@@ -14,6 +14,9 @@ public class SupplyMemoryStore {
     public static final String OBSERVED = "MEMORY_OBSERVED";
     public static final String REVOKED = "MEMORY_REVOKED";
 
+    /** «Это не тот товар», and goods that came as something else. */
+    private static final String TAKEN_BACK = " IN ('" + REVOKED + "', 'CORRECTION')";
+
     /** @param data of an observation */
     public record Mark(byte[] key, String data) {
     }
@@ -26,7 +29,7 @@ public class SupplyMemoryStore {
     public record Linked(long id, String title, String phase) {
     }
 
-    private static final String LAST = "(SELECT MAX(r.id) FROM supply_events r WHERE r.memory_key = e.memory_key AND r.event_type = '" + REVOKED + "')";
+    private static final String LAST = "(SELECT MAX(r.id) FROM supply_events r WHERE r.memory_key = e.memory_key AND r.event_type" + TAKEN_BACK + ")";
 
     /** What was taken back, with its box or by itself, proves nothing. */
     private static final String STANDS = " AND NOT EXISTS (SELECT 1 FROM supply_boxes b WHERE b.id = e.box_id AND NOT EXISTS ("
@@ -52,7 +55,7 @@ public class SupplyMemoryStore {
                         WHERE l.memory_key IN (SELECT memory_key FROM supply_events WHERE event_type = 'MEMORY_OBSERVED')
                           AND l.match_state = 'CHOSEN' AND l.line_state = 'ACTIVE' AND s.deleted_at IS NULL AND s.phase NOT IN ('CANCELLED', 'MERGED')
                           AND l.created_at > COALESCE((SELECT MAX(r.created_at) FROM supply_events r
-                                                       WHERE r.memory_key = l.memory_key AND r.event_type = 'MEMORY_REVOKED'), '1970-01-02')""",
+                                                       WHERE r.memory_key = l.memory_key AND r.event_type IN ('MEMORY_REVOKED', 'CORRECTION')), '1970-01-02')""",
                 (rs, i) -> new ChosenFor(rs.getBytes(1), new Chosen(UuidUtil.toUuid(rs.getBytes(2)), UuidUtil.toUuid(rs.getBytes(3)))));
     }
 

@@ -21,6 +21,7 @@ import com.maxsolch.shop.procurement.domain.ExpenseShares.Portion;
 import com.maxsolch.shop.procurement.domain.ExpenseShares.Spread;
 import com.maxsolch.shop.procurement.domain.SaleImpact;
 import com.maxsolch.shop.procurement.domain.SaleImpact.Impact;
+import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyCostGap;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
@@ -39,6 +40,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** How the calculation of the costs looks to a person: now, and after a change of it. */
 @Component
@@ -70,14 +72,14 @@ class SupplyCostLook {
         List<SupplyCostExpense> all = IntStream.range(0, b.expenses().size())
                 .mapToObj(i -> expense(b.expenses().get(i), p.spent().get(i), sheet.laid().get(i), papers)).toList();
         return new SupplyCostView(s.getCostRev(), s.getFreightState(), s.getFreightDue(), s.isFreightClosed(), gaps.of(s, b, p.spent(), sheet),
-                sheet.purchaseMinor(), sheet.extraMinor() + sheet.leftMinor(), sheet.lostMinor(), sheet.leftMinor(), sheet.roundingMinor(), all, rows(p, own));
+                sheet.purchaseMinor(), sheet.extraMinor() + sheet.leftMinor(), sheet.lostMinor(), sheet.leftMinor(), sheet.roundingMinor(), all, rows(b, p, own));
     }
 
     SupplyCostPreview preview(Supply s, Basis b, List<SupplyLine> own, SupplyCostPlan p, SupplyCostCommand c) {
         Set<SupplyCostGap> open = gaps.of(s, b, p.spent(), p.after());
         Laid laid = p.place() < 0 ? null : p.after().laid().get(p.place());
         SupplyCostPreview now = new SupplyCostPreview(null, clock.instant().plus(ReceiptTokens.LIFE), open, p.duplicate(), p.after().belowZero(),
-                laid == null ? null : laid.method(), total(p.before()), total(p.after()), p.after().leftMinor(), rows(p, own), impact(s, b, p));
+                laid == null ? null : laid.method(), total(p.before()), total(p.after()), p.after().leftMinor(), rows(b, p, own), impact(s, b, p));
         boolean possible = (!now.duplicate() || c.again()) && (!now.belowZero() || c.belowZero()) && (c.action() != SupplyCostAction.CLOSE || open.isEmpty());
         return !possible ? now : new SupplyCostPreview(tokens.token(state(s, c, now), now.expires()), now.expires(), open, now.duplicate(), now.belowZero(),
                 now.method(), now.totalBeforeMinor(), now.totalAfterMinor(), now.leftMinor(), now.rows(), now.impact());
@@ -86,7 +88,7 @@ class SupplyCostLook {
     /** What the person agreed to: the change and what every unit costs after it. A sale made meanwhile changes nothing here. */
     String state(Supply s, SupplyCostCommand c, SupplyCostPreview p) {
         return "costs|" + s.getId() + "|" + s.getCostRev() + "|" + json.write(Arrays.asList(c.action(), c.expenseId(), c.terms(), p.gaps(), p.method(),
-                p.rows().stream().map(r -> Arrays.asList(r.lineId(), r.units(), r.came(), r.extraAfterMinor(), r.unitAfterMinor())).toList()));
+                p.rows().stream().map(r -> Arrays.asList(r.lineId(), r.goods(), r.units(), r.came(), r.extraAfterMinor(), r.unitAfterMinor())).toList()));
     }
 
     private static long total(CostSheet x) {
@@ -103,25 +105,35 @@ class SupplyCostLook {
     }
 
     /** One row for a line of the order, whatever boxes and groups of equal price it came in. */
-    private List<SupplyCostRow> rows(SupplyCostPlan p, List<SupplyLine> own) {
+    /** One row of the page: units of a line that are the same goods. */
+    private record Place(long lineId, String goods) {
+    }
+
+    private List<SupplyCostRow> rows(Basis b, SupplyCostPlan p, List<SupplyLine> own) {
         Map<Long, SupplyLine> lines = own.stream().collect(Collectors.toMap(SupplyLine::getId, l -> l));
-        Map<String, Face> faces = names.faces(own.stream().map(BoxGoods::key).toList());
-        Map<Long, List<Integer>> places = new LinkedHashMap<>();
-        own.forEach(l -> places.put(l.getId(), new ArrayList<>()));
-        IntStream.range(0, p.after().costs().size()).forEach(i -> places.computeIfAbsent(p.after().costs().get(i).good().portion().lineId(), k -> new ArrayList<>()).add(i));
+        Map<Long, String> came = b.receipts().stream().collect(Collectors.toMap(PreorderBatchItem::getId, BoxGoods::key));
+        Map<String, Face> faces = names.faces(Stream.concat(own.stream().map(BoxGoods::key), came.values().stream()).toList());
+        Map<Place, List<Integer>> places = new LinkedHashMap<>();
+        own.forEach(l -> places.put(new Place(l.getId(), BoxGoods.key(l)), new ArrayList<>()));
+        IntStream.range(0, p.after().costs().size()).forEach(i -> {
+            Portion x = p.after().costs().get(i).good().portion();
+            SupplyLine l = lines.get(x.lineId());
+            String goods = x.receiptId() != null ? came.get(x.receiptId()) : l == null ? null : BoxGoods.key(l);
+            places.computeIfAbsent(new Place(x.lineId(), goods), k -> new ArrayList<>()).add(i);
+        });
         Laid laid = p.place() < 0 ? null : p.after().laid().get(p.place());
         return places.entrySet().stream().filter(e -> !e.getValue().isEmpty())
-                .map(e -> row(e.getKey(), lines.get(e.getKey()), faces, e.getValue().stream().map(p.before().costs()::get).toList(),
+                .map(e -> row(e.getKey(), lines.get(e.getKey().lineId()), faces, e.getValue().stream().map(p.before().costs()::get).toList(),
                         e.getValue().stream().map(p.after().costs()::get).toList(), laid == null ? 0 : e.getValue().stream().mapToLong(laid.shares()::get).sum())).toList();
     }
 
-    private static SupplyCostRow row(long id, SupplyLine l, Map<String, Face> faces, List<Cost> before, List<Cost> after, long share) {
-        Face f = l == null ? null : faces.get(BoxGoods.key(l));
+    private static SupplyCostRow row(Place place, SupplyLine l, Map<String, Face> faces, List<Cost> before, List<Cost> after, long share) {
+        Face f = place.goods() == null ? null : faces.get(place.goods());
         String title = f != null ? f.title() : l == null ? null : l.getTitleRu() != null ? l.getTitleRu() : l.getTitleOriginal();
         List<Portion> parts = after.stream().map(c -> c.good().portion()).toList();
         boolean priced = after.stream().allMatch(c -> c.good().priced());
         int units = parts.stream().mapToInt(Portion::qty).sum();
-        return new SupplyCostRow(String.valueOf(id), title, f == null ? null : f.variant(), f == null ? null : f.picture(), units,
+        return new SupplyCostRow(String.valueOf(place.lineId()), place.goods(), title, f == null ? null : f.variant(), f == null ? null : f.picture(), units,
                 parts.stream().filter(x -> x.receiptId() != null).mapToInt(Portion::qty).sum(), parts.getFirst().weightG(),
                 priced ? (Long) parts.stream().mapToLong(Portion::valueMinor).sum() : null, extra(before), extra(after), share,
                 unit(before, priced, units), unit(after, priced, units));

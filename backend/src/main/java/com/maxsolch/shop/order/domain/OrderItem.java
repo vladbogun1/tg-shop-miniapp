@@ -233,6 +233,14 @@ public class OrderItem implements LotAllocations {
         from.lots.clear();
     }
 
+    /** {@code units} of this line turn out to have come from another lot: how many it has and when they were taken stays. */
+    public void moveLot(long from, long to, int units) {
+        OrderItemLot a = lots.stream().filter(l -> l.getLotId() == from && l.getQty() >= units).findFirst().orElseThrow();
+        Instant taken = a.getCreatedAt();
+        reduceAt(lots.indexOf(a), units);
+        lots.add(OrderItemLot.of(this, to, units, taken));
+    }
+
     // ---- LotAllocations: inventory records on the line which stock lots its units came from
 
     @Override

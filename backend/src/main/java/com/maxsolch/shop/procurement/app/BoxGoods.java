@@ -4,6 +4,8 @@ import com.maxsolch.shop.catalog.app.ProcurementCatalog;
 import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopCard;
 import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopVariant;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
@@ -32,6 +34,11 @@ class BoxGoods {
 
     static String key(SupplyLine l) {
         return Known.key(l.product(), l.variant());
+    }
+
+    /** What really came, whatever its line is about. */
+    static String key(PreorderBatchItem i) {
+        return Known.key(UuidUtil.toUuid(i.getProductId()), i.getVariantId() == null ? null : UuidUtil.toUuid(i.getVariantId()));
     }
 
     static Choice parse(String goods) {

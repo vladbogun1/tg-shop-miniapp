@@ -71,7 +71,10 @@ class PurchasePrices {
         came.values().forEach(items::saveAll);
     }
 
-    private static void number(List<PreorderBatchItem> receipts) {
+    /** Units that came on the old screen get their numbers.
+     *
+     * @param receipts of one line, in their order */
+    static void number(List<PreorderBatchItem> receipts) {
         if (receipts.stream().allMatch(i -> i.getUnitFrom() != null)) {
             return;
         }

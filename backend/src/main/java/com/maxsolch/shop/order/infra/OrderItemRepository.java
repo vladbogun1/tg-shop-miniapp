@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.infra;
 
 import com.maxsolch.shop.order.domain.OrderItem;
+import com.maxsolch.shop.order.domain.OrderItemLot;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +32,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     /** Order lines whose units came from these stock lots. */
     @Query("select count(l) from OrderItemLot l where l.lotId in :lotIds")
     long takenFromLots(@Param("lotIds") java.util.Collection<Long> lotIds);
+
+    /** Units of these stock lots by the line of the order, oldest first. */
+    @Query("select l from OrderItemLot l join fetch l.item i join fetch i.order where l.lotId in :lotIds and l.qty > 0 order by l.id")
+    List<OrderItemLot> allocationsOf(@Param("lotIds") java.util.Collection<Long> lotIds);
 }
