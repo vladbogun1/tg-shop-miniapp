@@ -183,25 +183,19 @@ export class Api {
   }
 
   /**
-   * Stock change the way another admin's save (or an order) would make it: the full product body
-   * the admin form sends, with a new stock and no expectedStock.
+   * Stock change the way another admin makes it: «Исправить остаток» for the difference. Only a supply or this
+   * sheet move the stock, the product form does not.
    */
   async setProductStock(id: string, stock: number): Promise<AdminProduct> {
     const p = await this.product(id);
-    return this.json<AdminProduct>("patch", `/api/admin/products/${id}`, {
-      title: p.title,
-      description: p.description ?? undefined,
-      priceMinor: p.priceMinor,
-      currency: p.currency,
-      stock,
-      active: p.active,
-      // A decrease by hand needs a reason since V68 (it lands in «Списания»).
-      ...(stock < p.stock ? { stockReason: "SOLD_OFFLINE" } : {}),
-      // A raise by hand says where the units came from («Приход на склад»): a fresh purchase at 1 ₴.
-      ...(stock > p.stock
-        ? { stockSource: { source: "NEW", units: stock - p.stock, purchaseMinor: 100 } }
-        : {}),
-    });
+    if (stock !== p.stock) {
+      await this.json("post", `/api/admin/products/${id}/stock`, {
+        what: stock > p.stock ? "FOUND" : "SOLD_ELSEWHERE",
+        units: Math.abs(stock - p.stock),
+        expectedStock: p.stock,
+      });
+    }
+    return this.product(id);
   }
 
   settings() {

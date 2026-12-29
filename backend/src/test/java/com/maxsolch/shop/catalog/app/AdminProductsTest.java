@@ -86,7 +86,7 @@ class AdminProductsTest {
     void quickEditIsAuditedAsSuchAndRebuildsTheProductPages() {
         AdminProductDto before = product(true, "NEW");
         AdminProductDto after = product(true, "NEW");
-        ProductQuickEditRequest req = new ProductQuickEditRequest(5_000L, null, null, null, null, null);
+        ProductQuickEditRequest req = new ProductQuickEditRequest(5_000L, null, null);
         when(service.get("p1")).thenReturn(before);
         when(quick.apply("p1", req)).thenReturn(after);
 
@@ -98,7 +98,7 @@ class AdminProductsTest {
 
     @Test
     void aRefusedQuickEditLeavesNoJournalEntryAndNoRebuild() {
-        ProductQuickEditRequest req = new ProductQuickEditRequest(null, null, 1, 5, null, null);
+        ProductQuickEditRequest req = new ProductQuickEditRequest(null, null, 1);
         AdminProductDto before = product(true, "NEW");
         when(service.get("p1")).thenReturn(before);
         when(quick.apply("p1", req)).thenThrow(new DomainException.Conflict(CatalogError.STOCK_CONFLICT, "x", "5", "3"));

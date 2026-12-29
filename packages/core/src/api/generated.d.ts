@@ -4233,7 +4233,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Quick edit from the list: price and/or stock only. 409 STOCK_CONFLICT / PRICE_CONFLICT when the stored value is no longer the expected one; 400 STOCK_REASON_REQUIRED when the stock goes down; 400 QUICK_STOCK_HAS_VARIANTS for a product with variants */
+        /** Quick edit from the list: the price only. 409 PRICE_CONFLICT when the stored price is no longer the expected one; 409 STOCK_NOT_EDITED_HERE for another stock */
         patch: operations["AdminProductQuickEditController_quick"];
         trace?: never;
     };
@@ -13189,15 +13189,10 @@ export interface components {
         ProductQuickEditRequest: {
             /** Format: int64 */
             expectedPriceMinor?: number;
-            /** Format: int32 */
-            expectedStock?: number;
             /** Format: int64 */
             priceMinor?: number;
             /** Format: int32 */
             stock?: number;
-            stockNote?: string;
-            stockReason?: string;
-            stockSource?: components["schemas"]["StockSource"];
         };
         ProductSize: {
             categoryId: string;
@@ -13217,8 +13212,6 @@ export interface components {
             conditionNote?: string;
             currency?: string;
             description?: string;
-            /** Format: int32 */
-            expectedStock?: number;
             imageKeys?: string[];
             /** Format: int64 */
             priceMinor?: number;
@@ -13231,9 +13224,6 @@ export interface components {
             };
             /** Format: int32 */
             stock?: number;
-            stockNote?: string;
-            stockReason?: string;
-            stockSource?: components["schemas"]["StockSource"];
             title: string;
             variants?: components["schemas"]["VariantInput"][];
         };
@@ -14285,18 +14275,6 @@ export interface components {
             stockUnits: number;
             /** Format: int64 */
             stockValueMinor: number;
-        };
-        StockSource: {
-            /** Format: int64 */
-            batchItemId?: number;
-            /** Format: int64 */
-            extraMinor?: number;
-            note?: string;
-            /** Format: int64 */
-            purchaseMinor?: number;
-            source?: string;
-            /** Format: int32 */
-            units?: number;
         };
         Street: {
             name: string;
@@ -16022,13 +16000,10 @@ export interface components {
             totalUsers: number;
         };
         VariantInput: {
-            /** Format: int32 */
-            expectedStock?: number;
             id?: string;
             name: string;
             /** Format: int32 */
             stock?: number;
-            stockSource?: components["schemas"]["StockSource"];
         };
         VariantSize: {
             id: string;

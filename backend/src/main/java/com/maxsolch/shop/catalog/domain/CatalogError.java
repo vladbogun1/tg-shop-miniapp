@@ -9,7 +9,6 @@ public enum CatalogError implements ErrorCode {
     ARCHIVED_REQUIRED,
     PRODUCT_TITLE_TAKEN,
     PRICE_REQUIRED,
-    STOCK_REQUIRED,
     CATEGORY_REQUIRED,
     PRODUCT_NOT_FOUND,
     INVALID_CARD_STATUS,
@@ -60,7 +59,6 @@ public enum CatalogError implements ErrorCode {
     STOCK_CONFLICT("STOCK_CONFLICT"),
     PRICE_CONFLICT("PRICE_CONFLICT"),
     QUICK_EDIT_EMPTY("QUICK_EDIT_EMPTY"),
-    QUICK_STOCK_HAS_VARIANTS("QUICK_STOCK_HAS_VARIANTS"),
     ATTRIBUTE_KEY_INVALID,
     ATTRIBUTE_TYPE_INVALID,
     LABEL_REQUIRED,
@@ -94,7 +92,13 @@ public enum CatalogError implements ErrorCode {
     PARCEL_BOX_RANGE("BAD_PARCEL_SIZE"),
     VARIANT_NOT_FOUND_IN_PRODUCT,
     NEW_CARD_BUSY,
-    FIRST_VARIANT_HAS_STOCK;
+    FIRST_VARIANT_HAS_STOCK,
+    /** People wait for the product without a variant: its first variant would leave them waiting for nothing. */
+    FIRST_VARIANT_HAS_QUEUE,
+    VARIANT_HAS_STOCK,
+    VARIANT_HAS_QUEUE,
+    /** The product form or the list sent another stock: only «Исправить остаток» and supplies change it. */
+    STOCK_NOT_EDITED_HERE("STOCK_NOT_EDITED_HERE");
 
     private final String code;
 

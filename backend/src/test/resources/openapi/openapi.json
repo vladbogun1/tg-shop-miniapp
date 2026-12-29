@@ -15893,10 +15893,6 @@
             "format" : "int64",
             "type" : "integer"
           },
-          "expectedStock" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
           "priceMinor" : {
             "format" : "int64",
             "type" : "integer"
@@ -15904,17 +15900,6 @@
           "stock" : {
             "format" : "int32",
             "type" : "integer"
-          },
-          "stockNote" : {
-            "maxLength" : 500,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "stockReason" : {
-            "type" : "string"
-          },
-          "stockSource" : {
-            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "type" : "object"
@@ -15986,10 +15971,6 @@
             "minLength" : 0,
             "type" : "string"
           },
-          "expectedStock" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
           "imageKeys" : {
             "items" : {
               "maxLength" : 2048,
@@ -16031,17 +16012,6 @@
           "stock" : {
             "format" : "int32",
             "type" : "integer"
-          },
-          "stockNote" : {
-            "maxLength" : 500,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "stockReason" : {
-            "type" : "string"
-          },
-          "stockSource" : {
-            "$ref" : "#/components/schemas/StockSource"
           },
           "title" : {
             "maxLength" : 255,
@@ -19546,35 +19516,6 @@
           "stockUnits",
           "stockValueMinor"
         ],
-        "type" : "object"
-      },
-      "StockSource" : {
-        "properties" : {
-          "batchItemId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "extraMinor" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "note" : {
-            "maxLength" : 200,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "purchaseMinor" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "source" : {
-            "type" : "string"
-          },
-          "units" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
         "type" : "object"
       },
       "Street" : {
@@ -25669,10 +25610,6 @@
       },
       "VariantInput" : {
         "properties" : {
-          "expectedStock" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
           "id" : {
             "type" : "string"
           },
@@ -25684,9 +25621,6 @@
           "stock" : {
             "format" : "int32",
             "type" : "integer"
-          },
-          "stockSource" : {
-            "$ref" : "#/components/schemas/StockSource"
           }
         },
         "required" : [
@@ -37415,7 +37349,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Quick edit from the list: price and/or stock only. 409 STOCK_CONFLICT / PRICE_CONFLICT when the stored value is no longer the expected one; 400 STOCK_REASON_REQUIRED when the stock goes down; 400 QUICK_STOCK_HAS_VARIANTS for a product with variants",
+        "summary" : "Quick edit from the list: the price only. 409 PRICE_CONFLICT when the stored price is no longer the expected one; 409 STOCK_NOT_EDITED_HERE for another stock",
         "tags" : [
           "Admin Products"
         ]

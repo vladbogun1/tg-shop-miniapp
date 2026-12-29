@@ -2,6 +2,7 @@ package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
 import com.maxsolch.shop.procurement.domain.Lines;
+import java.util.Arrays;
 import java.util.HashMap;
 
 import com.maxsolch.shop.catalog.app.HeldUnits;
@@ -27,6 +28,11 @@ class CatalogQueues implements ProductQueues, HeldUnits {
     @Override
     public void closeFor(byte[] productId) {
         queue.closeForProduct(productId);
+    }
+
+    @Override
+    public boolean wanted(byte[] productId, byte[] variantId) {
+        return subs.findLiveByProduct(productId).stream().anyMatch(s -> Arrays.equals(s.getVariantId(), variantId));
     }
 
     @Override

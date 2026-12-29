@@ -10,25 +10,19 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 /**
- * The price or the stock of one product changed from the list, without the whole form. Follows the rules of the full
- * save ({@link AdminProductService#update}): the row is locked, a stock that moved since the admin looked is a
- * conflict, a lowered stock needs a write-off reason, the counter, the FIFO lots and the pre-order holds move together
- * ({@link ProductStock}). A product with variants keeps its stock as the sum of the variants, so only its price can be
- * edited here.
+ * The price of one product changed from the list, without the whole form: the row is locked, a price that moved since
+ * the admin looked is a conflict. The stock is put right by «Исправить остаток», never typed.
  */
 @Service
 public class ProductQuickEdit {
 
     private final ProductRepository products;
-    private final ProductStock stock;
     private final CatalogDirectory catalogDirectory;
 
-    public ProductQuickEdit(ProductRepository products, ProductStock stock, CatalogDirectory catalogDirectory) {
+    public ProductQuickEdit(ProductRepository products, CatalogDirectory catalogDirectory) {
         this.products = products;
-        this.stock = stock;
         this.catalogDirectory = catalogDirectory;
     }
 
@@ -39,20 +33,15 @@ public class ProductQuickEdit {
     })
     @Transactional
     public AdminProductDto apply(String id, ProductQuickEditRequest req) {
-        if (req.priceMinor() == null && req.stock() == null) {
-            throw new DomainException.BadRequest(CatalogError.QUICK_EDIT_EMPTY);
-        }
         Product p = products.findByIdForUpdate(toBytes(id))
                 .orElseThrow(() -> new DomainException.NotFound(CatalogError.PRODUCT_NOT_FOUND));
-        if (req.priceMinor() != null) {
-            changePrice(p, req.priceMinor(), req.expectedPriceMinor());
+        ProductVariantsEditor.checkStockUntouched(p.getTitle(), p.getStock(), req.stock());
+        if (req.priceMinor() == null) {
+            throw new DomainException.BadRequest(CatalogError.QUICK_EDIT_EMPTY);
         }
-        List<ProductStock.StockRaise> raises = req.stock() == null ? List.of() : changeStock(p, req);
+        changePrice(p, req.priceMinor(), req.expectedPriceMinor());
         ProductPublishing.syncUnfinished(p);
-        Product stored = products.save(p);
-        products.flush();
-        stock.syncLots(stored, raises);
-        return AdminProductDto.of(stored, catalogDirectory.load());
+        return AdminProductDto.of(products.save(p), catalogDirectory.load());
     }
 
     private static void changePrice(Product p, long price, Long expected) {
@@ -61,24 +50,6 @@ public class ProductQuickEdit {
                     String.valueOf(p.getPriceMinor()));
         }
         p.reprice(price);
-    }
-
-    /** @return the raise, when the stock went up. */
-    private List<ProductStock.StockRaise> changeStock(Product p, ProductQuickEditRequest req) {
-        if (!p.getVariants().isEmpty()) {
-            throw new DomainException.BadRequest(CatalogError.QUICK_STOCK_HAS_VARIANTS);
-        }
-        int next = req.stock();
-        ProductVariantsEditor.checkStock(p.getStock(), next, req.expectedStock(), p.getTitle());
-        int drop = Math.max(0, p.getStock() - next);
-        int raise = Math.max(0, next - p.getStock());
-        if (drop > 0) {
-            // Refused before anything moves: a drop without a reason must leave the stock as it was.
-            stock.recordDrops(p, List.of(new ProductStock.StockDrop(null, null, drop)), req.stockReason(),
-                    req.stockNote());
-        }
-        stock.overwrite(p, null, next);
-        return raise == 0 ? List.of() : List.of(new ProductStock.StockRaise(null, raise, req.stockSource()));
     }
 
     private static byte[] toBytes(String id) {

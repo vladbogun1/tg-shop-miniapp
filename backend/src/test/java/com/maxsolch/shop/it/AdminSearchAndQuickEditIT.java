@@ -66,36 +66,17 @@ class AdminSearchAndQuickEditIT extends AbstractMysqlIT {
     }
 
     @Test
-    void quickStockEditKeepsTheLotsAndWritesOffTheDrop() {
-        Product p = product(10_000, 2, 3);
-
-        AdminProductDto saved = quick.apply(id(p), new ProductQuickEditRequest(null, null, 1, 5, "DEFECT", null));
-
-        assertThat(saved.stock()).isEqualTo(1);
-        assertThat(stockOf(p)).isEqualTo(1);
-        assertThat(lotsLeftOf(p)).isEqualTo(1);
-        Integer written = jdbc.queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM stock_writeoffs WHERE product_id = ?",
-                Integer.class, p.getId());
-        assertThat(written).isEqualTo(4);
-    }
-
-    @Test
-    void quickEditOverAStaleStockOrPriceChangesNothing() {
+    void quickEditChangesThePriceAndRefusesAStalePriceOrAnyStock() {
         Product p = product(10_000, 5);
 
-        assertThatThrownBy(() -> quick.apply(id(p), new ProductQuickEditRequest(null, null, 9, 4, null, null)))
+        assertThatThrownBy(() -> quick.apply(id(p), new ProductQuickEditRequest(null, null, 9)))
                 .isInstanceOf(DomainException.Conflict.class);
-        assertThatThrownBy(() -> quick.apply(id(p), new ProductQuickEditRequest(7_000L, 9_999L, null, null, null, null)))
+        assertThatThrownBy(() -> quick.apply(id(p), new ProductQuickEditRequest(7_000L, 9_999L, null)))
                 .isInstanceOf(DomainException.Conflict.class);
-
-        assertThat(stockOf(p)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT price_minor FROM products WHERE id = ?", Long.class, p.getId())).isEqualTo(10_000L);
-        // A raise says where the units came from («Приход на склад»): the new lot gets the typed cost.
-        assertThat(quick.apply(id(p), new ProductQuickEditRequest(7_000L, 10_000L, 8, 5, null, null,
-                new com.maxsolch.shop.catalog.app.ProductStock.StockSource("NEW", 3, 4_000L, 500L, null))).priceMinor())
-                .isEqualTo(7_000L);
-        assertThat(lotsLeftOf(p)).isEqualTo(8);
-        assertThat(jdbc.queryForObject("SELECT unit_cost_minor FROM stock_lots WHERE product_id = ? ORDER BY id DESC LIMIT 1",
-                Long.class, p.getId())).isEqualTo(4_500L);
+
+        assertThat(quick.apply(id(p), new ProductQuickEditRequest(7_000L, 10_000L, null)).priceMinor()).isEqualTo(7_000L);
+        assertThat(stockOf(p)).isEqualTo(5);
+        assertThat(lotsLeftOf(p)).isEqualTo(5);
     }
 }

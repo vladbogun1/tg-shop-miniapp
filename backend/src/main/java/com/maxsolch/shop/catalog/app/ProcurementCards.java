@@ -53,7 +53,7 @@ public class ProcurementCards {
         p.redescribe(c.description());
         p.reprice(c.priceMinor());
         p.startAsDraft();
-        ProductUpsertRequest rest = new ProductUpsertRequest(title, null, c.priceMinor(), null, null, null, null, null, null, null, null, null, null, null,
+        ProductUpsertRequest rest = new ProductUpsertRequest(title, null, c.priceMinor(), null, null, null, null, null, null, null, null, null, null,
                 c.categoryId(), null, c.brand(), "NEW", null, null, null);
         storefront.apply(p, rest);
         form.applyCatalog(p, rest, directory.load());

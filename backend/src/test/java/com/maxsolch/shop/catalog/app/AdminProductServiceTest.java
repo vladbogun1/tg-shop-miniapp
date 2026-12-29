@@ -4,9 +4,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
-import com.maxsolch.shop.inventory.domain.StockWriteoff;
-import com.maxsolch.shop.audit.app.AdminAuditService;
-import com.maxsolch.shop.inventory.infra.StockWriteoffRepository;
 import org.mockito.ArgumentCaptor;
 import com.maxsolch.shop.media.app.ImageStorageService;
 import com.maxsolch.shop.catalog.infra.ProductRepository;
@@ -29,12 +26,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * A5 / K-2: saving the product form must not overwrite stock that orders changed while the form
- * was open. Untouched stock is not sent (null) and is kept; a changed one is checked against the
- * value the admin saw (expectedStock) and rejected with STOCK_CONFLICT when it moved.
+ * A5 / K-2: saving the product form never touches the stock. A page opened before the stock left the form may still
+ * send one: the same number passes, another is refused.
  */
 @ExtendWith(MockitoExtension.class)
 class AdminProductServiceTest {
@@ -45,11 +42,12 @@ class AdminProductServiceTest {
     @Mock ImageStorageService imageStorageService;
     @Mock SlugService slugService;
     @Mock TranslationService translationService;
-    @Mock StockWriteoffRepository writeoffRepository;
-    @Mock AdminAuditService audit;
+    @Mock ProductStock stock;
 
     com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository preorderSubs =
             org.mockito.Mockito.mock(com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository.class);
+    /** The lines somebody waits for: ids of variants, null — the product itself. */
+    final List<byte[]> waited = new java.util.ArrayList<>();
     AdminProductService service;
     Product product;
     String id;
@@ -61,22 +59,19 @@ class AdminProductServiceTest {
             public void closeFor(byte[] productId) {
             }
 
+            public boolean wanted(byte[] productId, byte[] variantId) {
+                return waited.stream().anyMatch(v -> java.util.Arrays.equals(v, variantId));
+            }
+
             public java.util.Map<String, int[]> waitingByProduct() {
                 return waitingCounts.byProduct();
             }
         };
         service = new AdminProductService(productRepository, new ProductStorefront(slugService, productRepository),
                 translationService, catalogDirectory, brandService,
-                new com.maxsolch.shop.inventory.app.CatalogStock(
-                        org.mockito.Mockito.mock(com.maxsolch.shop.inventory.app.LotLedger.class),
-                        new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepository, java.time.Clock.systemUTC()), audit,
-                        org.mockito.Mockito.mock(com.maxsolch.shop.inventory.domain.StockHolds.class),
-                        new com.maxsolch.shop.inventory.app.ManualArrivals(
-                                org.mockito.Mockito.mock(com.maxsolch.shop.inventory.app.LotLedger.class),
-                                org.mockito.Mockito.mock(com.maxsolch.shop.inventory.domain.ArrivedBatchLines.class), audit)),
+                stock,
                 queues, org.mockito.Mockito.mock(com.maxsolch.shop.platform.tx.DomainEvents.class),
                 java.time.Clock.systemUTC());
-        lenient().when(audit.currentAdminName()).thenReturn("Влад");
         lenient().when(catalogDirectory.load()).thenReturn(CatalogSnapshot.EMPTY);
         lenient().when(catalogDirectory.snapshot()).thenReturn(CatalogSnapshot.EMPTY);
         product = new Product();
@@ -119,26 +114,15 @@ class AdminProductServiceTest {
         return p;
     }
 
-    private static ProductUpsertRequest req(Integer stock, Integer expected, List<VariantInput> variants) {
+    private static ProductUpsertRequest req(Integer stock, List<VariantInput> variants) {
         return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, stock, null,
-                null, variants, null, null, null, null, null, expected,
+                null, variants, null, null, null, null, null,
                 null, null, null, null, null, null, null);
-    }
-
-    /** A raise by hand, confirmed in «Приход на склад» as {@code units} bought at 1 ₴ each. */
-    private static ProductUpsertRequest bought(int stock, Integer expected, int units) {
-        return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, stock, null,
-                null, null, null, null, null, null, null, expected,
-                null, null, null, null, null, null, null, null, null, source(units));
-    }
-
-    private static ProductStock.StockSource source(int units) {
-        return new ProductStock.StockSource("NEW", units, 100L, null, null);
     }
 
     private static ProductUpsertRequest seoReq(String brand, String sku) {
         return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, null, null,
-                null, null, null, null, null, null, sku, null,
+                null, null, null, null, null, null, sku,
                 null, null, brand, null, null, null, null);
     }
 
@@ -170,198 +154,90 @@ class AdminProductServiceTest {
 
     @Test
     void untouchedStockIsKept() {
-        AdminProductDto saved = service.update(id, req(null, null, null));
+        AdminProductDto saved = service.update(id, req(null, null));
 
         assertThat(saved.stock()).isEqualTo(1);
         assertThat(saved.description()).isEqualTo("new description");
     }
 
     @Test
-    void changedStockOverAStaleValueIsRejected() {
-        assertThatThrownBy(() -> service.update(id, req(5, 3, null)))
+    void theSameStockPassesAndAnotherOneIsRefused() {
+        assertThat(service.update(id, req(1, null)).stock()).isEqualTo(1);
+
+        assertThatThrownBy(() -> service.update(id, req(3, null)))
                 .isInstanceOf(DomainException.Conflict.class)
-                .hasMessageContaining("было 3, стало 1")
-                .extracting("code").isEqualTo("STOCK_CONFLICT");
-        verify(productRepository, never()).save(any());
-    }
-
-    @Test
-    void changedStockOverTheCurrentValueIsApplied() {
-        AdminProductDto saved = service.update(id, bought(5, 1, 4));
-
-        assertThat(saved.stock()).isEqualTo(5);
-    }
-
-    @Test
-    void legacyClientWithoutExpectationStillSaves() {
-        AdminProductDto saved = service.update(id, bought(4, null, 3));
-
-        assertThat(saved.stock()).isEqualTo(4);
-    }
-
-    @Test
-    void variantStockFollowsTheSameRules() {
-        ProductVariant white = variant("white", 2);
-        ProductVariant black = variant("black", 0);
-        product.getVariants().add(white);
-        product.getVariants().add(black);
-        product.changeStock(2);
-
-        // white untouched (null), black 0 -> 3 with a correct expectation; a new variant gets 0.
-        AdminProductDto saved = service.update(id, req(null, null, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", null, null),
-                new VariantInput(UuidUtil.toString(black.getId()), "black", 3, 0, source(3)),
-                new VariantInput(null, "red", null, null))));
-
-        assertThat(white.getStock()).isEqualTo(2);
-        assertThat(black.getStock()).isEqualTo(3);
-        assertThat(saved.stock()).isEqualTo(5); // rollup
-        assertThat(saved.variants()).hasSize(3);
-    }
-
-    @Test
-    void staleVariantStockIsRejected() {
-        ProductVariant white = variant("white", 1);
-        product.getVariants().add(white);
-
-        assertThatThrownBy(() -> service.update(id, req(null, null, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", 4, 3)))))
-                .isInstanceOf(DomainException.Conflict.class)
-                .hasMessageContaining("white");
-    }
-
-    private static ProductUpsertRequest withReason(Integer stock, List<VariantInput> variants, String reason,
-                                                   String note) {
-        return new ProductUpsertRequest("Mouse X", "new description", 90_000, null, stock, null,
-                null, variants, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, reason, note);
-    }
-
-    @Test
-    void loweringStockWithoutAReasonIsRefused() {
-        product.changeStock(5);
-        assertThatThrownBy(() -> service.update(id, req(3, null, null)))
-                .isInstanceOf(DomainException.BadRequest.class)
-                .hasMessageContaining("причину")
-                .extracting("code").isEqualTo("STOCK_REASON_REQUIRED");
-        verify(productRepository, never()).save(any());
-        verify(writeoffRepository, never()).save(any());
-    }
-
-    @Test
-    void reasonOtherNeedsANote() {
-        product.changeStock(5);
-        assertThatThrownBy(() -> service.update(id, withReason(3, null, "OTHER", "  ")))
-                .isInstanceOf(DomainException.BadRequest.class)
-                .extracting("code").isEqualTo("STOCK_REASON_REQUIRED");
-        verify(writeoffRepository, never()).save(any());
-    }
-
-    @Test
-    void unknownReasonCountsAsMissing() {
-        product.changeStock(5);
-        assertThatThrownBy(() -> service.update(id, withReason(3, null, "BECAUSE", null)))
-                .isInstanceOf(DomainException.BadRequest.class);
-    }
-
-    @Test
-    void loweringStockWithAReasonWritesOffTheDifferenceAtTheCurrentPrice() {
-        product.changeStock(5);
-        service.update(id, withReason(3, null, "defect", null));
-
-        ArgumentCaptor<StockWriteoff> cap = ArgumentCaptor.forClass(StockWriteoff.class);
-        verify(writeoffRepository).save(cap.capture());
-        StockWriteoff w = cap.getValue();
-        assertThat(w.getQuantity()).isEqualTo(2);
-        assertThat(w.getReason()).isEqualTo("DEFECT");
-        assertThat(w.getUnitValueMinor()).isEqualTo(90_000);
-        assertThat(w.getTitle()).isEqualTo("Mouse X");
-        assertThat(w.getVariantId()).isNull();
-        assertThat(w.getAdminName()).isEqualTo("Влад");
-    }
-
-    @Test
-    void raisingStockNeedsNoReasonAndWritesNothing() {
-        service.update(id, bought(4, null, 3));
-        verify(writeoffRepository, never()).save(any());
-    }
-
-    @Test
-    void raisingStockWithoutSayingWhereItCameFromIsRefused() {
-        assertThatThrownBy(() -> service.update(id, req(4, 1, null)))
-                .isInstanceOf(DomainException.BadRequest.class)
                 .hasMessageContaining("Mouse X")
-                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+                .extracting("code").isEqualTo("STOCK_NOT_EDITED_HERE");
+        assertThat(product.getStock()).isEqualTo(1);
     }
 
     @Test
-    void aRaisedVariantAndANewVariantWithStockBothNeedASource() {
-        ProductVariant white = variant("white", 1);
-        product.getVariants().add(white);
-        product.changeStock(1);
+    void variantsAreRenamedAndAddedWithoutTouchingTheirStock() {
+        ProductVariant white = added("white", 2);
 
-        assertThatThrownBy(() -> service.update(id, req(null, null, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", 1, 1),
-                new VariantInput(null, "red", 2, null)))))
-                .isInstanceOf(DomainException.BadRequest.class)
-                .hasMessageContaining("Mouse X / red")
-                .extracting("code").isEqualTo("STOCK_SOURCE_REQUIRED");
+        AdminProductDto saved = service.update(id, req(null, List.of(
+                new VariantInput(UuidUtil.toString(white.getId()), "snow", null), new VariantInput(null, "red", 0))));
+
+        assertThat(saved.variants()).extracting(v -> v.name() + ":" + v.stock()).containsExactly("snow:2", "red:0");
+        assertThat(saved.stock()).isEqualTo(2); // rollup
+        verifyNoInteractions(stock);
     }
 
     @Test
-    void loweringAVariantWritesOffThatVariantNotTheRollup() {
-        ProductVariant white = variant("white", 4);
-        product.getVariants().add(white);
-        product.changeStock(4);
+    void anotherStockOfAVariantIsRefusedANewOneIncluded() {
+        ProductVariant white = added("white", 1);
 
-        service.update(id, withReason(null, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", 1, 4)), "INVENTORY", null));
-
-        ArgumentCaptor<StockWriteoff> cap = ArgumentCaptor.forClass(StockWriteoff.class);
-        verify(writeoffRepository).save(cap.capture());
-        assertThat(cap.getValue().getQuantity()).isEqualTo(3);
-        assertThat(cap.getValue().getTitle()).isEqualTo("Mouse X / white");
-        assertThat(cap.getValue().getVariantId()).isEqualTo(white.getId());
-        assertThat(cap.getValue().getReason()).isEqualTo("INVENTORY");
+        for (VariantInput v : List.of(new VariantInput(UuidUtil.toString(white.getId()), "white", 4), new VariantInput(null, "red", 2))) {
+            assertThatThrownBy(() -> service.update(id, req(null, List.of(v))))
+                    .isInstanceOf(DomainException.Conflict.class)
+                    .hasMessageContaining("Mouse X / " + v.name())
+                    .extracting("code").isEqualTo("STOCK_NOT_EDITED_HERE");
+        }
     }
 
     @Test
-    void loweringTwoVariantsUnderOneReasonWritesTwoRows() {
-        ProductVariant white = variant("white", 4);
-        ProductVariant black = variant("black", 2);
-        product.getVariants().add(white);
-        product.getVariants().add(black);
-        product.changeStock(6);
+    void theFirstVariantTakesTheUnitsOfTheProduct() {
+        service.update(id, req(null, List.of(new VariantInput(null, "white", null), new VariantInput(null, "black", null))));
 
-        service.update(id, withReason(5, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", 2, null),
-                new VariantInput(UuidUtil.toString(black.getId()), "black", 1, null)), "MISSORT", null));
-
-        verify(writeoffRepository, org.mockito.Mockito.times(2)).save(any());
+        ArgumentCaptor<ProductVariant> heir = ArgumentCaptor.forClass(ProductVariant.class);
+        verify(stock).giveToVariant(any(), heir.capture(), org.mockito.ArgumentMatchers.eq(1));
+        assertThat(heir.getValue().getName()).isEqualTo("white");
     }
 
     @Test
-    void removingAVariantShrinksTheRollup() {
-        ProductVariant white = variant("white", 2);
-        ProductVariant black = variant("black", 3);
-        product.getVariants().add(white);
-        product.getVariants().add(black);
-        product.changeStock(5);
+    void theFirstVariantIsRefusedWhilePeopleWaitForTheProductItself() {
+        waited.add(null);
 
-        AdminProductDto saved = service.update(id, req(null, null, List.of(
-                new VariantInput(UuidUtil.toString(white.getId()), "white", null, null))));
+        assertThatThrownBy(() -> service.update(id, req(null, List.of(new VariantInput(null, "white", null)))))
+                .isInstanceOf(DomainException.Conflict.class).hasMessageContaining("ждут покупатели");
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void onlyAnEmptyVariantNobodyWaitsForIsRemoved() {
+        ProductVariant white = added("white", 2);
+        ProductVariant black = added("black", 3);
+        ProductUpsertRequest withoutBlack = req(null, List.of(new VariantInput(UuidUtil.toString(white.getId()), "white", null)));
+
+        assertThatThrownBy(() -> service.update(id, withoutBlack))
+                .isInstanceOf(DomainException.Conflict.class).hasMessageContaining("на полке 3 шт");
+        black.changeStock(0);
+        waited.add(black.getId());
+        assertThatThrownBy(() -> service.update(id, withoutBlack))
+                .isInstanceOf(DomainException.Conflict.class).hasMessageContaining("ждут покупатели");
+        waited.clear();
+
+        AdminProductDto saved = service.update(id, withoutBlack);
 
         assertThat(saved.variants()).hasSize(1);
         assertThat(saved.stock()).isEqualTo(2);
     }
 
-    @Test
-    void productStockIsSetAsTypedWhenThereAreNoVariants() {
-        product.changeStock(3);
-
-        AdminProductDto saved = service.update(id, bought(7, 3, 4));
-
-        assertThat(saved.stock()).isEqualTo(7);
+    private ProductVariant added(String name, int units) {
+        ProductVariant v = variant(name, units);
+        product.getVariants().add(v);
+        product.syncStockFromVariants();
+        return v;
     }
 
     private ProductVariant variant(String name, int stock) {

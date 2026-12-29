@@ -59,7 +59,7 @@ class AdminProductCatalogTest {
         product.changeCardStatus(CardStatus.READY);
         product.categorize(UuidUtil.toBytes(CatalogFixtures.MICE));
         ProductUpsertRequest stale = new ProductUpsertRequest("Lamzu Maya", "desc", 3000_00, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, Map.of("weight_g", 50),
+                null, null, null, null, null, null, null, null, null, null, null, Map.of("weight_g", 50),
                 "AI_FILLED");
         assertThat(service.update(id, stale).cardStatus()).isEqualTo("READY");
         assertThat(service.update(id, req(3000_00, null, null, null, Map.of("weight_g", 51), null, null)).cardStatus())
@@ -75,12 +75,12 @@ class AdminProductCatalogTest {
     private static ProductUpsertRequest req(long price, Integer stock, Boolean active, String categoryId,
                                             Map<String, Object> specs, String brandId, String condition) {
         return new ProductUpsertRequest("Lamzu Maya", "desc", price, null, stock, active, null, null, null, null,
-                null, null, null, null, categoryId, brandId, null, condition, null, specs, null);
+                null, null, null, categoryId, brandId, null, condition, null, specs, null);
     }
 
     @Test
-    void newProductIsAHiddenDraftAndNeedsPriceStockAndALeafCategory() {
-        AdminProductDto created = service.create(req(3000_00, 5, true, CatalogFixtures.MICE,
+    void newProductIsAHiddenDraftAndNeedsAPriceAndALeafCategory() {
+        AdminProductDto created = service.create(req(3000_00, 0, true, CatalogFixtures.MICE,
                 Map.of("weight_g", 49, "bogus", 1), CatalogFixtures.LAMZU, "MARKDOWN"));
         assertThat(created.active()).isFalse();
         assertThat(created.cardStatus()).isEqualTo("DRAFT");
@@ -93,13 +93,13 @@ class AdminProductCatalogTest {
         assertThat(created.specIssues()).extracting(i -> i.reason()).containsExactly("UNKNOWN_KEY");
         assertThat(created.missingRequired()).containsExactly("sensor");
 
-        assertThatThrownBy(() -> service.create(req(0, 5, null, CatalogFixtures.MICE, null, null, null)))
+        assertThatThrownBy(() -> service.create(req(0, null, null, CatalogFixtures.MICE, null, null, null)))
                 .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("priceMinor");
-        assertThatThrownBy(() -> service.create(req(100, null, null, CatalogFixtures.MICE, null, null, null)))
-                .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("stock");
-        assertThatThrownBy(() -> service.create(req(100, 1, null, null, null, null, null)))
+        assertThatThrownBy(() -> service.create(req(100, 5, null, CatalogFixtures.MICE, null, null, null)))
+                .isInstanceOf(DomainException.Conflict.class).extracting("code").isEqualTo("STOCK_NOT_EDITED_HERE");
+        assertThatThrownBy(() -> service.create(req(100, null, null, null, null, null, null)))
                 .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("categoryId");
-        assertThatThrownBy(() -> service.create(req(100, 1, null, CatalogFixtures.KEYBOARDS, null, null, null)))
+        assertThatThrownBy(() -> service.create(req(100, null, null, CatalogFixtures.KEYBOARDS, null, null, null)))
                 .isInstanceOf(DomainException.BadRequest.class).hasMessageContaining("подкатегорию");
     }
 

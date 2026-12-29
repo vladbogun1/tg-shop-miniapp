@@ -28,9 +28,8 @@ public class AdminProductQuickEditController {
     }
 
     @PatchMapping("/{id}/quick")
-    @Operation(summary = "Quick edit from the list: price and/or stock only. 409 STOCK_CONFLICT / PRICE_CONFLICT when the "
-            + "stored value is no longer the expected one; 400 STOCK_REASON_REQUIRED when the stock goes down; "
-            + "400 QUICK_STOCK_HAS_VARIANTS for a product with variants")
+    @Operation(summary = "Quick edit from the list: the price only. 409 PRICE_CONFLICT when the stored price is no longer "
+            + "the expected one; 409 STOCK_NOT_EDITED_HERE for another stock")
     public AdminProductDto quick(@PathVariable String id, @Valid @RequestBody ProductQuickEditRequest req) {
         return products.quickEdit(id, req);
     }

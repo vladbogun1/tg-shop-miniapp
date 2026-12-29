@@ -2,7 +2,6 @@ package com.maxsolch.shop.catalog.app;
 
 import com.maxsolch.shop.platform.util.MoneyFormat;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -12,10 +11,6 @@ import java.util.Objects;
  * the product before and after the save.
  */
 final class ProductChangeSummary {
-
-    private static final Map<String, String> WRITEOFF_LABELS = Map.of(
-            "DEFECT", "брак", "INVENTORY", "инвентаризация", "MISSORT", "пересорт",
-            "SOLD_OFFLINE", "продано вне сайта", "OTHER", "другое");
 
     private ProductChangeSummary() {
     }
@@ -88,39 +83,5 @@ final class ProductChangeSummary {
             sb.append(", было «").append(before.title()).append('»');
         }
         return sb.toString();
-    }
-
-    /** ", причина списания: брак (текст)" when the save lowered the product's or a variant's stock. */
-    static String writeoff(AdminProductDto before, AdminProductDto after, ProductUpsertRequest req) {
-        return writeoff(before, after, req.stockReason(), req.stockNote());
-    }
-
-    static String writeoff(AdminProductDto before, AdminProductDto after, String stockReason, String stockNote) {
-        if (stockReason == null || !stockDropped(before, after)) {
-            return "";
-        }
-        String label = WRITEOFF_LABELS.getOrDefault(stockReason.trim().toUpperCase(Locale.ROOT), stockReason);
-        String note = stockNote == null || stockNote.isBlank() ? "" : " (" + stockNote.trim() + ")";
-        return ", причина списания: " + label + note;
-    }
-
-    private static boolean stockDropped(AdminProductDto before, AdminProductDto after) {
-        if (before == null) {
-            return false;
-        }
-        if (after.stock() < before.stock()) {
-            return true;
-        }
-        if (before.variants() == null || after.variants() == null) {
-            return false;
-        }
-        for (var b : before.variants()) {
-            for (var a : after.variants()) {
-                if (Objects.equals(a.id(), b.id()) && a.stock() < b.stock()) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }

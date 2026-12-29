@@ -34,8 +34,8 @@ import java.time.Clock;
  * Admin product CRUD + catalog fields (category, brand, condition, characteristics, card status) +
  * variant/image management. Mutations evict the public catalog caches.
  *
- * <p>Unfinished products (owner, 2026-10-09): a new product needs a title, a price &gt; 0, a stock
- * and a leaf category, and is created HIDDEN as a DRAFT card. Turning a product active needs a price
+ * <p>Unfinished products (owner, 2026-10-09): a new product needs a title, a price &gt; 0
+ * and a leaf category, and is created HIDDEN as a DRAFT card, without units: they come with a supply. Turning a product active needs a price
  * and a category ({@code PRODUCT_NOT_PUBLISHABLE}) and a card that is not a DRAFT
  * ({@code CARD_NOT_READY}, bypassed by {@code force}). Products already active stay active.
  */
@@ -48,7 +48,7 @@ public class AdminProductService {
     private final TranslationService translationService;
     private final CatalogDirectory catalogDirectory;
     private final BrandAdminService brandService;
-    /** FIFO stock lots and write-offs of hand edits (inventory implements it). */
+    /** The units of a product that gets its first variant (inventory implements it). */
     private final ProductStock stock;
     /** Queues of a product that leaves sale are closed (preorder implements it). */
     private final ProductQueues queues;
@@ -84,11 +84,6 @@ public class AdminProductService {
         if (!keys.isEmpty()) {
             events.publish(new CatalogFilesDropped(keys));
         }
-    }
-
-    private void syncLots(Product p, List<ProductStock.StockRaise> raises) {
-        productRepository.flush(); // new variants get their ids before the lots refer to them
-        stock.syncLots(p, raises);
     }
 
     @Transactional(readOnly = true)
@@ -140,26 +135,19 @@ public class AdminProductService {
         if (req.priceMinor() <= 0) {
             throw new DomainException.BadRequest(CatalogError.PRICE_REQUIRED);
         }
-        if (req.stock() == null) {
-            throw new DomainException.BadRequest(CatalogError.STOCK_REQUIRED);
-        }
         if (trimToNull(req.categoryId()) == null) {
             throw new DomainException.BadRequest(CatalogError.CATEGORY_REQUIRED);
         }
         Product p = new Product();
-        int delta = applyScalars(p, req);
+        applyScalars(p, req);
         dropFiles(ProductImagesEditor.apply(p, req));
         CatalogSnapshot catalog = catalogDirectory.load();
         List<SpecsValidator.Issue> issues = applyCatalog(p, req, catalog);
         // Unfinished until the card is done: hidden, DRAFT — whatever the form asked for.
         p.startAsDraft();
-        List<ProductStock.StockRaise> raises = new ArrayList<>();
-        ProductVariantsEditor.apply(p, req, stock, null, raises);
-        if (delta > 0 && p.getVariants().isEmpty()) {
-            raises.add(new ProductStock.StockRaise(null, delta, req.stockSource()));
-        }
+        ProductVariantsEditor.apply(p, req, queues);
         Product created = productRepository.save(p);
-        syncLots(created, raises);
+        productRepository.flush(); // the ids of new variants
         return AdminProductDto.of(created, catalogDirectory.load()).withSpecIssues(issues);
     }
 
@@ -180,8 +168,8 @@ public class AdminProductService {
     })
     @Transactional
     public AdminProductDto update(String id, ProductUpsertRequest req, boolean force) {
-        // Row lock on the product: checkout reserves stock under the same lock, so the
-        // expectedStock comparison below cannot race with an order being placed.
+        // Row lock on the product: checkout reserves stock under the same lock, so the units a first
+        // variant takes over cannot race with an order being placed.
         Product p = productRepository.findByIdForUpdate(toBytes(id))
                 .orElseThrow(() -> new DomainException.NotFound(CatalogError.PRODUCT_NOT_FOUND));
         if (req.title() != null && !req.title().trim().equalsIgnoreCase(p.getTitle())
@@ -189,7 +177,7 @@ public class AdminProductService {
             throw new DomainException.BadRequest(CatalogError.PRODUCT_TITLE_TAKEN);
         }
         boolean wasActive = p.isActive();
-        int productDelta = applyScalars(p, req);
+        applyScalars(p, req);
         dropFiles(ProductImagesEditor.apply(p, req));
         CatalogSnapshot catalog = catalogDirectory.load();
         List<SpecsValidator.Issue> issues = applyCatalog(p, req, catalog);
@@ -197,26 +185,18 @@ public class AdminProductService {
             ProductPublishing.checkPublishable(p, force);
         }
         ProductPublishing.syncUnfinished(p);
-        List<ProductStock.StockDrop> drops = new ArrayList<>();
-        List<ProductStock.StockRaise> raises = new ArrayList<>();
-        List<byte[]> removedVariants = ProductVariantsEditor.apply(p, req, stock, drops, raises);
-        // With variants the product stock is their rollup: only the variant drops and raises count then.
-        if (p.getVariants().isEmpty() || req.variants() == null) {
-            if (productDelta < 0) {
-                drops.add(new ProductStock.StockDrop(null, null, -productDelta));
-            } else if (productDelta > 0) {
-                raises.add(new ProductStock.StockRaise(null, productDelta, req.stockSource()));
-            }
-        }
-        stock.recordDrops(p, drops, req.stockReason(), req.stockNote());
+        ProductVariantsEditor.Edited variants = ProductVariantsEditor.apply(p, req, queues);
         if (wasActive && !p.isActive()) {
             closeQueues(p);
         }
         Product stored = productRepository.save(p);
-        syncLots(stored, raises);
+        productRepository.flush(); // new variants get their ids before the lots refer to them
+        if (variants.heir() != null) {
+            stock.giveToVariant(stored, variants.heir(), variants.units());
+        }
         AdminProductDto saved = AdminProductDto.of(stored, catalogDirectory.load()).withSpecIssues(issues);
         // Removed variants are hard-deleted (orphanRemoval); their translations have no FK.
-        translationService.deleteForEntities(TranslationEntityType.VARIANT, removedVariants);
+        translationService.deleteForEntities(TranslationEntityType.VARIANT, variants.removed());
         return saved;
     }
 
@@ -284,9 +264,8 @@ public class AdminProductService {
 
     // ----- internals -----
 
-    /** @return how far the product stock moved (+ raised, − dropped, 0 untouched). */
-    private int applyScalars(Product p, ProductUpsertRequest req) {
-        int delta = 0;
+    private void applyScalars(Product p, ProductUpsertRequest req) {
+        ProductVariantsEditor.checkStockUntouched(p.getTitle() == null ? req.title() : p.getTitle(), p.getStock(), req.stock());
         if (req.title() != null) {
             p.retitle(req.title().trim());
         }
@@ -295,18 +274,10 @@ public class AdminProductService {
         if (req.currency() != null && !req.currency().isBlank()) {
             p.changeCurrency(req.currency().trim());
         }
-        // base product stock: kept in sync with rolled-up variant stock if variants present.
-        // null = the admin did not touch the field, so units sold meanwhile are not overwritten.
-        if (req.stock() != null) {
-            ProductVariantsEditor.checkStock(p.getStock(), req.stock(), req.expectedStock(), p.getTitle());
-            delta = req.stock() - p.getStock();
-            stock.overwrite(p, null, req.stock());
-        }
         if (req.active() != null) {
             p.showInShop(req.active());
         }
         storefront.apply(p, req);
-        return delta;
     }
 
     /**

@@ -2,8 +2,8 @@
  * Product editor vs. stock changed "in parallel" (an order placed, another admin) while the form
  * is open:
  *  - saving an unrelated edit must not write the stale stock back;
- *  - changing the stock from a stale value is refused with 409 and a readable message, and the
- *    form picks up the current number.
+ *  - a page opened before the stock left the form cannot type one: 409;
+ *  - «Исправить остаток» from a stale number is refused, shows the fresh one and asks again.
  */
 import { PRODUCT } from "../lib/seed";
 import { dialog, expect, test, toast } from "../lib/test";
@@ -27,38 +27,40 @@ test("правка описания не перезаписывает остат
   expect(p.stock).toBe(37);
 });
 
-test("конфликт остатка: 409 с понятным сообщением, в форме актуальный остаток", async ({ page, api }) => {
+test("остаток числом не принимается ни формой, ни быстрой правкой", async ({ api }) => {
+  const before = await api.product(PRODUCT.socks);
+  for (const [path, body] of [
+    [`/api/admin/products/${PRODUCT.socks}`, { title: before.title, priceMinor: before.priceMinor, stock: before.stock + 5 }],
+    [`/api/admin/products/${PRODUCT.socks}/quick`, { stock: before.stock + 5 }],
+  ] as const) {
+    const res = await api.raw("patch", path, body);
+    expect(res.status).toBe(409);
+    expect((res.body as { code?: string }).code).toBe("STOCK_NOT_EDITED_HERE");
+  }
+  expect((await api.product(PRODUCT.socks)).stock).toBe(before.stock);
+});
+
+test("остаток сдвинулся, пока шторка открыта: отказ, новое число и вопрос заново", async ({ page, api }) => {
   await page.goto(`/products?edit=${PRODUCT.scarf}`);
   const modal = dialog(page, "Редактировать товар");
   await modal.getByRole("button", { name: "Шаг 3: Цена и склад" }).click();
-  const stock = modal.getByLabel("Остаток");
-  await expect(stock).toHaveValue("12");
+  await modal.getByRole("button", { name: "Исправить остаток" }).click();
+  const sheet = dialog(page, "Исправить остаток");
+  await expect(sheet.getByText("сейчас 12 шт")).toBeVisible();
 
   // Meanwhile 3 scarves are sold.
   await api.setProductStock(PRODUCT.scarf, 9);
 
-  await stock.fill("20");
-  // +8 шт: откуда и почём (без закупки сохранить нельзя).
-  await modal.getByLabel("Закупка за штуку, ₴", { exact: true }).fill("100");
-  const saved = page.waitForResponse(
-    (r) => r.url().endsWith(`/api/admin/products/${PRODUCT.scarf}`) && r.request().method() === "PATCH"
-  );
-  await modal.getByRole("button", { name: "Сохранить", exact: true }).click();
-  const res = await saved;
-  expect(res.status()).toBe(409);
-  expect((await res.json()).code).toBe("STOCK_CONFLICT");
-
-  await expect(
-    toast(page, "Остаток «E2E Шарф» изменился (было 12, стало 9) — обновите. В форме теперь актуальный остаток — проверьте и сохраните ещё раз.")
-  ).toBeVisible();
-  await expect(modal).toBeVisible();
-  await expect(stock).toHaveValue("9");
+  await sheet.getByRole("button", { name: /^Нашли на полке/ }).click();
+  await sheet.getByRole("button", { name: "2", exact: true }).click();
+  await sheet.getByRole("button", { name: "Исправить", exact: true }).click();
+  await expect(sheet.getByRole("alert")).toBeVisible();
+  await expect(sheet.getByText("сейчас 9 шт")).toBeVisible();
   expect((await api.product(PRODUCT.scarf)).stock).toBe(9);
 
   // A deliberate decision on the fresh number goes through.
-  await stock.fill("20");
-  await modal.getByRole("button", { name: "Сохранить", exact: true }).click();
-  await expect(toast(page, "Сохранено")).toBeVisible();
-  await expect(modal).toBeHidden();
-  expect((await api.product(PRODUCT.scarf)).stock).toBe(20);
+  await sheet.getByRole("button", { name: "2", exact: true }).click();
+  await sheet.getByRole("button", { name: "Исправить", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(async () => (await api.product(PRODUCT.scarf)).stock).toBe(11);
 });

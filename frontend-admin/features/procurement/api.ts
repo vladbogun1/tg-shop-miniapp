@@ -16,9 +16,6 @@ import type {
   BatchSummary,
   Demand,
   ExpenseRequest,
-  LotCostRequest,
-  LotSourceRequest,
-  StockArrivalOptions,
   MoneyRequest,
   OpeningBody,
   OpeningRow,
@@ -58,8 +55,6 @@ export const preordersApi = {
 
 export const costingApi = {
   access: () => apiGet<{ finance: boolean }>(`${COST}/access`),
-  /** Варианты для «Приход на склад» — всем админам (деньги только с «Финансами»). */
-  arrivalOptions: (productId: string) => apiGet<StockArrivalOptions>(`/api/admin/stock-arrivals/${encodeURIComponent(productId)}`),
   money: (batchId: number) => apiGet<BatchMoney>(`${COST}/batches/${batchId}`),
   saveMoney: (batchId: number, body: MoneyRequest) => apiPut<BatchMoney>(`${COST}/batches/${batchId}`, body),
   addExpense: (batchId: number, body: ExpenseRequest) => apiPost<BatchMoney>(`${COST}/batches/${batchId}/expenses`, body),
@@ -74,11 +69,6 @@ export const costingApi = {
       `${COST}/nbu-rate?currency=${encodeURIComponent(currency)}${date ? `&date=${date}` : ""}`,
     ),
   product: (productId: string) => apiGet<ProductCost>(`${COST}/products/${encodeURIComponent(productId)}`),
-  /** Закупка + доставка за штуку у старого / ручного остатка; ответ — свежая себестоимость товара. */
-  setLotCost: (lotId: number, body: LotCostRequest) => apiPut<ProductCost>(`${COST}/lots/${lotId}/cost`, body),
-  /** Откуда штуки без закупки: из приехавшей поставки или с вписанной ценой. */
-  assignLotSource: (productId: string, body: LotSourceRequest) =>
-    apiPost<ProductCost>(`${COST}/products/${encodeURIComponent(productId)}/lot-source`, body),
   opening: () => apiGet<OpeningRow[]>(`${COST}/opening`),
   setOpening: (body: OpeningBody) => apiPut<OpeningRow[]>(`${COST}/opening`, body),
   reconcile: () => apiPost<Reconcile>(`${COST}/reconcile`),

@@ -28,28 +28,15 @@ export { demandOfProduct, demandRowsOfProduct, peopleOfRows, releaseSummary, sum
 export type { BatchPreset, PickedProduct, SeedLine } from "./model/batch-form";
 export type * from "./model/types";
 export {
-  useAssignLotSource,
   useDemand,
   useFinanceAccess,
   useProductCost,
-  useSetLotCost,
-  useStockArrivalOptions,
   useSupplierAliases,
   useSuppliers,
 } from "./queries";
 export {
-  batchLinesOf,
-  DEFAULT_LOT_SOURCE,
-  lotSourceProblem,
-  lotSourceRequest,
-  lotSourceSummary,
-  prefilledAnswer,
-  raiseLabel,
-  stockSourceOf,
   shelfLots,
   stockSummary,
-  type LotRaise,
-  type LotSourceAnswer,
   type ShelfLot,
   type StockSummary,
 } from "./model/lots";
@@ -59,8 +46,6 @@ export { CsvButton } from "./ui/CsvButton";
 export { FactoryOrderLine } from "./ui/FactoryOrder";
 export { ProductLotsPanel } from "./ui/lots/ProductLotsPanel";
 export { StockLotsBlock } from "./ui/lots/StockLotsBlock";
-export { RaiseQuestions } from "./ui/lots/RaiseQuestions";
-export { useStockArrival, type StockArrivalAsk } from "./ui/lots/StockArrivalDialog";
 export { ReleaseButton, useReleaseAction } from "./ui/ReleaseButton";
 export { SubscribersList } from "./ui/SubscribersList";
 export { SupplierModal } from "./ui/SupplierModal";

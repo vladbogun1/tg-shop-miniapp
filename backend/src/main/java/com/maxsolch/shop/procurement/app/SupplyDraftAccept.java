@@ -153,9 +153,9 @@ class SupplyDraftAccept {
         String key = SupplyDraftCards.keyOf(p, s);
         long priceUah = s.getPrices().get(key);
         List<ProductUpsertRequest.VariantInput> variants = p.variants().stream()
-                .map(v -> new ProductUpsertRequest.VariantInput(null, v, 0, null)).toList();
+                .map(v -> new ProductUpsertRequest.VariantInput(null, v, 0)).toList();
         AdminProductDto product = products.create(new ProductUpsertRequest(p.title(), null, priceUah * 100, "UAH", 0,
-                false, List.of(), variants, null, null, null, null, null, null, p.categoryId(), null, p.brand(), "NEW",
+                false, List.of(), variants, null, null, null, null, null, p.categoryId(), null, p.brand(), "NEW",
                 null, null, "DRAFT"));
         CardDraft card = s.getCards().containsKey(key) ? json.convert(s.getCards().get(key), CardDraft.class) : null;
         if (card != null) {

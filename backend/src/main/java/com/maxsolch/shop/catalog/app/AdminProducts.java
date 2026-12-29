@@ -51,17 +51,15 @@ public class AdminProducts {
         AdminProductDto updated = products.update(id, req, force);
         audit.record("PRODUCT_UPDATE", "PRODUCT", id, ProductChangeSummary.changes(before, updated)
                 + ProductChangeSummary.catalog(before, updated)
-                + ProductChangeSummary.writeoff(before, updated, req)
                 + (force && !before.active() && updated.active() ? ", выложен без оформления" : ""));
         return revalidated(updated, before);
     }
 
-    /** Price and/or stock from the list: the same journal words as a full save, marked as a quick edit. */
+    /** The price from the list: the same journal words as a full save, marked as a quick edit. */
     public AdminProductDto quickEdit(String id, ProductQuickEditRequest req) {
         AdminProductDto before = products.get(id);
         AdminProductDto updated = quickEdit.apply(id, req);
         audit.record("PRODUCT_UPDATE", "PRODUCT", id, ProductChangeSummary.changes(before, updated)
-                + ProductChangeSummary.writeoff(before, updated, req.stockReason(), req.stockNote())
                 + ", быстрая правка в списке");
         return revalidated(updated, before);
     }

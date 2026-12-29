@@ -4,13 +4,13 @@ import { errorMessage } from "@shop/core/errors";
 import { QUERY_PRESETS } from "@shop/core/query";
 import { toast } from "@shop/ui/toast";
 import { useApiMutation } from "@shop/ui/mutation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { catalogKeys } from "@/features/catalog";
 import { isAuthenticated } from "@/lib/session";
 import { costingApi, preordersApi } from "./api";
 import { procurementKeys } from "./keys";
 import { releaseSummary, sumReleases } from "./model/demand";
-import type { Batch, BatchRequest, Demand, LotCostRequest, LotSourceRequest, ProductCost, StockArrivalOptions, Supplier } from "./model/types";
+import type { Batch, BatchRequest, Demand, ProductCost, Supplier } from "./model/types";
 
 const DEMAND_STALE_MS = 60_000;
 
@@ -36,25 +36,6 @@ export function useProductCost(productId: string | null | undefined, enabled = t
     retry: false,
   });
   return finance ? q.data : undefined;
-}
-
-/**
- * Варианты окна «Приход на склад». У нового товара (ещё без id) запроса нет: поставок у него не бывает, а деньги
- * видны по праву «Финансы». undefined — ещё грузится. Запрос упал — пустые варианты без денег: вопрос всё равно
- * рисуется, закупку вписывают руками (иначе сохранение ждёт ответа, а спросить негде).
- */
-export function useStockArrivalOptions(productId: string | null | undefined): StockArrivalOptions | undefined {
-  const finance = useFinanceAccess();
-  const q = useQuery({
-    queryKey: procurementKeys.arrival(productId as string),
-    queryFn: () => costingApi.arrivalOptions(productId as string),
-    enabled: !!productId && isAuthenticated(),
-    staleTime: QUERY_PRESETS.list.staleTime,
-    retry: false,
-  });
-  if (!productId) return { showCost: finance, waitingPeople: 0, waitingUnits: 0, batchLines: [], lastCosts: [] };
-  if (q.isError) return { showCost: false, waitingPeople: 0, waitingUnits: 0, batchLines: [], lastCosts: [] };
-  return q.data;
 }
 
 /** May the caller see money. Until the answer arrives (or on error) — no: money blocks stay hidden. */
@@ -138,35 +119,5 @@ export function useSaveBatch(handlers: { onSaved: (b: Batch) => void; onError: (
     toastOnError: false,
     onSuccess: (b) => handlers.onSaved(b),
     onError: (e) => handlers.onError(errorMessage(e, undefined, "Не удалось сохранить")),
-  });
-}
-
-/** Свежая себестоимость товара из ответа — сразу в кэш карточки; остальное под «costing» (маржа, «Начальная») — перечитать. */
-function useCostWriter() {
-  const qc = useQueryClient();
-  return (cost: ProductCost) => {
-    qc.setQueryData(procurementKeys.product(cost.productId), cost);
-    void qc.invalidateQueries({ queryKey: procurementKeys.costingRoot(), predicate: (q) => q.queryKey[1] !== "product" });
-  };
-}
-
-/** Вписать закупку и доставку старому / ручному остатку (null — очистить). */
-export function useSetLotCost() {
-  const write = useCostWriter();
-  return useApiMutation({
-    mutationFn: ({ lotId, body }: { lotId: number; body: LotCostRequest }) => costingApi.setLotCost(lotId, body),
-    success: (_c, v) => (v.body.purchaseMinor == null ? "Закупка очищена" : "Закупка сохранена"),
-    errorFallback: "Не удалось сохранить закупку",
-    onSuccess: write,
-  });
-}
-
-/** Штуки без закупки: из какой поставки они или почём куплены. Ошибку показывает форма (`toastOnError: false`). */
-export function useAssignLotSource() {
-  const write = useCostWriter();
-  return useApiMutation({
-    mutationFn: ({ productId, body }: { productId: string; body: LotSourceRequest }) => costingApi.assignLotSource(productId, body),
-    toastOnError: false,
-    onSuccess: write,
   });
 }

@@ -196,6 +196,13 @@ public class LotLedger {
         return moved;
     }
 
+    /** Lots of a product without variants become the lots of its first variant, the empty ones too: a return finds them there. */
+    public void giveToVariant(byte[] productId, byte[] variantId) {
+        List<StockLot> loose = lots.findKey(productId, null);
+        loose.forEach(l -> l.setVariantId(variantId));
+        lots.saveAll(loose);
+    }
+
     private static void note(List<LineChange> moved, LineChange c) {
         if (c.diff() != 0) {
             moved.add(c);

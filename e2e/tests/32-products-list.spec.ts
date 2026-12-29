@@ -90,77 +90,41 @@ test("быстрая правка цены в списке: Enter сохраня
   await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).priceMinor).toBe(77700);
 });
 
-test("быстрая прибавка остатка спрашивает «Приход на склад» только про разницу и без закупки не пускает", async ({ page, api }) => {
-  await page.goto("/products");
-  const row = productRow(page, "E2E Термос");
-  const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
-
-  await row.getByRole("button", { name: "Остаток: изменить" }).click();
-  const field = row.getByLabel("Остаток", { exact: true });
-  await field.fill(String(before + 2));
-  await field.press("Enter");
-
-  const arrival = dialog(page, "Приход на склад");
-  await expect(arrival.getByRole("heading", { name: "Откуда +2 шт?" })).toBeVisible();
-  const purchase = arrival.getByLabel("Закупка за штуку, ₴", { exact: true });
-  await purchase.fill("");
-  await expect(arrival.getByRole("button", { name: "Добавить 2 шт" })).toBeDisabled();
-  await expect(arrival.getByText("Впишите закупку за штуку")).toBeVisible();
-
-  // «Отмена» — ничего не сохраняется.
-  await arrival.getByRole("button", { name: "Отмена" }).click();
-  await expect(arrival).toBeHidden();
-  expect((await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before);
-
-  await field.press("Enter");
-  await arrival.getByLabel("Закупка за штуку, ₴", { exact: true }).fill("150");
-  await arrival.getByRole("button", { name: "Добавить 2 шт" }).click();
-  await expect(toast(page, `Остаток «E2E Термос»: ${before + 2} шт`)).toBeVisible();
-  await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before + 2);
-  const actions = (await api.audit(`&entityId=${EXTRA_PRODUCT.thermos}`)).map((e) => e.action);
-  expect(actions).toContain("STOCK_ARRIVAL");
-});
-
-test("на телефоне шторка «Остаток» уходит перед «Приход на склад», отмена возвращает её с тем же числом", async ({ page, api }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/products");
-  const row = productRow(page, "E2E Термос");
-  const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
-
-  await row.getByRole("button", { name: "Остаток: изменить" }).click();
-  const sheet = dialog(page, "Остаток · E2E Термос");
-  await sheet.getByLabel("Остаток", { exact: true }).fill(String(before + 1));
-  await sheet.getByRole("button", { name: "Сохранить" }).click();
-
-  const arrival = dialog(page, "Приход на склад");
-  await expect(sheet).toBeHidden();
-  await arrival.getByRole("button", { name: "Отмена" }).click();
-  await expect(arrival).toBeHidden();
-  await expect(sheet.getByLabel("Остаток", { exact: true })).toHaveValue(String(before + 1));
-  expect((await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before);
-});
-
-test("на телефоне убавка спрашивает причину поверх шторки, цена сохраняется из шторки", async ({ page, api }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("остаток из списка: ничего не выбрано заранее, находка и брак двигают его на названные штуки", async ({ page, api }) => {
   await page.goto("/products");
   const row = productRow(page, "E2E Термос");
   const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
   expect(before).toBeGreaterThan(0);
+  const sheet = dialog(page, "Исправить остаток");
+  const fix = async (what: RegExp, units: string) => {
+    await row.getByRole("button", { name: /^Остаток .*: исправить$/ }).click();
+    await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(0);
+    await expect(sheet.getByRole("button", { name: "Исправить", exact: true })).toHaveCount(0);
+    await sheet.getByRole("button", { name: what }).click();
+    await sheet.getByRole("button", { name: units, exact: true }).click();
+    await sheet.getByRole("button", { name: "Исправить", exact: true }).click();
+    await expect(sheet).toBeHidden();
+  };
 
-  await row.getByRole("button", { name: "Остаток: изменить" }).click();
-  const sheet = dialog(page, "Остаток · E2E Термос");
-  await sheet.getByLabel("Остаток", { exact: true }).fill(String(before - 1));
-  await sheet.getByRole("button", { name: "Сохранить" }).click();
-  const reason = dialog(page, "Почему уменьшился остаток?");
+  await fix(/^Нашли на полке/, "2");
+  await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before + 2);
+  await fix(/^Брак/, "1");
+  await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before + 1);
+});
+
+test("на телефоне остаток исправляется той же шторкой, цена — своей", async ({ page, api }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/products");
+  const row = productRow(page, "E2E Термос");
+  const before = (await api.product(EXTRA_PRODUCT.thermos)).stock;
+
+  await row.getByRole("button", { name: /^Остаток .*: исправить$/ }).click();
+  const sheet = dialog(page, "Исправить остаток");
+  await sheet.getByRole("button", { name: /^Не хватает/ }).click();
+  await sheet.getByRole("button", { name: "1", exact: true }).click();
+  await sheet.getByRole("button", { name: "Исправить", exact: true }).click();
   await expect(sheet).toBeHidden();
-  await reason.getByRole("button", { name: "Отмена" }).click();
-  await expect(sheet.getByLabel("Остаток", { exact: true })).toHaveValue(String(before - 1));
-
-  await sheet.getByRole("button", { name: "Сохранить" }).click();
-  await reason.getByRole("radio").first().check();
-  await reason.getByRole("button", { name: "Сохранить" }).click();
   await expect.poll(async () => (await api.product(EXTRA_PRODUCT.thermos)).stock).toBe(before - 1);
-  await expect(sheet).toBeHidden();
 
   await row.getByRole("button", { name: "Цена: изменить" }).click();
   const priceSheet = dialog(page, "Цена · E2E Термос");
