@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-updated: 2026-12-28
+updated: 2026-12-29
 status: approved
 ---
 
@@ -60,7 +60,7 @@ We do not receive or store full card details (number, expiration date, CVV): the
 
 - **Nova Poshta** — the recipient's full name, phone number, and branch, to create and deliver the parcel.
 - **Telegram** — bot messages are delivered through Telegram's servers.
-- **Resend and Google (Gmail)** — e-mails about an order placed without signing in are sent through the Resend mailing service (USA) or Google mail: your e-mail address, name, the order number, contents and total, and delivery details.
+- **Resend, Brevo and Google (Gmail)** — e-mails about an order placed without signing in are sent through the Resend (USA) or Brevo (France) mailing service or Google mail: your e-mail address, name, the order number, contents and total, and delivery details.
 - **monobank (JSC Universal Bank)** — the order amount and number, to accept card payments; you enter your payment details directly on the monobank page.
 - **Hosting** — data is stored on our server in Oracle Cloud.
 - **TikTok** — if you came from its ad and have not opted out: the click identifier, which products you viewed, added to the cart and bought, their prices and the order total, whether you started checkout, the time, and our internal numbers of the visit and the order. We never send it your name, phone, address or Telegram.

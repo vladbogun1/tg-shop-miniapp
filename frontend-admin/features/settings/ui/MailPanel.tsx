@@ -10,9 +10,10 @@ import { QueryState } from "@/components/ui/QueryState";
 import { useIsSuperAdmin } from "@/features/staff";
 import { formatIsoOrNull } from "@/lib/format-iso";
 import type { MailStatus } from "../api";
+import { RELAYS, spareWay } from "../model/relays";
 import { useMailDisconnect, useMailQuery, useMailTest } from "../queries";
 import { MailAccountForm } from "./MailAccountForm";
-import { ResendBlock } from "./ResendBlock";
+import { RelayBlock } from "./RelayBlock";
 
 /** Почта магазина: без неё заказ без входа не включить — письмо для такого покупателя единственная связь. */
 export function MailPanel() {
@@ -57,7 +58,7 @@ function Connected({ s, owner }: { s: MailStatus; owner: boolean }) {
         <MailAccountForm initialAddress={s.from ?? ""} onClose={() => setEditing(false)} />
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button variant="surface" loading={test.isPending} icon={<Send className="h-4 w-4" />} onClick={() => test.mutate()}>
+          <Button variant="surface" loading={test.isPending} icon={<Send className="h-4 w-4" />} onClick={() => test.mutate({})}>
             Отправить тестовое письмо
           </Button>
           {owner && (
@@ -68,7 +69,16 @@ function Connected({ s, owner }: { s: MailStatus; owner: boolean }) {
           {owner && s.source === "ADMIN" && <DisconnectButton />}
         </div>
       )}
-      <ResendBlock resend={s.resend} mailbox={s.from ?? ""} owner={owner} />
+      {RELAYS.map((relay) => (
+        <RelayBlock
+          key={relay}
+          relay={relay}
+          status={s.relays.find((r) => r.relay === relay) ?? null}
+          mailbox={s.from ?? ""}
+          spare={spareWay(relay, s.relays)}
+          owner={owner}
+        />
+      ))}
     </>
   );
 }

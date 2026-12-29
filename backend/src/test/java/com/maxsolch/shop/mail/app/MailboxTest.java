@@ -51,7 +51,7 @@ class MailboxTest {
     }
 
     private Mailer.Status status(MailAccount account) {
-        return new Mailer(outbox, mock(MailRoute.class), account, mock(ResendAccount.class), Clock.systemUTC()).status();
+        return new Mailer(outbox, mock(MailRoute.class), account, mock(RelayAccounts.class), Clock.systemUTC()).status();
     }
 
     @Test

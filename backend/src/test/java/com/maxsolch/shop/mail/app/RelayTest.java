@@ -8,12 +8,13 @@ import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.MailError;
 import com.maxsolch.shop.mail.domain.Mailbox;
 import com.maxsolch.shop.mail.domain.QueuedLetter;
-import com.maxsolch.shop.mail.domain.ResendSender;
-import com.maxsolch.shop.mail.domain.ResendSender.Problem;
+import com.maxsolch.shop.mail.domain.Relay;
+import com.maxsolch.shop.mail.domain.RelaySender;
+import com.maxsolch.shop.mail.domain.RelaySender.Problem;
 import com.maxsolch.shop.mail.infra.MailOutboxStore;
 import com.maxsolch.shop.mail.infra.MailProperties;
 import com.maxsolch.shop.mail.infra.ResendClient;
-import com.maxsolch.shop.mail.infra.ResendStore;
+import com.maxsolch.shop.mail.infra.RelayStore;
 import com.maxsolch.shop.mail.infra.SmtpClient;
 import com.maxsolch.shop.platform.config.AppProperties;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -60,14 +61,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Resend first, the mailbox for what it refuses; against a tiny HTTP server in place of Resend. */
-class ResendTest {
+class RelayTest {
 
     private static final Mailbox SHOP = new Mailbox("shop@gmail.com", "app-password");
     private static final Letter LETTER = new Letter("a@b.com", "Тема", "<b>Привіт</b>", "Привіт");
     private static final SmtpClient.Result FROM_MAILBOX = new SmtpClient.Result(true, false, null);
 
     private final ObjectMapper json = new ObjectMapper();
-    private final ResendStore store = mock(ResendStore.class);
+    private final RelayStore store = mock(RelayStore.class);
     private final SmtpClient smtp = mock(SmtpClient.class);
     private final MailAccount mailbox = mock(MailAccount.class);
     private final AdminAuditService audit = mock(AdminAuditService.class);
@@ -113,7 +114,7 @@ class ResendTest {
         props.setResendUrl("http://127.0.0.1:" + server.getAddress().getPort());
         client = new ResendClient(props, json, new HttpClients(new HttpClientsProperties()));
         when(mailbox.current()).thenReturn(Optional.of(SHOP));
-        when(store.find()).thenReturn(Optional.empty());
+        when(store.find(any())).thenReturn(Optional.empty());
         when(smtp.send(any(), any(), any())).thenReturn(FROM_MAILBOX);
         when(provided.getObject()).thenReturn(settings);
         when(settings.system(any())).thenAnswer(i -> Optional.ofNullable(remembered.get(i.<String>getArgument(0))));
@@ -125,28 +126,28 @@ class ResendTest {
         server.stop(0);
     }
 
-    private ResendAccount account(int jwtFill) {
+    private RelayAccounts account(int jwtFill) {
         byte[] secret = new byte[48];
         java.util.Arrays.fill(secret, (byte) jwtFill);
         AppProperties props = new AppProperties();
         props.getSecurity().setJwtSecret(Base64.getEncoder().encodeToString(secret));
         props.getSite().setBaseUrl("https://shop.test");
-        return new ResendAccount(store, client, mailbox, props, audit, mock(CurrentActor.class),
-                new ResendUsage(provided, clock), clock);
+        return new RelayAccounts(store, List.of(client), mailbox, props, audit, mock(CurrentActor.class),
+                new RelayUsage(provided, clock), clock);
     }
 
     /** Connects through the real code, so the stored key is a sealed one. */
     private MailRoute connected() {
-        ResendAccount account = account(1);
-        account.connect(" Orders@Mail.Shop.test ", " re_secret ");
+        RelayAccounts account = account(1);
+        account.connect(Relay.RESEND, " Orders@Mail.Shop.test ", " re_secret ");
         ArgumentCaptor<String> sealed = ArgumentCaptor.forClass(String.class);
-        verify(store).save(eq("orders@mail.shop.test"), sealed.capture(), anyLong(), any());
+        verify(store).save(eq(Relay.RESEND), eq("orders@mail.shop.test"), sealed.capture(), anyLong(), any());
         assertThat(sealed.getValue()).startsWith("v1:").doesNotContain("re_secret");
-        when(store.find()).thenReturn(Optional.of(
-                new ResendStore.Row("orders@mail.shop.test", sealed.getValue(), null, null, null)));
+        when(store.find(any())).thenReturn(Optional.of(
+                new RelayStore.Row("orders@mail.shop.test", sealed.getValue(), null, null, null)));
         keys.clear();
         bodies.clear();
-        return new MailRoute(account, client, smtp);
+        return new MailRoute(account, smtp);
     }
 
     private void answers(int code, String name) {
@@ -169,7 +170,7 @@ class ResendTest {
         assertThat(body.path("attachments").get(0).path("filename").asText()).isEqualTo("чек.pdf");
         assertThat(body.path("attachments").get(0).path("content").asText()).isEqualTo("AQID");
         verify(smtp, never()).send(any(), any(), any());
-        verify(store).works();
+        verify(store).works(Relay.RESEND);
     }
 
     @ParameterizedTest
@@ -180,7 +181,7 @@ class ResendTest {
         answers(code, name);
         assertThat(route.send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
         verify(smtp).send(SHOP, LETTER, null);
-        verify(store).problem(eq(problem), contains(name), any());
+        verify(store).problem(eq(Relay.RESEND), eq(problem), contains(name), any());
     }
 
     @ParameterizedTest
@@ -245,36 +246,36 @@ class ResendTest {
     void theTestLetterDoesNotHideAProblemBehindTheMailbox() {
         MailRoute route = connected();
         answers(401, "validation_error");
-        assertThat(route.check(SHOP, LETTER).ok()).isFalse();
+        assertThat(route.check(SHOP, null, LETTER).ok()).isFalse();
         verify(smtp, never()).send(any(), any(), any());
     }
 
     @Test
     void theCheckLetterGoesToTheMailboxAndARefusedKeyIsNotSaved() {
-        ResendAccount account = account(1);
+        RelayAccounts account = account(1);
         answers(401, "validation_error");
-        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_bad")).isInstanceOf(DomainException.class)
-                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_KEY_REFUSED);
+        assertThatThrownBy(() -> account.connect(Relay.RESEND, "orders@mail.shop.test", "re_bad")).isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RELAY_KEY_REFUSED);
         assertThat(bodies.getFirst().path("to").get(0).asText()).isEqualTo("shop@gmail.com");
         answers(403, "validation_error");
-        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_ok"))
-                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_DOMAIN);
+        assertThatThrownBy(() -> account.connect(Relay.RESEND, "orders@mail.shop.test", "re_ok"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RELAY_DOMAIN);
         answers(422, "validation_error");
-        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "re_ok"))
-                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_REFUSED);
-        assertThatThrownBy(() -> account.connect("orders@mail.shop.test", "ключ"))
-                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RESEND_KEY_REQUIRED);
-        verify(store, never()).save(any(), any(), anyLong(), any());
+        assertThatThrownBy(() -> account.connect(Relay.RESEND, "orders@mail.shop.test", "re_ok"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RELAY_REFUSED);
+        assertThatThrownBy(() -> account.connect(Relay.RESEND, "orders@mail.shop.test", "ключ"))
+                .extracting(e -> ((DomainException) e).errorCode()).isEqualTo(MailError.RELAY_KEY_REQUIRED);
+        verify(store, never()).save(any(), any(), any(), anyLong(), any());
     }
 
     @Test
     void onAnotherServerTheKeyDoesNotOpenAndLettersGoFromTheMailbox() {
         connected();
-        ResendAccount copy = account(2);
-        assertThat(copy.view().broken()).isTrue();
-        assertThat(new MailRoute(copy, client, smtp).send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
+        RelayAccounts copy = account(2);
+        assertThat(copy.views().getFirst().broken()).isTrue();
+        assertThat(new MailRoute(copy, smtp).send(SHOP, "queue:1", LETTER, null, true)).isEqualTo(FROM_MAILBOX);
         verify(smtp).send(SHOP, LETTER, null);
-        assertThat(new MailRoute(copy, client, smtp).check(SHOP, LETTER).ok()).as("the test letter tells it").isFalse();
+        assertThat(new MailRoute(copy, smtp).check(SHOP, null, LETTER).ok()).as("the test letter tells it").isFalse();
         verify(smtp).send(SHOP, LETTER, null);
         assertThat(bodies).isEmpty();
     }
@@ -284,19 +285,19 @@ class ResendTest {
     void theSettingsShowHowMuchOfTheDaysLimitIsUsedUp() {
         usedToday = "1";
         MailRoute route = connected();
-        assertThat(account(1).view().usage()).isEqualTo(new ResendUsage.UsedToday(1, 100));
+        assertThat(account(1).views().getFirst().usage()).isEqualTo(new RelayUsage.UsedToday(1, 100));
 
         usedToday = "64";
         route.send(SHOP, "queue:1", LETTER, null, true);
-        assertThat(account(1).view().usage()).isEqualTo(new ResendUsage.UsedToday(64, 100));
+        assertThat(account(1).views().getFirst().usage()).isEqualTo(new RelayUsage.UsedToday(64, 100));
 
         usedToday = null; // a refusal that does not name the number changes nothing
         answers(422, "validation_error");
         route.send(SHOP, "queue:2", LETTER, null, true);
-        assertThat(account(1).view().usage().used()).isEqualTo(64);
+        assertThat(account(1).views().getFirst().usage().used()).isEqualTo(64);
 
         clock = Clock.offset(clock, Duration.ofHours(3));
-        assertThat(account(1).view().usage()).as("the next day in UTC").isEqualTo(new ResendUsage.UsedToday(0, 100));
+        assertThat(account(1).views().getFirst().usage()).as("the next day in UTC").isEqualTo(new RelayUsage.UsedToday(0, 100));
     }
 
     @ParameterizedTest
@@ -306,11 +307,11 @@ class ResendTest {
         MailRoute route = connected();
         usedToday = header;
         assertThat(route.send(SHOP, "queue:1", LETTER, null, true).ok()).isTrue();
-        assertThat(account(1).view().usage()).isNull();
+        assertThat(account(1).views().getFirst().usage()).isNull();
     }
 
     @Test
     void theKeyIsNotPrinted() {
-        assertThat(new ResendSender("a@b.co", "re_secret").toString()).doesNotContain("re_secret");
+        assertThat(new RelaySender("a@b.co", "re_secret").toString()).doesNotContain("re_secret");
     }
 }

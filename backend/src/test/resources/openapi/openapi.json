@@ -11496,8 +11496,11 @@
             "format" : "date-time",
             "type" : "string"
           },
-          "resend" : {
-            "$ref" : "#/components/schemas/MailResendAccountView"
+          "relays" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MailRelayAccountsView"
+            },
+            "type" : "array"
           },
           "source" : {
             "type" : "string"
@@ -11514,13 +11517,13 @@
           "from",
           "lastError",
           "lastSentAt",
-          "resend",
+          "relays",
           "source",
           "waiting"
         ],
         "type" : "object"
       },
-      "MailResendAccountView" : {
+      "MailRelayAccountsView" : {
         "properties" : {
           "broken" : {
             "type" : "boolean"
@@ -11538,6 +11541,13 @@
           "problemText" : {
             "type" : "string"
           },
+          "relay" : {
+            "enum" : [
+              "RESEND",
+              "BREVO"
+            ],
+            "type" : "string"
+          },
           "usage" : {
             "$ref" : "#/components/schemas/UsedToday"
           }
@@ -11548,6 +11558,7 @@
           "problem",
           "problemAt",
           "problemText",
+          "relay",
           "usage"
         ],
         "type" : "object"
@@ -16652,6 +16663,19 @@
         ],
         "type" : "object"
       },
+      "RelayRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ReleaseNoteDto" : {
         "properties" : {
           "after" : {
@@ -17115,19 +17139,6 @@
           "totalUnits",
           "totalValueMinor"
         ],
-        "type" : "object"
-      },
-      "ResendRequest" : {
-        "properties" : {
-          "address" : {
-            "maxLength" : 254,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "key" : {
-            "type" : "string"
-          }
-        },
         "type" : "object"
       },
       "RestoreRequest" : {
@@ -19961,6 +19972,13 @@
           "to" : {
             "maxLength" : 254,
             "minLength" : 0,
+            "type" : "string"
+          },
+          "via" : {
+            "enum" : [
+              "RESEND",
+              "BREVO"
+            ],
             "type" : "string"
           }
         },
@@ -27131,9 +27149,23 @@
         ]
       }
     },
-    "/api/admin/mail/resend" : {
+    "/api/admin/mail/relays/{relay}" : {
       "delete" : {
-        "operationId" : "AdminMailController_disconnectResend",
+        "operationId" : "AdminMailController_disconnectRelay",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "relay",
+            "required" : true,
+            "schema" : {
+              "enum" : [
+                "RESEND",
+                "BREVO"
+              ],
+              "type" : "string"
+            }
+          }
+        ],
         "responses" : {
           "200" : {
             "content" : {
@@ -27151,18 +27183,32 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Forget the Resend key; letters go from the shop's mailbox",
+        "summary" : "Forget the service's key; letters go another way",
         "tags" : [
           "Admin Mail"
         ]
       },
       "put" : {
-        "operationId" : "AdminMailController_connectResend",
+        "operationId" : "AdminMailController_connectRelay",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "relay",
+            "required" : true,
+            "schema" : {
+              "enum" : [
+                "RESEND",
+                "BREVO"
+              ],
+              "type" : "string"
+            }
+          }
+        ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ResendRequest"
+                "$ref" : "#/components/schemas/RelayRequest"
               }
             }
           },
@@ -27185,7 +27231,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Send through Resend first: mails a check letter to the shop's mailbox and, when Resend takes it, stores the key encrypted",
+        "summary" : "Send through this mailing service: mails a check letter to the shop's mailbox and, when the service takes it, stores the key encrypted",
         "tags" : [
           "Admin Mail"
         ]
@@ -27220,7 +27266,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Send a test letter now (to = empty: to the shop's own mailbox) the way letters go first, and return the answer",
+        "summary" : "Send a test letter now (to = empty: to the shop's own mailbox) through one service (via = empty: the way letters go first), and return the answer",
         "tags" : [
           "Admin Mail"
         ]
