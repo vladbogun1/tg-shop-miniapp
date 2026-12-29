@@ -10732,6 +10732,7 @@ export interface components {
             /** Format: date-time */
             problemAt: string;
             problemText: string;
+            usage: components["schemas"]["UsedToday"];
         };
         MailboxRequest: {
             address?: string;
@@ -13431,6 +13432,12 @@ export interface components {
         UploadResponse: {
             key: string;
             url: string;
+        };
+        UsedToday: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            used: number;
         };
         UserCardDto: {
             botBlocked: boolean;

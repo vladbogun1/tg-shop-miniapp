@@ -114,7 +114,8 @@ final class NotifyHarness {
         seller = new OrderSellerNotifier(new SellerChannel(bot, props, activity),
                 org.mockito.Mockito.mock(com.maxsolch.shop.customer.app.CustomerFlags.class));
         receipts = new ReceiptNotifier(messages, new CustomerBot(bot, props, messages, activity),
-                org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestMail.class));
+                org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestMail.class),
+                org.mockito.Mockito.mock(com.maxsolch.shop.order.app.GuestHeldLetters.class));
         wire();
     }
 

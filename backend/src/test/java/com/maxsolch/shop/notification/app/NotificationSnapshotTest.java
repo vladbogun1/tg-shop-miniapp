@@ -390,22 +390,22 @@ class NotificationSnapshotTest {
             for (ReceiptKind kind : ReceiptKind.values()) {
                 Order o = order(tg, OrderStatus.APPROVED);
                 h.scene(l + " / " + kind + " with tax link", o,
-                        () -> h.receipts.send(o, pdf, kind, "https://cabinet.example.test/check?id=1&x=\"2\""));
+                        () -> h.receipts.send(o, null, pdf, kind, "https://cabinet.example.test/check?id=1&x=\"2\""));
             }
             Order o = order(tg, OrderStatus.APPROVED);
-            h.scene(l + " / no tax link", o, () -> h.receipts.send(o, pdf, ReceiptKind.BANK, null));
-            h.scene(l + " / http tax link is not printed", o, () -> h.receipts.send(o, pdf, ReceiptKind.BANK, "http://x.test/1"));
+            h.scene(l + " / no tax link", o, () -> h.receipts.send(o, null, pdf, ReceiptKind.BANK, null));
+            h.scene(l + " / http tax link is not printed", o, () -> h.receipts.send(o, null, pdf, ReceiptKind.BANK, "http://x.test/1"));
         });
         Order o = order(NotifyHarness.TG_UK, OrderStatus.APPROVED);
-        h.scene("empty pdf → FAILED", o, () -> h.receipts.send(o, new byte[0], ReceiptKind.BANK, null));
-        h.scene("null pdf → FAILED", o, () -> h.receipts.send(o, null, ReceiptKind.BANK, null));
+        h.scene("empty pdf → FAILED", o, () -> h.receipts.send(o, null, new byte[0], ReceiptKind.BANK, null));
+        h.scene("null pdf → FAILED", o, () -> h.receipts.send(o, null, null, ReceiptKind.BANK, null));
         Order noTg = order(null, OrderStatus.APPROVED);
-        h.scene("no telegram → FAILED", noTg, () -> h.receipts.send(noTg, pdf, ReceiptKind.BANK, null));
+        h.scene("no telegram → FAILED", noTg, () -> h.receipts.send(noTg, null, pdf, ReceiptKind.BANK, null));
         for (String why : new String[]{"Forbidden: bot was blocked by the user", "Forbidden: user is deactivated",
                 "Bad Request: chat not found", "Forbidden: bot can't initiate conversation with a user",
                 "Bad Gateway"}) {
             h.failure = call -> new TelegramApiException(why);
-            h.scene("telegram says: " + why, o, () -> h.receipts.send(o, pdf, ReceiptKind.BANK, null));
+            h.scene("telegram says: " + why, o, () -> h.receipts.send(o, null, pdf, ReceiptKind.BANK, null));
         }
         h.assertSnapshot("sendReceipt");
     }
@@ -445,7 +445,7 @@ class NotificationSnapshotTest {
             h.scene(state + " / notifyCustomerTracking", o, () -> h.customer.notifyCustomerTracking(o));
             h.scene(state + " / onAdminChatMessage", o, () -> h.customer.onAdminChatMessage(o, "hi"));
             h.scene(state + " / notifyCustomerCancelRequest", o, () -> h.customer.notifyCustomerCancelRequest(o, true));
-            h.scene(state + " / sendReceipt", o, () -> h.receipts.send(o, pdf, ReceiptKind.BANK, null));
+            h.scene(state + " / sendReceipt", o, () -> h.receipts.send(o, null, pdf, ReceiptKind.BANK, null));
             h.scene(state + " / onPaymentReceived", o, () -> h.onPaymentReceived(o, 100_000));
             h.scene(state + " / onNewOrder", o, () -> h.seller.onNewOrder(o));
             h.scene(state + " / onStatusChanged", o, () -> h.seller.onStatusChanged(o));

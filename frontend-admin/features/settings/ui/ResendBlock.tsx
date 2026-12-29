@@ -30,6 +30,7 @@ export function ResendBlock({ resend, mailbox, owner }: Props) {
           ? `Письма уходят с ${resend.from}. Ответы покупателей приходят на ${mailbox}.`
           : "Письма пойдут со своего домена: так меньше шанс попасть в спам. Если Resend не возьмёт письмо, оно уйдёт с почты магазина."}
       </p>
+      {resend && !resend.broken && <Usage r={resend} />}
       {resend && <Problem r={resend} />}
       {owner && (editing ? <ResendForm initialAddress={resend?.from ?? ""} onClose={() => setEditing(false)} /> : (
         <div className="flex flex-wrap gap-2">
@@ -48,6 +49,37 @@ function StateBadge({ r }: { r: ResendStatus }) {
   if (r.broken) return <Badge tone="danger">Ключ не читается</Badge>;
   if (r.problem === "QUOTA") return <Badge tone="warn">Лимит исчерпан</Badge>;
   return r.problem ? <Badge tone="danger">Не принимает письма</Badge> : <Badge tone="ok">Работает</Badge>;
+}
+
+/** Доля лимита, с которой пора предупредить: письма ещё идут, но до полуночи по UTC их может не хватить. */
+const NEARLY_USED_UP = 0.8;
+
+function Usage({ r }: { r: ResendStatus }) {
+  if (!r.usage) {
+    return (
+      <p className="mb-3 text-[13px] leading-snug text-[var(--text-muted)]">
+        Сколько писем ушло за день, станет видно после первого письма: число сообщает сам Resend.
+      </p>
+    );
+  }
+  const { used, limit } = r.usage;
+  // Об исчерпанном лимите говорит Problem.
+  const near = used >= limit * NEARLY_USED_UP && r.problem !== "QUOTA";
+  return (
+    <div className="mb-3 min-w-0 text-[13px] leading-snug">
+      <p className="text-[var(--ink)]">
+        Сегодня отправлено <b className="tabular-nums">{used} из {limit}</b> писем
+      </p>
+      {near && (
+        <p className="mt-1 text-[var(--warn)]">
+          Лимит близко, осталось {Math.max(limit - used, 0)}. Дальше письма уйдут с почты магазина.
+        </p>
+      )}
+      <p className="mt-1 text-[var(--text-muted)]">
+        День считается по UTC: новый начинается в 02:00 по Киеву, летом в 03:00.
+      </p>
+    </div>
+  );
 }
 
 const PROBLEMS = {

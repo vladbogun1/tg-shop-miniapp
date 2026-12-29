@@ -20,6 +20,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.http.HttpClients;
 import com.maxsolch.shop.platform.http.HttpClientsProperties;
 import com.maxsolch.shop.platform.web.CurrentActor;
+import com.maxsolch.shop.settings.app.SettingsService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,14 +29,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
+import org.springframework.beans.factory.ObjectProvider;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +53,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,6 +73,13 @@ class ResendTest {
     private final AdminAuditService audit = mock(AdminAuditService.class);
     private final List<String> keys = new ArrayList<>();
     private final List<JsonNode> bodies = new ArrayList<>();
+    private final SettingsService settings = mock(SettingsService.class);
+    @SuppressWarnings("unchecked")
+    private final ObjectProvider<SettingsService> provided = mock(ObjectProvider.class);
+    private final Map<String, String> remembered = new HashMap<>();
+    private Clock clock = Clock.fixed(Instant.parse("2026-12-29T21:30:00Z"), ZoneOffset.UTC);
+    /** What Resend says in {@code x-resend-daily-quota}, null = nothing. */
+    private String usedToday;
     private String authorization;
     private int status = 200;
     private String answer = "{\"id\":\"1\"}";
@@ -85,6 +101,9 @@ class ResendTest {
                 return;
             }
             byte[] out = answer.getBytes(StandardCharsets.UTF_8);
+            if (usedToday != null) {
+                x.getResponseHeaders().add("x-resend-daily-quota", usedToday);
+            }
             x.sendResponseHeaders(status, out.length);
             x.getResponseBody().write(out);
             x.close();
@@ -96,6 +115,9 @@ class ResendTest {
         when(mailbox.current()).thenReturn(Optional.of(SHOP));
         when(store.find()).thenReturn(Optional.empty());
         when(smtp.send(any(), any(), any())).thenReturn(FROM_MAILBOX);
+        when(provided.getObject()).thenReturn(settings);
+        when(settings.system(any())).thenAnswer(i -> Optional.ofNullable(remembered.get(i.<String>getArgument(0))));
+        doAnswer(i -> remembered.put(i.getArgument(0), i.getArgument(1))).when(settings).putSystem(any(), any());
     }
 
     @AfterEach
@@ -109,7 +131,8 @@ class ResendTest {
         AppProperties props = new AppProperties();
         props.getSecurity().setJwtSecret(Base64.getEncoder().encodeToString(secret));
         props.getSite().setBaseUrl("https://shop.test");
-        return new ResendAccount(store, client, mailbox, props, audit, mock(CurrentActor.class), Clock.systemUTC());
+        return new ResendAccount(store, client, mailbox, props, audit, mock(CurrentActor.class),
+                new ResendUsage(provided, clock), clock);
     }
 
     /** Connects through the real code, so the stored key is a sealed one. */
@@ -254,6 +277,36 @@ class ResendTest {
         assertThat(new MailRoute(copy, client, smtp).check(SHOP, LETTER).ok()).as("the test letter tells it").isFalse();
         verify(smtp).send(SHOP, LETTER, null);
         assertThat(bodies).isEmpty();
+    }
+
+    /** The free plan: 100 letters a day, a new day at midnight UTC. The number is Resend's, not ours. */
+    @Test
+    void theSettingsShowHowMuchOfTheDaysLimitIsUsedUp() {
+        usedToday = "1";
+        MailRoute route = connected();
+        assertThat(account(1).view().usage()).isEqualTo(new ResendUsage.UsedToday(1, 100));
+
+        usedToday = "64";
+        route.send(SHOP, "queue:1", LETTER, null, true);
+        assertThat(account(1).view().usage()).isEqualTo(new ResendUsage.UsedToday(64, 100));
+
+        usedToday = null; // a refusal that does not name the number changes nothing
+        answers(422, "validation_error");
+        route.send(SHOP, "queue:2", LETTER, null, true);
+        assertThat(account(1).view().usage().used()).isEqualTo(64);
+
+        clock = Clock.offset(clock, Duration.ofHours(3));
+        assertThat(account(1).view().usage()).as("the next day in UTC").isEqualTo(new ResendUsage.UsedToday(0, 100));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"null", "''", "many", "64/100", "-1"}, nullValues = "null")
+    void aLetterTakenWithoutANumberMeansThereIsNoDailyLimitToShow(String header) {
+        usedToday = "64";
+        MailRoute route = connected();
+        usedToday = header;
+        assertThat(route.send(SHOP, "queue:1", LETTER, null, true).ok()).isTrue();
+        assertThat(account(1).view().usage()).isNull();
     }
 
     @Test

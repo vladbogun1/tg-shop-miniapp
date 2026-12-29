@@ -164,6 +164,10 @@ export class Api {
     return this.json<void>("post", "/api/admin/inbox/restore", { type, entityId });
   }
 
+  answerInChat(orderId: string, text: string) {
+    return this.json<{ id: number }>("post", `/api/admin/orders/${orderId}/messages`, { text, type: "TEXT" });
+  }
+
   messages(orderId: string) {
     return this.json<{ id: number; senderType: string; text: string | null; readAt: string | null }[]>(
       "get",

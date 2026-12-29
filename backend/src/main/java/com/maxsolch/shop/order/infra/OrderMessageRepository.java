@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderMessageRepository extends JpaRepository<OrderMessage, Long> {
 
@@ -29,6 +30,12 @@ public interface OrderMessageRepository extends JpaRepository<OrderMessage, Long
 
     /** Most recent message of an order (any sender) — for conversation previews. */
     OrderMessage findFirstByOrderIdOrderByCreatedAtDescIdDesc(byte[] orderId);
+
+    Optional<OrderMessage> findFirstByOrderIdAndSenderTypeOrderByIdDesc(byte[] orderId, SenderType senderType);
+
+    /** The messages of one side from {@code first} to {@code last}, both included, oldest first. */
+    List<OrderMessage> findByOrderIdAndSenderTypeAndIdBetweenOrderById(byte[] orderId, SenderType senderType,
+                                                                       long first, long last);
 
     /** Messages of one sender, e.g. everything an admin wrote in order chats. */
     long countBySenderTypeAndSenderId(SenderType senderType, Long senderId);

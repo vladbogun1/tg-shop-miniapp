@@ -34,11 +34,19 @@ public class ResendClient {
     /** UNSURE = no clear answer: the letter may have been taken, or it is worth asking again a bit later. */
     public enum Outcome { TAKEN, REFUSED, UNSURE }
 
-    /** @param problem null when taken */
-    public record Answer(Outcome outcome, Problem problem, String error) {
+    /**
+     * @param problem   null when taken
+     * @param usedToday letters the account has used up this day (UTC), incoming ones too; only the free plan has a
+     *                  daily limit, null = Resend did not say
+     */
+    public record Answer(Outcome outcome, Problem problem, String error, Integer usedToday) {
+
+        public Answer(Outcome outcome, Problem problem, String error) {
+            this(outcome, problem, error, null);
+        }
     }
 
-    private static final Answer TAKEN = new Answer(Outcome.TAKEN, null, null);
+    private static final String USED_TODAY = "x-resend-daily-quota";
     private static final Duration PAUSE = Duration.ofSeconds(1);
     /** The repeat is here and not in the HTTP client: that one tells only how the last attempt ended. */
     private static final HttpClientSettings HTTP = HttpClientSettings.defaults("resend")
@@ -89,7 +97,9 @@ public class ResendClient {
     private Attempt attempt(HttpRequest request) {
         try {
             HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), false);
-            return new Attempt(r.statusCode() / 100 == 2 ? TAKEN : refusal(r.statusCode(), r.body()), true);
+            Answer a = r.statusCode() / 100 == 2 ? new Answer(Outcome.TAKEN, null, null) : refusal(r.statusCode(), r.body());
+            Integer used = r.headers().firstValue(USED_TODAY).filter(v -> v.matches("\\d{1,9}")).map(Integer::valueOf).orElse(null);
+            return new Attempt(new Answer(a.outcome(), a.problem(), a.error(), used), true);
         } catch (ConnectException | HttpConnectTimeoutException e) {
             return new Attempt(new Answer(Outcome.REFUSED, Problem.OTHER, "Resend is not reachable"), false);
         } catch (IOException e) {

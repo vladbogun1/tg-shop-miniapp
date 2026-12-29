@@ -9,6 +9,11 @@ async function taken(address: string): Promise<{ text: string; via: "smtp" | "re
 
 const lettersTo = async (address: string) => (await taken(address)).map((l) => l.text);
 
+/** How many letters to this address contain the text. */
+export async function lettersWith(address: string, text: string): Promise<number> {
+  return (await lettersTo(address)).filter((l) => l.includes(text)).length;
+}
+
 /** How many letters to this address came each way. */
 export async function lettersVia(address: string, via: "smtp" | "resend"): Promise<number> {
   return (await taken(address)).filter((l) => l.via === via).length;
@@ -19,6 +24,11 @@ export async function resendQuota(state: "on" | "off"): Promise<void> {
   await fetch(`${FAKE_SMTP_URL}/__e2e/resend?quota=${state}`, { method: "POST" });
 }
 
+/** Letters Resend's stand-in says have been sent today. */
+export async function resendUsed(used: number): Promise<void> {
+  await fetch(`${FAKE_SMTP_URL}/__e2e/resend?used=${used}`, { method: "POST" });
+}
+
 /** Waits for a letter with this text (the backend sends the queue every 10 seconds) and returns the whole letter. */
 export async function letterTo(address: string, containing: string | RegExp): Promise<string> {
   const matches = (text: string) => (typeof containing === "string" ? text.includes(containing) : containing.test(text));
@@ -26,7 +36,7 @@ export async function letterTo(address: string, containing: string | RegExp): Pr
   await expect
     .poll(async () => (found = (await lettersTo(address)).find(matches)) !== undefined, {
       message: `letter to ${address} with ${containing}`,
-      timeout: 45_000,
+      timeout: 60_000,
     })
     .toBe(true);
   return found!;

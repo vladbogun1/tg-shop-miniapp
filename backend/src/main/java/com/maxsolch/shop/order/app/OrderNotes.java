@@ -35,7 +35,12 @@ final class OrderNotes {
         boolean topUp = rest == 0 && order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
         return messages.get(locale, "bot.paid.title") + "\n"
                 + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                + messages.get(locale, topUp ? "bot.paid.topUp" : "bot.paid.body", money(amountMinor) + cur)
+                + messages.get(locale, paidKey(order, topUp), money(amountMinor) + cur)
                 + (rest > 0 ? "\n" + messages.get(locale, "bot.paid.rest", money(rest) + cur) : "");
+    }
+
+    /** A guest's letter may come after «the order is confirmed»: it does not promise to check and confirm. */
+    private static String paidKey(Order order, boolean topUp) {
+        return topUp ? "bot.paid.topUp" : order.isGuest() ? "mail.guest.paid" : "bot.paid.body";
     }
 }

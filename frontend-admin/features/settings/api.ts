@@ -16,11 +16,13 @@ export type SettingItem = Omit<Schemas["SettingItemDto"], "type" | "value" | "de
 export type SettingsGroup = Schemas["SettingsGroupDto"];
 export type SettingsResponse = { groups: SettingsGroup[]; items: SettingItem[] };
 /** Пустые поля сервер шлёт как null (в OpenAPI они без `| null`). */
-export type ResendStatus = Omit<Schemas["MailResendAccountView"], "problem" | "problemText" | "problemAt"> & {
+export type ResendStatus = Omit<Schemas["MailResendAccountView"], "problem" | "problemText" | "problemAt" | "usage"> & {
   /** Почему Resend не взял последнее письмо; null — взял. */
   problem: "QUOTA" | "KEY" | "DOMAIN" | "OTHER" | null;
   problemText: string | null;
   problemAt: string | null;
+  /** Сколько писем дневного лимита ушло; null — Resend этого не сообщил. */
+  usage: Schemas["UsedToday"] | null;
 };
 export type MailStatus = Omit<Schemas["MailMailerStatus"], "from" | "source" | "lastError" | "lastSentAt" | "resend"> & {
   from: string | null;

@@ -20,6 +20,7 @@ import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Objects;
@@ -37,7 +38,7 @@ public class GuestMail {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final int MAX_SUBJECT = 120;
-    private static final String CHAT_REPLY = "CHAT_REPLY";
+    static final String CHAT_REPLY = "CHAT_REPLY";
 
     private final OrderRepository orders;
     private final OrderGuestRepository guests;
@@ -80,14 +81,22 @@ public class GuestMail {
      * @return whether the letter is in the queue
      */
     boolean queue(byte[] orderId, String type, Function<Locale, CustomerNote> compose) {
+        return queue(orderId, type, UUID.randomUUID().toString(), null, locale -> {
+            CustomerNote note = compose.apply(locale);
+            return note == null ? null : note.text();
+        });
+    }
+
+    /** As {@link Mailer#queue}: the letter has a key and waits until {@code sendAt} (see {@link GuestHeldLetters}). */
+    boolean queue(byte[] orderId, String type, String key, Instant sendAt, Function<Locale, String> compose) {
         OrderGuest guest = mailer.enabled() ? guests.findById(orderId).orElse(null) : null;
         Order order = guest == null ? null : orders.findById(orderId).filter(Order::isGuest).orElse(null);
         if (order == null) {
             return false;
         }
-        CustomerNote note = compose.apply(localeOf(order));
-        return note != null && mailer.queue(UUID.randomUUID().toString(), type, order.getId(), guest.getEmail(),
-                content(order, guest, note.text(), CHAT_REPLY.equals(type)));
+        String text = compose.apply(localeOf(order));
+        return text != null && mailer.queue(key, type, order.getId(), guest.getEmail(),
+                content(order, guest, text, CHAT_REPLY.equals(type)), sendAt);
     }
 
     /** «We have your order»: the goods, what to pay and until when, the link. In the transaction of the order. */
@@ -133,7 +142,7 @@ public class GuestMail {
     }
 
     /** A payment receipt with the PDF, sent at once: the receipt job repeats by itself. Not inside a transaction. */
-    public Mailer.Sent sendReceipt(Order order, String html, String fileName, byte[] pdf) {
+    Mailer.Sent sendReceipt(Order order, String html, String fileName, byte[] pdf) {
         OrderGuest guest = guests.findById(order.getId()).orElse(null);
         if (guest == null) {
             return new Mailer.Sent(false, true, "no address");
