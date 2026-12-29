@@ -35,11 +35,12 @@ public class ShipmentCreation {
     private final SettingsService settings;
     private final NpAlerts alerts;
     private final ShipmentCancellation cancellation;
+    private final NpAccounts accounts;
 
     ShipmentCreation(ShipmentPreparation preparation, NpWaybillWriter writer, ShipmentStore store,
                      ShipmentLocks locks, NovaPoshtaPriceService prices, ParcelSizeService parcels,
                      ShipmentOrders orders, SettingsService settings, NpAlerts alerts,
-                     ShipmentCancellation cancellation) {
+                     ShipmentCancellation cancellation, NpAccounts accounts) {
         this.preparation = preparation;
         this.writer = writer;
         this.store = store;
@@ -50,6 +51,7 @@ public class ShipmentCreation {
         this.settings = settings;
         this.alerts = alerts;
         this.cancellation = cancellation;
+        this.accounts = accounts;
     }
 
     public Preview preview(byte[] orderId, Options opt) {
@@ -64,7 +66,8 @@ public class ShipmentCreation {
                 p.date(), e.map(NovaPoshtaPriceService.Estimate::deliveryMinor).orElse(null),
                 e.map(NovaPoshtaPriceService.Estimate::codFeeMinor).orElse(null), "Получатель, наличными",
                 p.problems(), p.warnings(), p.unpaid(), p.amountDueMinor(), writer.dryRun(),
-                p.active() == null ? null : ShipmentFacts.brief(p.active(), orders.find(orderId).orElse(null)));
+                p.active() == null ? null : ShipmentFacts.brief(p.active(), orders.find(orderId).orElse(null)),
+                accounts.single() ? null : p.cabinet().name());
     }
 
     /** «Створити ТТН». */
@@ -82,11 +85,33 @@ public class ShipmentCreation {
         ShipmentPreparation.requireReady(p, o);
         NpResult r = writer.dryRun() ? NpWaybillWriter.fake(p) : writer.saveOnce(p);
         log.info("NP waybill {} created for order {}{}", r.number(), p.shortId(), writer.dryRun() ? " (dry run)" : "");
+        OrderShipment s = keep(orderId, o, p, r);
+        dropIfClosedMeanwhile(orderId, p);
+        return s;
+    }
+
+    /** Saves the waybill NP made; one found after an unanswered save gets the order's present data. */
+    OrderShipment keep(byte[] orderId, Options o, Prepared p, NpResult r) {
         Long estimate = estimateMinor(p);
         OrderShipment s = store.persistSafely(orderId, p, r, estimate);
         checkTariff(p, r, estimate);
-        dropIfClosedMeanwhile(orderId, p);
-        return s;
+        return r.recovered() ? catchUp(orderId, o, s) : s;
+    }
+
+    /** Its cabinet may be another one than {@code p}'s, so everything is prepared anew; failing, the row says so. */
+    private OrderShipment catchUp(byte[] orderId, Options o, OrderShipment s) {
+        try {
+            Prepared now = preparation.prepare(orderId, o.fromAnyBranch());
+            if (!now.problems().isEmpty()) {
+                log.warn("NP waybill {} found, not brought in step: {}", s.getTtn(), now.problems());
+                return s;
+            }
+            NpResult r = writer.update(now, s.getNpRef());
+            return store.refill(s.getId(), now, r, estimateMinor(now));
+        } catch (RuntimeException e) {
+            log.warn("NP waybill {} found, not brought in step: {}", s.getTtn(), e.getMessage());
+            return s;
+        }
     }
 
     /**
@@ -111,7 +136,7 @@ public class ShipmentCreation {
         if (p.cityRef() == null) {
             return Optional.empty();
         }
-        return prices.estimate(p.cityRef(), p.service(), p.parcel(), p.declaredMinor(),
+        return prices.estimate(p.cabinet(), p.cityRef(), p.service(), p.parcel(), p.declaredMinor(),
                 p.collectCod() ? p.codMinor() : 0);
     }
 

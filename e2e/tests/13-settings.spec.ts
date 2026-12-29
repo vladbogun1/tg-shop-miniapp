@@ -99,7 +99,7 @@ test("старый якорь #group-novaposhta ведёт в «Доставку
   await expect(tab("Чекаут и цена")).toHaveAttribute("aria-selected", "true");
 
   // Панели — на своих вкладках; вкладка запоминается в адресе.
-  const sender = page.getByRole("heading", { name: "Отправитель Новой Почты" });
+  const sender = page.getByRole("heading", { name: "Кабинеты Новой Почты" });
   const webhook = page.getByRole("heading", { name: "Миттєві статуси (вебхуки)" });
   await expect(sender).toBeHidden();
   await tab("ТТН и отправитель").click();

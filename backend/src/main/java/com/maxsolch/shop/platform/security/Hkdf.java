@@ -1,4 +1,4 @@
-package com.maxsolch.shop.staff.domain;
+package com.maxsolch.shop.platform.security;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;

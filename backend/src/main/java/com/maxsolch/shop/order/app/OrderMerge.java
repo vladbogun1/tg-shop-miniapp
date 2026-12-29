@@ -20,6 +20,8 @@ import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.tx.DomainEvents;
+import com.maxsolch.shop.seller.app.Sellers;
+import com.maxsolch.shop.seller.domain.Seller;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,9 +49,12 @@ public class OrderMerge {
     private final OrderOnlinePayments payments;
     private final CashPickupGuard cashPickups;
     private final OrderItemJournal journal;
+    private final Sellers sellers;
 
     OrderMerge(OrderRepository orderRepository, OrderOps ops, DomainEvents events, MoneyLedger moneyLedger,
-               OrderOnlinePayments payments, CashPickupGuard cashPickups, OrderItemJournal journal) {
+               OrderOnlinePayments payments, CashPickupGuard cashPickups, OrderItemJournal journal,
+               Sellers sellers) {
+        this.sellers = sellers;
         this.cashPickups = cashPickups;
         this.journal = journal;
         this.orderRepository = orderRepository;
@@ -245,8 +250,16 @@ public class OrderMerge {
     }
 
     /** Why {@code source} cannot move into {@code target}. */
-    private static DomainException.BadRequest blocker(Order source, Order target) {
+    private DomainException.BadRequest blocker(Order source, Order target) {
         DomainException.BadRequest own = blocker(source, false);
+        if (own == null) {
+            Seller from = sellers.of(source.getSellerId());
+            Seller to = sellers.of(target.getSellerId());
+            if (!from.id().equals(to.id())) {
+                return new DomainException.BadRequest(OrderError.MERGE_DIFFERENT_SELLERS, "#" + shortId(source.getId()),
+                        from.name(), to.name());
+            }
+        }
         if (own == null && GiftCaseRules.GIFT_CASE_SEALED.equals(target.getGiftCaseStatus())
                 && GiftCaseRules.casePrizeLine(source).isPresent()) {
             // Two prizes in one order: the opened one would pass for the prize of the sealed case.

@@ -52,11 +52,11 @@ public class NovaPoshtaHttpClient implements NovaPoshtaApi {
     }
 
     @Override
-    public List<ApiWarehouse> warehousesPage(int page, int limit) throws IOException, InterruptedException {
+    public List<ApiWarehouse> warehousesPage(String key, int page, int limit) throws IOException, InterruptedException {
         Map<String, String> mp = new HashMap<>();
         mp.put("Page", String.valueOf(page));
         mp.put("Limit", String.valueOf(limit));
-        JsonNode data = post("AddressGeneral", "getWarehouses", mp);
+        JsonNode data = post(key, "AddressGeneral", "getWarehouses", mp);
         if (data == null || !data.isArray()) {
             throw new NovaPoshtaApi.ApiException("API Новой Почты вернул ответ без списка отделений");
         }
@@ -75,8 +75,8 @@ public class NovaPoshtaHttpClient implements NovaPoshtaApi {
     }
 
     @Override
-    public Map<String, String> warehouseTypes() throws IOException, InterruptedException {
-        JsonNode data = post("Address", "getWarehouseTypes", Map.of());
+    public Map<String, String> warehouseTypes(String key) throws IOException, InterruptedException {
+        JsonNode data = post(key, "Address", "getWarehouseTypes", Map.of());
         Map<String, String> out = new LinkedHashMap<>();
         if (data != null && data.isArray()) {
             for (JsonNode t : data) {
@@ -91,9 +91,9 @@ public class NovaPoshtaHttpClient implements NovaPoshtaApi {
     }
 
     /** One directory read: {@code data} of a 200 + success answer; anything else is an {@link ApiException}. */
-    private JsonNode post(String model, String method, Map<String, String> mp) throws IOException, InterruptedException {
+    private JsonNode post(String apiKey, String model, String method, Map<String, String> mp)
+            throws IOException, InterruptedException {
         ObjectNode root = mapper.createObjectNode();
-        String apiKey = props.getNovaposhta().getApiKey();
         if (apiKey != null && !apiKey.isBlank()) {
             root.put("apiKey", apiKey);
         }

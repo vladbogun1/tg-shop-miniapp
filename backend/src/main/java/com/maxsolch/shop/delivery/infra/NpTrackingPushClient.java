@@ -8,7 +8,6 @@ import com.maxsolch.shop.delivery.domain.NpTrackingPush;
 import com.maxsolch.shop.platform.http.HttpClientSettings;
 import com.maxsolch.shop.platform.http.HttpClients;
 import com.maxsolch.shop.platform.http.ResilientHttp;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
@@ -24,25 +23,26 @@ import java.util.List;
 
 /**
  * Webhook subscriptions of the new Nova Poshta REST ({@code /tracking-push/subscribers}), signed in with a JWT
- * issued for the same UA business key ({@code GET /clients/authorization?apiKey=}, one hour; kept 55 minutes,
+ * issued for the cabinet's UA business key ({@code GET /clients/authorization?apiKey=}, one hour; kept 55 minutes,
  * re-issued once on 401). Only what the admin needs: list, create a {@code legal} subscription (every waybill whose
  * sender has the shop's tax id), delete our own. Writes: one attempt, refused under {@code NP_DRY_RUN}. The token
  * is a plain field: two admins asking at once cost one extra authorisation call.
  */
-@Component
 public class NpTrackingPushClient implements NpTrackingPush {
 
     private static final Duration JWT_TTL = Duration.ofMinutes(55);
     static final String DEFAULT_REST_URL = "https://api.novaposhta.ua/v.1.0";
 
     private final DeliveryProperties props;
+    private final String key;
     private final ObjectMapper mapper;
     private final Clock clock;
     private final ResilientHttp http;
     private String jwt;
     private Instant jwtUntil = Instant.EPOCH;
 
-    public NpTrackingPushClient(DeliveryProperties props, ObjectMapper mapper, Clock clock, HttpClients clients) {
+    public NpTrackingPushClient(DeliveryProperties props, ObjectMapper mapper, Clock clock, HttpClients clients, String key) {
+        this.key = key;
         this.props = props;
         this.mapper = mapper;
         this.clock = clock;
@@ -115,9 +115,8 @@ public class NpTrackingPushClient implements NpTrackingPush {
         if (!fresh && jwt != null && clock.instant().isBefore(jwtUntil)) {
             return jwt;
         }
-        String key = props.getNovaposhta().getApiKey();
-        if (key == null || key.isBlank()) {
-            throw NovaPoshtaException.rejected("Ключ API Новой почты не настроен (NOVAPOSHTA_API_KEY)");
+        if (key.isBlank()) {
+            throw NovaPoshtaException.rejected("У кабинета Новой почты нет ключа API — «Настройки» → «Доставка»");
         }
         HttpRequest req = HttpRequest.newBuilder(URI.create(base() + "/clients/authorization?apiKey="
                         + URLEncoder.encode(key.trim(), StandardCharsets.UTF_8)))

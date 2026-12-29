@@ -2,7 +2,7 @@ package com.maxsolch.shop.staff.app;
 
 import com.maxsolch.shop.staff.domain.Totp;
 import com.maxsolch.shop.staff.domain.Base32;
-import com.maxsolch.shop.staff.domain.Hkdf;
+import com.maxsolch.shop.platform.security.Hkdf;
 import com.maxsolch.shop.staff.domain.SecretCipher;
 import com.maxsolch.shop.staff.app.AdminAuthKeys;
 import org.junit.jupiter.api.Test;
@@ -70,6 +70,13 @@ class CryptoPrimitivesTest {
         assertThat(box.decrypt(b, 42L)).isEqualTo(secret);
     }
 
+    /** Written by the version before the cipher moved to the platform: the admins' 2FA secrets must keep opening. */
+    @Test
+    void secretStoredByAnEarlierVersionStillOpens() {
+        String stored = "v1:upRq1ZrKlAN2P7mm7qw50v28yqbFnq3+c61YTuiWbYCgq/SxVvVdXD1jvVsVj1tl";
+        assertThat(new String(new SecretCipher(key(7)).decrypt(stored, 42L))).isEqualTo("12345678901234567890");
+    }
+
     @Test
     void secretIsBoundToItsAdminAndKey_andTamperingIsDetected() {
         SecretCipher box = new SecretCipher(key(7));
@@ -99,5 +106,19 @@ class CryptoPrimitivesTest {
         byte[] derived = AdminAuthKeys.resolve2faKey("", jwt);
         assertThat(derived).hasSize(32).isNotEqualTo(jwt);
         assertThat(AdminAuthKeys.resolve2faKey(null, jwt)).isEqualTo(derived); // deterministic
+    }
+
+    /** Sealed by the code of v3.88.0 (key derived from a made-up JWT secret): a release must keep opening such rows. */
+    @Test
+    void aSecretSealedByThePreviousVersionStillOpens() {
+        byte[] jwtSecret = new byte[32];
+        for (int i = 0; i < jwtSecret.length; i++) {
+            jwtSecret[i] = (byte) i;
+        }
+        byte[] key = AdminAuthKeys.resolve2faKey("", jwtSecret);
+
+        byte[] plain = new SecretCipher(key).decrypt("v1:8o5bnx+Xwo0SMWja0CJjYlkfNP4/JJzrqfLo3UFbTnj7YNEdVus8XEk/5zLiWpY=", 7L);
+
+        assertThat(new String(plain, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("fixture-totp-secret");
     }
 }

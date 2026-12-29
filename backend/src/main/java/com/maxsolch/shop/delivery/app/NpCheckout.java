@@ -31,16 +31,16 @@ public class NpCheckout {
     /** Ceiling for the amounts in the hint request (1 000 000 ₴). */
     static final long MAX_AMOUNT_MINOR = 100_000_000L;
 
-    private final NovaPoshtaGateway api;
+    private final NpAccounts accounts;
     private final NovaPoshtaPriceService prices;
     private final ParcelSizeService parcels;
     private final SettingsService settings;
     private final NovaPoshtaCityRepository cities;
     private final CacheManager caches;
 
-    NpCheckout(NovaPoshtaGateway api, NovaPoshtaPriceService prices, ParcelSizeService parcels,
+    NpCheckout(NpAccounts accounts, NovaPoshtaPriceService prices, ParcelSizeService parcels,
                SettingsService settings, NovaPoshtaCityRepository cities, CacheManager caches) {
-        this.api = api;
+        this.accounts = accounts;
         this.prices = prices;
         this.parcels = parcels;
         this.settings = settings;
@@ -83,6 +83,7 @@ public class NpCheckout {
     @SuppressWarnings("unchecked")
     public List<Street> streets(String cityRef, String q) {
         String query = q == null ? "" : q.trim();
+        NovaPoshtaGateway api = accounts.creating().api();
         if (query.length() < 2 || !api.keyConfigured() || !knownCity(cityRef)) {
             return List.of();
         }
@@ -136,7 +137,7 @@ public class NpCheckout {
         Parcel parcel = parcels.forCart(body.items());
         long total = body.totalMinor() == null ? 0 : Math.min(MAX_AMOUNT_MINOR, Math.max(0, body.totalMinor()));
         long cod = body.payOnDeliveryMinor() == null ? 0 : Math.min(total, Math.max(0, body.payOnDeliveryMinor()));
-        return prices.estimate(body.cityRef().trim(), service == null ? NpServiceType.WAREHOUSE : service, parcel,
+        return prices.estimate(accounts.creating(), body.cityRef().trim(), service == null ? NpServiceType.WAREHOUSE : service, parcel,
                         total, cod)
                 .map(e -> new EstimateResponse(true, e.totalMinor(), e.codFeeMinor()))
                 .orElse(none);

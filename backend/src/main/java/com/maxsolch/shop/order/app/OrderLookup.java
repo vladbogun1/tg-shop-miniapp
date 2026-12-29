@@ -1,6 +1,7 @@
 package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.order.domain.OrderError;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -8,7 +9,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -62,6 +67,24 @@ public class OrderLookup {
     @Transactional(readOnly = true)
     public Optional<Order> findWithItems(byte[] orderId) {
         return orderRepository.findWithItemsById(orderId);
+    }
+
+    /**
+     * The order itself and those whose money it lives on: merged into it, or whose goods it was exchanged for, however
+     * far back. Their payments stay recorded on them.
+     */
+    @Transactional(readOnly = true)
+    public List<byte[]> moneySources(byte[] orderId) {
+        Map<String, byte[]> found = new LinkedHashMap<>();
+        Deque<byte[]> next = new ArrayDeque<>(List.of(orderId));
+        while (!next.isEmpty()) {
+            byte[] id = next.poll();
+            if (found.putIfAbsent(UuidUtil.toString(id), id) == null) {
+                orderRepository.mergedChildren(List.of(id)).forEach(r -> next.add((byte[]) r[1]));
+                orderRepository.findById(id).map(Order::getExchangeOfOrderId).ifPresent(next::add);
+            }
+        }
+        return List.copyOf(found.values());
     }
 
     /** Ids of unpaid orders whose online payment deadline has passed (auto-cancel candidates). */

@@ -3,7 +3,6 @@ package com.maxsolch.shop.delivery.app;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaException;
-import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.Parcel;
 import com.maxsolch.shop.delivery.domain.WaybillRequest;
 import com.maxsolch.shop.order.domain.NpServiceType;
@@ -17,9 +16,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * «≈105 ₴ за тарифом НП»: {@code InternetDocument.getDocumentPrice} from the shop's main sending branch, cached by
+ * «≈105 ₴ за тарифом НП»: {@code InternetDocument.getDocumentPrice} from the main sending branch of the cabinet, cached by
  * city + service + weight/size/value buckets (12 h, {@link DeliveryCaches#NP_PRICE}) so the checkout does not ask
- * NP on every keystroke. One quick attempt (5 s); when NP does not answer, the hint is skipped for everybody for
+ * NP on every keystroke. One quick attempt (5 s); when NP does not answer, the hint is skipped for that cabinet for
  * 60 s ({@link DeliveryCaches#NP_DOWN}). The money-transfer fee of «Контроль оплати» is not in NP's answer: it is
  * added from the settings ({@code novaposhta.codFeePct} % + {@code novaposhta.codFeeFixedUah} ₴) when part of the
  * order is paid on receipt; the branch's box price is added from the packing.
@@ -28,17 +27,10 @@ import java.util.Optional;
 @Service
 public class NovaPoshtaPriceService {
 
-    private static final String DOWN_KEY = "np";
-
-    private final NovaPoshtaGateway api;
-    private final NovaPoshtaSenderService sender;
     private final SettingsService settings;
     private final CacheManager caches;
 
-    public NovaPoshtaPriceService(NovaPoshtaGateway api, NovaPoshtaSenderService sender, SettingsService settings,
-                                  CacheManager caches) {
-        this.api = api;
-        this.sender = sender;
+    public NovaPoshtaPriceService(SettingsService settings, CacheManager caches) {
         this.settings = settings;
         this.caches = caches;
     }
@@ -68,14 +60,14 @@ public class NovaPoshtaPriceService {
      * Delivery price to {@code cityRef}; empty when the key or the sender is not set up or NP did not answer (the
      * checkout then simply shows no estimate).
      */
-    public Optional<Estimate> estimate(String cityRef, NpServiceType service, Parcel parcel, long declaredMinor,
+    Optional<Estimate> estimate(NpAccounts.Cabinet cabinet, String cityRef, NpServiceType service, Parcel parcel,
+                                long declaredMinor,
                                        long codMinor) {
-        if (cityRef == null || cityRef.isBlank() || !api.keyConfigured()) {
+        if (cityRef == null || cityRef.isBlank() || !cabinet.api().keyConfigured()) {
             return Optional.empty();
         }
-        NovaPoshtaSenderService.SenderConfig cfg = sender.get()
-                .filter(NovaPoshtaSenderService.SenderConfig::complete).orElse(null);
-        String fromCity = cfg == null ? null
+        NovaPoshtaSenderService.SenderConfig cfg = cabinet.sender();
+        String fromCity = cfg == null || !cfg.complete() ? null
                 : cfg.warehouse(null).map(NovaPoshtaSenderService.SenderWarehouse::cityRef).orElse(null);
         if (fromCity == null) {
             return Optional.empty();
@@ -88,31 +80,32 @@ public class NovaPoshtaPriceService {
                 .toList();
         Parcel bucketed = Parcel.of(seats, parcel.source(), parcel.packMinor()).withDocuments(parcel.documents());
         long declared = (long) (Math.ceil(Math.max(declaredMinor, 100) / 100.0) * 100);
-        StringBuilder key = new StringBuilder(fromCity).append('|').append(cityRef).append('|').append(service)
+        StringBuilder key = new StringBuilder(cabinet.id()).append('|').append(fromCity).append('|').append(cityRef)
+                .append('|').append(service)
                 .append('|').append(declared).append('|').append(bucketed.cargoType());
         for (Parcel.Seat s : seats) {
             key.append('|').append(s.weightG()).append(':').append(WaybillRequest.cm(s.lengthMm())).append('x')
                     .append(WaybillRequest.cm(s.widthMm())).append('x').append(WaybillRequest.cm(s.heightMm()));
         }
-        return price(key.toString(), cfg, fromCity, cityRef, service, bucketed, declared)
+        return price(key.toString(), cabinet, fromCity, cityRef, service, bucketed, declared)
                 .map(e -> new Estimate(e + Math.max(0, parcel.packMinor()), codFee(codMinor)));
     }
 
     /** The NP price of a bucketed parcel, kopecks, cached; without the branch's box price. */
-    private Optional<Long> price(String key, NovaPoshtaSenderService.SenderConfig cfg, String fromCity,
+    private Optional<Long> price(String key, NpAccounts.Cabinet cabinet, String fromCity,
                                  String cityRef, NpServiceType service, Parcel bucketed, long declared) {
         Cache cache = caches.getCache(DeliveryCaches.NP_PRICE);
         Long hit = cache == null ? null : cache.get(key, Long.class);
         if (hit != null) {
             return Optional.of(hit);
         }
-        if (npDown()) {
+        if (npDown(cabinet)) {
             // NP failed a moment ago: do not make every customer wait for the same timeout.
             return Optional.empty();
         }
         try {
-            ObjectNode p = api.props();
-            p.put("Sender", cfg.counterpartyRef());
+            ObjectNode p = cabinet.api().props();
+            p.put("Sender", cabinet.sender().counterpartyRef());
             p.put("CitySender", fromCity);
             p.put("CityRecipient", cityRef);
             p.put("ServiceType", service.npServiceType());
@@ -125,7 +118,7 @@ public class NovaPoshtaPriceService {
             if (!bucketed.documents()) {
                 WaybillRequest.seats(p.putArray("OptionsSeat"), bucketed);
             }
-            JsonNode data = api.callQuick("InternetDocument", "getDocumentPrice", p);
+            JsonNode data = cabinet.api().callQuick("InternetDocument", "getDocumentPrice", p);
             JsonNode first = data.isArray() && !data.isEmpty() ? data.get(0) : null;
             if (first == null || !first.hasNonNull("Cost")) {
                 return Optional.empty();
@@ -140,22 +133,22 @@ public class NovaPoshtaPriceService {
             // Only an unreachable NP pauses the hint for everyone; its «success: false» about one city (a bad
             // ref, a service not offered there) must not switch the hint off for all.
             if (!(e instanceof NovaPoshtaException n) || n.isUnavailable()) {
-                markDown();
+                markDown(cabinet);
             }
             return Optional.empty();
         }
     }
 
     /** NP did not answer a quick hint less than a minute ago. */
-    boolean npDown() {
+    boolean npDown(NpAccounts.Cabinet cabinet) {
         Cache down = caches.getCache(DeliveryCaches.NP_DOWN);
-        return down != null && down.get(DOWN_KEY) != null;
+        return down != null && down.get(cabinet.id()) != null;
     }
 
-    void markDown() {
+    void markDown(NpAccounts.Cabinet cabinet) {
         Cache down = caches.getCache(DeliveryCaches.NP_DOWN);
         if (down != null) {
-            down.put(DOWN_KEY, Boolean.TRUE);
+            down.put(cabinet.id(), Boolean.TRUE);
         }
     }
 }

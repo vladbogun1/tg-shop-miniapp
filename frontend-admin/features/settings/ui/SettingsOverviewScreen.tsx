@@ -42,7 +42,7 @@ export function SettingsOverviewScreen() {
     <div className="min-w-0 max-w-[760px]">
       <PageHeader
         title="Настройки"
-        subtitle="Параметры магазина, которые меняются сразу. Пароли и ключи сервисов здесь не показываются — их меняет разработчик на сервере."
+        subtitle="Параметры магазина, которые меняются сразу. Кабинеты Новой Почты и их ключи — в «Доставке», остальные ключи сервисов меняет разработчик на сервере."
       />
       <div className="mb-5 max-w-[420px]">
         <Input aria-label="Поиск по настройкам" placeholder="Найти настройку" value={query} onChange={(e) => setQuery(e.target.value)} icon={<Search className="h-4 w-4" />} />

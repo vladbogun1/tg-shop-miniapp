@@ -1537,6 +1537,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/cashiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cashier of every seller */
+        get: operations["AdminCashierController_cashiers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask monobank whether the token works and whose it is */
+        post: operations["AdminCashierController_checkCashier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erase the token; needs a fresh 2FA code */
+        post: operations["AdminCashierController_eraseCashierToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/tax-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tax rate codes of the seller's PRRO */
+        put: operations["AdminCashierController_setCashierTaxCodes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give the seller its own cashier or replace the token; needs a fresh 2FA code */
+        put: operations["AdminCashierController_setCashierToken"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/schema": {
         parameters: {
             query?: never;
@@ -2363,6 +2448,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/np/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every cabinet with its sender and what still depends on it (never the key) */
+        get: operations["AdminNpAccountController_accounts"];
+        put?: never;
+        /** Add a cabinet; the key is checked at Nova Poshta first */
+        post: operations["AdminNpAccountController_addAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a cabinet that never made a waybill */
+        delete: operations["AdminNpAccountController_deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/check-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Проверить ключ»: one authorised call to Nova Poshta */
+        post: operations["AdminNpAccountController_checkKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** No new waybills; the old ones are served on */
+        post: operations["AdminNpAccountController_closeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Another key of the same cabinet */
+        put: operations["AdminNpAccountController_changeAccountKey"];
+        post?: never;
+        /** Erase the key (refused while parcels need it) */
+        delete: operations["AdminNpAccountController_eraseAccountKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a cabinet */
+        put: operations["AdminNpAccountController_renameAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a closed cabinet again */
+        post: operations["AdminNpAccountController_reopenAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New waybills are made in this cabinet from now on */
+        post: operations["AdminNpAccountController_selectAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the contact, phone and sending branches */
+        put: operations["AdminNpAccountController_saveSender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/sender/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Обновить данные из НП»: counterparty + contact persons via the API */
+        post: operations["AdminNpAccountController_loadSender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Webhook config and current subscriptions of the cabinet */
+        get: operations["AdminNpAccountController_webhookStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a «legal» tracking push subscription to this server */
+        post: operations["AdminNpAccountController_subscribeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/np/accounts/{id}/webhook/subscriptions/{subscription}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a tracking push subscription */
+        delete: operations["AdminNpAccountController_unsubscribeWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/np/box-presets": {
         parameters: {
             query?: never;
@@ -2433,23 +2741,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/np/check-key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Проверить ключ»: one authorised call to Nova Poshta */
-        post: operations["AdminNovaPoshtaController_checkKey"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/np/packing/journal": {
         parameters: {
             query?: never;
@@ -2474,28 +2765,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The configured sender (null until loaded from the cabinet) */
+        /** The sender of new waybills (null until set up) */
         get: operations["AdminNovaPoshtaController_getSender"];
-        /** Save the contact, phone and sending branches */
-        put: operations["AdminNovaPoshtaController_saveSender"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/sender/load": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         put?: never;
-        /** «Загрузить из кабинета НП»: counterparty + contact persons via the API */
-        post: operations["AdminNovaPoshtaController_loadSender"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2605,57 +2878,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/np/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Webhook config and current subscriptions */
-        get: operations["AdminNpWebhookController_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/webhook/subscribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a «legal» tracking push subscription to this server */
-        post: operations["AdminNpWebhookController_subscribe"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/np/webhook/subscriptions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a tracking push subscription */
-        delete: operations["AdminNpWebhookController_unsubscribe"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/orders": {
         parameters: {
             query?: never;
@@ -2753,6 +2975,23 @@ export interface paths {
         put?: never;
         /** Mark ALL unread customer messages read */
         post: operations["AdminOrderController_readAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/seller-move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over every order of a seller that has no waybill yet */
+        post: operations["AdminOrderSellerController_moveSellerOrders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3250,6 +3489,23 @@ export interface paths {
         put?: never;
         /** The customer sent back the money of a cancelled return */
         post: operations["AdminReturnController_returnDebtPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the order over to another seller; refused once it has a waybill or money in another cashier */
+        post: operations["AdminOrderSellerController_changeOrderSeller"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4162,6 +4418,74 @@ export interface paths {
         /** Up to 5 orders (number, phone, name), products (title, article) and customers (name, @username, phone) for the term; fewer than 2 characters give empty groups */
         get: operations["AdminSearchController_search"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every seller with this year's turnover, limit and what is left */
+        get: operations["AdminSellerController_sellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Names, for the order screen */
+        get: operations["AdminSellerController_sellerOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** FIXED — new orders go to the main seller; TURNOVER — split by share within the limits */
+        put: operations["AdminSellerController_setSellerRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Share, this year's limit and income outside the shop */
+        put: operations["AdminSellerController_setSellerPlan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6875,6 +7199,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/mono/webhook/{cashierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The same for the cashier of another seller: signed by that merchant's key */
+        post: operations["MonobankWebhookController_cashierWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products": {
         parameters: {
             query?: never;
@@ -7283,6 +7624,33 @@ export interface components {
         AccessTokenResponse: {
             accessToken: string;
         };
+        AccountKeyRequest: {
+            key?: string;
+        };
+        AccountNameRequest: {
+            name?: string;
+        };
+        AccountView: {
+            closed: boolean;
+            creating: boolean;
+            deletable: boolean;
+            id: string;
+            /** Format: int64 */
+            inWork: number;
+            /** @enum {string} */
+            keyState: "SET" | "MISSING" | "BROKEN";
+            keyTail: string | null;
+            /** Format: int64 */
+            moving: number;
+            name: string;
+            notReady: string | null;
+            sender: components["schemas"]["SenderConfig"] | null;
+            serverKey: boolean;
+        };
+        AccountsResponse: {
+            accounts: components["schemas"]["AccountView"][];
+            dryRun: boolean;
+        };
         Accuracy: {
             /** Format: int32 */
             backtests: number;
@@ -7564,6 +7932,8 @@ export interface components {
             /** @enum {string|null} */
             returnStatus: "IN_TRANSIT" | "RECEIVED" | null;
             returns: components["schemas"]["ReturnRecordDto"][];
+            sellerId: string;
+            sellerName: string;
             writeoffs: components["schemas"]["WriteoffDto"][];
         };
         AdminInvoiceDto: {
@@ -7591,6 +7961,7 @@ export interface components {
             /** Format: int64 */
             refundedMinor: number;
             rrn: string | null;
+            sellerName: string;
             /** @enum {string} */
             status: "none" | "created" | "processing" | "hold" | "success" | "failure" | "reversed" | "expired";
             /** Format: date-time */
@@ -9000,6 +9371,31 @@ export interface components {
         CaseSizeRequest: {
             variantId?: string;
         };
+        CashierCheck: {
+            error: string | null;
+            merchantName: string | null;
+        };
+        CashierEraseRequest: {
+            code: string;
+        };
+        CashierTaxCodesRequest: {
+            taxCodes: string;
+        };
+        CashierTokenRequest: {
+            code: string;
+            token: string;
+        };
+        CashierView: {
+            first: boolean;
+            keyTail: string | null;
+            merchantName: string | null;
+            own: boolean;
+            sellerId: string;
+            sellerName: string;
+            server: boolean;
+            taxCodes: string;
+            working: boolean;
+        };
         CatalogBrandDto: {
             id: string;
             /** @enum {string|null} */
@@ -9403,7 +9799,7 @@ export interface components {
             /** Format: int32 */
             deleted: number;
         };
-        DeliveryAdminNpWebhookControllerSubscribeRequest: {
+        DeliveryAdminNpAccountControllerSubscribeRequest: {
             companyTin?: string;
         };
         DeliveryNpCheckoutEstimateRequest: {
@@ -10863,6 +11259,15 @@ export interface components {
             /** Format: int64 */
             spentMinor: number;
         };
+        MoveOrdersRequest: {
+            fromSellerId: string;
+            toSellerId: string;
+        };
+        Moved: {
+            /** Format: int32 */
+            moved: number;
+            stayed: string[];
+        };
         MovementDto: {
             adminName: string | null;
             /** Format: int64 */
@@ -10927,6 +11332,10 @@ export interface components {
             text: string;
             title: string;
             variantName: string | null;
+        };
+        NewAccountRequest: {
+            key?: string;
+            name?: string;
         };
         NewProductDraft: {
             brand: string;
@@ -11402,6 +11811,9 @@ export interface components {
             lines: components["schemas"]["OrderReviewLine"][];
             orderId: string;
         };
+        OrderSellerRequest: {
+            sellerId: string;
+        };
         OrderSummaryDto: {
             /** Format: int64 */
             amountDueMinor: number;
@@ -11536,6 +11948,14 @@ export interface components {
             applyId?: number;
             url: string;
         };
+        PlanRequest: {
+            /** Format: int64 */
+            limitMinor?: number;
+            /** Format: int64 */
+            otherIncomeMinor?: number;
+            /** Format: int32 */
+            share?: number;
+        };
         Point: {
             /** Format: int64 */
             anonymous: number;
@@ -11611,6 +12031,7 @@ export interface components {
             /** Format: int64 */
             estimateMinor: number;
             existing: components["schemas"]["ShipmentBrief"];
+            npAccount: string | null;
             orderId: string;
             orderStatus: string;
             parcel: components["schemas"]["Parcel"];
@@ -12320,6 +12741,12 @@ export interface components {
             count: number;
             distribution: number[];
         };
+        RuleRequest: {
+            /** Format: int64 */
+            reserveMinor?: number;
+            /** @enum {string} */
+            rule: "FIXED" | "TURNOVER";
+        };
         SameInvoice: {
             /** Format: int64 */
             batchId: number | null;
@@ -12358,6 +12785,41 @@ export interface components {
         SearchTestRequest: {
             query?: string;
         };
+        SellerOption: {
+            id: string;
+            main: boolean;
+            name: string;
+        };
+        SellerView: {
+            /** Format: int64 */
+            expectedMinor: number;
+            id: string;
+            /** Format: int64 */
+            leftMinor: number | null;
+            /** Format: int64 */
+            limitMinor: number | null;
+            main: boolean;
+            name: string;
+            notReady: string | null;
+            /** Format: int64 */
+            otherIncomeMinor: number;
+            /** Format: int64 */
+            receivedMinor: number;
+            /** Format: int32 */
+            share: number;
+            /** Format: int32 */
+            toShip: number;
+        };
+        SellersResponse: {
+            /** Format: int64 */
+            reserveMinor: number;
+            /** @enum {string} */
+            rule: "FIXED" | "TURNOVER";
+            sellers: components["schemas"]["SellerView"][];
+            turnoverBlocked: string | null;
+            /** Format: int32 */
+            year: number;
+        };
         SendMessageRequest: {
             attachmentUrl?: string;
             fileName?: string;
@@ -12391,7 +12853,7 @@ export interface components {
         SenderResponse: {
             dryRun: boolean;
             keyConfigured: boolean;
-            sender: components["schemas"]["SenderConfig"];
+            sender: components["schemas"]["SenderConfig"] | null;
         };
         SenderWarehouse: {
             cityName: string;
@@ -12491,6 +12953,7 @@ export interface components {
             lastPolledAt?: string | null;
             /** Format: int32 */
             lengthMm?: number | null;
+            npAccount?: string | null;
             origin?: string | null;
             packing?: components["schemas"]["Packing"] | null;
             pollError?: string | null;
@@ -16285,6 +16748,126 @@ export interface operations {
             };
         };
     };
+    AdminCashierController_cashiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_checkCashier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierCheck"];
+                };
+            };
+        };
+    };
+    AdminCashierController_eraseCashierToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierEraseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_setCashierTaxCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierTaxCodesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_setCashierToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
     AdminCatalogController_schema: {
         parameters: {
             query?: never;
@@ -17627,6 +18210,351 @@ export interface operations {
             };
         };
     };
+    AdminNpAccountController_accounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_addAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_checkKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["KeyCheck"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_closeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_changeAccountKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_eraseAccountKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_renameAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountNameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_reopenAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_selectAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_saveSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SenderConfig"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_loadSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountsResponse"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_webhookStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WebhookStatus"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_subscribeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAdminNpAccountControllerSubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryNpTrackingPushSubscription"];
+                };
+            };
+        };
+    };
+    AdminNpAccountController_unsubscribeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                subscription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminNovaPoshtaController_presets: {
         parameters: {
             query?: never;
@@ -17757,26 +18685,6 @@ export interface operations {
             };
         };
     };
-    AdminNovaPoshtaController_checkKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["KeyCheck"];
-                };
-            };
-        };
-    };
     AdminPackingController_journal: {
         parameters: {
             query?: {
@@ -17801,50 +18709,6 @@ export interface operations {
         };
     };
     AdminNovaPoshtaController_getSender: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SenderResponse"];
-                };
-            };
-        };
-    };
-    AdminNovaPoshtaController_saveSender: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SenderConfig"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SenderResponse"];
-                };
-            };
-        };
-    };
-    AdminNovaPoshtaController_loadSender: {
         parameters: {
             query?: never;
             header?: never;
@@ -18033,70 +18897,6 @@ export interface operations {
             };
         };
     };
-    AdminNpWebhookController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WebhookStatus"];
-                };
-            };
-        };
-    };
-    AdminNpWebhookController_subscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DeliveryAdminNpWebhookControllerSubscribeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeliveryNpTrackingPushSubscription"];
-                };
-            };
-        };
-    };
-    AdminNpWebhookController_unsubscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     AdminOrderController_list: {
         parameters: {
             query?: {
@@ -18262,6 +19062,30 @@ export interface operations {
                     "*/*": {
                         [key: string]: number;
                     };
+                };
+            };
+        };
+    };
+    AdminOrderSellerController_moveSellerOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOrdersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Moved"];
                 };
             };
         };
@@ -19075,6 +19899,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminOrderSellerController_changeOrderSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSellerRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -20607,6 +21457,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SearchResults"];
+                };
+            };
+        };
+    };
+    AdminSellerController_sellers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
+                };
+            };
+        };
+    };
+    AdminSellerController_sellerOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellerOption"][];
+                };
+            };
+        };
+    };
+    AdminSellerController_setSellerRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
+                };
+            };
+        };
+    };
+    AdminSellerController_setSellerPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
                 };
             };
         };
@@ -24912,6 +25852,32 @@ export interface operations {
                 "X-Sign"?: string;
             };
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MonobankWebhookController_cashierWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sign"?: string;
+            };
+            path: {
+                cashierId: string;
+            };
             cookie?: never;
         };
         requestBody?: {

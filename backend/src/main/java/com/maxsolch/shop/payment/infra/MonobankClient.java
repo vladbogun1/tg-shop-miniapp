@@ -4,11 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxsolch.shop.payment.domain.MonobankGateway;
 import com.maxsolch.shop.payment.domain.MonobankInvoiceStatus;
-import com.maxsolch.shop.platform.http.HttpClientSettings;
-import com.maxsolch.shop.platform.http.HttpClients;
 import com.maxsolch.shop.platform.http.ResilientHttp;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
@@ -16,36 +12,27 @@ import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-/**
- * monobank acquiring API over {@code platform.http}: 5 s to connect, 15 s per request (as before the move to the
- * platform client), no retries by default — the customer waits on these calls, and a repeat would double the
- * worst case. {@code app.http.clients.monobank.max-retries} turns on bounded retries of the GET calls; a POST
- * (create invoice, refund, remove) is never repeated. The token never reaches a log.
- */
-@Slf4j
-@Component
-public class MonobankClient implements MonobankGateway {
+/** The monobank acquiring API with one token. The token never reaches a log. */
+class MonobankClient implements MonobankGateway {
 
-    static final String CLIENT_NAME = "monobank";
-
-    private final PaymentProperties props;
+    private final String apiUrl;
+    private final String token;
     private final ObjectMapper mapper;
     private final ResilientHttp http;
 
-    public MonobankClient(PaymentProperties props, ObjectMapper mapper, HttpClients clients) {
-        this.props = props;
+    MonobankClient(String apiUrl, String token, ObjectMapper mapper, ResilientHttp http) {
+        this.apiUrl = apiUrl;
+        this.token = token;
         this.mapper = mapper;
-        this.http = clients.create(HttpClientSettings.defaults(CLIENT_NAME)
-                .withTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(15)));
+        this.http = http;
     }
 
     @Override
     public boolean isEnabled() {
-        return props.getPayment().getMonobank().isEnabled();
+        return token != null;
     }
 
     private static Map<String, Object> item(BasketItem b, boolean withUnit) {
@@ -147,13 +134,12 @@ public class MonobankClient implements MonobankGateway {
     }
 
     private JsonNode call(String method, String path, Object body) {
-        PaymentProperties.Monobank cfg = props.getPayment().getMonobank();
-        if (!cfg.isEnabled()) {
+        if (token == null) {
             throw new MonobankException(0, "DISABLED", "monobank token is not configured");
         }
         try {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(trimSlash(cfg.getApiUrl()) + path))
-                    .header("X-Token", cfg.getToken())
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(trimSlash(apiUrl) + path))
+                    .header("X-Token", token)
                     .header("X-Cms", "chisetup")
                     .header("Accept", "application/json");
             if (body != null) {

@@ -40,7 +40,7 @@ export function OrderDetails({
       <ItemsSection order={order} h={h} />
       <RecipientSection order={order} h={h} />
       <ShipmentBlock order={order} onChanged={h.onPaymentChanged ?? NOOP} />
-      <PaymentSummary order={order} />
+      <PaymentSummary order={order} onChanged={h.onPaymentChanged ?? NOOP} />
       <OnlinePaymentBlock ref={paymentAnchor} order={order} onChanged={h.onPaymentChanged} />
       <ReturnHistoryBlock order={order} onChanged={h.onPaymentChanged} />
       <ExchangeCards order={order} h={h} />

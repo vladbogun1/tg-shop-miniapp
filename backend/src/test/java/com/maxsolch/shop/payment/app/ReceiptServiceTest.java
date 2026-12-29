@@ -41,7 +41,7 @@ class ReceiptServiceTest {
     void setUp() {
         PaymentProperties props = new PaymentProperties();
         props.getSecurity().setJwtSecret("c29tZS1yZWFsbHktbG9uZy1zZWNyZXQtdmFsdWUtaGVyZQ==");
-        service = new ReceiptService(mono, invoices, new ReceiptSigner(props, java.time.Clock.systemUTC()),
+        service = new ReceiptService(OneCashier.of(mono), invoices, new ReceiptSigner(props, java.time.Clock.systemUTC()),
                 new org.springframework.cache.concurrent.ConcurrentMapCacheManager(
                         CacheConfig.RECEIPT_CHECKS_OPEN, CacheConfig.RECEIPT_CHECKS_FINAL, CacheConfig.RECEIPT_CHECKS_ERROR));
         lenient().when(mono.isEnabled()).thenReturn(true);

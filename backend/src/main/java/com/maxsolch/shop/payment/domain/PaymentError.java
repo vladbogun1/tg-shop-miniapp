@@ -31,7 +31,19 @@ public enum PaymentError implements ErrorCode {
     PREPAYMENT_NEGATIVE,
     /** {0} — what the admin typed into the deliveries of an option. */
     DELIVERY_UNKNOWN,
-    DELIVERY_REQUIRED;
+    DELIVERY_REQUIRED,
+    // the cashiers of the sellers
+    CASHIER_TOKEN_FORMAT,
+    /** {0} — what the bank said. */
+    CASHIER_TOKEN_REFUSED,
+    /** {0} — the merchant its invoices were issued by. */
+    CASHIER_OTHER_MERCHANT,
+    /** {0} — the seller that already has it. */
+    CASHIER_TAKEN,
+    CASHIER_IS_SERVER,
+    CASHIER_NONE,
+    CASHIER_HAS_OPEN_INVOICES,
+    CASHIER_TAX_CODES_LONG;
 
     private final String code;
 

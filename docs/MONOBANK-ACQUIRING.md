@@ -262,7 +262,7 @@ CREATE TABLE payment_webhook_log (               -- сырые вебхуки, �
     "basketOrder": [ ... ]
   },
   "redirectUrl": "https://chisetup.com.ua/uk/account/orders/<id>?payment=return",
-  "webHookUrl": "https://chisetup.com.ua/api/payments/mono/webhook",
+  "webHookUrl": "https://chisetup.com.ua/api/payments/mono/webhook/<id кассы>",
   "validity": 3600,
   "paymentType": "debit"
 }
@@ -283,7 +283,7 @@ CREATE TABLE payment_webhook_log (               -- сырые вебхуки, �
   `app.monobank.enabled=false` или токен пуст.
 - Слушатели: `OrderNotificationListener.onPaymentReceived` (канал/топик + личка покупателю + dispatch-карточка),
   `PushNotificationListener.onPaymentReceived`; inbox — новые правила.
-- `SecurityConfig`: `permitAll` на `POST /api/payments/mono/webhook`; `RateLimitFilter` — отдельный щедрый бакет.
+- `SecurityConfig`: `permitAll` на `POST /api/payments/mono/webhook` и `/webhook/{id кассы}`; `RateLimitFilter` — отдельный щедрый бакет.
 - `StartupSecurityCheck`: в prod при `enabled=true` без токена — не стартовать; тестовый токен в prod — warning.
 - `docker-compose*.yml` / `.env.example`: `MONOBANK_ENABLED`, `MONOBANK_TOKEN`, `MONOBANK_WEBHOOK_URL` (опц.).
   Токен — только в `.env`, не в `shop_settings` (правило проекта: секреты в .env).
@@ -294,7 +294,7 @@ CREATE TABLE payment_webhook_log (               -- сырые вебхуки, �
 |---|---|---|---|
 | POST | `/api/me/orders/{id}/payment/mono` | CUSTOMER (владелец заказа) | создать/вернуть счёт → `{pageUrl, expiresAt, amountMinor}`; 409 если оплачен/отменён/не онлайн-опция |
 | POST | `/api/me/orders/{id}/payment/mono/refresh` | CUSTOMER | запросить статус у mono (rate-limit 1/10 с) |
-| POST | `/api/payments/mono/webhook` | public, подпись | вебхук |
+| POST | `/api/payments/mono/webhook/{id кассы}` | public, подпись | вебхук; адрес без id — первая касса (счета до V118) |
 | GET | `/api/admin/orders/{id}/payments` | ADMIN | счета и возвраты |
 | POST | `/api/admin/orders/{id}/payments/{invoiceId}/refresh` | ADMIN | статус |
 | POST | `/api/admin/orders/{id}/payments/{invoiceId}/refund` | ADMIN | `{amountMinor?}` → `invoice/cancel` |

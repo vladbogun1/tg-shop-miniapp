@@ -55,7 +55,7 @@ public class NovaPoshtaSyncService {
     private final SettingsService settings;
     private final Clock clock;
     private final NpAlerts alerts;
-    private final NovaPoshtaSenderService sender;
+    private final NpAccounts accounts;
     /** One thread of the platform workers: the sync is a rare, long, strictly serial job. */
     private final ExecutorService executor;
     /** Guards against a scheduled run starting while the previous one is still going. */
@@ -70,8 +70,8 @@ public class NovaPoshtaSyncService {
                                  NovaPoshtaUpsertService upsertService,
                                  SettingsService settings,
                                  Clock clock, Workers workers, NpAlerts alerts,
-                                 NovaPoshtaSenderService sender) {
-        this(api, warehouseRepository, upsertService, settings, clock, workers, alerts, sender,
+                                 NpAccounts accounts) {
+        this(api, warehouseRepository, upsertService, settings, clock, workers, alerts, accounts,
                 List.of(Duration.ofMinutes(10), Duration.ofMinutes(30), Duration.ofMinutes(60)));
     }
 
@@ -81,7 +81,7 @@ public class NovaPoshtaSyncService {
                           NovaPoshtaUpsertService upsertService,
                           SettingsService settings,
                           Clock clock, Workers workers, NpAlerts alerts,
-                          NovaPoshtaSenderService sender, List<Duration> retryDelays) {
+                          NpAccounts accounts, List<Duration> retryDelays) {
         this.retryDelays = List.copyOf(retryDelays);
         this.api = api;
         this.warehouseRepository = warehouseRepository;
@@ -89,7 +89,7 @@ public class NovaPoshtaSyncService {
         this.settings = settings;
         this.clock = clock;
         this.alerts = alerts;
-        this.sender = sender;
+        this.accounts = accounts;
         this.executor = workers.single("np-sync");
         this.retries = workers.scheduled("np-sync-retry");
     }
@@ -139,9 +139,10 @@ public class NovaPoshtaSyncService {
     /** Reads every page; returns {stored, 1 when the directory ended before the page cap}. */
     private int[] readPages(Map<String, NovaPoshtaCity> cities, Map<String, String> types, Instant started)
             throws IOException, InterruptedException {
+        String key = accounts.directoryKey();
         int total = 0;
         for (int page = 1; page <= MAX_PAGES; page++) {
-            List<ApiWarehouse> data = api.warehousesPage(page, LIMIT);
+            List<ApiWarehouse> data = api.warehousesPage(key, page, LIMIT);
             if (!data.isEmpty()) {
                 total += upsertService.upsertPage(data, cities, types, started);
             }
@@ -161,7 +162,7 @@ public class NovaPoshtaSyncService {
         Map<String, String> out = new HashMap<>();
         try {
             List<String> unknown = new ArrayList<>();
-            for (Map.Entry<String, String> t : api.warehouseTypes().entrySet()) {
+            for (Map.Entry<String, String> t : api.warehouseTypes(accounts.directoryKey()).entrySet()) {
                 String cat = NovaPoshtaService.categoryOfTypeName(t.getKey(), t.getValue());
                 out.put(t.getKey(), cat);
                 if ("OTHER".equals(NovaPoshtaService.categoryOf(t.getKey()))) {
@@ -182,18 +183,18 @@ public class NovaPoshtaSyncService {
         return out;
     }
 
-    /** The shop's own sending branches must still be open (closed sender branch = no waybills from it). */
+    /** The sending branches of the working cabinets must still be open (closed sender branch = no waybills from it). */
     private void checkSenderBranches() {
         List<String> closed = new ArrayList<>();
-        sender.get().ifPresent(cfg -> {
-            if (cfg.warehouses() == null) {
-                return;
+        for (NpAccounts.Cabinet cabinet : accounts.working()) {
+            if (cabinet.sender() == null || cabinet.sender().warehouses() == null) {
+                continue;
             }
-            for (NovaPoshtaSenderService.SenderWarehouse w : cfg.warehouses()) {
+            for (NovaPoshtaSenderService.SenderWarehouse w : cabinet.sender().warehouses()) {
                 warehouseRepository.findById(w.ref()).filter(x -> !x.isActive())
                         .ifPresent(x -> closed.add("№" + x.getNumber() + " " + x.getCityName()));
             }
-        });
+        }
         if (closed.isEmpty()) {
             alerts.clear(NpAlerts.Kind.SENDER_BRANCH);
         } else {

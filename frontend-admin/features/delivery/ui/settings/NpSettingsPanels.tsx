@@ -1,22 +1,22 @@
 "use client";
 
 /**
- * Панели Новой Почты в группе «Новая Почта» настроек: отправитель, вебхуки, размеры по категориям.
+ * Панели Новой Почты в группе «Новая Почта» настроек: кабинеты с отправителями, вебхуки, размеры по категориям.
  * Поиск настроек находит их по заголовку — экран настроек сам решает, какие показать (`shown`).
  */
+import { NpAccountsPanel } from "./NpAccountsPanel";
 import { NpCategorySizesPanel } from "./NpCategorySizesPanel";
-import { NpSenderPanel } from "./NpSenderPanel";
 import { NpWebhookPanel } from "./NpWebhookPanel";
 
 export const NP_PANELS = [
-  { id: "sender", title: "Отправитель Новой Почты", keywords: "кабинет ключ отделение отправки коробки" },
+  { id: "sender", title: "Кабинеты Новой Почты", keywords: "отправитель кабинет ключ api фоп отделение отправки коробки" },
   { id: "webhook", title: "Миттєві статуси (вебхуки)", keywords: "мгновенные статусы подписка" },
   { id: "sizes", title: "Размеры по категориям", keywords: "вес коробка посылка габариты" },
 ] as const;
 
 export type NpPanelId = (typeof NP_PANELS)[number]["id"];
 
-const PANEL = { sender: NpSenderPanel, webhook: NpWebhookPanel, sizes: NpCategorySizesPanel };
+const PANEL = { sender: NpAccountsPanel, webhook: NpWebhookPanel, sizes: NpCategorySizesPanel };
 
 export function NpSettingsPanels({ shown }: { shown: readonly NpPanelId[] }) {
   return (

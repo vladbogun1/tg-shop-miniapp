@@ -2,7 +2,6 @@ package com.maxsolch.shop.delivery.app;
 
 import com.maxsolch.shop.delivery.app.ShipmentCommands.Options;
 import com.maxsolch.shop.delivery.domain.DeliveryError;
-import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaWarehouse;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.Parcel;
@@ -35,8 +34,7 @@ import java.util.List;
 class ShipmentPreparation {
 
 
-    private final NovaPoshtaGateway api;
-    private final NovaPoshtaSenderService sender;
+    private final NpAccounts accounts;
     private final BoxSuggestion suggestions;
     private final ShipmentOrders orders;
     private final OrderShipmentRepository shipments;
@@ -45,12 +43,11 @@ class ShipmentPreparation {
     private final ShopZone zone;
     private final Clock clock;
 
-    ShipmentPreparation(NovaPoshtaGateway api, NovaPoshtaSenderService sender, BoxSuggestion suggestions,
+    ShipmentPreparation(NpAccounts accounts, BoxSuggestion suggestions,
                         ShipmentOrders orders, OrderShipmentRepository shipments,
                         NovaPoshtaWarehouseRepository warehouses, SettingsService settings, ShopZone zone,
                         Clock clock) {
-        this.api = api;
-        this.sender = sender;
+        this.accounts = accounts;
         this.suggestions = suggestions;
         this.orders = orders;
         this.shipments = shipments;
@@ -65,6 +62,27 @@ class ShipmentPreparation {
     }
 
     Prepared prepare(byte[] orderId, Options o) {
+        return prepare(orderId, o, false);
+    }
+
+    /**
+     * The waybill that takes the place of {@code p}'s, deleted at NP: a new one, so the cabinet of the
+     * order's seller makes it. {@code p} itself while that is the same cabinet.
+     */
+    Prepared replacement(byte[] orderId, Options o, Prepared p) {
+        byte[] seller = orders.find(orderId).orElseThrow(NpErrors::orderNotFound).sellerId();
+        return accounts.forOrder(seller).id().equals(p.cabinet().id()) ? p : prepare(orderId, o, true);
+    }
+
+    /** One branch is picked for many orders: an order of another seller goes from its own cabinet's default one. */
+    Options ownBranch(byte[] orderId, Options o) {
+        byte[] seller = orders.find(orderId).orElseThrow(NpErrors::orderNotFound).sellerId();
+        NovaPoshtaSenderService.SenderConfig cfg = accounts.forOrder(seller).sender();
+        boolean own = cfg != null && cfg.warehouses().stream().anyMatch(w -> w.ref().equals(o.senderWarehouseRef()));
+        return own || accounts.isMain(seller) ? o : o.fromAnyBranch();
+    }
+
+    private Prepared prepare(byte[] orderId, Options o, boolean anew) {
         ShippingOrder order = orders.find(orderId).orElseThrow(NpErrors::orderNotFound);
         List<String> problems = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
@@ -86,10 +104,13 @@ class ShipmentPreparation {
         boolean collect = o.collectCod() == null || o.collectCod();
         long declared = o.declaredMinor() != null && o.declaredMinor() > 0 ? o.declaredMinor() : order.totalMinor();
         OrderShipment active = shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(order.id()).orElse(null);
-        NovaPoshtaSenderService.SenderConfig cfg = sender.get().orElse(null);
-        NovaPoshtaSenderService.SenderWarehouse from = senderBranch(cfg, o, active, problems);
-        if (!api.keyConfigured()) {
-            problems.add("Ключ API Новой почты не настроен на сервере");
+        NpAccounts.Cabinet cabinet = active == null || anew ? accounts.forOrder(order.sellerId()) : accounts.of(active);
+        if (active == null && accounts.closed(cabinet)) {
+            problems.add("Кабинет Новой почты «" + cabinet.name() + "» закрыт — передайте заказ другому ФОПу");
+        }
+        NovaPoshtaSenderService.SenderWarehouse from = senderBranch(cabinet.sender(), o, active, anew, problems);
+        if (!cabinet.api().keyConfigured()) {
+            problems.add("У кабинета Новой почты «" + cabinet.name() + "» нет рабочего ключа API — «Настройки» → «Доставка»");
         }
         String description = firstNonBlank(o.description(),
                 settings.getString(DeliverySettings.NP_CARGO_DESCRIPTION), "Товари");
@@ -102,7 +123,7 @@ class ShipmentPreparation {
         return new Prepared(id, order.shortId(), order.status().name(), service, cityRef, order.cityName(),
                 dest.ref(), dest.text(), blankToNull(order.streetRef()), blankToNull(order.streetName()),
                 blankToNull(order.building()), blankToNull(order.flat()), phone, name[0], name[1], name[2], parcel,
-                declared, cod, collect && cod > 0, description, date, cfg, from, problems, warnings, unpaid,
+                declared, cod, collect && cod > 0, description, date, cabinet, from, problems, warnings, unpaid,
                 unpaid ? order.amountDueMinor() : 0, active, ShipmentFacts.goodsKey(order), ShipmentFacts.recipientKey(order),
                 suggested);
     }
@@ -210,16 +231,18 @@ class ShipmentPreparation {
 
     /** Editing or remaking keeps the waybill's branch unless the admin picks another one; never silently another. */
     private NovaPoshtaSenderService.SenderWarehouse senderBranch(NovaPoshtaSenderService.SenderConfig cfg, Options o,
-                                                                 OrderShipment active, List<String> problems) {
+                                                                 OrderShipment active, boolean anew,
+                                                                 List<String> problems) {
         if (cfg == null || !cfg.complete()) {
-            problems.add("Отправитель не настроен — «Настройки» → «Доставка» → «ТТН и отправитель» → «Загрузить из кабинета НП»");
+            problems.add("Отправитель не настроен — «Настройки» → «Доставка» → «Кабинеты Новой почты»: нажмите «Обновить данные из НП» и выберите отделение отправки");
             return null;
         }
         String stored = active != null && OrderShipment.ORIGIN_API.equals(active.getOrigin())
                 ? active.getSenderWarehouseRef() : null;
         String wanted = firstNonBlank(o.senderWarehouseRef(), stored);
         NovaPoshtaSenderService.SenderWarehouse from = cfg.warehouse(wanted).orElse(null);
-        if (wanted != null && (from == null || !wanted.equals(from.ref()))) {
+        // Another cabinet may not send from the old branch: its default one then.
+        if (!anew && wanted != null && (from == null || !wanted.equals(from.ref()))) {
             problems.add("Отделение отправки не найдено среди отделений отправителя — выберите его заново");
             return null;
         }

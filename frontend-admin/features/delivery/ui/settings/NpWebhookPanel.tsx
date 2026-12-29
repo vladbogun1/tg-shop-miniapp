@@ -13,24 +13,43 @@ import { Input } from "@/components/ui/Input";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { QueryState } from "@/components/ui/QueryState";
 import { maskTin } from "../../model/format";
-import type { WebhookStatus, WebhookSubscription } from "../../model/types";
-import { useSubscribeWebhook, useUnsubscribeWebhook, useWebhookQuery } from "../../queries";
+import { useNpAccounts, useSubscribeWebhook, useUnsubscribeWebhook, useWebhookQuery } from "../../account-queries";
+import type { NpAccount, WebhookStatus, WebhookSubscription } from "../../model/types";
 import { Notice } from "../parts";
 
 export function NpWebhookPanel({ title }: { title: string }) {
-  const q = useWebhookQuery();
+  const q = useNpAccounts();
+  const live = (q.data?.accounts ?? []).filter((a) => a.keyState === "SET");
   return (
     <div className="min-w-0">
       <PanelHeader icon={Zap} title={title} description="Новая Почта сама сообщает серверу о смене статуса посылки." />
       <p className="mb-3 text-[12.5px] leading-snug text-[var(--text-muted)]">Опрос раз в 30 минут остаётся — вебхуки только ускоряют приход статусов.</p>
       <QueryState isLoading={q.isLoading} isError={q.isError} error={q.error} refetch={q.refetch}>
-        {q.data && <WebhookBody s={q.data} />}
+        <div className="flex min-w-0 flex-col gap-5">
+          {live.map((a) => (
+            <AccountWebhook key={a.id} account={a} named={live.length > 1} />
+          ))}
+          {q.data && live.length === 0 && <p className="text-[13px] text-[var(--text-muted)]">Нет кабинета с рабочим ключом.</p>}
+        </div>
       </QueryState>
     </div>
   );
 }
 
-function WebhookBody({ s }: { s: WebhookStatus }) {
+/** Подписка своя у каждого кабинета; имя видно, когда кабинетов несколько. */
+function AccountWebhook({ account, named }: { account: NpAccount; named: boolean }) {
+  const q = useWebhookQuery(account.id);
+  return (
+    <section className="min-w-0" aria-label={`Вебхук: ${account.name}`}>
+      {named && <h3 className="mb-2 break-words text-[14px] font-semibold text-[var(--ink)]">{account.name}</h3>}
+      <QueryState isLoading={q.isLoading} isError={q.isError} error={q.error} refetch={q.refetch}>
+        {q.data && <WebhookBody accountId={account.id} s={q.data} />}
+      </QueryState>
+    </section>
+  );
+}
+
+function WebhookBody({ accountId, s }: { accountId: string; s: WebhookStatus }) {
   // Отсюда удаляется только подписка на адрес этого сервера.
   const ours = (x: WebhookSubscription) => !!s.url && x.url === s.url;
   const hasOurs = s.subscriptions.some((x) => ours(x) && x.active);
@@ -56,20 +75,20 @@ function WebhookBody({ s }: { s: WebhookStatus }) {
       {s.subscriptions.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {s.subscriptions.map((x) => (
-            <SubscriptionRow key={x.id} x={x} ours={ours(x)} />
+            <SubscriptionRow key={x.id} accountId={accountId} x={x} ours={ours(x)} />
           ))}
         </ul>
       ) : (
         !s.error && <p className="text-[13px] text-[var(--text-muted)]">Подписок пока нет.</p>
       )}
-      {s.configured && !hasOurs && <SubscribeForm />}
+      {s.configured && !hasOurs && <SubscribeForm accountId={accountId} />}
     </div>
   );
 }
 
-function SubscriptionRow({ x, ours }: { x: WebhookSubscription; ours: boolean }) {
+function SubscriptionRow({ accountId, x, ours }: { accountId: string; x: WebhookSubscription; ours: boolean }) {
   const confirm = useConfirm();
-  const remove = useUnsubscribeWebhook();
+  const remove = useUnsubscribeWebhook(accountId);
   const ask = async () => {
     const ok = await confirm({
       title: "Удалить подписку?",
@@ -103,13 +122,14 @@ function SubscriptionRow({ x, ours }: { x: WebhookSubscription; ours: boolean })
   );
 }
 
-function SubscribeForm() {
+function SubscribeForm({ accountId }: { accountId: string }) {
   const [tin, setTin] = useState("");
-  const subscribe = useSubscribeWebhook(() => setTin(""));
+  const subscribe = useSubscribeWebhook(accountId, () => setTin(""));
   return (
     <div className="flex min-w-0 flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1 basis-56">
         <Input
+          id={`np-tin-${accountId}`}
           label="ЄДРПОУ / ІПН · необязательно"
           inputMode="numeric"
           autoComplete="off"

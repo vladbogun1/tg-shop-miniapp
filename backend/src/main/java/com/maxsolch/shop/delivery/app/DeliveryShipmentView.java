@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -29,11 +30,14 @@ public class DeliveryShipmentView implements OrderShipmentView {
     private final OrderShipmentRepository shipments;
     private final ShipmentOrders orders;
     private final BoxSuggestion suggestions;
+    private final NpAccounts accounts;
 
-    public DeliveryShipmentView(OrderShipmentRepository shipments, ShipmentOrders orders, BoxSuggestion suggestions) {
+    public DeliveryShipmentView(OrderShipmentRepository shipments, ShipmentOrders orders, BoxSuggestion suggestions,
+                                NpAccounts accounts) {
         this.shipments = shipments;
         this.orders = orders;
         this.suggestions = suggestions;
+        this.accounts = accounts;
     }
 
     @Override
@@ -57,9 +61,10 @@ public class DeliveryShipmentView implements OrderShipmentView {
         Map<String, BoxSuggestion.Hint> hints = suggestions.rememberedLabels(newest.values().stream()
                 .filter(ShipmentFacts::unconfirmed).map(OrderShipment::getGoodsKey).filter(k -> k != null)
                 .distinct().toList());
+        Function<OrderShipment, String> cabinet = accounts.labels();
         Map<String, ShipmentBrief> out = new HashMap<>();
         newest.forEach((id, s) -> out.put(id, ShipmentFacts.brief(s, byId.get(id),
-                s.getGoodsKey() == null ? null : hints.get(s.getGoodsKey()))));
+                s.getGoodsKey() == null ? null : hints.get(s.getGoodsKey())).withNpAccount(cabinet.apply(s))));
         return out;
     }
 

@@ -64,7 +64,7 @@ public class ShipmentCancellation {
      */
     private void deleteAtNp(OrderShipment s) {
         try {
-            writer.delete(s.getNpRef(), s.getTtn(), "Отменить ТТН");
+            writer.delete(s, "Отменить ТТН");
         } catch (NovaPoshtaException e) {
             if (s.stageEnum() != ShipmentStage.NOT_FOUND || e.isUnavailable()) {
                 throw e;

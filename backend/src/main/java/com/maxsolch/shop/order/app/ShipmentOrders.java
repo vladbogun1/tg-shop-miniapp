@@ -7,6 +7,7 @@ import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.tx.DomainEvents;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -40,6 +41,15 @@ public class ShipmentOrders {
     @Transactional(readOnly = true)
     public Optional<ShippingOrder> find(byte[] orderId) {
         return orders.findWithItemsById(orderId).map(ShippingOrder::of);
+    }
+
+    /**
+     * The seller of the order, which nobody changes until the caller's transaction ends. Joins that transaction:
+     * without one the lock would mean nothing.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public byte[] holdSeller(byte[] orderId) {
+        return ops.lock(orderId).getSellerId();
     }
 
     /** Several orders (unknown ids skipped), in the order of {@code orderIds}. */

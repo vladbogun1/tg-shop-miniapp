@@ -18,6 +18,7 @@ function Destination({ p }: { p: ShipmentPreview }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-faint)]">Заказ #{p.shortId}</span>
         <Badge tone="info">{serviceLabel(p.serviceType)}</Badge>
+        {p.npAccount && <Badge>Кабинет: {p.npAccount}</Badge>}
         {p.dryRun && <Badge tone="warn">Тестовый режим — в НП ничего не уйдёт</Badge>}
       </div>
       <div className="min-w-0 break-words text-[14px] font-semibold text-[var(--text)]">{[p.cityName, p.destination].filter(Boolean).join(", ") || "—"}</div>

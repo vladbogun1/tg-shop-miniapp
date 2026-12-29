@@ -35,6 +35,7 @@ const shipment = (over: Partial<Shipment> = {}): Shipment => ({
 const NO_SHIPMENT = null as unknown as Shipment;
 
 const preview = (over: Partial<ShipmentPreview> = {}): ShipmentPreview => ({
+  npAccount: null,
   orderId: "o1",
   shortId: "ab12",
   orderStatus: "APPROVED",

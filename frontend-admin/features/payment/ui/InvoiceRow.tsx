@@ -67,6 +67,7 @@ function InvoiceFacts({ inv, currency }: { inv: AdminInvoice; currency: string }
   const method = paymentMethodLabel(inv.paymentMethod);
 
   const facts: ReactNode[] = [];
+  if (inv.sellerName) facts.push(<>касса «{inv.sellerName}»</>);
   if (card) facts.push(<span className="tabular">{card}</span>);
   if (method) facts.push(method);
   if (inv.feeMinor != null && inv.feeMinor > 0) facts.push(<>комиссия {money(inv.feeMinor, currency)}</>);

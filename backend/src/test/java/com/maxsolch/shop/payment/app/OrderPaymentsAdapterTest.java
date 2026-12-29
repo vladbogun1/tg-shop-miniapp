@@ -4,7 +4,6 @@ import com.maxsolch.shop.payment.domain.PaymentError;
 import com.maxsolch.shop.order.domain.OrderFixtures;
 import com.maxsolch.shop.order.app.OnlinePaymentDto;
 import com.maxsolch.shop.order.app.OrderOnlinePayments;
-import com.maxsolch.shop.payment.domain.MonobankGateway;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.platform.error.DomainException;
@@ -36,15 +35,15 @@ class OrderPaymentsAdapterTest {
     private final byte[] orderId = UuidUtil.randomBytes();
     private OnlinePaymentService payments;
     private PaymentInvoiceRepository invoices;
-    private MonobankGateway monobank;
+    private OnlineRefunds refunds;
     private OrderPaymentsAdapter adapter;
 
     @BeforeEach
     void setUp() {
         payments = mock(OnlinePaymentService.class);
         invoices = mock(PaymentInvoiceRepository.class);
-        monobank = mock(MonobankGateway.class);
-        adapter = new OrderPaymentsAdapter(payments, invoices, monobank, Clock.fixed(NOW, ZoneOffset.UTC), mock(SumChangeGuard.class));
+        refunds = mock(OnlineRefunds.class);
+        adapter = new OrderPaymentsAdapter(payments, invoices, refunds, Clock.fixed(NOW, ZoneOffset.UTC), mock(SumChangeGuard.class));
     }
 
     private static PaymentInvoice paid(String id, long amount, long refunded) {
@@ -67,10 +66,10 @@ class OrderPaymentsAdapterTest {
 
         OrderOnlinePayments.RefundAll r = adapter.refundAll(orderId);
 
-        var order = inOrder(payments);
-        order.verify(payments).refund(eq(orderId), eq("inv-1"), isNull());
-        order.verify(payments).refund(eq(orderId), eq("inv-2"), isNull());
-        verify(payments, never()).refund(any(), eq("inv-failed"), any());
+        var order = inOrder(refunds);
+        order.verify(refunds).refund(eq(orderId), eq("inv-1"), isNull());
+        order.verify(refunds).refund(eq(orderId), eq("inv-2"), isNull());
+        verify(refunds, never()).refund(any(), eq("inv-failed"), any());
         assertThat(r).isEqualTo(new OrderOnlinePayments.RefundAll(100_000, 100_000, 2, List.of()));
     }
 
@@ -83,7 +82,7 @@ class OrderPaymentsAdapterTest {
             public String getMessage() {
                 return "monobank отклонил возврат";
             }
-        }).when(payments).refund(orderId, "inv-1", null);
+        }).when(refunds).refund(orderId, "inv-1", null);
 
         OrderOnlinePayments.RefundAll r = adapter.refundAll(orderId);
 
@@ -103,7 +102,7 @@ class OrderPaymentsAdapterTest {
 
         OrderOnlinePayments.RefundAll r = adapter.refundAll(orderId);
 
-        verify(payments, never()).refund(any(), any(), any());
+        verify(refunds, never()).refund(any(), any(), any());
         assertThat(r.requestedMinor()).isZero();
         assertThat(r.onlineReceivedMinor()).isEqualTo(10_000);
     }
@@ -118,7 +117,7 @@ class OrderPaymentsAdapterTest {
 
     @Test
     void summary_withoutInvoicesIsNone() {
-        when(monobank.isEnabled()).thenReturn(true);
+        when(payments.isEnabled()).thenReturn(true);
         when(invoices.findByOrderIdOrderByCreatedAtDesc(orderId)).thenReturn(List.of());
 
         OnlinePaymentDto dto = adapter.summary(orderId, 0);

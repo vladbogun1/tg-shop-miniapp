@@ -11,10 +11,9 @@ import { PRODUCT } from "../lib/seed";
 import { dialog, expect, test } from "../lib/test";
 
 const SHOTS = path.join(REPO_ROOT, "_shots");
-const WIDTHS = [375, 1440];
+const WIDTHS = process.env.NP_WIDTHS?.split(",").map(Number) ?? [375, 1440];
 
 test.skip(!process.env.NP_SHOTS, "только по NP_SHOTS=1");
-test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
 const json = (route: Route, body: unknown) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
@@ -40,6 +39,18 @@ const SENDER = {
     loadedAt: "2026-11-11T09:00:00Z",
   },
 };
+
+const account = (over: Record<string, unknown>) => ({
+  id: "a-1", name: "Основной", keyState: "SET", keyTail: "1111", serverKey: true, creating: false, closed: false,
+  sender: SENDER.sender, inWork: 0, moving: 0, deletable: false, notReady: null, ...over,
+});
+const ONE = [account({ creating: true, inWork: 334, moving: 43, deletable: false })];
+const MANY = [
+  account({ inWork: 43, moving: 0 }),
+  account({ id: "a-2", name: "Второй кабинет с длинным названием для проверки", keyTail: "2222", serverKey: false, creating: true, inWork: 3, moving: 3 }),
+  account({ id: "a-3", name: "Новый", keyTail: "3333", serverKey: false, deletable: true, notReady: "не выбраны отделения отправки", sender: { ...SENDER.sender, warehouses: [], defaultWarehouseRef: null } }),
+  account({ id: "a-4", name: "Прошлогодний", keyState: "MISSING", keyTail: null, serverKey: false, closed: true, notReady: "он закрыт" }),
+];
 
 const box = (id: string, name: string, l: number, w: number, heights: number[], inStock: boolean, kind = "BOX") => ({
   id,
@@ -84,10 +95,11 @@ const PACKING = {
 const SIZE = { weightG: 450, lengthMm: 200, widthMm: 150, heightMm: 60 };
 const EMPTY = { weightG: null, lengthMm: null, widthMm: null, heightMm: null };
 
-async function mockNp(page: Page) {
+async function mockNp(page: Page, accounts: unknown[] = ONE) {
   await page.route("**/api/admin/np/sender", (r) => json(r, SENDER));
+  await page.route("**/api/admin/np/accounts", (r) => json(r, { accounts, dryRun: false }));
   await page.route("**/api/admin/np/boxes", (r) => json(r, { reviewed: true, boxes: BOXES }));
-  await page.route("**/api/admin/np/webhook", (r) =>
+  await page.route("**/api/admin/np/accounts/*/webhook", (r) =>
     json(r, { configured: true, url: "https://example.test/api/np/webhook", subscriptions: [{ id: "sub-1", type: "status", url: "https://example.test/api/np/webhook", active: true }], error: null })
   );
   await page.route("**/api/admin/np/size/categories", (r) =>
@@ -135,8 +147,8 @@ for (const width of WIDTHS) {
     // «Настройки → Доставка»: отправитель (с коробками) — на вкладке «ТТН и отправитель», размеры по категориям — на «Коробки и вес».
     await page.goto("/settings/delivery?tab=ttn");
     const ttn = page.locator("#group-novaposhta-ttn");
-    await expect(ttn.getByRole("heading", { name: "Отправитель Новой Почты" })).toBeVisible();
-    await expect(ttn.getByText("Мала", { exact: true })).toBeVisible();
+    await expect(ttn.getByRole("heading", { name: "Кабинеты Новой Почты" })).toBeVisible();
+    await expect(ttn.getByText(/^Мала/)).toBeVisible();
     await ttn.scrollIntoViewIfNeeded();
     await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
     await ttn.screenshot({ path: path.join(SHOTS, `np-settings-ttn-${width}.png`) });
@@ -146,6 +158,33 @@ for (const width of WIDTHS) {
     await expect(boxes.getByRole("heading", { name: "Размеры по категориям" })).toBeVisible();
     await boxes.scrollIntoViewIfNeeded();
     await boxes.screenshot({ path: path.join(SHOTS, `np-settings-boxes-${width}.png`) });
+  });
+
+  test(`несколько кабинетов — ${width}`, async ({ page }) => {
+    await mockNp(page, MANY);
+    await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
+    await page.goto("/settings/delivery?tab=ttn");
+    const list = page.getByRole("list", { name: "Кабинеты Новой Почты" });
+    await expect(list.getByRole("heading", { name: "Прошлогодний" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await list.screenshot({ path: path.join(SHOTS, `np-accounts-${width}.png`) });
+
+    await list.getByRole("button", { name: "Создавать ТТН здесь" }).first().click();
+    await expect(page.getByText("Создавать новые ТТН через «Основной»?")).toBeVisible();
+    await shoot(page, "accounts-switch", width);
+    await page.keyboard.press("Escape");
+    await list.getByRole("button", { name: "Действия: Новый" }).click();
+    await expect(page.getByText("Удалить кабинет")).toBeVisible();
+    await shoot(page, "accounts-menu", width);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Добавить кабинет" }).click();
+    await expect(dialog(page, "Новый кабинет")).toBeVisible();
+    await shoot(page, "accounts-add", width);
+
+    await page.goto("/settings/delivery?tab=tracking");
+    await page.waitForTimeout(500);
+    await shoot(page, "accounts-webhook", width);
   });
 
   test(`отправка с ТТН — ${width}`, async ({ page }) => {
