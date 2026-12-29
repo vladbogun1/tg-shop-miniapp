@@ -25,15 +25,30 @@ import { checkoutLoginPath, choseGuestForm } from "../model/entry";
 import { CheckoutChoice } from "./CheckoutChoice";
 import { CheckoutForm } from "./CheckoutForm";
 
+/** The shop's terms for a visitor who has not signed in (null — none), or whether they have to sign in first. */
+function useGuestEntry(session: ReturnType<typeof useSession>) {
+  // Only when the server said "not signed in": a failed check must not turn a customer into a guest.
+  const offer = useGuestOffer(session.confirmedGuest);
+  const guest = session.confirmedGuest && offer.data?.enabled ? offer.data : null;
+  const toLogin = session.status === "guest" && !guest && !(session.confirmedGuest && offer.isPending);
+  return { guest, toLogin };
+}
+
+/** Back pressed while the order page was still loading: it only drops ?guest=1 and the checkout stays mounted. */
+function useBackToPlaced(orderId: string | null) {
+  const { href } = useI18n();
+  const router = useRouter();
+  useEffect(() => {
+    if (orderId) router.replace(href(guestOrderPath(orderId)));
+  }, [orderId, router, href]);
+}
+
 export function CheckoutView() {
   const { t, href } = useI18n();
   const router = useRouter();
   const guestForm = choseGuestForm(useSearchParams());
   const session = useSession();
-  // Only when the server said "not signed in": a failed check must not turn a customer into a guest.
-  const offer = useGuestOffer(session.confirmedGuest);
-  const guest = session.confirmedGuest && offer.data?.enabled ? offer.data : null;
-  const toLogin = session.status === "guest" && !guest && !(session.confirmedGuest && offer.isPending);
+  const { guest, toLogin } = useGuestEntry(session);
   const hydrated = useHydrated();
   const lines = useCart((s) => s.lines);
   /** The order just placed, while the browser is on its way to its page (and the payment form). */
@@ -45,11 +60,7 @@ export function CheckoutView() {
     if (leavingFor) router.replace(href((guest ? guestOrderPath : orderPath)(leavingFor)));
   });
 
-  // Back pressed while the order page was still loading: it only drops ?guest=1 and this screen stays mounted.
-  const backFromPlaced = leavingFor && guest && !guestForm ? leavingFor : null;
-  useEffect(() => {
-    if (backFromPlaced) router.replace(href(guestOrderPath(backFromPlaced)));
-  }, [backFromPlaced, router, href]);
+  useBackToPlaced(guest && !guestForm ? leavingFor : null);
 
   // Funnel step "started checkout" — also for guests, who are sent to sign in from here: losing
   // people at the login wall is exactly what the funnel should show.
