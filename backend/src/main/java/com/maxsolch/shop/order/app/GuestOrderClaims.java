@@ -2,24 +2,19 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.customer.app.Customers;
 import com.maxsolch.shop.customer.domain.User;
-import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.mail.app.Mailer;
 import com.maxsolch.shop.mail.domain.Letter;
 import com.maxsolch.shop.mail.domain.LetterLayout;
 import com.maxsolch.shop.notification.app.CustomerBot;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderError;
-import com.maxsolch.shop.order.domain.OrderEvents;
 import com.maxsolch.shop.order.domain.OrderGuest;
-import com.maxsolch.shop.order.domain.OrderMoney;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.infra.GuestClaimCodeStore;
 import com.maxsolch.shop.order.infra.OrderGuestRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.i18n.Messages;
-import com.maxsolch.shop.platform.tx.DomainEvents;
-import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -59,19 +54,17 @@ public class GuestOrderClaims {
     private final GuestLinks links;
     private final Mailer mailer;
     private final OrderOps ops;
-    private final OrderOnlinePayments payments;
+    private final GuestOrderMove move;
     private final Customers customers;
     private final CustomerBot bot;
-    private final ActivityLog activity;
-    private final DomainEvents events;
     private final Messages messages;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    GuestOrderClaims(OrderGuestRepository guests, OrderRepository orders,
-                     OrderQueryService views, GuestClaimCodeStore codes, GuestLinks links, Mailer mailer, OrderOps ops,
-                     OrderOnlinePayments payments, Customers customers, CustomerBot bot, ActivityLog activity,
-                     DomainEvents events, Messages messages, Clock clock, PlatformTransactionManager txManager) {
+    GuestOrderClaims(OrderGuestRepository guests, OrderRepository orders, OrderQueryService views,
+                     GuestClaimCodeStore codes, GuestLinks links, Mailer mailer, OrderOps ops, GuestOrderMove move,
+                     Customers customers, CustomerBot bot, Messages messages, Clock clock,
+                     PlatformTransactionManager txManager) {
         this.guests = guests;
         this.orders = orders;
         this.views = views;
@@ -79,19 +72,12 @@ public class GuestOrderClaims {
         this.links = links;
         this.mailer = mailer;
         this.ops = ops;
-        this.payments = payments;
+        this.move = move;
         this.customers = customers;
         this.bot = bot;
-        this.activity = activity;
-        this.events = events;
         this.messages = messages;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
-    }
-
-    /** Paid as much as it needs online: an unpaid guest order lives by rules of its own (an hour to pay). */
-    static boolean canMove(Order order) {
-        return order.isGuest() && order.isPaid() && OrderMoney.amountDueMinor(order) == 0;
     }
 
     /**
@@ -143,7 +129,7 @@ public class GuestOrderClaims {
         List<OrderSummaryDto> shown = views.toSummaries(found);
         List<GuestOrderToAdd> result = new ArrayList<>();
         for (int i = 0; i < found.size(); i++) {
-            result.add(new GuestOrderToAdd(shown.get(i), canMove(found.get(i))));
+            result.add(new GuestOrderToAdd(shown.get(i), GuestOrderMove.allowed(found.get(i))));
         }
         return result;
     }
@@ -158,7 +144,7 @@ public class GuestOrderClaims {
         List<GuestOrderAdded> result = new ArrayList<>();
         for (String id : orderIds.stream().distinct().toList()) {
             try {
-                move(ops.toBytes(id, "orderId"), customer, sent.email());
+                move.toAccount(ops.toBytes(id, "orderId"), customer, sent.email());
                 result.add(new GuestOrderAdded(id, null));
             } catch (DomainException e) {
                 result.add(new GuestOrderAdded(id, messages.text(e)));
@@ -172,35 +158,7 @@ public class GuestOrderClaims {
         if (!opened.origin()) {
             throw new DomainException.Forbidden(OrderError.GUEST_CODE_REQUIRED);
         }
-        move(opened.order().getId(), reachable(userId), opened.guest().getEmail());
-    }
-
-    private void move(byte[] orderId, User customer, String email) {
-        tx.executeWithoutResult(s -> {
-            Order order = ops.lock(orderId);
-            long userId = customer.getTelegramUserId();
-            OrderGuest guest = guests.findById(orderId).filter(g -> g.getEmail().equals(email))
-                    .orElseThrow(() -> new DomainException.NotFound(OrderError.ORDER_NOT_FOUND));
-            if (order.getArchivedAt() != null) {
-                throw new DomainException.NotFound(OrderError.ORDER_NOT_FOUND);
-            }
-            if (!order.isGuest()) {
-                if (order.getUserId() != null && order.getUserId() == userId) {
-                    return; // the second tap
-                }
-                throw new DomainException.Conflict(OrderError.GUEST_ORDER_TAKEN);
-            }
-            if (!canMove(order) || payments.hasPaymentInFlight(orderId)) {
-                throw new DomainException.Conflict(OrderError.GUEST_ORDER_UNPAID);
-            }
-            order.moveToAccount(userId, customer.getUsername());
-            orders.save(order);
-            mailer.cancel(orderId);
-            activity.recordAfterCommit(activity.fromRequest("GUEST_ORDER_ADDED").order(orderId)
-                    .text("Покупатель сам добавил заказ #" + UuidUtil.toString(orderId).substring(0, 8)
-                            + " в свой аккаунт, письма на " + Letter.mask(guest.getEmail()) + " больше не идут"));
-            events.publish(new OrderEvents.Claimed(orderId));
-        });
+        move.toAccount(opened.order().getId(), reachable(userId), opened.guest().getEmail());
     }
 
     /** The bot must be able to write: after the move there are no letters. Asks Telegram, so not in a transaction. */

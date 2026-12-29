@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { needsTopUp } from "@shop/core/orders";
 import type { GuestContact } from "@shop/core/types";
 import { orderKeys } from "@shop/customer/order/keys";
 import { useApiMutation } from "@shop/ui/mutation";
@@ -64,6 +65,23 @@ export function useEnterOrder(id: string, token: string) {
       await qc.resetQueries({ queryKey: orderKeys.detail(id, locale) });
     },
   });
+}
+
+/** The order can move once it is paid, and the payment arrives while the page is open: ask again then. */
+export function useContactAfterPayment(id: string): void {
+  const { locale } = useI18n();
+  const { api } = useOrderAccess();
+  const qc = useQueryClient();
+  const { data: settled } = useQuery({
+    queryKey: orderKeys.detail(id, locale),
+    queryFn: () => api.get(id),
+    select: (o) => o.paid && !needsTopUp(o),
+  });
+  useEffect(() => {
+    if (settled && !qc.getQueryData<GuestContact>(contactKey(id))?.addToAccount) {
+      void qc.invalidateQueries({ queryKey: contactKey(id) });
+    }
+  }, [settled, id, qc]);
 }
 
 export function useGuestContact(id: string) {

@@ -27,8 +27,8 @@ test("сторінка замовлення: після оплати — вхі�
   await expect(page.getByText("Очікує оплати").first()).toBeVisible();
   await expect(toTelegram).toHaveCount(0);
 
-  await payOnPage(page);
-  await page.goto(`/o/${id}`);
+  // Back from the bank before it told the shop about the payment: the button appears by itself.
+  await payOnPage(page, () => page.goto(`/o/${id}?payment=return`));
   await expect(toTelegram).toHaveAttribute("href", new RegExp(`/login\\?next=.*${id}`));
   await page.screenshot({ path: info.outputPath("to-telegram.png"), fullPage: true });
 

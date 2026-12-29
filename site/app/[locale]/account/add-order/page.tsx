@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GuestOrderForm } from "@/features/orders/list";
+import { GuestOrderForm } from "@/features/orders/view/GuestOrderForm";
 import { makeT } from "@/i18n";
 import { localeOf, type LocaleParams } from "@/lib/route";
 

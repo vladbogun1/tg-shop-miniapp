@@ -18,7 +18,6 @@ import { type CreateOrderRequest, createCheckoutApi } from "@shop/customer/check
 import { type GuestContact, type GuestOffer } from "@shop/core/types";
 import { createGiftApi } from "@shop/customer/gift/api";
 import { createReviewApi } from "@shop/customer/review/api";
-import { createGuestClaimApi } from "@shop/customer/order/claim-api";
 import { createOrderApi, noAuthRetry, type OrderApi } from "@shop/customer/order/api";
 import { getActiveLocale, getActiveTag } from "@shop/core/i18n";
 import { type PublicCategory, type PublicProductPage, type StorefrontProduct, type WebLoginStart, type WebLoginStatus, type WebSession } from "@shop/core/site";
@@ -73,6 +72,9 @@ export function refreshSession(): Promise<boolean> {
 export function isAuthFailure(e: unknown): boolean {
   return e instanceof ApiError && (e.status === 401 || e.status === 403);
 }
+
+/** A signed-in customer's POST for the rare forms that load on demand and keep their own api with them. */
+export const authedPost = <T>(path: string, body: unknown): Promise<T> => authed(() => http.post<T>(path, body));
 
 /** Runs an authenticated call; on 401/403 refreshes the session once and retries. */
 async function authed<T>(call: () => Promise<T>): Promise<T> {
@@ -189,8 +191,6 @@ export const api = {
   gift: createGiftApi(http, authed),
   /** Список и заказ — для кабинета и подстановки в оформление; экран заказа ходит через lib/order-access. */
   orders: () => orderApi.list(),
-  /** Orders placed without signing in → to the account, by a code to their e-mail. */
-  guestClaim: createGuestClaimApi(http, authed),
   order: (id: string) => orderApi.get(id),
 
   /** Отзывы и бонус-коды (V44): лента, ожидающие строки, мои отзывы, отправка (@shop/customer/review). */

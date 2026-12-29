@@ -14,13 +14,14 @@ import { ApiError } from "@/lib/api";
 import { addGuestOrderPath, guestOrderPath, orderPath } from "@/lib/order-paths";
 import { useClientValue } from "@shop/ui/use-client-value";
 import { Button } from "@shop/ui/primitives";
-import { useAddToAccount, useGuestContact } from "../queries";
+import { useAddToAccount, useContactAfterPayment, useGuestContact } from "../queries";
 
 export function ToAccountPanel({ id }: { id: string }) {
   const t = useGuestT();
   const { href } = useI18n();
   const { data: contact } = useGuestContact(id);
   const session = useSession();
+  useContactAfterPayment(id);
   if (!contact?.addToAccount) return null;
   const signedIn = session.status === "authed";
   const byCode = contact.addToAccount === "CODE";

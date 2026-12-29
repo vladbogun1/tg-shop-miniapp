@@ -90,7 +90,7 @@ public class GuestOrders {
     public GuestContactDto contact(Opened o) {
         String email = o.origin() ? o.guest().getEmail() : Letter.mask(o.guest().getEmail());
         return contact(o.guest(), email, o.origin() && correctable(o.order()),
-                GuestOrderClaims.canMove(o.order()) ? (o.origin() ? "HERE" : "CODE") : null);
+                GuestOrderMove.allowed(o.order()) ? (o.origin() ? "HERE" : "CODE") : null);
     }
 
     /**

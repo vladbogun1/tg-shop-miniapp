@@ -34,10 +34,11 @@ export async function placeGuestOrder(page: Page, email: string): Promise<string
   return orderUrl.exec(page.url())![1];
 }
 
-/** «Оплатити» on the order page → the fake bank says the invoice is paid. */
-export async function payOnPage(page: Page): Promise<void> {
+/** «Оплатити» on the order page → (what the customer does meanwhile) → the fake bank says the invoice is paid. */
+export async function payOnPage(page: Page, meanwhile?: () => Promise<unknown>): Promise<void> {
   await page.getByRole("button", { name: /^Оплатити/ }).first().click();
   const src = await page.getByRole("dialog").locator("iframe").getAttribute("src");
+  await meanwhile?.();
   const mono = await FakeMono.create();
   try {
     expect(await mono.webhook(src!.split("/pay/")[1].split(/[?#]/)[0])).toBe(200);

@@ -65,7 +65,7 @@ final class SqlOwnership {
                 "np_boxes", "np_packing_memory", "order_parcel_links", "np_accounts",
                 "np_save_attempts");
         own(m, "returns", "order_exchange_lines", "order_exchanges", "order_return_lines", "order_returns");
-        own(m, "order", "order_guests", "order_item_lots", "order_idempotency", "order_item_changes", "order_items", "order_messages", "order_money_movements", "orders");
+        own(m, "order", "guest_claim_codes", "order_guests", "order_item_lots", "order_idempotency", "order_item_changes", "order_items", "order_messages", "order_money_movements", "orders");
         own(m, "payment", "payment_invoices", "payment_options", "payment_receipts_sent", "payment_requisites",
                 "payment_webhook_log");
         own(m, "preorder", "preorder_subscriptions");

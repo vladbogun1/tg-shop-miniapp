@@ -13,7 +13,6 @@ import { createAdsApi } from "@shop/customer/ads/api";
 import { createCartApi } from "@shop/customer/cart/api";
 import { createCheckoutApi } from "@shop/customer/checkout/api";
 import { createGiftApi } from "@shop/customer/gift/api";
-import { createGuestClaimApi } from "@shop/customer/order/claim-api";
 import { createOrderApi, noAuthRetry } from "@shop/customer/order/api";
 import { type CatalogSchema } from "@shop/core/catalog";
 import { getActiveLocale, getActiveTag } from "@shop/core/i18n";
@@ -192,8 +191,6 @@ export const customerApi = {
   getAppInfo: () => http.get<AppInfo>("/api/app-info"),
   conversations: () => http.get<Conversation[]>("/api/me/conversations"),
   getOrders: orders.list,
-  /** Заказы, оформленные на сайте без входа, → в аккаунт, по коду на их почту. */
-  guestClaim: createGuestClaimApi(http, noAuthRetry),
   getOrder: orders.get,
   /** A page of chat history, oldest-first; without `before` the newest page. */
   getMessages: orders.messages,

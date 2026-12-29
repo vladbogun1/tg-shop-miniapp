@@ -56,7 +56,7 @@ export function GuestOrderClaim({ api, t: appT, locale, account, describe, onClo
     <section className="nb flex flex-col gap-4 p-5 text-left" aria-label={t("claim.title")}>
       <h2 className="font-display text-[17px] font-extrabold uppercase leading-tight tracking-[.02em] text-[var(--ink)]">{t("claim.title")}</h2>
       {found ? (
-        <ChooseStep api={api} t={t} account={account} describe={describe} found={found} onLeft={setFound} />
+        <ChooseStep api={api} t={t} account={account} describe={describe} found={found} onLeft={setFound} onRestart={restart} />
       ) : email ? (
         <CodeStep api={api} t={t} email={email} onFound={setFound} onRestart={restart} />
       ) : (
@@ -161,6 +161,7 @@ function CodeStep({ api, t, email, onFound, onRestart }: CodeProps) {
       <Input
         label={t("claim.code")}
         inputMode="numeric"
+        autoFocus
         autoComplete="one-time-code"
         value={code}
         onChange={(e) => {
@@ -194,9 +195,10 @@ interface ChooseProps {
   found: GuestOrderToAdd[];
   /** Что осталось не добавлено. */
   onLeft: (orders: GuestOrderToAdd[]) => void;
+  onRestart: () => void;
 }
 
-function ChooseStep({ api, t, account, describe, found, onLeft }: ChooseProps) {
+function ChooseStep({ api, t, account, describe, found, onLeft, onRestart }: ChooseProps) {
   const qc = useQueryClient();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -215,7 +217,20 @@ function ChooseStep({ api, t, account, describe, found, onLeft }: ChooseProps) {
     },
   });
 
-  if (found.length === 0) return <p className="text-[14px] font-medium text-[var(--muted)]">{t("claim.none")}</p>;
+  // The half hour to choose may run out, or the mailbox is not the one: the form must not be a dead end.
+  const otherEmail = (
+    <Button type="button" size="sm" className="self-start" onClick={onRestart}>
+      {t("claim.otherEmail")}
+    </Button>
+  );
+  if (found.length === 0) {
+    return (
+      <>
+        <p className="text-[14px] font-medium text-[var(--muted)]">{t("claim.none")}</p>
+        {otherEmail}
+      </>
+    );
+  }
   const toggle = (id: string) => setSkipped((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
@@ -253,6 +268,7 @@ function ChooseStep({ api, t, account, describe, found, onLeft }: ChooseProps) {
       <Button type="button" variant="accent" fullWidth wrap loading={add.isPending} disabled={chosen.length === 0} onClick={() => add.mutate()}>
         {t("claim.add")}
       </Button>
+      {!!add.error && otherEmail}
     </div>
   );
 }
