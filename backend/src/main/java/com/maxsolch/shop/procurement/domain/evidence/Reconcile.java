@@ -10,9 +10,11 @@ import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Hole;
 import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -26,6 +28,7 @@ public final class Reconcile {
     private static final int GAP = -20;
     private static final int CLOSE = 10;
     private static final double SURE = 0.85;
+    private static final Set<Kind> SUMS = EnumSet.of(Kind.SUBTOTAL, Kind.TOTAL);
 
     private Reconcile() {
     }
@@ -183,6 +186,9 @@ public final class Reconcile {
     private static Kind kind(Block a, Block b, Block t) {
         if (t != null) {
             return t.kind();
+        }
+        if (a != null && b != null && SUMS.contains(a.kind()) && SUMS.contains(b.kind()) && a.kind() != b.kind()) {
+            return Kind.SUBTOTAL; // the weaker of the two; OnlySum tells whether it is the total
         }
         return a == null ? b.kind() : b == null || a.kind() == b.kind() ? a.kind() : Kind.UNKNOWN;
     }

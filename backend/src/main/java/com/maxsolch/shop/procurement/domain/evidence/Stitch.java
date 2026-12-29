@@ -46,14 +46,16 @@ final class Stitch {
     /** @param whole the document is an order of its own: its goods meet its own total to the cent */
     static List<Document> documents(List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts, Predicate<Document> whole) {
         List<Row> rows = pages.stream().flatMap(p -> p.rows().stream()).toList();
-        List<List<Row>> byTotals = OrdersByTotal.split(rows);
-        if (byTotals.size() > 1) {
-            List<Document> orders = of(byTotals, pages, overlaps, facts);
-            if (orders.stream().allMatch(whole)) {
-                return orders;
-            }
+        List<Document> printed = of(split(rows), pages, overlaps, facts);
+        List<Row> named = OnlySum.asTotal(rows);
+        List<List<List<Row>>> ways = new ArrayList<>(List.of(OrdersByTotal.split(rows)));
+        if (!named.equals(rows)) {
+            ways.add(OrdersByTotal.split(named));
+            ways.add(split(named));
         }
-        return of(split(rows), pages, overlaps, facts);
+        // other ways to read the same rows count only when every order meets its own total
+        return ways.stream().filter(w -> w.size() > 1 || w != ways.getFirst()).map(w -> of(w, pages, overlaps, facts))
+                .filter(d -> !d.isEmpty() && d.stream().allMatch(whole)).findFirst().orElse(printed);
     }
 
     private static List<Document> of(List<List<Row>> parts, List<ReconciledPage> pages, List<ReviewInput.Overlap> overlaps, Facts facts) {

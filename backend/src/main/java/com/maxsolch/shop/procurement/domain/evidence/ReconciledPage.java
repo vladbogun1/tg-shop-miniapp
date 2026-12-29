@@ -25,6 +25,11 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
             return kind == Reading.Kind.ITEM;
         }
 
+        Row as(Reading.Kind other) {
+            return new Row(key, pageId, other, box, raw, title, titleRu, variant, variantRu, sku, qty, setSize, unit, total, amount,
+                    currency, scope, included, cutTop, cutBottom, one, disputed, looked);
+        }
+
         /** What decides the money or the goods is read differently: worth one closer look. */
         boolean unsure() {
             return one || disputed || qty.conflict(Printed::count) || unit.conflict(Printed::money) || total.conflict(Printed::money)

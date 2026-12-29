@@ -87,6 +87,30 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void theOnlySumUnderTheGoodsIsTheTotalWhateverItIsCalled() {
+        ReadPage one = named(first(Kind.STRUCK_PRICE), Kind.SUBTOTAL);
+        ReviewResult both = review(one, named(second(Kind.STRUCK_PRICE), Kind.SUBTOTAL));
+        ReviewResult differ = reviewed(List.of(new PageReadings("p60", first(Kind.STRUCK_PRICE), one, null),
+                new PageReadings("p61", second(Kind.STRUCK_PRICE), second(Kind.STRUCK_PRICE), null)));
+        for (ReviewResult r : List.of(both, differ)) {
+            assertThat(r.documents()).extracting(Document::totalMinor).containsExactly(11951L, 9661L);
+            assertThat(r.questions()).extracting(Question::field).doesNotContain(Field.TOTAL, Field.BELONGS, Field.HOLE);
+        }
+    }
+
+    @Test
+    void aSumBeforeDiscountsOrOneThatDoesNotMeetTheGoodsIsNotTheTotal() {
+        Block goods = item(MOUSE, "Чорний A9 PLUS", "x1", "20,00$", 200);
+        ReadPage before = new ReadPage("p60", 1, List.of(goods, new Block(Kind.SUBTOTAL, "商品总价 20,00$", new Box(600, 700, 970, 740), null, null, null, null,
+                null, null, null, null, null, "20,00$", "USD", "order", null, false, false)), List.of());
+        ReadPage other = new ReadPage("p60", 1, List.of(goods, sum(Kind.SUBTOTAL, "21,00$", 700)), List.of());
+        ReadPage coupon = new ReadPage("p60", 1, List.of(goods, sum(Kind.SUBTOTAL, "20,00$", 700), sum(Kind.COUPON, "5,00$", 800)), List.of());
+        for (ReadPage p : List.of(before, other, coupon)) {
+            assertThat(review(p).questions()).extracting(Question::field).containsAnyOf(Field.TOTAL, Field.BELONGS);
+        }
+    }
+
+    @Test
     void theSameWordsAreAnsweredOnce() {
         ReviewResult r = review(first(Kind.DISCOUNT), second(Kind.DISCOUNT));
         Line black = lines(r, 0).getFirst();
@@ -141,8 +165,17 @@ class MarketplaceOrderTest {
         return new Block(kind, amount, new Box(600, top, 970, top + 40), null, null, null, null, null, null, null, null, null, amount, "USD", "order", null, false, false);
     }
 
+    /** The same picture whose total the reader called something else. */
+    private static ReadPage named(ReadPage p, Kind kind) {
+        List<Block> blocks = p.blocks().stream().map(b -> b.kind() == Kind.TOTAL ? sum(kind, b.amount(), b.box().top()) : b).toList();
+        return new ReadPage(p.pageId(), p.visibleItems(), blocks, p.unread());
+    }
+
     private ReviewResult review(ReadPage... pages) {
-        List<PageReadings> all = java.util.Arrays.stream(pages).map(p -> new PageReadings(p.pageId(), p, p, null)).toList();
+        return reviewed(java.util.Arrays.stream(pages).map(p -> new PageReadings(p.pageId(), p, p, null)).toList());
+    }
+
+    private ReviewResult reviewed(List<PageReadings> all) {
         return REVIEW.evaluate(new ReviewInput(all, closer, List.of(), List.of(), facts, Map.of("USD", new BigDecimal("45")), SHOP, Map.of(), Map.of("temu", 5L),
                 Map.of(), Set.of(), Abilities.NONE, LocalDate.of(2026, 12, 30)));
     }
