@@ -49,10 +49,12 @@ test("a chat below the screen or in a hidden tab is not read", async () => {
 test("several messages before the chat is seen are one request, the next message is another", async () => {
   const chat = element();
   const read = vi.fn(async () => {});
-  void readWhenSeen(chat, read);
+  const upToOlder = vi.fn(async () => {});
+  void readWhenSeen(chat, upToOlder);
   void readWhenSeen(chat, read);
   show(true);
   await settled();
+  expect(upToOlder).not.toHaveBeenCalled();
   expect(read).toHaveBeenCalledTimes(1);
 
   void readWhenSeen(chat, read);

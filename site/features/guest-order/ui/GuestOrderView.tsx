@@ -22,11 +22,8 @@ export function GuestOrderView({ id }: { id: string }) {
   const access = useMemo(() => {
     const api = guestApi.order(id);
     // Reading the chat here cancels the letter about it, and the chat is at the bottom of a long page.
-    let shown: number | undefined;
-    const markRead = (_: string, upTo?: number) => {
-      shown = upTo;
-      return readWhenSeen(document.getElementById("chat"), () => api.markRead(id, shown));
-    };
+    const markRead = (_: string, upTo?: number) =>
+      readWhenSeen(document.getElementById("chat"), () => api.markRead(id, upTo));
     return { api: { ...api, markRead }, page: guestOrderPath, guest: true };
   }, [id]);
   return (
