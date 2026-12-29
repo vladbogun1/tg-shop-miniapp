@@ -223,6 +223,7 @@
     "itemHistory" : null,
     "admin" : {
       "guest" : false,
+      "paymentPostponed" : false,
       "archivedAt" : null,
       "archivedBy" : null,
       "archiveReason" : null,
@@ -256,6 +257,7 @@
     "paid" : false,
     "receivedMinor" : 20000,
     "paymentDueAt" : "2026-10-03T10:00:00Z",
+    "paymentPostponed" : false,
     "amountDueMinor" : 0,
     "source" : "MINIAPP",
     "guest" : false,

@@ -4,7 +4,7 @@
  * KanbanCard — the dense card of the desktop board: three lines, so six columns fit a laptop screen.
  * Line 1: customer · time · optional action. Line 2: total · photos · unread and marks (site or guest, ad,
  * exchange, delivery) as icons. Line 3: payment, return and parcel chips in short words + the order id.
- * A guest's card (placed without signing in) is tinted whole. What is shortened is in the tooltips. The column is a CSS container: under 245px the id and the word
+ * A guest's card (placed without signing in) is tinted whole, a postponed one is blue (card-tint.ts). What is shortened is in the tooltips. The column is a CSS container: under 245px the id and the word
  * «Аванс» go. The phone and the table keep the roomier OrderCard.
  */
 import type { CSSProperties, ReactNode } from "react";
@@ -19,6 +19,7 @@ import type { AdminOrderCard } from "../../api";
 import { backHint, cardView, paymentHint, stageHint, type CardView } from "../../model/card-view";
 import { DELIVERY_LABEL, shortId } from "../../model/status";
 import { useAdMark } from "../../queries/ad-mark";
+import { GUEST_TINT, POSTPONED_TINT } from "./card-tint";
 
 interface Props {
   order: AdminOrderCard;
@@ -42,9 +43,6 @@ const HUE = {
 };
 const ICON = "h-3 w-3 shrink-0";
 const MARK = "h-3.5 w-3.5";
-// Mixed into the surface (not transparent): the dragged card must stay solid.
-const GUEST_TINT =
-  "border-[color-mix(in_srgb,var(--warn)_45%,var(--surface))] bg-[color-mix(in_srgb,var(--warn)_16%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--warn)_21%,var(--surface))]";
 
 function Chip({ hue, title, children }: { hue: keyof typeof HUE; title: string; children: ReactNode }) {
   return (
@@ -77,9 +75,9 @@ function PayChip({ order }: { order: AdminOrderCard }) {
     const due = order.paymentDueAt as string;
     const late = isOverdue(due);
     return (
-      <Chip hue={late ? "danger" : "warn"} title={title}>
+      <Chip hue={late ? "danger" : order.paymentPostponed ? "info" : "warn"} title={title}>
         <Clock className={ICON} strokeWidth={3} />
-        {late ? "Просрочен" : `Ждёт ${timeLeft(due) || "оплаты"}`}
+        {late ? "Просрочен" : `${order.paymentPostponed ? "Отложен" : "Ждёт"} ${timeLeft(due) || "оплаты"}`}
       </Chip>
     );
   }
@@ -199,7 +197,8 @@ export function KanbanCard({ order, onClick, dragging, headerAction, returning }
       className={cn(
         "card card-hover nb-press cursor-pointer px-2.5 py-2",
         // Placed without signing in: no Telegram, reached by e-mail and phone — seen from afar.
-        order.guest && GUEST_TINT,
+        // Postponed goes first: the mail icon still marks a guest.
+        order.paymentPostponed ? POSTPONED_TINT : order.guest && GUEST_TINT,
         dragging && "rotate-[1.5deg] border-[var(--line-strong)] opacity-95 shadow-[var(--shadow-3)]"
       )}
     >

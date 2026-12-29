@@ -2,14 +2,14 @@
 
 import { receiptsPollMs } from "@shop/core/receipts";
 import { QUERY_PRESETS } from "@shop/core/query";
-import { nowMs } from "@shop/core/time";
+import { formatDateTime, nowMs } from "@shop/core/time";
 import { useApiMutation } from "@shop/ui/mutation";
 import type { PaymentOption } from "@shop/core/types";
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useRef } from "react";
 import { paymentApi, type PaymentOptionWrite } from "./api";
 import { paymentKeys } from "./keys";
-import type { AdminInvoice, PaymentOptionFull } from "./model/types";
+import type { AdminInvoice, PaymentOptionFull, PaymentOrder } from "./model/types";
 
 /** Пока возврат проводится, бэкенд опрашивает monobank; подхватываем его итог. */
 const REFUND_POLL_MS = 15_000;
@@ -69,6 +69,18 @@ export function useRefreshInvoices(orderId: string, onChanged?: () => void) {
       qc.setQueryData(paymentKeys.invoices(orderId), fresh);
       onChanged?.();
     },
+  });
+}
+
+/** «Отложить»: дать покупателю ещё `days` дней на оплату. */
+export function usePostponeMutation(orderId: string, onChanged?: () => void) {
+  return useApiMutation<PaymentOrder, number>({
+    mutationFn: (days) => paymentApi.postpone(orderId, days),
+    success: (o) => (o.paymentDueAt ? `Отложен: ждём оплату до ${formatDateTime(o.paymentDueAt)}` : "Заказ отложен"),
+    errorFallback: "Не удалось отложить заказ",
+    // И после отказа: заказ могли успеть оплатить или отменить — карточка покажет, что стало.
+    onSuccess: () => onChanged?.(),
+    onError: () => onChanged?.(),
   });
 }
 

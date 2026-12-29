@@ -202,6 +202,10 @@ public abstract class OrderColumns {
     @Column(name = "payment_due_at")
     protected Instant paymentDueAt;
 
+    /** The admin gave the customer more time to pay (the new deadline is {@link #paymentDueAt}); null = the usual one. */
+    @Column(name = "payment_postponed_at")
+    protected Instant paymentPostponedAt;
+
     /** Prepayment amount snapshot for this order (0 for full-payment options). */
     @Column(name = "prepayment_minor", nullable = false)
     protected long prepaymentMinor = 0;

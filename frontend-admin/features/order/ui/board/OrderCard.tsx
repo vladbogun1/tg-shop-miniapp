@@ -22,6 +22,7 @@ import type { AdminOrderCard, CardLine } from "../../api";
 import { cardView } from "../../model/card-view";
 import { DELIVERY_LABEL, shortId } from "../../model/status";
 import { AdBadge } from "./AdBadge";
+import { POSTPONED_TINT } from "./card-tint";
 import { SourceBadge } from "./SourceBadge";
 
 interface Props {
@@ -151,6 +152,7 @@ export function OrderCard({ order, onClick, dragging, headerAction, returning }:
       onClick={onClick}
       className={cn(
         "card card-hover nb-press cursor-pointer p-3",
+        order.paymentPostponed && POSTPONED_TINT,
         dragging && "rotate-[1.5deg] border-[var(--line-strong)] opacity-95 shadow-[var(--shadow-3)]"
       )}
     >
