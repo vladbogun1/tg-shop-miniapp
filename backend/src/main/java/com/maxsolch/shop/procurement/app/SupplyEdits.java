@@ -2,12 +2,14 @@ package com.maxsolch.shop.procurement.app;
 
 import com.maxsolch.shop.catalog.app.ProcurementCatalog;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.web.CurrentActor;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Command;
 import com.maxsolch.shop.procurement.app.SupplyCommands.Outcome;
 import com.maxsolch.shop.procurement.domain.LineBasis;
 import com.maxsolch.shop.procurement.domain.LineProof;
 import com.maxsolch.shop.procurement.domain.OrderEvidence;
 import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyCards;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
 import com.maxsolch.shop.procurement.domain.SupplyChange.Said;
 import com.maxsolch.shop.procurement.domain.SupplyChange.Typed;
@@ -79,10 +81,11 @@ public class SupplyEdits {
     private final SupplierRepository suppliers;
     private final ProcurementCatalog catalog;
     private final SupplyCardValues cards;
+    private final CurrentActor actor;
 
     public SupplyEdits(SupplyCommands commands, SupplyReview review, SupplyProjection projection, SupplyAccess access, SupplyFields fields,
                        SupplyJson json, SupplyDocumentRepository documents, SupplyLineRepository lines, SupplyEventStore events,
-                       SupplierRepository suppliers, ProcurementCatalog catalog, SupplyCardValues cards) {
+                       SupplierRepository suppliers, ProcurementCatalog catalog, SupplyCardValues cards, CurrentActor actor) {
         this.commands = commands;
         this.review = review;
         this.projection = projection;
@@ -95,6 +98,7 @@ public class SupplyEdits {
         this.suppliers = suppliers;
         this.catalog = catalog;
         this.cards = cards;
+        this.actor = actor;
     }
 
     public SupplyMutation edit(long id, UUID key, Long version, EditCommand c) {
@@ -212,10 +216,20 @@ public class SupplyEdits {
         SupplyDetails next = d.with(facts).typed(typed);
         if (s.getPhase().draft()) {
             review.run(s, next);
+            prepare(s, d.cards());
         } else {
             projection.headline(s, next, null, s.getSupplierId());
         }
         return Outcome.of(change);
+    }
+
+    /** «Такого товара у нас нет»: the AI begins the new card at once, while the person goes on. */
+    private void prepare(Supply s, SupplyCards before) {
+        SupplyDetails d = details(s);
+        SupplyCards next = d.cards().askNew(before, actor.userId());
+        if (!next.equals(d.cards())) {
+            projection.headline(s, d.cards(next), null, s.getSupplierId());
+        }
     }
 
     static void say(List<Said> out, SupplyDetails d, String scope, Field f, Fact next) {

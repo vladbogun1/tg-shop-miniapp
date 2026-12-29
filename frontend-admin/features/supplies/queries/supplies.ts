@@ -3,6 +3,7 @@
 import { keepPreviousData, replaceEqualDeep, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { POLL_INTERVAL, QUERY_PRESETS, STALE_TIME } from "@shop/core/query";
 import { suppliesApi } from "../api";
+import { preparing } from "../model/card";
 import { supplyKeys } from "../keys";
 import type { SupplyGroup, SupplyView } from "../model/types";
 import { useObjectUrl } from "./object-url";
@@ -15,7 +16,7 @@ function newest(shown: unknown, came: unknown): unknown {
   return replaceEqualDeep(shown, came);
 }
 
-const working = (v: SupplyView) => v.orders.some((o) => o.reading?.active) || v.cards.some((c) => c.state === "WORKING");
+const working = (v: SupplyView) => v.orders.some((o) => o.reading?.active) || v.cards.some(preparing);
 
 export function useSupplyQuery(id: string) {
   return useQuery({

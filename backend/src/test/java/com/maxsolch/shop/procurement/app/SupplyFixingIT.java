@@ -237,8 +237,8 @@ class SupplyFixingIT extends AbstractMysqlIT {
 
         assertThat(cardsLike(model)).isEqualTo(1);
         assertThat(List.of(phase(a), phase(b))).containsExactlyInAnyOrder("FIXED", "REVIEW");
-        assertThat(both).filteredOn(x -> x instanceof DomainException.Conflict c && c.errorCode() == SupplyError.SAME_TITLE
-                && c.getDetails().get("cards").toString().contains("m-")).hasSize(1);
+        assertThat(both).as("the later one finds the card of the first and asks about it").filteredOn(x -> x instanceof SupplyMutation m
+                && m.warnings().equals(List.of("CATALOG_CHANGED"))).hasSize(1);
     }
 
     @Test
@@ -365,6 +365,26 @@ class SupplyFixingIT extends AbstractMysqlIT {
         filling.fill(id(v));
 
         assertThat(description(product)).isEqualTo("Своё");
+    }
+
+    @Test
+    void anUploadedPictureIsPutIntoTheCardAsItIs() {
+        String own = "products/" + UUID.randomUUID() + "/front.png";
+        SupplyView v = ready(model());
+        v = set(v, SupplyEdit.CARD_PHOTOS, v.cards().getFirst().key(), own + "\nhttps://a.example/1.png", "");
+        work.advance(id(v));
+        answers("Текст");
+        work.advance(id(v));
+        fixing.fix(id(v), key(), now(v).version());
+        String product = productsOf(v).getFirst();
+        filling.fill(id(v));
+        filling.loadPhotos(id(v));
+
+        verify(photos).attach(product, own);
+        verify(photos, times(1)).importPhoto(anyString(), anyString());
+        verify(photos).importPhoto(product, "https://a.example/1.png");
+        SupplyView other = ready(model());
+        refused(SupplyError.VALIDATION, () -> set(other, SupplyEdit.CARD_PHOTOS, other.cards().getFirst().key(), "chat/" + UUID.randomUUID() + "/a.png", ""));
     }
 
     private String description(String product) {

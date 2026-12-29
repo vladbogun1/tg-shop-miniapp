@@ -2,6 +2,7 @@ package com.maxsolch.shop.procurement.domain;
 
 import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.CardGroup;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,6 +136,17 @@ public record SupplyCards(List<CardGroup> groups, Map<String, Work> works, Map<S
     public SupplyCards ask(String key, long adminId, Set<Part> parts) {
         Work was = works.get(key);
         return put(key, new Work(State.WAITING, adminId, parts, null, null, was == null ? null : was.offer, was == null ? null : was.previous));
+    }
+
+    /** Asks for the whole of every new card that was not among those before; one that was stopped is not begun again by itself. */
+    public SupplyCards askNew(SupplyCards before, long adminId) {
+        SupplyCards next = this;
+        for (CardGroup g : groups) {
+            if (g.productId() == null && !works.containsKey(g.key()) && before.group(g.key()).filter(b -> b.productId() == null).isEmpty()) {
+                next = next.ask(g.key(), adminId, EnumSet.allOf(Part.class));
+            }
+        }
+        return next;
     }
 
     /** The answer of a stopped task finds no work that waits for it. */

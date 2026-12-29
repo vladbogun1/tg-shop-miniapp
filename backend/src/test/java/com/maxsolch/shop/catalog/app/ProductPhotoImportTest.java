@@ -73,6 +73,15 @@ class ProductPhotoImportTest {
     }
 
     @Test
+    void anUploadedPhotoIsAddedLastAndOnce() {
+        service.importPhoto(id, LINK);
+        service.attach(id, "own");
+        service.attach(id, "own");
+
+        assertThat(product.getImages()).extracting(ProductImage::getUrl).containsExactly("k1", "own");
+    }
+
+    @Test
     void linkWhosePhotoWasRemovedIsAddedAgain() {
         service.importPhoto(id, LINK);
         product.getImages().clear();

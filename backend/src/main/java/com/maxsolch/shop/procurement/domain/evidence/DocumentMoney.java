@@ -18,7 +18,8 @@ import java.util.Set;
 /**
  * The discounts and fees of a document and what they belong to. When a row does not say whether the printed sums
  * already have it, all the ways are tried; the only one that meets the printed total is the truth, otherwise a person
- * is asked. Goods are never dropped or added to meet the total.
+ * is asked. When no way comes near the total, the mistake is elsewhere, and asking about the discounts would only mislead.
+ * Goods are never dropped or added to meet the total.
  *
  * @param open rows to ask about
  */
@@ -48,11 +49,13 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
         if (unknown.isEmpty() || asPrinted.total() == Total.EXACT) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
-        List<List<AmountRow>> exact = total == null || unknown.size() > TRIED ? List.of() : ways(fixed, unknown, lines, keys, total, rate);
+        boolean tried = total != null && unknown.size() <= TRIED;
+        List<Way> near = tried ? near(fixed, unknown, lines, keys, total, rate) : List.of();
+        List<List<AmountRow>> exact = near.stream().filter(w -> w.total() == Total.EXACT).map(Way::amounts).toList();
         if (exact.size() == 1) {
             return new DocumentMoney(exact.getFirst(), List.of(), invoice(exact.getFirst(), lines, keys, total, rate));
         }
-        if (asPrinted.total() == Total.ROUNDED) {
+        if (asPrinted.total() == Total.ROUNDED || tried && near.isEmpty()) {
             return new DocumentMoney(plain, List.of(), asPrinted);
         }
         return new DocumentMoney(with(fixed, unknown), unknown, asPrinted);
@@ -62,19 +65,24 @@ record DocumentMoney(List<AmountRow> amounts, List<AmountRow> open, Invoice invo
         return Fingerprint.of(Field.BELONGS, r.kind(), r.amount());
     }
 
-    private static List<List<AmountRow>> ways(List<AmountRow> fixed, List<AmountRow> unknown, List<InvoiceMoney.Line> lines, List<String> keys,
-                                             Long total, BigDecimal rate) {
-        List<List<AmountRow>> exact = new ArrayList<>();
+    private record Way(List<AmountRow> amounts, Total total) {
+    }
+
+    /** The ways to count the unknown rows that meet the printed total, to the cent or but for the supplier's rounding. */
+    private static List<Way> near(List<AmountRow> fixed, List<AmountRow> unknown, List<InvoiceMoney.Line> lines, List<String> keys,
+                                  Long total, BigDecimal rate) {
+        List<Way> near = new ArrayList<>();
         for (int mask = 0; mask < 1 << unknown.size(); mask++) {
             List<AmountRow> way = new ArrayList<>(fixed);
             for (int i = 0; i < unknown.size(); i++) {
                 way.add(as(unknown.get(i), (mask >> i & 1) == 1 ? INCLUDED : counted(unknown.get(i))));
             }
-            if (invoice(way, lines, keys, total, rate).total() == Total.EXACT) {
-                exact.add(way);
+            Total met = invoice(way, lines, keys, total, rate).total();
+            if (met != Total.DIFFERENT) {
+                near.add(new Way(way, met));
             }
         }
-        return exact;
+        return near;
     }
 
     private static Invoice invoice(List<AmountRow> amounts, List<InvoiceMoney.Line> lines, List<String> keys, Long total, BigDecimal rate) {

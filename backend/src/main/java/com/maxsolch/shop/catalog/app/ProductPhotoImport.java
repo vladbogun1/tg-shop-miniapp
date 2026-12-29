@@ -65,6 +65,21 @@ public class ProductPhotoImport {
         return importPhoto(productId, url, null);
     }
 
+    /** A photo a person has uploaded already goes last; one the product has is not added again. */
+    @Caching(evict = {
+            @CacheEvict(value = "products", allEntries = true),
+            @CacheEvict(value = "productById", allEntries = true)
+    })
+    public void attach(String productId, String key) {
+        byte[] id = toBytes(productId);
+        tx.executeWithoutResult(status -> {
+            Product p = products.findByIdForUpdate(id).orElseThrow(() -> new DomainException.NotFound(CatalogError.PRODUCT_NOT_FOUND));
+            if (p.getImages().stream().noneMatch(img -> key.equals(img.getUrl()))) {
+                addLast(p, key, null);
+            }
+        });
+    }
+
     /** @param applyId the application of an AI answer the photo belongs to, or null */
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),

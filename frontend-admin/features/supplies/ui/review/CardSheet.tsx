@@ -4,26 +4,23 @@
  * Карточка нового товара. Заполняет её ИИ, поправить можно любое поле; покупатель увидит товар только после отдельного
  * решения о показе. Правки сохраняются сами, как и вся сверка.
  */
-import { Plus, RotateCw, Search, Sparkles, Square, Undo2, X } from "lucide-react";
+import { RotateCw, Search, Sparkles, Square } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { BrandCombobox, CategoryTreeSelect, SpecsForm, useBrandsQuery, useCategoriesQuery, useSpecAttributesQuery, useSpecGroupsQuery } from "@/features/catalog";
-import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
 import { Button } from "@shop/ui/admin-button";
 import { useConfirm } from "@shop/ui/confirm";
 import { Modal } from "@shop/ui/overlay";
 import { useStateFrom } from "@shop/ui/use-state-from";
-import { suppliesApi } from "../../api";
-import { addPhoto, FIELD_LABEL_CARD, PART_OF, photosOf, specsOf } from "../../model/card";
+import { FIELD_LABEL_CARD, preparing, specsOf } from "../../model/card";
 import { whyReading } from "../../model/format";
-import type { CardsCommand, SupplyField, SupplyNewCard } from "../../model/types";
+import type { SupplyField, SupplyNewCard } from "../../model/types";
 import { useDesk } from "../../queries/desk";
 import { EditableValue } from "../ledger/EditableValue";
 import { CandidateList } from "./CandidateList";
-
-type Part = NonNullable<CardsCommand["parts"]>[number];
+import { CardPhotos } from "./CardPhotos";
+import { Regenerate, useCards } from "./card-parts";
 
 export function CardSheet({ card, onClose }: { card: SupplyNewCard; onClose: () => void }) {
   const [ours, setOurs] = useState(false);
@@ -73,7 +70,7 @@ function Fields({ card, onOurs }: { card: SupplyNewCard; onOurs: () => void }) {
     <div className="flex flex-col gap-4">
       <Filling card={card} />
       <Warnings card={card} />
-      <Photos value={value("CARD_PHOTOS")} locked={locked} onChange={(v) => edit("CARD_PHOTOS", v)} card={card} />
+      <CardPhotos value={value("CARD_PHOTOS")} locked={locked} onChange={(v) => edit("CARD_PHOTOS", v)} card={card} />
       <div>
         <span className="field-label">Название</span>
         <div className="text-[16px] font-semibold">
@@ -99,27 +96,12 @@ function Fields({ card, onOurs }: { card: SupplyNewCard; onOurs: () => void }) {
   );
 }
 
-function useCards(card: SupplyNewCard) {
-  const desk = useDesk();
-  return {
-    busy: desk.lane.acting !== null || desk.settling,
-    generate: (parts?: Part[]) => {
-      const body: CardsCommand = { cards: [card.key], ...(parts ? { parts } : {}) };
-      return desk.act("cards", body, (head) => suppliesApi.generateCards(desk.view.id, body, head), true);
-    },
-    stop: () => {
-      const body: CardsCommand = { cards: [card.key] };
-      return desk.act("cards-stop", body, (head) => suppliesApi.stopCards(desk.view.id, body, head), true);
-    },
-  };
-}
-
 /** Что сейчас делает ИИ. Пока он работает, поля уже можно заполнять: написанное человеком он не тронет. */
 function Filling({ card }: { card: SupplyNewCard }) {
   const { editable } = useDesk();
   const cards = useCards(card);
   if (card.state === "DONE") return null;
-  if (card.state === "WORKING") {
+  if (preparing(card)) {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-[var(--r-lg)] bg-[var(--surface-2)] p-3.5">
         <Sparkles className="h-5 w-5 animate-pulse text-[var(--accent)] motion-reduce:animate-none" aria-hidden />
@@ -203,73 +185,6 @@ function Specs({ category, json, onSave }: { category: string; json: string; onS
     >
       <span className="field-label">Характеристики</span>
       <SpecsForm attrs={attrs.data} groups={groups.data} specs={specs} onChange={setSpecs} resetKey={`${category}:${json}`} highlightMissing />
-    </div>
-  );
-}
-
-function Photos({ value, locked, onChange, card }: { value: string; locked: boolean; onChange(v: string): void; card: SupplyNewCard }) {
-  const [link, setLink] = useState("");
-  const [bad, setBad] = useState<string | null>(null);
-  const list = photosOf(value);
-  const add = () => {
-    const next = addPhoto(list, link);
-    if (typeof next === "string") return setBad(next);
-    onChange(next.join("\n"));
-    setLink("");
-    setBad(null);
-  };
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="field-label">Фото · первое станет обложкой</span>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {list.map((src, i) => (
-          <li key={src} className="relative">
-            <button type="button" disabled={locked || i === 0} aria-label={i === 0 ? "Обложка" : `Сделать фото ${i + 1} обложкой`} onClick={() => onChange([src, ...list.filter((x) => x !== src)].join("\n"))} className="focusable block w-full rounded-[var(--r-md)]">
-              <Image src={src} alt="" size={300} className="aspect-square w-full rounded-[var(--r-md)] bg-white" />
-            </button>
-            {!locked && (
-              <button type="button" aria-label={`Убрать фото ${i + 1}`} onClick={() => onChange(list.filter((x) => x !== src).join("\n"))} className="focusable absolute right-0 top-0 grid h-11 w-11 place-items-start justify-items-end p-1.5">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white">
-                  <X className="h-4 w-4" aria-hidden />
-                </span>
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {list.length === 0 && <p className="text-[13px] text-[var(--text-muted)]">Фото пока нет.</p>}
-      {!locked && (
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <Input value={link} onChange={(e) => setLink(e.target.value)} type="url" inputMode="url" placeholder="Ссылка на фото" aria-label="Ссылка на фото" error={bad ?? undefined} className="text-[16px]" />
-          </div>
-          <Button icon={<Plus className="h-4 w-4" />} disabled={link.trim() === ""} onClick={add}>
-            Добавить
-          </Button>
-        </div>
-      )}
-      <Regenerate card={card} field="CARD_PHOTOS" label="Найти другие фото" onBack={onChange} />
-    </div>
-  );
-}
-
-/** Переделать одну часть; прежний ответ ИИ остаётся, к нему можно вернуться. */
-function Regenerate({ card, field, label, onBack }: { card: SupplyNewCard; field: SupplyField; label: string; onBack(v: string): void }) {
-  const { editable } = useDesk();
-  const cards = useCards(card);
-  const part = PART_OF[field];
-  const before = card.previous[field];
-  if (!editable || !part || card.state !== "DONE") return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="ghost" icon={<RotateCw className="h-4 w-4" />} disabled={cards.busy} onClick={() => void cards.generate([part])}>
-        {label}
-      </Button>
-      {before && before !== card.values[field] && (
-        <Button size="sm" variant="ghost" icon={<Undo2 className="h-4 w-4" />} onClick={() => onBack(before)}>
-          Вернуть прежнее
-        </Button>
-      )}
     </div>
   );
 }

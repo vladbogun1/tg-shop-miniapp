@@ -255,8 +255,18 @@ class ReviewTest {
         Document in = one(page(x, amount(Kind.COUPON, "-¥20.00", null), total("¥200.00"))).documents().getFirst();
         assertThat(in.amounts().getFirst().belongs()).isEqualTo("INCLUDED");
 
-        ReviewResult unclear = one(page(x, amount(Kind.COUPON, "-¥20.00", null), total("¥150.00")));
-        assertThat(unclear.questions()).extracting(Question::code).containsExactly(QuestionCode.Q10);
+        ReviewResult unclear = one(page(x, amount(Kind.COUPON, "-¥20.00", null), amount(Kind.COUPON, "-¥20.00", null), total("¥180.00")));
+        assertThat(unclear.questions()).extracting(Question::code).containsOnly(QuestionCode.Q10);
+        ReviewResult noTotal = one(page(x, amount(Kind.COUPON, "-¥20.00", null)));
+        assertThat(noTotal.questions()).extracting(Question::code).contains(QuestionCode.Q10);
+    }
+
+    @Test
+    void aCouponIsNotAskedAboutWhenNoAnswerMeetsTheTotal() {
+        Block x = item("ZQ4 Pro", "黑色", "x2", "¥100.00", 100);
+        ReviewResult r = one(page(x, amount(Kind.COUPON, "-¥20.00", null), total("¥150.00")));
+        assertThat(r.questions()).extracting(Question::field).containsExactly(Field.TOTAL);
+        assertThat(r.questions().getFirst().reason()).contains("разница -30.00");
     }
 
     @Test

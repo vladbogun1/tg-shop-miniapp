@@ -53,7 +53,7 @@ export type SupplyOrder = Omit<Nullable<Schemas["SupplyOrder"], "sameAs">, "mone
 
 export type SupplyCardLine = Nullable<Schemas["SupplyCardLine"], "variant">;
 export type SupplyNewCard = Omit<
-  Nullable<Schemas["SupplyNewCard"], "productId" | "job" | "error" | "notes" | "suggestedMinor">,
+  Nullable<Schemas["SupplyNewCard"], "state" | "productId" | "job" | "error" | "notes" | "suggestedMinor">,
   "lines" | "values" | "offered" | "previous"
 > & { lines: SupplyCardLine[]; values: SupplyFields; offered: SupplyFields; previous: SupplyFields };
 

@@ -55,7 +55,7 @@ public enum SupplyEdit {
     CARD_TEXT(Target.CARD, Form.LONG, false),
     /** a JSON object: the key of the characteristic and its value */
     CARD_SPECS(Target.CARD, Form.SPECS, false),
-    /** an address on every line, the first is the cover */
+    /** an address, or the key of a picture a person uploaded, on every line; the first is the cover */
     CARD_PHOTOS(Target.CARD, Form.PHOTOS, false);
 
     public enum Target { SUPPLY, UPLOAD, DOCUMENT, LINE, CARD }
@@ -64,7 +64,8 @@ public enum SupplyEdit {
 
     private static final Pattern MONEY = Pattern.compile("\\d{1,9}(\\.\\d{1,2})?");
     private static final Pattern COUNT = Pattern.compile("[1-9]\\d{0,3}");
-    private static final Pattern PHOTO = Pattern.compile("(https?://|/)\\S{1,1000}");
+    private static final String OWN_PHOTO = "products/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,255}";
+    private static final Pattern PHOTO = Pattern.compile("(https?://|/)\\S{1,1000}|" + OWN_PHOTO);
     private static final int TEXT_MAX = 255;
     private static final int LONG_MAX = 5_000;
     private static final int SPECS_MAX = 20_000;
@@ -114,6 +115,11 @@ public enum SupplyEdit {
             case SPECS -> v.length() <= SPECS_MAX && v.startsWith("{") ? v : null;
             case PHOTOS -> photos(v);
         };
+    }
+
+    /** The picture lies in our store already: there is nothing to load. */
+    public static boolean ownPhoto(String photo) {
+        return photo.matches(OWN_PHOTO);
     }
 
     private static String photos(String v) {

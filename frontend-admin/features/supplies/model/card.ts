@@ -1,6 +1,6 @@
 /** Карточка нового товара: разбор составных полей и их связь с частями, которые умеет переделать ИИ. */
 import type { ProductSpecs } from "@shop/core/catalog";
-import type { CardsCommand, SupplyField } from "./types";
+import type { CardsCommand, SupplyField, SupplyNewCard } from "./types";
 
 type Part = NonNullable<CardsCommand["parts"]>[number];
 
@@ -35,7 +35,9 @@ export function specsOf(json: string): ProductSpecs {
 
 export const photosOf = (value: string) => value.split("\n").filter((x) => x !== "");
 
-const MAX_PHOTOS = 10;
+export const MAX_PHOTOS = 10;
+/** То, что примет сервер; список закрытый, чтобы телефон не предлагал видео. */
+export const PHOTO_TYPES = "image/jpeg,image/png,image/webp,image/avif,image/heic";
 
 /** Новый список или объяснение, почему ссылку не взять. */
 export function addPhoto(list: readonly string[], typed: string): string[] | string {
@@ -45,3 +47,6 @@ export function addPhoto(list: readonly string[], typed: string): string[] | str
   if (list.length >= MAX_PHOTOS) return `Не больше ${MAX_PHOTOS} фото`;
   return [...list, link];
 }
+
+/** ИИ занят карточкой: ждёт очереди или уже заполняет. */
+export const preparing = (card: Pick<SupplyNewCard, "state">) => card.state === "WAITING" || card.state === "WORKING";

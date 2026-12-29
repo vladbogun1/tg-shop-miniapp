@@ -18,7 +18,7 @@ export function StuckEdits() {
   const edits = stuck(desk.lane.queue);
   if (edits.length === 0) return null;
   return (
-    <section id={STUCK_ID} aria-label="Несохранённые правки" className="flex scroll-mt-20 flex-col gap-2.5">
+    <section id={STUCK_ID} aria-label="Несохранённые правки" className="mb-3 flex scroll-mt-20 flex-col gap-2.5">
       {edits.map((e) => (
         <div key={e.id} role="alert" className="rounded-[var(--r-lg)] border border-[#77542A] bg-[#2A211A] p-4">
           <b className="block text-[14px]">

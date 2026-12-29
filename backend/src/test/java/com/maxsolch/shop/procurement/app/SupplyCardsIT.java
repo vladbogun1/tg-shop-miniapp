@@ -204,6 +204,15 @@ class SupplyCardsIT extends AbstractMysqlIT {
     }
 
     @Test
+    void theAiBeginsANewCardByItselfAndOnlyOnce() {
+        SupplyView v = fresh("ZQ15 Ultra");
+        assertThat(card(v).state()).isEqualTo(State.WAITING);
+        desk.stop(Long.parseLong(v.id()), key(), v.version(), new CardsCommand(List.of(card(v).key()), null));
+        v = set(now(v), SupplyEdit.QTY, line(v).id(), "4", "3");
+        assertThat(card(v).state()).as("a stopped card waits for a person").isNull();
+    }
+
+    @Test
     void nothingIsTakenFromAnAnswerAboutOtherGoods() {
         SupplyView v = generate(fresh("ZQ14 Ultra"));
         tick();

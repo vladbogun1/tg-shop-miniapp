@@ -100,7 +100,7 @@ class SupplyCardFilling {
                 Made seen = m;
                 UnaryOperator<Made> next = Made::nextPhoto;
                 try {
-                    photos.importPhoto(seen.productId().toString(), seen.photos().getFirst());
+                    bring(seen.productId().toString(), seen.photos().getFirst());
                 } catch (RuntimeException e) {
                     log.info("supply {}: a picture of card {} is not loaded: {}", supplyId, seen.productId(), e.toString());
                     next = Made::failed;
@@ -110,6 +110,14 @@ class SupplyCardFilling {
                 }
             }
         });
+    }
+
+    private void bring(String productId, String photo) {
+        if (SupplyEdit.ownPhoto(photo)) {
+            photos.attach(productId, photo);
+        } else {
+            photos.importPhoto(productId, photo);
+        }
     }
 
     private interface Step {
