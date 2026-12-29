@@ -5,6 +5,7 @@ import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopCard;
 import com.maxsolch.shop.catalog.app.ProcurementCatalog.ShopVariant;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.security.AdminDirectory;
+import com.maxsolch.shop.procurement.app.SupplyBoxViews.SupplyBoxHead;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyAmount;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyAsk;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyOrder;
@@ -31,7 +32,6 @@ import com.maxsolch.shop.procurement.domain.SupplyEdit.Target;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.SupplyMerge;
-import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.evidence.Feature;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.Proof;
@@ -77,11 +77,12 @@ public class SupplyQueries {
     private final SupplyBoxes boxes;
     private final PreorderBatchRepository batches;
     private final SupplyTies ties;
+    private final SupplyNext next;
     private final SupplyJson json;
 
     public SupplyQueries(SupplyRepository supplies, SupplyDocumentRepository documents, SupplyLineRepository lines, ProcurementCatalog catalog,
                          SupplyFields fields, SupplyAccess access, AdminDirectory admins, SupplyCardValues newCards, SupplyBoxes boxes,
-                         PreorderBatchRepository batches, SupplyTies ties, SupplyJson json) {
+                         PreorderBatchRepository batches, SupplyTies ties, SupplyNext next, SupplyJson json) {
         this.supplies = supplies;
         this.documents = documents;
         this.lines = lines;
@@ -93,6 +94,7 @@ public class SupplyQueries {
         this.boxes = boxes;
         this.batches = batches;
         this.ties = ties;
+        this.next = next;
         this.json = json;
     }
 
@@ -114,16 +116,17 @@ public class SupplyQueries {
         Map<Long, List<SupplyLine>> byDocument = all.stream().collect(Collectors.groupingBy(SupplyLine::getDocumentId));
         Spot p = page(docs, all, d, finance);
         PreorderBatch batch = s.getBatchId() == null ? null : batches.findById(s.getBatchId()).orElse(null);
+        List<SupplyBoxHead> heads = boxes.heads(id);
         Map<String, String> rates = new TreeMap<>();
         if (finance) {
             docs.stream().map(SupplyDocument::getCurrency).filter(c -> c != null && !"UAH".equals(c)).forEach(c -> rates.put(c, SupplyFields.rate(d, c)));
         }
         return new SupplyView(String.valueOf(id), s.getVersion(), s.getReadRev(), s.getPhase(), s.getTransport(), s.getTitle(),
-                SupplyStep.of(s.getPhase(), d.blockers()), Set.copyOf(d.blockers()), sums(all, finance),
+                next.of(s, d, batch, heads, all, finance), Set.copyOf(d.blockers()), sums(all, finance),
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
                 newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(),
-                d.said().aside().stream().anyMatch(a -> finance || !a.field().money()), boxes.heads(id),
+                d.said().aside().stream().anyMatch(a -> finance || !a.field().money()), heads,
                 batch == null ? null : SupplyDelivery.known(d, batch), SupplyPreorder.terms(s, batch), closings(d), text(s.getMergedInto()),
                 d.merges().stream().filter(SupplyMerge::live).map(m -> text(m.supply())).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),

@@ -14,7 +14,9 @@ import com.maxsolch.shop.procurement.app.SupplyShelfViews.SupplyShelfCard;
 import com.maxsolch.shop.procurement.app.SupplyShelfViews.SupplyShelfPreview;
 import com.maxsolch.shop.procurement.app.SupplyShelfViews.SupplyShelfRefusal;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
+import com.maxsolch.shop.procurement.domain.SupplyEdit;
 import com.maxsolch.shop.procurement.domain.SupplyError;
+import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Way;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,6 +97,11 @@ class SupplyShowingIT extends AbstractSupplyReceivingIT {
         receive(v, p, Way.KEEP, null);
         assertThat(inShop(p)).isFalse();
         assertThat(card(v, p).plan()).isNull();
+        assertThat(queries.one(id(v)).nextAction()).isEqualTo(SupplyStep.PUBLISH);
+        act(v, SupplyShelfAction.KEEP_HIDDEN, null, "для витрины", p);
+        assertThat(queries.one(id(v)).nextAction()).isEqualTo(SupplyStep.NOTHING);
+        set(queries.one(id(v)), SupplyEdit.FREIGHT, "supply", "WAITING", "FREE");
+        assertThat(queries.one(id(v)).nextAction()).isEqualTo(SupplyStep.ENTER_FREIGHT);
 
         clearInvocations(site);
         act(v, SupplyShelfAction.SHOW, null, null, p);

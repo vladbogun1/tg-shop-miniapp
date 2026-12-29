@@ -12,7 +12,6 @@ import com.maxsolch.shop.procurement.domain.SupplyChange;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
 import com.maxsolch.shop.procurement.domain.SupplyError;
-import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
 import com.maxsolch.shop.procurement.infra.SupplyDocumentRepository;
 import com.maxsolch.shop.procurement.infra.SupplyRepository;
@@ -72,9 +71,7 @@ public class Supplies {
         byte[] input = given.inputHash();
         Supply same = supplies.liveByInput(input).orElse(null);
         if (same != null) {
-            SupplyDetails d = json.read(same.getDetails(), SupplyDetails.class);
-            return new SupplyMutation(String.valueOf(same.getId()), same.getVersion(), false, SupplyStep.of(same.getPhase(), d.blockers()),
-                    List.of("SAME_PICTURES"));
+            return new SupplyMutation(String.valueOf(same.getId()), same.getVersion(), false, List.of("SAME_PICTURES"));
         }
         SupplyPages pages = files.pages(given);
         return commands.create(c, () -> {

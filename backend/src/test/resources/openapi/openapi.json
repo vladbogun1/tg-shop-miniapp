@@ -20300,6 +20300,10 @@
               "FINISH_DEFERRED",
               "FIX",
               "RECEIVE",
+              "RESOLVE",
+              "ENTER_FREIGHT",
+              "COMPLETE_CARDS",
+              "PUBLISH",
               "NOTHING"
             ],
             "type" : "string"
@@ -21679,22 +21683,6 @@
           "id" : {
             "type" : "string"
           },
-          "nextAction" : {
-            "enum" : [
-              "WAIT_READING",
-              "ADD_GOODS",
-              "ANSWER",
-              "LOOK",
-              "CHOOSE_PRODUCT",
-              "SET_RATE",
-              "CHECK_MONEY",
-              "FINISH_DEFERRED",
-              "FIX",
-              "RECEIVE",
-              "NOTHING"
-            ],
-            "type" : "string"
-          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
@@ -21709,7 +21697,6 @@
         "required" : [
           "changed",
           "id",
-          "nextAction",
           "version",
           "warnings"
         ],
@@ -23787,6 +23774,10 @@
               "FINISH_DEFERRED",
               "FIX",
               "RECEIVE",
+              "RESOLVE",
+              "ENTER_FREIGHT",
+              "COMPLETE_CARDS",
+              "PUBLISH",
               "NOTHING"
             ],
             "type" : "string"

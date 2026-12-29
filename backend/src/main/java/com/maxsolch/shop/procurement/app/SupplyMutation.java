@@ -1,7 +1,5 @@
 package com.maxsolch.shop.procurement.app;
 
-import com.maxsolch.shop.procurement.domain.SupplyStep;
-
 import java.util.List;
 
 /**
@@ -10,5 +8,5 @@ import java.util.List;
  *
  * @param changed false — the supply was already so
  */
-public record SupplyMutation(String id, long version, boolean changed, SupplyStep nextAction, List<String> warnings) {
+public record SupplyMutation(String id, long version, boolean changed, List<String> warnings) {
 }

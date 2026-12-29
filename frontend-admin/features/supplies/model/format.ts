@@ -116,7 +116,11 @@ export function stepText(step: SupplyStep, n: { questions: number; look: number;
       ? { action: "Пересчитать коробку", note: "Зафиксируем заказ и откроем пересчёт" }
       : { action: "Зафиксировать заказ", note: "Создадим заказ без зачисления на склад" },
     RECEIVE: { action: "Получить коробку", note: "Пересчитаем, что приехало" },
-    NOTHING: { action: "К поставкам", note: "" },
+    RESOLVE: { action: "Разобрать расхождение", note: "Спорные единицы хранятся отдельно" },
+    ENTER_FREIGHT: { action: "Внести доставку", note: "После этого посчитаем закупку каждой штуки" },
+    COMPLETE_CARDS: { action: "Заполнить карточки", note: "Без этого товар не показать на сайте" },
+    PUBLISH: { action: "Проверить карточки", note: "Новые товары ещё не показаны на сайте" },
+    NOTHING: { action: "К поставкам", note: "Все действия выполнены" },
   };
   return text[step];
 }

@@ -84,7 +84,7 @@ class SupplyListRows {
         List<UUID> products = products(own);
         SupplyToDo task = shelf.tasks.get(s.getId());
         return new SupplyCard(String.valueOf(s.getId()), s.getPhase(), s.getTransport(), s.getTitle(),
-                s.getSupplierId() == null ? null : shelf.suppliers.get(s.getSupplierId()), SupplyStep.of(s.getPhase(), d.blockers()),
+                s.getSupplierId() == null ? null : shelf.suppliers.get(s.getSupplierId()), s.getPhase().draft() ? SupplyStep.ofDraft(s.getPhase(), d.blockers()) : null,
                 task == null ? null : new SupplyWait(task.task().kind(), task.task().count(), task.task().since(), task.task().overdue()),
                 s.getPhase().draft() ? d.questions().size() : 0,
                 products.stream().map(shelf.pictures::get).filter(Objects::nonNull).limit(PICTURES).toList(),

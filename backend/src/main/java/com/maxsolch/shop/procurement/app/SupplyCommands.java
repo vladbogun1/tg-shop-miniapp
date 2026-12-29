@@ -6,9 +6,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.platform.web.CurrentActor;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyChange;
-import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyError;
-import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.infra.SupplyEventStore;
 import com.maxsolch.shop.procurement.infra.SupplyEventStore.Done;
 import com.maxsolch.shop.procurement.infra.SupplyEventStore.Marks;
@@ -297,8 +295,7 @@ public class SupplyCommands {
     }
 
     private SupplyMutation answer(Supply s, boolean changed, List<String> warnings) {
-        SupplyDetails d = json.read(s.getDetails(), SupplyDetails.class);
-        return new SupplyMutation(String.valueOf(s.getId()), s.getVersion(), changed, SupplyStep.of(s.getPhase(), d.blockers()), warnings);
+        return new SupplyMutation(String.valueOf(s.getId()), s.getVersion(), changed, warnings);
     }
 
     private <T> T repeated(Actor who, Command c, byte[] hash, Class<T> answer) {

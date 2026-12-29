@@ -48,6 +48,7 @@ public final class SupplyViews {
     /**
      * One supply in the list.
      *
+     * @param nextAction of a draft; null — fixed, {@code asks} tells the rest
      * @param asks      what it waits for from the one who looks; null — nothing
      * @param questions left in a draft
      * @param pictures  of the first products, {@code products} — how many different ones there are

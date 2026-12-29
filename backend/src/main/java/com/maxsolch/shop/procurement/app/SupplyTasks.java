@@ -29,9 +29,6 @@ import java.util.stream.Collectors;
 @Service
 public class SupplyTasks {
 
-    /** The bill of the delivery is asked about a week after the order when no day was named. */
-    private static final int BILL_DAYS = 7;
-
     /** @param empty no goods were found in the draft at all */
     public record SupplyToDo(long id, String title, SupplyTask task, int lines, boolean empty) {
     }
@@ -40,18 +37,19 @@ public class SupplyTasks {
     private final SupplyBoxRepository boxes;
     private final PreorderBatchRepository batches;
     private final BatchExpenseRepository expenses;
+    private final SupplyNext next;
     private final SupplyAccess access;
     private final CurrentActor actor;
     private final SupplyJson json;
     private final ShopZone zone;
 
     public SupplyTasks(SupplyRepository supplies, SupplyBoxRepository boxes, PreorderBatchRepository batches, BatchExpenseRepository expenses,
-                       SupplyAccess access, CurrentActor actor,
-                       SupplyJson json, ShopZone zone) {
+                       SupplyNext next, SupplyAccess access, CurrentActor actor, SupplyJson json, ShopZone zone) {
         this.supplies = supplies;
         this.boxes = boxes;
         this.batches = batches;
         this.expenses = expenses;
+        this.next = next;
         this.access = access;
         this.actor = actor;
         this.json = json;
@@ -91,30 +89,10 @@ public class SupplyTasks {
             aside += left;
         }
         return new SupplyTask.Facts(s.getPhase(), s.getReviewRev(), s.getUpdatedAt(), d.questions().size(),
-                own.stream().anyMatch(x -> x.getState() == SupplyBox.State.COUNTING), aside, since, b == null ? null : term(b), b == null ? null : bill(s, d, b, billed.contains(b.getId())));
+                own.stream().anyMatch(x -> x.getState() == SupplyBox.State.COUNTING), aside, since, b == null ? null : term(b), b == null ? null : next.billOn(s, d, b, billed.contains(b.getId())));
     }
 
     private static LocalDate term(PreorderBatch b) {
         return b.getEtaTo() != null ? b.getEtaTo() : b.getEtaFrom();
-    }
-
-    /**
-     * The day somebody named, or a week after the order; the goods are here — at once. What was never said about an order of the old
-     * screen is not asked about.
-     */
-    private LocalDate bill(Supply s, SupplyDetails d, PreorderBatch b, boolean billed) {
-        boolean asked = switch (s.getFreightState()) {
-            case WAITING -> true;
-            case UNKNOWN -> !Boolean.TRUE.equals(d.legacy()) && b.getArrivedAt() != null;
-            case INVOICED -> !Boolean.TRUE.equals(d.legacy()) && !billed;
-            case INCLUDED, FREE -> false;
-        };
-        if (!asked || s.isFreightClosed()) {
-            return null;
-        }
-        if (s.getFreightState() != Supply.Freight.WAITING && b.getArrivedAt() != null) {
-            return LocalDate.ofInstant(b.getArrivedAt(), zone.zone());
-        }
-        return s.getFreightDue() != null ? s.getFreightDue() : LocalDate.ofInstant(s.getCreatedAt(), zone.zone()).plusDays(BILL_DAYS);
     }
 }

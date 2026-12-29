@@ -14325,7 +14325,7 @@ export interface components {
             deleted: boolean;
             id: string;
             /** @enum {string} */
-            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
+            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "RESOLVE" | "ENTER_FREIGHT" | "COMPLETE_CARDS" | "PUBLISH" | "NOTHING";
             owner: string;
             /** @enum {string} */
             phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
@@ -14720,8 +14720,6 @@ export interface components {
         SupplyMutation: {
             changed: boolean;
             id: string;
-            /** @enum {string} */
-            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
             /** Format: int64 */
             version: number;
             warnings: string[];
@@ -15319,7 +15317,7 @@ export interface components {
             merged: string[];
             mergedInto: string;
             /** @enum {string} */
-            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "NOTHING";
+            nextAction: "WAIT_READING" | "ADD_GOODS" | "ANSWER" | "LOOK" | "CHOOSE_PRODUCT" | "SET_RATE" | "CHECK_MONEY" | "FINISH_DEFERRED" | "FIX" | "RECEIVE" | "RESOLVE" | "ENTER_FREIGHT" | "COMPLETE_CARDS" | "PUBLISH" | "NOTHING";
             orders: components["schemas"]["SupplyOrder"][];
             owner: string;
             /** @enum {string} */
