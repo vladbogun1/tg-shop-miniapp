@@ -67,14 +67,14 @@ function Rows({ rows, picked, onPick }: { rows: readonly ShelfRow[]; picked: She
 function What({ draft, empty, onPick }: { draft: FixDraft; empty: boolean; onPick(what: FixDraft["what"]): void }) {
   return (
     <Section title="Что произошло?">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         {FIX_OPTIONS.map((o) => {
           const on = draft.what === o.value;
           return (
             <button key={o.value} type="button" aria-pressed={on} disabled={empty && !adds(o.value)} onClick={() => onPick(o.value)} className={cn(tile(on), "flex min-h-[56px] items-center justify-between gap-2 px-3 py-2 text-left")}>
               <span className="min-w-0">
                 <b className="block text-[14px] font-semibold leading-snug">{o.title}</b>
-                <span className="text-[12.5px] leading-snug text-[var(--text-muted)]">{o.note}</span>
+                <span className="hidden text-[12.5px] leading-snug text-[var(--text-muted)] sm:block">{o.note}</span>
               </span>
               <Check aria-hidden className={cn("h-4 w-4 shrink-0 text-[var(--accent-hi)]", !on && "invisible")} />
             </button>
@@ -123,7 +123,7 @@ function Units({ units, onChange }: { units: number | null; onChange(n: number |
 /** «Было → станет»: последнее, что человек видит перед сохранением. */
 function Outcome({ row, after }: { row: ShelfRow; after: number }) {
   return (
-    <div aria-live="polite" className="flex items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-2.5">
+    <div aria-live="polite" className="flex items-center justify-between gap-3 px-1">
       <span className="text-[13px] text-[var(--text-muted)]">Остаток</span>
       <span className="font-display tabular flex items-center gap-2 text-[18px] font-bold">
         <span className="text-[var(--text-muted)]">{row.stock}</span>
@@ -191,9 +191,13 @@ function StockFixForm({ product, open, onClose }: { product: AdminProduct; open:
       backClose="stock-fix"
       dirty={draft.what !== null || draft.units !== null}
       footer={
-        <Button variant="accent" size="lg" className="w-full" disabled={problem !== null} loading={fix.isPending} onClick={() => void save()}>
-          {problem ?? "Исправить"}
-        </Button>
+        <div className="flex w-full flex-col gap-2.5">
+          <Refusal text={refused} />
+          {row && after !== null && <Outcome row={row} after={after} />}
+          <Button variant="accent" size="lg" className="w-full" disabled={problem !== null} loading={fix.isPending} onClick={() => void save()}>
+            {problem ?? "Исправить"}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-5">
@@ -212,8 +216,6 @@ function StockFixForm({ product, open, onClose }: { product: AdminProduct; open:
         </Link>
         <Units key={`${row?.variantId}:${row?.stock}`} units={draft.units} onChange={(units) => change({ units })} />
         <Note draft={draft} onChange={(note) => change({ note })} />
-        {row && after !== null && <Outcome row={row} after={after} />}
-        <Refusal text={refused} />
       </div>
     </Modal>
   );
