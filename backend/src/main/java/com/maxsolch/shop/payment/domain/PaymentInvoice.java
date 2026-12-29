@@ -42,6 +42,10 @@ public class PaymentInvoice {
     @Column(name = "order_id", columnDefinition = "BINARY(16)", nullable = false)
     private byte[] orderId;
 
+    /** Whose cashier issued it (V118); null = the first one. */
+    @Column(name = "seller_id", columnDefinition = "BINARY(16)")
+    private byte[] sellerId;
+
     @Column(name = "provider", nullable = false, length = 16)
     private String provider = PROVIDER_MONOBANK;
 
@@ -132,10 +136,11 @@ public class PaymentInvoice {
     }
 
     /** A new invoice created at the provider: waiting for the payment until {@code expires}. */
-    public static PaymentInvoice open(byte[] orderId, String externalId, long amountMinor, String pageUrl,
+    public static PaymentInvoice open(byte[] orderId, byte[] sellerId, String externalId, long amountMinor, String pageUrl,
                                       String displayType, String basketJson, Instant expires) {
         PaymentInvoice i = new PaymentInvoice();
         i.orderId = orderId;
+        i.sellerId = sellerId;
         i.externalId = externalId;
         i.amountMinor = amountMinor;
         i.pageUrl = pageUrl;

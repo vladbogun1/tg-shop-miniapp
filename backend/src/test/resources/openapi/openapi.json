@@ -1114,6 +1114,12 @@
             },
             "type" : "array"
           },
+          "sellerId" : {
+            "type" : "string"
+          },
+          "sellerName" : {
+            "type" : "string"
+          },
           "writeoffs" : {
             "items" : {
               "$ref" : "#/components/schemas/WriteoffDto"
@@ -1136,6 +1142,8 @@
           "returnReceivedAt",
           "returnStatus",
           "returns",
+          "sellerId",
+          "sellerName",
           "writeoffs"
         ],
         "type" : "object"
@@ -1212,6 +1220,9 @@
             "nullable" : true,
             "type" : "string"
           },
+          "sellerName" : {
+            "type" : "string"
+          },
           "status" : {
             "enum" : [
               "none",
@@ -1248,6 +1259,7 @@
           "refundPending",
           "refundedMinor",
           "rrn",
+          "sellerName",
           "status",
           "updatedAt"
         ],
@@ -5832,6 +5844,105 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "CashierCheck" : {
+        "properties" : {
+          "error" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "merchantName" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "error",
+          "merchantName"
+        ],
+        "type" : "object"
+      },
+      "CashierEraseRequest" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "code"
+        ],
+        "type" : "object"
+      },
+      "CashierTaxCodesRequest" : {
+        "properties" : {
+          "taxCodes" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "taxCodes"
+        ],
+        "type" : "object"
+      },
+      "CashierTokenRequest" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "code",
+          "token"
+        ],
+        "type" : "object"
+      },
+      "CashierView" : {
+        "properties" : {
+          "first" : {
+            "type" : "boolean"
+          },
+          "keyTail" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "merchantName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "own" : {
+            "type" : "boolean"
+          },
+          "sellerId" : {
+            "type" : "string"
+          },
+          "sellerName" : {
+            "type" : "string"
+          },
+          "server" : {
+            "type" : "boolean"
+          },
+          "taxCodes" : {
+            "type" : "string"
+          },
+          "working" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "first",
+          "keyTail",
+          "merchantName",
+          "own",
+          "sellerId",
+          "sellerName",
+          "server",
+          "taxCodes",
+          "working"
+        ],
         "type" : "object"
       },
       "CatalogBrandDto" : {
@@ -12020,6 +12131,40 @@
         ],
         "type" : "object"
       },
+      "MoveOrdersRequest" : {
+        "properties" : {
+          "fromSellerId" : {
+            "type" : "string"
+          },
+          "toSellerId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "fromSellerId",
+          "toSellerId"
+        ],
+        "type" : "object"
+      },
+      "Moved" : {
+        "properties" : {
+          "moved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stayed" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "moved",
+          "stayed"
+        ],
+        "type" : "object"
+      },
       "MovementDto" : {
         "properties" : {
           "adminName" : {
@@ -13990,6 +14135,17 @@
         ],
         "type" : "object"
       },
+      "OrderSellerRequest" : {
+        "properties" : {
+          "sellerId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "sellerId"
+        ],
+        "type" : "object"
+      },
       "OrderSummaryDto" : {
         "properties" : {
           "amountDueMinor" : {
@@ -14455,6 +14611,23 @@
         "required" : [
           "url"
         ],
+        "type" : "object"
+      },
+      "PlanRequest" : {
+        "properties" : {
+          "limitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "otherIncomeMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "share" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "Point" : {
@@ -17041,6 +17214,25 @@
         ],
         "type" : "object"
       },
+      "RuleRequest" : {
+        "properties" : {
+          "reserveMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "rule" : {
+            "enum" : [
+              "FIXED",
+              "TURNOVER"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "rule"
+        ],
+        "type" : "object"
+      },
       "SameInvoice" : {
         "properties" : {
           "batchId" : {
@@ -17167,6 +17359,123 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SellerOption" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "main",
+          "name"
+        ],
+        "type" : "object"
+      },
+      "SellerView" : {
+        "properties" : {
+          "expectedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "leftMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "limitMinor" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notReady" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "otherIncomeMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "receivedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "share" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "toShip" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "expectedMinor",
+          "id",
+          "leftMinor",
+          "limitMinor",
+          "main",
+          "name",
+          "notReady",
+          "otherIncomeMinor",
+          "receivedMinor",
+          "share",
+          "toShip"
+        ],
+        "type" : "object"
+      },
+      "SellersResponse" : {
+        "properties" : {
+          "reserveMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "rule" : {
+            "enum" : [
+              "FIXED",
+              "TURNOVER"
+            ],
+            "type" : "string"
+          },
+          "sellers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SellerView"
+            },
+            "type" : "array"
+          },
+          "turnoverBlocked" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "reserveMinor",
+          "rule",
+          "sellers",
+          "turnoverBlocked",
+          "year"
+        ],
         "type" : "object"
       },
       "SendMessageRequest" : {
@@ -24272,6 +24581,218 @@
         ]
       }
     },
+    "/api/admin/cashiers" : {
+      "get" : {
+        "operationId" : "AdminCashierController_cashiers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashierView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The cashier of every seller",
+        "tags" : [
+          "Admin Cashiers"
+        ]
+      }
+    },
+    "/api/admin/cashiers/{sellerId}/check" : {
+      "post" : {
+        "operationId" : "AdminCashierController_checkCashier",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "sellerId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashierCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Ask monobank whether the token works and whose it is",
+        "tags" : [
+          "Admin Cashiers"
+        ]
+      }
+    },
+    "/api/admin/cashiers/{sellerId}/erase" : {
+      "post" : {
+        "operationId" : "AdminCashierController_eraseCashierToken",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "sellerId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashierEraseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashierView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Erase the token; needs a fresh 2FA code",
+        "tags" : [
+          "Admin Cashiers"
+        ]
+      }
+    },
+    "/api/admin/cashiers/{sellerId}/tax-codes" : {
+      "put" : {
+        "operationId" : "AdminCashierController_setCashierTaxCodes",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "sellerId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashierTaxCodesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashierView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Tax rate codes of the seller's PRRO",
+        "tags" : [
+          "Admin Cashiers"
+        ]
+      }
+    },
+    "/api/admin/cashiers/{sellerId}/token" : {
+      "put" : {
+        "operationId" : "AdminCashierController_setCashierToken",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "sellerId",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashierTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashierView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Give the seller its own cashier or replace the token; needs a fresh 2FA code",
+        "tags" : [
+          "Admin Cashiers"
+        ]
+      }
+    },
     "/api/admin/catalog/schema" : {
       "get" : {
         "operationId" : "AdminCatalogController_schema",
@@ -28065,6 +28586,42 @@
         ]
       }
     },
+    "/api/admin/orders/seller-move" : {
+      "post" : {
+        "operationId" : "AdminOrderSellerController_moveSellerOrders",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveOrdersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Moved"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Hand over every order of a seller that has no waybill yet",
+        "tags" : [
+          "Admin Order Seller"
+        ]
+      }
+    },
     "/api/admin/orders/unread-count" : {
       "get" : {
         "operationId" : "AdminOrderController_unreadCount",
@@ -29545,6 +30102,52 @@
         "summary" : "The customer sent back the money of a cancelled return",
         "tags" : [
           "Admin Orders"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/seller" : {
+      "post" : {
+        "operationId" : "AdminOrderSellerController_changeOrderSeller",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderSellerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Hand the order over to another seller; refused once it has a waybill or money in another cashier",
+        "tags" : [
+          "Admin Order Seller"
         ]
       }
     },
@@ -32178,6 +32781,143 @@
         "summary" : "Up to 5 orders (number, phone, name), products (title, article) and customers (name, @username, phone) for the term; fewer than 2 characters give empty groups",
         "tags" : [
           "Admin Search"
+        ]
+      }
+    },
+    "/api/admin/sellers" : {
+      "get" : {
+        "operationId" : "AdminSellerController_sellers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SellersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Every seller with this year's turnover, limit and what is left",
+        "tags" : [
+          "Admin Sellers"
+        ]
+      }
+    },
+    "/api/admin/sellers/options" : {
+      "get" : {
+        "operationId" : "AdminSellerController_sellerOptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SellerOption"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Names, for the order screen",
+        "tags" : [
+          "Admin Sellers"
+        ]
+      }
+    },
+    "/api/admin/sellers/rule" : {
+      "put" : {
+        "operationId" : "AdminSellerController_setSellerRule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SellersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "FIXED — new orders go to the main seller; TURNOVER — split by share within the limits",
+        "tags" : [
+          "Admin Sellers"
+        ]
+      }
+    },
+    "/api/admin/sellers/{id}/plan" : {
+      "put" : {
+        "operationId" : "AdminSellerController_setSellerPlan",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SellersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Share, this year's limit and income outside the shop",
+        "tags" : [
+          "Admin Sellers"
         ]
       }
     },
@@ -37149,6 +37889,49 @@
         ]
       }
     },
+    "/api/payments/mono/webhook/{cashierId}" : {
+      "post" : {
+        "operationId" : "MonobankWebhookController_cashierWebhook",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "cashierId",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "X-Sign",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "The same for the cashier of another seller: signed by that merchant's key",
+        "tags" : [
+          "Payments"
+        ]
+      }
+    },
     "/api/products" : {
       "get" : {
         "operationId" : "CatalogController_products",
@@ -38050,6 +38833,10 @@
       "name" : "Admin Invite"
     },
     {
+      "description" : "The legal seller (ФОП) of an order",
+      "name" : "Admin Order Seller"
+    },
+    {
       "description" : "Categories, brands, characteristics, schema, cards",
       "name" : "Admin Catalog"
     },
@@ -38076,6 +38863,10 @@
     {
       "description" : "Super admin: money/order cases to look into",
       "name" : "Admin Incidents"
+    },
+    {
+      "description" : "monobank cashier of each legal seller",
+      "name" : "Admin Cashiers"
     },
     {
       "description" : "Order analytics over a time range",
@@ -38136,6 +38927,10 @@
     {
       "description" : "Read uploaded invoice pictures with the built-in AI",
       "name" : "Admin Supply AI"
+    },
+    {
+      "description" : "Legal sellers (ФОП): turnover, limits, the split of new orders",
+      "name" : "Admin Sellers"
     },
     {
       "description" : "Start the AI translation of rows of the translations screen",

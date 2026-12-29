@@ -47,7 +47,7 @@ class SumChangeGuardTest {
     private final MonobankGateway mono = mock(MonobankGateway.class);
     private final Supplier<String> change = mock(Supplier.class);
     private final Clock clock = mock(Clock.class);
-    private final SumChangeGuard guard = new SumChangeGuard(locks, payments, invoices, mono, clock);
+    private final SumChangeGuard guard = new SumChangeGuard(locks, payments, invoices, OneCashier.of(mono), clock);
     private final byte[] id = new byte[16];
     private final List<PaymentInvoice> ofOrder = new ArrayList<>();
 
@@ -241,7 +241,7 @@ class SumChangeGuardTest {
 
     /** A page as our database knows it. */
     private void page(String externalId, String status, long expiresInMinutes) {
-        PaymentInvoice i = PaymentInvoice.open(id, externalId, 1000_00, "url", "page", null,
+        PaymentInvoice i = PaymentInvoice.open(id, null, externalId, 1000_00, "url", "page", null,
                 NOW.plus(Duration.ofMinutes(expiresInMinutes)));
         ReflectionTestUtils.setField(i, "id", UuidUtil.randomBytes());
         i.moveTo(status);

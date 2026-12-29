@@ -15,8 +15,6 @@ public interface NpAccountRepository extends JpaRepository<NpAccount, byte[]> {
 
     List<NpAccount> findAllByOrderByCreatedAtAsc();
 
-    Optional<NpAccount> findByCreatingTrue();
-
     /** The row as it is now, held until the transaction ends: picking, closing and deleting wait for each other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from NpAccount a where a.id = :id")

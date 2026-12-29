@@ -13,21 +13,19 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.payment.infra.PaymentProperties;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderStatus;
-import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.order.app.OrderLookup;
-import com.maxsolch.shop.order.app.OrderOnlinePayments;
 import com.maxsolch.shop.platform.jobs.DbLocks;
 import com.maxsolch.shop.journal.app.ActivityLog;
-import com.maxsolch.shop.settings.app.SettingsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 
 /**
@@ -40,6 +38,7 @@ import java.util.Optional;
  *       data. Idempotent, ignores stale (out-of-order) states, credits a success exactly once and
  *       books refunds from {@code finalAmount}.</li>
  * </ul>
+ * Refunds are asked for in {@link OnlineRefunds}.
  * monobank is never called inside a database transaction.
  */
 @Slf4j
@@ -52,15 +51,11 @@ public class OnlinePaymentService {
     public record StartedPayment(String invoiceId, String pageUrl, long amountMinor, Instant expiresAt) {
     }
 
-    private final MonobankGateway mono;
+    private final Cashiers cashiers;
     private final PaymentInvoiceRepository invoices;
     private final OrderLookup orders;
     private final PaymentProperties props;
-    private final Messages messages;
-    private final TransactionTemplate tx;
     private final PaymentStatusApplier applier;
-    /** PRRO tax codes for the basket. */
-    private final SettingsService settings;
     /** «Журнал → Бот и сайт». */
     private final ActivityLog activity;
     private final Clock clock;
@@ -69,21 +64,20 @@ public class OnlinePaymentService {
     static final java.time.Duration START_LOCK_TTL = java.time.Duration.ofMinutes(2);
     private static final java.time.Duration START_LOCK_WAIT = java.time.Duration.ofSeconds(30);
     private final DbLocks locks;
+    private final CashierInvoices issued;
 
-    public OnlinePaymentService(MonobankGateway mono, PaymentInvoiceRepository invoices, OrderLookup orders,
-                                PaymentProperties props, Messages messages,
-                                TransactionTemplate tx, PaymentStatusApplier applier,
-                                SettingsService settings, ActivityLog activity, Clock clock, DbLocks locks) {
+    public OnlinePaymentService(Cashiers cashiers, PaymentInvoiceRepository invoices, OrderLookup orders,
+                                PaymentProperties props,
+                                PaymentStatusApplier applier,
+                                ActivityLog activity, Clock clock, DbLocks locks, CashierInvoices issued) {
+        this.issued = issued;
         this.locks = locks;
-        this.mono = mono;
+        this.cashiers = cashiers;
         this.invoices = invoices;
         this.orders = orders;
         this.props = props;
         this.urls = new PaymentReturnUrls(props);
-        this.messages = messages;
-        this.tx = tx;
         this.applier = applier;
-        this.settings = settings;
         this.activity = activity;
         this.clock = clock;
     }
@@ -93,12 +87,12 @@ public class OnlinePaymentService {
     }
 
     public boolean isEnabled() {
-        return mono.isEnabled();
+        return cashiers.anyEnabled();
     }
 
-    /** Tax rate codes for every receipt line (setting payment.fiscalTaxCodes, e.g. "1" or "1,2"). */
-    List<Integer> taxCodes() {
-        return FiscalTaxCodes.parse(settings.getString(PaymentSettings.PAYMENT_FISCAL_TAX_CODES));
+    /** Is there such a cashier: a webhook address with any other id is nobody's. */
+    boolean knowsCashier(String cashierId) {
+        return cashiers.byId(cashierId).isPresent();
     }
 
     // ------------------------------------------------------------------ start
@@ -111,7 +105,7 @@ public class OnlinePaymentService {
      * @param embedded the page is shown inside our modal (iframe) instead of a redirect / new window
      */
     public StartedPayment start(byte[] orderId, ReturnTo returnTo, String locale, boolean embedded) {
-        if (!mono.isEnabled()) {
+        if (!isEnabled()) {
             throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
         }
         String key = UuidUtil.toString(orderId);
@@ -128,11 +122,69 @@ public class OnlinePaymentService {
         String display = embedded ? "iframe" : "page";
         Instant now = clock.instant();
         String key = UuidUtil.toString(orderId);
+        Due due = due(orderId, now);
+        Optional<StartedPayment> live = liveInvoice(due.cashier(), orderId, due.amount(), display, now);
+        if (live.isPresent()) {
+            return live.get();
+        }
+        if (closeOutdated(orderId, due.cashier(), now)) {
+            due = due(orderId, now); // one of the pages may have been paid just before it was closed
+        }
+        Order order = due.order();
+        Cashiers.Cashier cashier = due.cashier();
+        long amount = due.amount();
+
+        Instant expiresAt = now.plus(Duration.ofMinutes(Math.max(5, props.getPayment().getInvoiceTtlMinutes())));
+        if (due.deadline() && order.getPaymentDueAt().isBefore(expiresAt)) {
+            // monobank must not take money after we have cancelled the order.
+            expiresAt = order.getPaymentDueAt();
+        }
+        long validity = Math.max(60, Duration.between(now, expiresAt).toSeconds());
+        String shortId = key.substring(0, 8);
+        List<MonobankGateway.BasketItem> basket = PaymentBasket.of(order, amount, shortId, cashier.taxCodes(),
+                invoices.findByOrderIdOrderByCreatedAtDesc(orderId));
+        // Lost while old pages were being closed: the sum read above may have changed since (SumChangeGuard).
+        if (!held.extend(START_LOCK_TTL)) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
+        }
+        MonobankGateway.CreatedInvoice created = createInvoice(cashier.api(), new MonobankGateway.CreateInvoice(
+                amount, key,
+                "Оплата замовлення #" + shortId + " — ChiSetup",
+                basket,
+                urls.redirectUrl(order, returnTo, locale, embedded), urls.webhookUrl(cashier),
+                validity, embedded), orderId, returnTo);
+        PaymentInvoice inv = PaymentInvoice.open(orderId, UuidUtil.toBytes(cashier.id()), created.invoiceId(), amount,
+                created.pageUrl(), display, PaymentBasket.toJson(basket), now.plusSeconds(validity));
+        if (!issued.save(cashier, inv)) {
+            closeUnsaved(cashier, created.invoiceId());
+            throw new DomainException.Conflict(PaymentError.PAYMENT_FAILED);
+        }
+        log.info("monobank invoice {} for order {}: {} kop", created.invoiceId(), key, amount);
+        journal(ActivityLog.Entry.of(ActivityLog.PAYMENT, "INVOICE_CREATED").order(orderId)
+                .text("Счёт monobank на " + MoneyFormat.amount(amount) + " грн" + (order.getReceivedMinor() > 0
+                        ? " (доплата)" : amount < order.getTotalMinor() ? " (предоплата)" : "")
+                        + " · " + (returnTo == ReturnTo.SITE ? "сайт" : "Mini App")
+                        + (embedded ? ", в окне" : ""))
+                .detail("invoice", created.invoiceId()).detail("amountMinor", amount)
+                .detail("returnTo", returnTo).detail("display", display)
+                .detail("expiresAt", inv.getExpiresAt()));
+        return new StartedPayment(inv.getExternalId(), inv.getPageUrl(), amount, inv.getExpiresAt());
+    }
+
+    /** What the order may be asked to pay now, and into which cashier. */
+    private record Due(Order order, Cashiers.Cashier cashier, long amount, boolean deadline) {
+    }
+
+    private Due due(byte[] orderId, Instant now) {
         Order order = orders.findWithItems(orderId)
                 .orElseThrow(() -> new DomainException.BadRequest(PaymentError.ORDER_NOT_FOUND_CUSTOMER));
         if (order.getStatus() == OrderStatus.REJECTED
                 && "PAYMENT_TIMEOUT".equals(order.getRejectReasonCode())) {
             throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
+        }
+        Cashiers.Cashier cashier = cashiers.forOrder(order);
+        if (!cashier.api().isEnabled()) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
         }
         long amount = OrderMoney.amountDueMinor(order);
         if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.DELIVERED || amount <= 0) {
@@ -147,71 +199,74 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_EXPIRED);
         }
 
-        Optional<StartedPayment> live = reuseLiveInvoice(orderId, amount, display, now);
-        if (live.isPresent()) {
-            return live.get();
-        }
-
-        Instant expiresAt = now.plus(Duration.ofMinutes(Math.max(5, props.getPayment().getInvoiceTtlMinutes())));
-        if (deadlineApplies && order.getPaymentDueAt().isBefore(expiresAt)) {
-            // monobank must not take money after we have cancelled the order.
-            expiresAt = order.getPaymentDueAt();
-        }
-        long validity = Math.max(60, Duration.between(now, expiresAt).toSeconds());
-        String shortId = key.substring(0, 8);
-        List<MonobankGateway.BasketItem> basket = PaymentBasket.of(order, amount, shortId, taxCodes(),
-                invoices.findByOrderIdOrderByCreatedAtDesc(orderId));
-        // Lost while old pages were being closed: the sum read above may have changed since (SumChangeGuard).
-        if (!held.extend(START_LOCK_TTL)) {
-            throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
-        }
-        MonobankGateway.CreatedInvoice created = createInvoice(new MonobankGateway.CreateInvoice(
-                amount, key,
-                "Оплата замовлення #" + shortId + " — ChiSetup",
-                basket,
-                urls.redirectUrl(order, returnTo, locale, embedded), urls.webhookUrl(),
-                validity, embedded), orderId, returnTo);
-        PaymentInvoice inv = PaymentInvoice.open(orderId, created.invoiceId(), amount, created.pageUrl(), display,
-                PaymentBasket.toJson(basket), now.plusSeconds(validity));
-        invoices.save(inv);
-        log.info("monobank invoice {} for order {}: {} kop", created.invoiceId(), key, amount);
-        journal(ActivityLog.Entry.of(ActivityLog.PAYMENT, "INVOICE_CREATED").order(orderId)
-                .text("Счёт monobank на " + MoneyFormat.amount(amount) + " грн" + (order.getReceivedMinor() > 0
-                        ? " (доплата)" : amount < order.getTotalMinor() ? " (предоплата)" : "")
-                        + " · " + (returnTo == ReturnTo.SITE ? "сайт" : "Mini App")
-                        + (embedded ? ", в окне" : ""))
-                .detail("invoice", created.invoiceId()).detail("amountMinor", amount)
-                .detail("returnTo", returnTo).detail("display", display)
-                .detail("expiresAt", inv.getExpiresAt()));
-        return new StartedPayment(inv.getExternalId(), inv.getPageUrl(), amount, inv.getExpiresAt());
+        return new Due(order, cashier, amount, deadlineApplies);
     }
 
-    /**
-     * A live page of the order for the same amount and display, if there is one; otherwise the outdated pages (other
-     * amount / about to expire) are closed so nobody pays twice. A payment the bank is processing blocks a new one.
-     */
-    private Optional<StartedPayment> reuseLiveInvoice(byte[] orderId, long amount, String display, Instant now) {
-        List<PaymentInvoice> existing = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
-        for (PaymentInvoice inv : existing) {
-            if (PaymentInvoice.PROCESSING.equals(inv.getStatus()) || PaymentInvoice.HOLD.equals(inv.getStatus())) {
-                throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
-            }
-            if (inv.isPayable(now) && inv.getAmountMinor() == amount && display.equals(inv.getDisplayType())) {
+    /** A live page of the same cashier, amount and display. A payment the bank is processing blocks a new one. */
+    private Optional<StartedPayment> liveInvoice(Cashiers.Cashier cashier, byte[] orderId, long amount,
+                                                      String display, Instant now) {
+        requireNothingInFlight(orderId);
+        for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
+            if (cashier.issued(inv) && inv.isPayable(now) && inv.getAmountMinor() == amount && display.equals(inv.getDisplayType())) {
                 return Optional.of(new StartedPayment(inv.getExternalId(), inv.getPageUrl(), inv.getAmountMinor(),
                         inv.getExpiresAt()));
-            }
-        }
-        for (PaymentInvoice inv : existing) {
-            if (PaymentInvoice.CREATED.equals(inv.getStatus())) {
-                removeQuietly(inv);
             }
         }
         return Optional.empty();
     }
 
+    /**
+     * Closes the outdated pages (another seller or amount, about to expire) so that nobody pays twice. One of another
+     * cashier must really be closed, even after a refused card (it still takes another one): paid later, it would make
+     * the order two sellers' income.
+     *
+     * @return whether there was any: the order may have been paid by now
+     */
+    private boolean closeOutdated(byte[] orderId, Cashiers.Cashier cashier, Instant now) {
+        List<PaymentInvoice> outdated = invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream()
+                .filter(i -> PaymentInvoice.CREATED.equals(i.getStatus()) || !cashier.issued(i) && mayTakeAnotherCard(i, now))
+                .toList();
+        if (outdated.isEmpty()) {
+            return false;
+        }
+        Set<String> notClosed = new HashSet<>();
+        for (PaymentInvoice i : outdated) {
+            if (!removeQuietly(i) && !cashier.issued(i)) {
+                notClosed.add(i.getExternalId());
+            }
+        }
+        requireNothingInFlight(orderId);
+        // The bank may have refused because the page is over anyway: then its status, asked for just now, says so.
+        if (invoices.findByOrderIdOrderByCreatedAtDesc(orderId).stream().anyMatch(i -> notClosed.contains(i.getExternalId())
+                && (PaymentInvoice.CREATED.equals(i.getStatus()) || mayTakeAnotherCard(i, now)))) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
+        }
+        return true;
+    }
+
+    private static boolean mayTakeAnotherCard(PaymentInvoice i, Instant now) {
+        return PaymentInvoice.FAILURE.equals(i.getStatus()) && i.getExpiresAt() != null
+                && i.getExpiresAt().plus(SumChangeGuard.BANK_LAG).isAfter(now);
+    }
+
+    private void requireNothingInFlight(byte[] orderId) {
+        if (hasPaymentInFlight(orderId)) {
+            throw new DomainException.Conflict(PaymentError.PAYMENT_IN_PROGRESS);
+        }
+    }
+
+    /** Its cashier got another token meanwhile, so nobody could follow this page: nobody may pay on it either. */
+    private static void closeUnsaved(Cashiers.Cashier cashier, String invoiceId) {
+        try {
+            cashier.api().remove(invoiceId);
+        } catch (MonobankGateway.MonobankException e) {
+            log.error("monobank invoice {} of cashier {} is not saved and not closed: {}", invoiceId, cashier.id(), e.getMessage());
+        }
+    }
+
     /** monobank asked for the invoice; a refusal is journalled and turns into PAYMENT_FAILED. */
-    private MonobankGateway.CreatedInvoice createInvoice(MonobankGateway.CreateInvoice request, byte[] orderId,
-                                                         ReturnTo returnTo) {
+    private MonobankGateway.CreatedInvoice createInvoice(MonobankGateway mono, MonobankGateway.CreateInvoice request,
+                                                         byte[] orderId, ReturnTo returnTo) {
         long amount = request.amount();
         MonobankGateway.CreatedInvoice created;
         try {
@@ -231,31 +286,22 @@ public class OnlinePaymentService {
         return created;
     }
 
-    /**
-     * Items of a refund, for the return receipt: a full refund returns exactly the lines sold; a
-     * partial one is a single line for the amount.
-     */
-    List<MonobankGateway.BasketItem> refundItems(PaymentInvoice inv, long amount, boolean full) {
-        if (full && inv.getBasketJson() != null) {
-            try {
-                List<MonobankGateway.BasketItem> sold = PaymentBasket.read(inv.getBasketJson());
-                if (!sold.isEmpty()) {
-                    return sold;
-                }
-            } catch (Exception e) {
-                log.warn("invoice {}: unreadable basket_json — refunding as one line", inv.getExternalId());
-            }
-        }
-        String shortId = UuidUtil.toString(inv.getOrderId()).substring(0, 8);
-        return List.of(new MonobankGateway.BasketItem("Повернення за замовлення #" + shortId, 1, amount,
-                "order-" + shortId, taxCodes()));
-    }
-
     // ------------------------------------------------------------------ status
 
     /** Applies a monobank state (webhook body or poll) — see {@link PaymentStatusApplier}. */
     public boolean applyStatus(MonobankInvoiceStatus st) {
         return applier.apply(st);
+    }
+
+    /** The same from a webhook: a merchant speaks only for the invoices of its own cashier. */
+    void applyWebhook(String cashierId, MonobankInvoiceStatus st) {
+        boolean foreign = invoices.findByProviderAndExternalId(PaymentInvoice.PROVIDER_MONOBANK, st.invoiceId())
+                .filter(i -> !cashierId.equals(Cashiers.idOf(i))).isPresent();
+        if (foreign) {
+            log.error("monobank webhook of cashier {} names invoice {} of another one: ignored", cashierId, st.invoiceId());
+            return;
+        }
+        applyStatus(st);
     }
 
     /**
@@ -265,7 +311,7 @@ public class OnlinePaymentService {
      */
     public boolean refresh(PaymentInvoice inv) {
         try {
-            applyStatus(mono.status(inv.getExternalId()));
+            applyStatus(cashiers.of(inv).api().status(inv.getExternalId()));
             return true;
         } catch (MonobankGateway.MonobankException e) {
             log.warn("monobank status {} failed: {}", inv.getExternalId(), e.getMessage());
@@ -282,91 +328,17 @@ public class OnlinePaymentService {
         boolean known = true;
         for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
             if (inv.isOpen() || inv.getRefundPendingUntil() != null) {
-                known &= mono.isEnabled() && refresh(inv);
+                known &= refresh(inv);
             }
         }
         return known;
     }
 
-    // ------------------------------------------------------------------ refund / close
-
-    /**
-     * Admin refund of a paid invoice — {@code amountMinor} null = everything that is left. The
-     * money is booked when monobank confirms it (status poll / webhook via {@link #applyStatus}).
-     */
-    public void refund(byte[] orderId, String invoiceId, Long amountMinor) {
-        String key = OrderOnlinePayments.RETURN_LOCK + UuidUtil.toString(orderId);
-        try (DbLocks.Held ignored = locks.tryLock(key, OrderOnlinePayments.RETURN_LOCK_TTL)
-                .orElseThrow(() -> new DomainException.BadRequest(PaymentError.REFUND_IN_PROGRESS))) {
-            refundHeld(orderId, invoiceId, amountMinor);
-        }
-    }
-
-    /**
-     * {@link #refund} for a caller that holds the order's return lock. The remainder is read here, under that lock, so
-     * two requests cannot both see the same one; the bank's request number is the same for the same refund, so a
-     * repeated request is recognised by the bank instead of paying out twice.
-     */
-    public void refundHeld(byte[] orderId, String invoiceId, Long amountMinor) {
-        PaymentInvoice inv = invoices.findByProviderAndExternalId(PaymentInvoice.PROVIDER_MONOBANK, invoiceId)
-                .filter(i -> java.util.Arrays.equals(i.getOrderId(), orderId))
-                .orElseThrow(() -> new DomainException.BadRequest(PaymentError.INVOICE_NOT_FOUND));
-        if (inv.getAppliedAt() == null) {
-            throw new DomainException.BadRequest(PaymentError.INVOICE_NOT_PAID);
-        }
-        long left = inv.getAmountMinor() - inv.getRefundedMinor();
-        if (amountMinor != null && (amountMinor <= 0 || amountMinor > left)) {
-            throw new DomainException.BadRequest(PaymentError.REFUND_AMOUNT_OUT_OF_RANGE, MoneyFormat.uah(left));
-        }
-        if (left <= 0) {
-            throw new DomainException.BadRequest(PaymentError.ALREADY_REFUNDED);
-        }
-        if (inv.getRefundPendingUntil() != null && inv.getRefundPendingUntil().isAfter(clock.instant())) {
-            // The bank has not confirmed the previous refund yet, so the remainder above is not final.
-            throw new DomainException.BadRequest(PaymentError.MONO_REFUND_PENDING);
-        }
-        String extRef = inv.refundRequestRef(amountMinor == null ? left : amountMinor);
-        try {
-            boolean full = amountMinor == null || amountMinor == left;
-            // A full refund of an untouched invoice returns the sold lines; anything else is one line.
-            boolean asSold = full && inv.getRefundedMinor() == 0;
-            mono.cancel(inv.getExternalId(), extRef, full ? null : amountMinor,
-                    refundItems(inv, full ? left : amountMinor, asSold));
-        } catch (MonobankGateway.MonobankException e) {
-            throw new DomainException.BadRequest(PaymentError.MONO_REFUND_REJECTED, e.getMessage());
-        }
-        tx.executeWithoutResult(s -> invoices.findForUpdate(PaymentInvoice.PROVIDER_MONOBANK, invoiceId)
-                .ifPresent(i -> {
-                    i.awaitRefundUntil(clock.instant().plus(Duration.ofDays(2)));
-                    invoices.save(i);
-                }));
-        refresh(inv);
-    }
-
-    /**
-     * The paid invoice of the order that can take a refund of {@code amountMinor} (newest first),
-     * for the return wizard; a 400 naming what is refundable when none can.
-     */
-    public String refundableInvoice(byte[] orderId, long amountMinor) {
-        List<PaymentInvoice> all = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
-        if (all.stream().anyMatch(i -> i.getRefundPendingUntil() != null && i.getRefundPendingUntil().isAfter(clock.instant()))) {
-            // Not booked as refunded until the bank confirms: a second wizard now could return it twice.
-            throw new DomainException.BadRequest(PaymentError.MONO_REFUND_PENDING);
-        }
-        List<PaymentInvoice> paid = all.stream()
-                .filter(i -> i.getAppliedAt() != null)
-                .toList();
-        long most = paid.stream().mapToLong(i -> i.getAmountMinor() - i.getRefundedMinor()).max().orElse(0);
-        return paid.stream()
-                .filter(i -> i.getAmountMinor() - i.getRefundedMinor() >= amountMinor)
-                .map(PaymentInvoice::getExternalId)
-                .findFirst()
-                .orElseThrow(() -> (most <= 0 ? new DomainException.BadRequest(PaymentError.MONO_NOTHING_TO_REFUND) : new DomainException.BadRequest(PaymentError.MONO_REFUND_LIMIT, MoneyFormat.uah(most))));
-    }
+    // ------------------------------------------------------------------ close
 
     /** Closes the payment pages of an order that will not be paid any more (cancelled). */
     public void closeOpenInvoices(byte[] orderId) {
-        if (!mono.isEnabled()) {
+        if (!isEnabled()) {
             return;
         }
         for (PaymentInvoice inv : invoices.findByOrderIdOrderByCreatedAtDesc(orderId)) {
@@ -376,14 +348,18 @@ public class OnlinePaymentService {
         }
     }
 
-    private void removeQuietly(PaymentInvoice inv) {
+    /** @return whether the bank agreed to close the page */
+    private boolean removeQuietly(PaymentInvoice inv) {
+        boolean closed = true;
         try {
-            mono.remove(inv.getExternalId());
+            cashiers.of(inv).api().remove(inv.getExternalId());
         } catch (MonobankGateway.MonobankException e) {
+            closed = false;
             log.debug("monobank remove {} failed: {}", inv.getExternalId(), e.getMessage());
         }
         // Re-read the real state: if it was paid a second ago, that must still be credited.
         refresh(inv);
+        return closed;
     }
 
     /** Is there a payment the bank is still processing (do not cancel the order under it)? */

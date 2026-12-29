@@ -66,11 +66,20 @@ class ShipmentPreparation {
     }
 
     /**
-     * The waybill that takes the place of {@code p}'s, deleted at NP: a new one, so the cabinet picked for new
-     * waybills makes it. {@code p} itself while that is the same cabinet.
+     * The waybill that takes the place of {@code p}'s, deleted at NP: a new one, so the cabinet of the
+     * order's seller makes it. {@code p} itself while that is the same cabinet.
      */
     Prepared replacement(byte[] orderId, Options o, Prepared p) {
-        return accounts.creating().id().equals(p.cabinet().id()) ? p : prepare(orderId, o, true);
+        byte[] seller = orders.find(orderId).orElseThrow(NpErrors::orderNotFound).sellerId();
+        return accounts.forOrder(seller).id().equals(p.cabinet().id()) ? p : prepare(orderId, o, true);
+    }
+
+    /** One branch is picked for many orders: an order of another seller goes from its own cabinet's default one. */
+    Options ownBranch(byte[] orderId, Options o) {
+        byte[] seller = orders.find(orderId).orElseThrow(NpErrors::orderNotFound).sellerId();
+        NovaPoshtaSenderService.SenderConfig cfg = accounts.forOrder(seller).sender();
+        boolean own = cfg != null && cfg.warehouses().stream().anyMatch(w -> w.ref().equals(o.senderWarehouseRef()));
+        return own || accounts.isMain(seller) ? o : o.fromAnyBranch();
     }
 
     private Prepared prepare(byte[] orderId, Options o, boolean anew) {
@@ -95,7 +104,10 @@ class ShipmentPreparation {
         boolean collect = o.collectCod() == null || o.collectCod();
         long declared = o.declaredMinor() != null && o.declaredMinor() > 0 ? o.declaredMinor() : order.totalMinor();
         OrderShipment active = shipments.findFirstByOrderIdAndActiveTrueOrderByCreatedAtDesc(order.id()).orElse(null);
-        NpAccounts.Cabinet cabinet = active == null || anew ? accounts.creating() : accounts.of(active);
+        NpAccounts.Cabinet cabinet = active == null || anew ? accounts.forOrder(order.sellerId()) : accounts.of(active);
+        if (active == null && accounts.closed(cabinet)) {
+            problems.add("Кабинет Новой почты «" + cabinet.name() + "» закрыт — передайте заказ другому ФОПу");
+        }
         NovaPoshtaSenderService.SenderWarehouse from = senderBranch(cabinet.sender(), o, active, anew, problems);
         if (!cabinet.api().keyConfigured()) {
             problems.add("У кабинета Новой почты «" + cabinet.name() + "» нет рабочего ключа API — «Настройки» → «Доставка»");

@@ -36,6 +36,6 @@ describe("кабинеты НП", () => {
   });
   it("перед переключением называет, что останется у прежнего", () => {
     const text = selectQuestion({ ...base, name: "Второй" }, { ...base, creating: true, inWork: 334, moving: 43 }).lines.join(" ");
-    expect(text).toContain("43 посылки кабинета «Первый»");
+    expect(text).toContain("Уже оформленные заказы и посылки останутся за «Первый»");
   });
 });

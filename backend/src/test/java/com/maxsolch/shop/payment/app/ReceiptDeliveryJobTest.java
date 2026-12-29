@@ -65,7 +65,7 @@ class ReceiptDeliveryJobTest {
 
     @BeforeEach
     void setUp() {
-        job = new ReceiptDeliveryJob(mono, invoices, orders, users, store, receipts, notifications, settings,
+        job = new ReceiptDeliveryJob(OneCashier.of(mono), invoices, orders, users, store, receipts, notifications, settings,
                 new org.springframework.cache.concurrent.ConcurrentMapCacheManager(CacheConfig.RECEIPT_DELIVERY_QUIET),
                 java.time.Clock.systemUTC());
         order = new Order();

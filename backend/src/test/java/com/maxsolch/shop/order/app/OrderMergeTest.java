@@ -17,6 +17,7 @@ import com.maxsolch.shop.platform.error.DomainException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.maxsolch.shop.platform.tx.DomainEvents;
+import com.maxsolch.shop.seller.OneSeller;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -50,7 +51,7 @@ class OrderMergeTest {
         ledger = mock(MoneyLedger.class);
         payments = mock(OrderOnlinePayments.class);
         service = new OrderMerge(orders, ops, mock(DomainEvents.class), ledger, payments,
-                new CashPickupGuard(OrderApp.defaultSettings()), mock(OrderItemJournal.class));
+                new CashPickupGuard(OrderApp.defaultSettings()), mock(OrderItemJournal.class), OneSeller.sellers());
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         // The real recompute: subtotal from the lines, the absolute discount capped at it.
         doAnswer(inv -> {

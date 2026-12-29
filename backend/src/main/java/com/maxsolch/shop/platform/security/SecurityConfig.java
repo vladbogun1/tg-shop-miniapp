@@ -71,7 +71,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/public/ads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/payment-options").permitAll()
                         // monobank webhook: authenticated by its X-Sign ECDSA signature, not a token
-                        .requestMatchers(HttpMethod.POST, "/api/payments/mono/webhook").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments/mono/webhook",
+                                "/api/payments/mono/webhook/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/promo-codes/preview").permitAll()
                         .requestMatchers("/api/np/**").permitAll()
                         // Private attachments: the signed, expiring link in the query string IS the

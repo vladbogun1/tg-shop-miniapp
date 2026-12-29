@@ -10,7 +10,9 @@ import com.maxsolch.shop.delivery.domain.NpTrackingPush;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.infra.NpAccountRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.Sellers;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -25,8 +27,8 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Whose Nova Poshta key and sender to use — the one place that knows. A new waybill, the checkout price and the
- * street search go through {@link #creating()}; everything about an existing waybill through {@link #of}, the cabinet
+ * Whose Nova Poshta key and sender to use — the one place that knows. A new waybill goes through {@link #forOrder}, the
+ * checkout price and the street search through {@link #creating()}; everything about an existing waybill through {@link #of}, the cabinet
  * that made it: NP lets nobody else edit, delete or print it. Read on every call, so a switch works at once.
  */
 @Slf4j
@@ -50,20 +52,62 @@ public class NpAccounts {
     }
 
     private final NpAccountRepository repository;
+    private final Sellers sellers;
     private final NpAccountKeys keys;
     private final NpConnections connections;
     private final ObjectMapper json;
 
-    NpAccounts(NpAccountRepository repository, NpAccountKeys keys, NpConnections connections, ObjectMapper json) {
+    NpAccounts(NpAccountRepository repository, Sellers sellers, NpAccountKeys keys, NpConnections connections, ObjectMapper json) {
         this.repository = repository;
+        this.sellers = sellers;
         this.keys = keys;
         this.connections = connections;
         this.json = json;
     }
 
-    /** The cabinet new waybills are made in. */
+    /** The cabinet of the main seller: new orders are its own, unless they are split between several. */
     public Cabinet creating() {
-        return repository.findByCreatingTrue().map(this::cabinet).orElseThrow(NpErrors::keyMissing);
+        return forOrder(null);
+    }
+
+    /** The cabinet a new waybill of the order is made in: its seller's. */
+    Cabinet forOrder(@Nullable byte[] sellerId) {
+        return byId(UuidUtil.toBytes(sellers.of(sellerId).id()));
+    }
+
+    boolean isCreating(NpAccount a) {
+        return sellers.main().id().equals(UuidUtil.toString(a.getId()));
+    }
+
+    /** The order's seller is the main one: its branches are what the admin picks from. */
+    boolean isMain(@Nullable byte[] sellerId) {
+        return sellers.of(sellerId).main();
+    }
+
+    boolean closed(Cabinet c) {
+        return row(c.rowId()).isClosed();
+    }
+
+    NpAccount row(byte[] id) {
+        return repository.findById(id).orElseThrow(() -> NpErrors.bad("Такого кабинета Новой почты нет"));
+    }
+
+    /** Why the cabinet cannot make new waybills; null = it can. */
+    @Nullable
+    String notReady(byte[] id) {
+        return notReady(row(id));
+    }
+
+    @Nullable
+    String notReady(NpAccount a) {
+        if (a.isClosed()) {
+            return "он закрыт";
+        }
+        if (keys.open(a) == null) {
+            return "нет рабочего ключа API";
+        }
+        SenderConfig sender = sender(a);
+        return sender == null || !sender.complete() ? "не выбраны отделения отправки" : null;
     }
 
     /**
@@ -78,7 +122,7 @@ public class NpAccounts {
     }
 
     Cabinet byId(byte[] id) {
-        return find(id).orElseThrow(() -> NpErrors.bad("Такого кабинета Новой почты нет"));
+        return cabinet(row(id));
     }
 
     Optional<Cabinet> find(byte[] id) {
@@ -98,7 +142,7 @@ public class NpAccounts {
     /** Whose key reads the branch directory: the creating cabinet's, else any that works; null without one. */
     String directoryKey() {
         List<NpAccount> all = new ArrayList<>(repository.findAllByOrderByCreatedAtAsc());
-        all.sort(Comparator.comparing(a -> !Boolean.TRUE.equals(a.getCreating())));
+        all.sort(Comparator.comparing(a -> !isCreating(a)));
         return all.stream().map(keys::open).filter(Objects::nonNull).findFirst().orElse(null);
     }
 

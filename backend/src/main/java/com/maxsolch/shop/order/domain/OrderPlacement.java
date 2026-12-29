@@ -22,6 +22,11 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         source = orderSource == null ? OrderSource.MINIAPP : orderSource;
     }
 
+    /** The legal seller of the order: its cashier takes the money, its cabinet sends the parcel. */
+    public void sellThrough(byte[] seller) {
+        sellerId = seller;
+    }
+
     /**
      * Where the parcel goes: the method and (for Nova Poshta) the service type with the branch / parcel locker or
      * the courier address. The fields of the other kind are cleared, so a courier order keeps no stale branch.

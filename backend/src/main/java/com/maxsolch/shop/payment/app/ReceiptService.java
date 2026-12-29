@@ -48,7 +48,7 @@ public class ReceiptService {
     public record Pdf(byte[] bytes, String fileName) {
     }
 
-    private final MonobankGateway mono;
+    private final Cashiers cashiers;
     private final PaymentInvoiceRepository invoices;
     private final ReceiptSigner signer;
 
@@ -57,9 +57,9 @@ public class ReceiptService {
     private final Cache finalChecks;
     private final Cache failed;
 
-    public ReceiptService(MonobankGateway mono, PaymentInvoiceRepository invoices, ReceiptSigner signer,
+    public ReceiptService(Cashiers cashiers, PaymentInvoiceRepository invoices, ReceiptSigner signer,
                           CacheManager caches) {
-        this.mono = mono;
+        this.cashiers = cashiers;
         this.invoices = invoices;
         this.signer = signer;
         this.open = java.util.Objects.requireNonNull(caches.getCache(CacheConfig.RECEIPT_CHECKS_OPEN));
@@ -89,7 +89,7 @@ public class ReceiptService {
 
     /** Receipts of every paid invoice of the order, oldest payment first. Never throws. */
     public List<ReceiptDto> forOrder(byte[] orderId) {
-        if (!mono.isEnabled()) {
+        if (!cashiers.anyEnabled()) {
             return List.of();
         }
         try {
@@ -146,7 +146,7 @@ public class ReceiptService {
         Checks cached = cached(key);
         if (cached == null) {
             try {
-                cached = new Checks(stripFiles(mono.fiscalChecks(externalId)), true);
+                cached = new Checks(stripFiles(cashiers.of(inv).api().fiscalChecks(externalId)), true);
             } catch (Exception e) {
                 log.warn("fiscal checks of invoice {} failed: {}", externalId, e.getMessage());
                 cached = new Checks(List.of(), false);
@@ -185,7 +185,7 @@ public class ReceiptService {
             return Optional.empty();
         }
         Optional<PaymentInvoice> found = invoices.findById(rowId);
-        if (found.isEmpty() || found.get().getAppliedAt() == null || !mono.isEnabled()) {
+        if (found.isEmpty() || found.get().getAppliedAt() == null || !cashiers.anyEnabled()) {
             return Optional.empty();
         }
         PaymentInvoice inv = found.get();
@@ -193,9 +193,9 @@ public class ReceiptService {
         try {
             byte[] bytes;
             if (kind == ReceiptKind.BANK) {
-                bytes = mono.bankReceipt(inv.getExternalId());
+                bytes = cashiers.of(inv).api().bankReceipt(inv.getExternalId());
             } else {
-                List<MonobankGateway.FiscalCheck> fresh = mono.fiscalChecks(inv.getExternalId());
+                List<MonobankGateway.FiscalCheck> fresh = cashiers.of(inv).api().fiscalChecks(inv.getExternalId());
                 remember(inv, fresh);
                 bytes = fresh.stream()
                         .filter(c -> checkId != null && checkId.equals(c.id()) && c.isDone())

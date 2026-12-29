@@ -2,7 +2,6 @@ package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.order.domain.OrderFixtures;
 import com.maxsolch.shop.journal.app.ActivityLog;
-import com.maxsolch.shop.settings.app.SettingsService;
 import java.time.Clock;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.domain.MonobankGateway;
@@ -13,7 +12,8 @@ import com.maxsolch.shop.payment.infra.PaymentProperties;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderItem;
 import com.maxsolch.shop.order.domain.OrderStatus;
-import com.maxsolch.shop.platform.i18n.Messages;
+import com.maxsolch.shop.platform.jobs.DbLocks;
+import com.maxsolch.shop.platform.jobs.InMemoryLockProvider;
 import com.maxsolch.shop.order.app.OrderLookup;
 import com.maxsolch.shop.platform.error.DomainException;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,25 +50,24 @@ class OnlinePaymentServiceTest {
     @Mock
     OrderLookup orders;
     @Mock
-    Messages messages;
-    @Mock
     TransactionTemplate tx;
     @Mock
     PaymentStatusApplier applier;
 
     PaymentProperties props;
     OnlinePaymentService service;
+    OnlineRefunds refunds;
 
     @BeforeEach
     void setUp() {
         props = new PaymentProperties();
         props.getSite().setBaseUrl("https://chisetup.com.ua");
         props.setWebappBaseUrl("https://app.chisetup.com.ua");
-        service = new OnlinePaymentService(mono, invoices, orders, props, messages, tx, applier,
-                mock(SettingsService.class), mock(ActivityLog.class), Clock.systemUTC(),
-                new com.maxsolch.shop.platform.jobs.DbLocks(new com.maxsolch.shop.platform.jobs.InMemoryLockProvider(), java.time.Clock.systemUTC()));
+        DbLocks locks = new DbLocks(new InMemoryLockProvider(), Clock.systemUTC());
+        service = new OnlinePaymentService(OneCashier.of(mono), invoices, orders, props, applier,
+                mock(ActivityLog.class), Clock.systemUTC(), locks, OneCashier.saving(invoices));
+        refunds = new OnlineRefunds(OneCashier.of(mono), invoices, service, tx, locks, Clock.systemUTC());
         lenient().when(mono.isEnabled()).thenReturn(true);
-        lenient().when(messages.current(anyString())).thenAnswer(inv -> inv.getArgument(0));
     }
 
     // ------------------------------------------------------------------ fixtures
@@ -341,10 +340,10 @@ class OnlinePaymentServiceTest {
         });
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
         try {
-            var first = pool.submit(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L));
+            var first = pool.submit(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L));
             assertThat(atBank.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 
-            assertThatThrownBy(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L))
+            assertThatThrownBy(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L))
                     .isInstanceOf(DomainException.BadRequest.class)
                     .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("REFUND_IN_PROGRESS"));
 
@@ -363,9 +362,9 @@ class OnlinePaymentServiceTest {
         PaymentInvoice inv = paidInvoice(o, 1000_00, 0);
         when(mono.cancel(anyString(), anyString(), any(), any())).thenThrow(new MonobankGateway.MonobankException(400, "no", "no"));
 
-        assertThatThrownBy(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L))
+        assertThatThrownBy(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("MONO_REFUND_REJECTED"));
-        assertThatThrownBy(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L))
+        assertThatThrownBy(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("MONO_REFUND_REJECTED"));
     }
 
@@ -374,9 +373,9 @@ class OnlinePaymentServiceTest {
         Order o = order();
         PaymentInvoice inv = paidInvoice(o, 1000_00, 0);
 
-        service.refund(o.getId(), inv.getExternalId(), 100_00L);
-        service.refund(o.getId(), inv.getExternalId(), 100_00L);
-        service.refund(o.getId(), inv.getExternalId(), 150_00L);
+        refunds.refund(o.getId(), inv.getExternalId(), 100_00L);
+        refunds.refund(o.getId(), inv.getExternalId(), 100_00L);
+        refunds.refund(o.getId(), inv.getExternalId(), 150_00L);
 
         ArgumentCaptor<String> ref = ArgumentCaptor.forClass(String.class);
         verify(mono, org.mockito.Mockito.times(3)).cancel(anyString(), ref.capture(), any(), any());
@@ -390,7 +389,7 @@ class OnlinePaymentServiceTest {
         PaymentInvoice inv = paidInvoice(o, 1000_00, 0);
         inv.awaitRefundUntil(Instant.now().plus(Duration.ofHours(1)));
 
-        assertThatThrownBy(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L))
+        assertThatThrownBy(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("MONO_REFUND_PENDING"));
         verify(mono, never()).cancel(anyString(), anyString(), any(), any());
     }
@@ -400,7 +399,7 @@ class OnlinePaymentServiceTest {
         Order o = order();
         PaymentInvoice inv = paidInvoice(o, 1000_00, 950_00);
 
-        assertThatThrownBy(() -> service.refund(o.getId(), inv.getExternalId(), 100_00L))
+        assertThatThrownBy(() -> refunds.refund(o.getId(), inv.getExternalId(), 100_00L))
                 .satisfies(e -> assertThat(((DomainException) e).errorCode().name()).isEqualTo("REFUND_AMOUNT_OUT_OF_RANGE"));
         verify(mono, never()).cancel(anyString(), anyString(), any(), any());
     }

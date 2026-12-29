@@ -1537,6 +1537,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/cashiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cashier of every seller */
+        get: operations["AdminCashierController_cashiers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask monobank whether the token works and whose it is */
+        post: operations["AdminCashierController_checkCashier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erase the token; needs a fresh 2FA code */
+        post: operations["AdminCashierController_eraseCashierToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/tax-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tax rate codes of the seller's PRRO */
+        put: operations["AdminCashierController_setCashierTaxCodes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cashiers/{sellerId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give the seller its own cashier or replace the token; needs a fresh 2FA code */
+        put: operations["AdminCashierController_setCashierToken"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/schema": {
         parameters: {
             query?: never;
@@ -2896,6 +2981,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/orders/seller-move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over every order of a seller that has no waybill yet */
+        post: operations["AdminOrderSellerController_moveSellerOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/orders/unread-count": {
         parameters: {
             query?: never;
@@ -3387,6 +3489,23 @@ export interface paths {
         put?: never;
         /** The customer sent back the money of a cancelled return */
         post: operations["AdminReturnController_returnDebtPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the order over to another seller; refused once it has a waybill or money in another cashier */
+        post: operations["AdminOrderSellerController_changeOrderSeller"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4299,6 +4418,74 @@ export interface paths {
         /** Up to 5 orders (number, phone, name), products (title, article) and customers (name, @username, phone) for the term; fewer than 2 characters give empty groups */
         get: operations["AdminSearchController_search"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every seller with this year's turnover, limit and what is left */
+        get: operations["AdminSellerController_sellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Names, for the order screen */
+        get: operations["AdminSellerController_sellerOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** FIXED — new orders go to the main seller; TURNOVER — split by share within the limits */
+        put: operations["AdminSellerController_setSellerRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sellers/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Share, this year's limit and income outside the shop */
+        put: operations["AdminSellerController_setSellerPlan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6295,6 +6482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/mono/webhook/{cashierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The same for the cashier of another seller: signed by that merchant's key */
+        post: operations["MonobankWebhookController_cashierWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products": {
         parameters: {
             query?: never;
@@ -7011,6 +7215,8 @@ export interface components {
             /** @enum {string|null} */
             returnStatus: "IN_TRANSIT" | "RECEIVED" | null;
             returns: components["schemas"]["ReturnRecordDto"][];
+            sellerId: string;
+            sellerName: string;
             writeoffs: components["schemas"]["WriteoffDto"][];
         };
         AdminInvoiceDto: {
@@ -7038,6 +7244,7 @@ export interface components {
             /** Format: int64 */
             refundedMinor: number;
             rrn: string | null;
+            sellerName: string;
             /** @enum {string} */
             status: "none" | "created" | "processing" | "hold" | "success" | "failure" | "reversed" | "expired";
             /** Format: date-time */
@@ -8432,6 +8639,31 @@ export interface components {
         };
         CaseSizeRequest: {
             variantId?: string;
+        };
+        CashierCheck: {
+            error: string | null;
+            merchantName: string | null;
+        };
+        CashierEraseRequest: {
+            code: string;
+        };
+        CashierTaxCodesRequest: {
+            taxCodes: string;
+        };
+        CashierTokenRequest: {
+            code: string;
+            token: string;
+        };
+        CashierView: {
+            first: boolean;
+            keyTail: string | null;
+            merchantName: string | null;
+            own: boolean;
+            sellerId: string;
+            sellerName: string;
+            server: boolean;
+            taxCodes: string;
+            working: boolean;
         };
         CatalogBrandDto: {
             id: string;
@@ -10284,6 +10516,15 @@ export interface components {
             /** Format: int64 */
             spentMinor: number;
         };
+        MoveOrdersRequest: {
+            fromSellerId: string;
+            toSellerId: string;
+        };
+        Moved: {
+            /** Format: int32 */
+            moved: number;
+            stayed: string[];
+        };
         MovementDto: {
             adminName: string | null;
             /** Format: int64 */
@@ -10827,6 +11068,9 @@ export interface components {
             lines: components["schemas"]["OrderReviewLine"][];
             orderId: string;
         };
+        OrderSellerRequest: {
+            sellerId: string;
+        };
         OrderSummaryDto: {
             /** Format: int64 */
             amountDueMinor: number;
@@ -10960,6 +11204,14 @@ export interface components {
             /** Format: int64 */
             applyId?: number;
             url: string;
+        };
+        PlanRequest: {
+            /** Format: int64 */
+            limitMinor?: number;
+            /** Format: int64 */
+            otherIncomeMinor?: number;
+            /** Format: int32 */
+            share?: number;
         };
         Point: {
             /** Format: int64 */
@@ -11729,6 +11981,12 @@ export interface components {
             count: number;
             distribution: number[];
         };
+        RuleRequest: {
+            /** Format: int64 */
+            reserveMinor?: number;
+            /** @enum {string} */
+            rule: "FIXED" | "TURNOVER";
+        };
         SameInvoice: {
             /** Format: int64 */
             batchId: number | null;
@@ -11766,6 +12024,41 @@ export interface components {
         };
         SearchTestRequest: {
             query?: string;
+        };
+        SellerOption: {
+            id: string;
+            main: boolean;
+            name: string;
+        };
+        SellerView: {
+            /** Format: int64 */
+            expectedMinor: number;
+            id: string;
+            /** Format: int64 */
+            leftMinor: number | null;
+            /** Format: int64 */
+            limitMinor: number | null;
+            main: boolean;
+            name: string;
+            notReady: string | null;
+            /** Format: int64 */
+            otherIncomeMinor: number;
+            /** Format: int64 */
+            receivedMinor: number;
+            /** Format: int32 */
+            share: number;
+            /** Format: int32 */
+            toShip: number;
+        };
+        SellersResponse: {
+            /** Format: int64 */
+            reserveMinor: number;
+            /** @enum {string} */
+            rule: "FIXED" | "TURNOVER";
+            sellers: components["schemas"]["SellerView"][];
+            turnoverBlocked: string | null;
+            /** Format: int32 */
+            year: number;
         };
         SendMessageRequest: {
             attachmentUrl?: string;
@@ -14977,6 +15270,126 @@ export interface operations {
             };
         };
     };
+    AdminCashierController_cashiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_checkCashier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierCheck"];
+                };
+            };
+        };
+    };
+    AdminCashierController_eraseCashierToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierEraseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_setCashierTaxCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierTaxCodesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
+    AdminCashierController_setCashierToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierView"][];
+                };
+            };
+        };
+    };
     AdminCatalogController_schema: {
         parameters: {
             query?: never;
@@ -17175,6 +17588,30 @@ export interface operations {
             };
         };
     };
+    AdminOrderSellerController_moveSellerOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOrdersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Moved"];
+                };
+            };
+        };
+    };
     AdminOrderController_unreadCount: {
         parameters: {
             query?: never;
@@ -17984,6 +18421,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
+                };
+            };
+        };
+    };
+    AdminOrderSellerController_changeOrderSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSellerRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -19516,6 +19979,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SearchResults"];
+                };
+            };
+        };
+    };
+    AdminSellerController_sellers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
+                };
+            };
+        };
+    };
+    AdminSellerController_sellerOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellerOption"][];
+                };
+            };
+        };
+    };
+    AdminSellerController_setSellerRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
+                };
+            };
+        };
+    };
+    AdminSellerController_setSellerPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellersResponse"];
                 };
             };
         };
@@ -22579,6 +23132,32 @@ export interface operations {
                 "X-Sign"?: string;
             };
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MonobankWebhookController_cashierWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sign"?: string;
+            };
+            path: {
+                cashierId: string;
+            };
             cookie?: never;
         };
         requestBody?: {

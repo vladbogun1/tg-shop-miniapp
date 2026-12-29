@@ -7,6 +7,8 @@ import com.maxsolch.shop.delivery.domain.NpAccount;
 import com.maxsolch.shop.delivery.domain.NpConnections;
 import com.maxsolch.shop.delivery.infra.NpAccountRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.seller.app.SellerAdmin;
+import com.maxsolch.shop.seller.app.Sellers;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -27,6 +29,8 @@ public class NpAccountAdmin {
 
     private final NpAccountRepository repository;
     private final NpAccounts accounts;
+    private final Sellers sellers;
+    private final SellerAdmin plans;
     private final NpAccountKeys keys;
     private final NpAccountUse use;
     private final NovaPoshtaSenderService senders;
@@ -35,11 +39,13 @@ public class NpAccountAdmin {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    NpAccountAdmin(NpAccountRepository repository, NpAccounts accounts, NpAccountKeys keys, NpAccountUse use,
+    NpAccountAdmin(NpAccountRepository repository, NpAccounts accounts, Sellers sellers, SellerAdmin plans, NpAccountKeys keys, NpAccountUse use,
                    NovaPoshtaSenderService senders, NpConnections connections, AdminAuditService audit,
                    TransactionTemplate tx, Clock clock) {
         this.repository = repository;
         this.accounts = accounts;
+        this.sellers = sellers;
+        this.plans = plans;
         this.keys = keys;
         this.use = use;
         this.senders = senders;
@@ -56,7 +62,7 @@ public class NpAccountAdmin {
      * @param serverKey the key is the server's {@code NOVAPOSHTA_API_KEY}
      * @param inWork    parcels that still need this cabinet's key
      * @param moving    of those, not picked up yet; the rest may only come back as a return
-     * @param deletable it never made a waybill
+     * @param deletable it never made a waybill and has no orders
      * @param notReady  why it cannot make new waybills; null = it can
      */
     public record AccountView(String id, String name, KeyState keyState, @Nullable String keyTail, boolean serverKey,
@@ -92,7 +98,10 @@ public class NpAccountAdmin {
         requireNewCounterparty(sender);
         keys.seal(a, key);
         accounts.setSender(a, sender);
-        repository.save(a);
+        tx.executeWithoutResult(t -> {
+            repository.saveAndFlush(a);
+            sellers.register(a.getId(), a.getName());
+        });
         record("NP_ACCOUNT_ADD", a, "добавлен кабинет " + title(a) + ": " + sender.counterpartyName());
         return list();
     }
@@ -101,7 +110,10 @@ public class NpAccountAdmin {
         NpAccount a = account(id);
         String was = a.getName();
         String now = name(name, a);
-        change(a, x -> x.setName(now));
+        change(a, x -> {
+            x.setName(now);
+            sellers.rename(x.getId(), now);
+        });
         record("NP_ACCOUNT_RENAME", a, "кабинет «" + was + "» теперь «" + now + "»");
         return list();
     }
@@ -125,13 +137,13 @@ public class NpAccountAdmin {
         return list();
     }
 
-    /** New waybills, the checkout price and the street search go through this cabinet from now on. */
+    /** New orders, the checkout price and the street search go through this cabinet from now on; placed orders stay. */
     public AccountsResponse select(String id) {
         NpAccount a = account(id);
-        if (Boolean.TRUE.equals(a.getCreating())) {
+        if (accounts.isCreating(a)) {
             return list();
         }
-        String notReady = notReady(a);
+        String notReady = accounts.notReady(a);
         if (notReady != null) {
             throw NpErrors.bad("Кабинет " + title(a) + " не готов создавать ТТН: " + notReady);
         }
@@ -139,16 +151,22 @@ public class NpAccountAdmin {
         if (!check.ok()) {
             throw NpErrors.bad("Новая почта не приняла ключ кабинета " + title(a) + ": " + check.message());
         }
-        String was = repository.findByCreatingTrue().map(NpAccount::getName).orElse("—");
+        String was = accounts.creating().name();
         tx.executeWithoutResult(t -> {
             repository.clearCreating();
             NpAccount now = locked(a);
-            if (notReady(now) != null) {
-                throw NpErrors.bad("Кабинет " + title(a) + " только что изменили: " + notReady(now));
+            if (accounts.notReady(now) != null) {
+                throw NpErrors.bad("Кабинет " + title(a) + " только что изменили: " + accounts.notReady(now));
             }
             repository.setCreating(a.getId());
+            use.keepOrders();
+            sellers.makeMain(a.getId(), a.getName());
+            String why = plans.notReadyAsMain(a.getId());
+            if (why != null) {
+                throw NpErrors.bad(title(a) + " не готов к новым заказам: " + why);
+            }
         });
-        record("NP_ACCOUNT_SELECT", a, "новые ТТН создаёт " + title(a) + " (раньше — «" + was + "»)");
+        record("NP_ACCOUNT_SELECT", a, "новые заказы отправляет " + title(a) + " (раньше — «" + was + "»)");
         return list();
     }
 
@@ -157,6 +175,7 @@ public class NpAccountAdmin {
         NpAccount a = account(id);
         change(a, x -> {
             requireNotCreating(x, "закрыть");
+            use.requireNoOrders(x);
             x.setClosed(true);
         });
         record("NP_ACCOUNT_CLOSE", a, "кабинет " + title(a) + " закрыт");
@@ -177,6 +196,7 @@ public class NpAccountAdmin {
             // Under the row's lock: a waybill about to be made in this cabinet waits for it, or is already noted.
             use.requireIdle(x);
             requireNotCreating(x, "стереть ключ");
+            use.requireNoOrders(x);
             NpAccountKeys.erase(x);
         });
         record("NP_ACCOUNT_KEY_ERASE", a, "ключ кабинета " + title(a) + " стёрт");
@@ -192,8 +212,12 @@ public class NpAccountAdmin {
             if (use.madeAny(now)) {
                 throw NpErrors.bad("В кабинете " + title(a) + " есть ТТН — удалить его нельзя, можно закрыть и стереть ключ");
             }
+            if (use.soldAny(now)) {
+                throw NpErrors.bad("На " + title(a) + " оформлены заказы — удалить его нельзя, можно закрыть и стереть ключ");
+            }
             use.forgetExpired();
             requireNotCreating(now, "удалить");
+            sellers.remove(now.getId());
             repository.delete(now);
         });
         record("NP_ACCOUNT_DELETE", a, "кабинет " + title(a) + " удалён");
@@ -236,20 +260,9 @@ public class NpAccountAdmin {
         KeyState state = opens ? KeyState.SET
                 : NpAccount.KEY_SEALED.equals(a.getKeySource()) ? KeyState.BROKEN : KeyState.MISSING;
         return new AccountView(UuidUtil.toString(a.getId()), a.getName(), state, keys.tail(a),
-                NpAccount.KEY_ENV.equals(a.getKeySource()), Boolean.TRUE.equals(a.getCreating()), a.isClosed(),
+                NpAccount.KEY_ENV.equals(a.getKeySource()), accounts.isCreating(a), a.isClosed(),
                 accounts.sender(a), use.inWork(a), use.moving(a),
-                !Boolean.TRUE.equals(a.getCreating()) && use.unused(a), notReady(a));
-    }
-
-    private String notReady(NpAccount a) {
-        if (a.isClosed()) {
-            return "он закрыт";
-        }
-        if (keys.open(a) == null) {
-            return "нет рабочего ключа API";
-        }
-        SenderConfig sender = accounts.sender(a);
-        return sender == null || !sender.complete() ? "не выбраны отделения отправки" : null;
+                !accounts.isCreating(a) && use.unused(a), accounts.notReady(a));
     }
 
     /** The waybills already made belong to {@code old}; the server's own key may have been replaced in its settings too. */
@@ -269,8 +282,8 @@ public class NpAccountAdmin {
         }
     }
 
-    private static void requireNotCreating(NpAccount a, String what) {
-        if (Boolean.TRUE.equals(a.getCreating())) {
+    private void requireNotCreating(NpAccount a, String what) {
+        if (accounts.isCreating(a)) {
             throw NpErrors.bad("Кабинет " + title(a) + " создаёт новые ТТН — чтобы " + what
                     + ", сначала выберите другой");
         }

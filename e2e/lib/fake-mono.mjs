@@ -83,7 +83,7 @@ function sign(body) {
 
 async function sendWebhook(inv, { signed = true } = {}) {
   const body = JSON.stringify(statusBody(inv));
-  const res = await fetch(`${backendUrl}/api/payments/mono/webhook`, {
+  const res = await fetch(`${backendUrl}${inv.webhookPath}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Sign": signed ? sign(body) : "bm90LWEtc2lnbmF0dXJl" },
     body,
@@ -187,6 +187,8 @@ async function merchantApi(url, body, json) {
       createdDate: now,
       modifiedDate: now,
       paid: false,
+      // The path of the invoice (it names the cashier), on the backend of this run: the host may be the site.
+      webhookPath: body.webHookUrl ? new URL(body.webHookUrl).pathname : "/api/payments/mono/webhook",
       rrn: crypto.randomBytes(6).toString("hex"),
       cancelList: [],
     });
