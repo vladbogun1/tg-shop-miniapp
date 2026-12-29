@@ -74,7 +74,7 @@ function MarginBody({ r }: { r: MarginReport }) {
       {r.stockUnknownUnits > 0 && (
         <Note>
           У {num(r.stockUnknownUnits)} шт. на складе нет себестоимости (старый остаток), поэтому «Склад по себестоимости» занижен. Внесите её в{" "}
-          <Link href="/opening-cost" className="font-semibold text-[var(--accent-hi)] hover:underline">
+          <Link href="/supplies?view=opening" className="font-semibold text-[var(--accent-hi)] hover:underline">
             «Начальной себестоимости»
           </Link>{" "}
           — тогда маржа по ним тоже посчитается.
@@ -91,7 +91,7 @@ function MarginBody({ r }: { r: MarginReport }) {
 
       <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-muted)]">
         <Warehouse className="h-4 w-4 shrink-0 text-[var(--text-faint)]" />
-        <Link href="/opening-cost" className="font-semibold text-[var(--accent-hi)] hover:underline">
+        <Link href="/supplies?view=opening" className="font-semibold text-[var(--accent-hi)] hover:underline">
           Начальная себестоимость
         </Link>
         <span>— старый остаток без цены закупки и выравнивание партий со складом</span>

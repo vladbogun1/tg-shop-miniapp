@@ -56,7 +56,7 @@ function SourceCell({ l }: { l: ShelfLot }) {
         <LotDot lot={l} className="mt-1" />
         <div className="min-w-0">
           {l.kind === "BATCH" && l.batchId != null ? (
-            <Link href={`/preorders/${l.batchId}`} className="font-semibold text-[var(--accent-hi)] hover:underline">
+            <Link href={`/supplies/${l.batchId}`} className="font-semibold text-[var(--accent-hi)] hover:underline">
               {lotName(l)}
             </Link>
           ) : (

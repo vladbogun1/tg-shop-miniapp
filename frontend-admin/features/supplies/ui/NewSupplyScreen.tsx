@@ -1,10 +1,10 @@
 "use client";
 
-/** Начало поставки: скрины заказа или первая строка руками. Дальше — экран самой поставки. */
+/** Начало поставки: скрины заказа, первая строка руками или товар, с которого пришли (`?product=`). Дальше — экран самой поставки. */
 import { ArrowLeft, Keyboard, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useApiMutation } from "@shop/ui/mutation";
 import { toast } from "@shop/ui/toast";
@@ -16,11 +16,35 @@ import { commandKey } from "../lanes";
 import { pictures } from "../model/format";
 import type { NewLine } from "../model/types";
 import { useUploads } from "../queries/uploads";
+import { useUrlValue } from "../queries/use-url-param";
 import { ActionBar } from "./common/ActionBar";
 import { LineForm } from "./documents/LineForm";
+import { ProductStart } from "./documents/ProductStart";
 import { UploadZone } from "./documents/UploadZone";
 
 export function NewSupplyScreen() {
+  return (
+    <Suspense fallback={null}>
+      <Start />
+    </Suspense>
+  );
+}
+
+function Start() {
+  const [productId] = useUrlValue("product");
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Link href="/supplies" className="focusable mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--r-sm)] text-[13px] text-[var(--text-muted)] hover:text-[var(--text)] pointer-coarse:min-h-11">
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Поставки
+      </Link>
+      <PageHeader title="Новая поставка" subtitle={productId ? "Сколько штук этого товара приедет" : "Добавьте все скрины одного заказа, прочитаем и сверим с магазином"} />
+      {productId ? <ProductStart productId={productId} /> : <FromOrder />}
+    </div>
+  );
+}
+
+function FromOrder() {
   const router = useRouter();
   const client = useQueryClient();
   const uploads = useUploads(true);
@@ -51,12 +75,7 @@ export function NewSupplyScreen() {
   const n = uploads.files.length;
   const busy = create.isPending || create.isSuccess;
   return (
-    <div className="mx-auto max-w-3xl">
-      <Link href="/supplies" className="focusable mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--r-sm)] text-[13px] text-[var(--text-muted)] hover:text-[var(--text)] pointer-coarse:min-h-11">
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        Поставки
-      </Link>
-      <PageHeader title="Новая поставка" subtitle="Добавьте все скрины одного заказа, прочитаем и сверим с магазином" />
+    <>
       {byHand ? <ByHand busy={busy} onSubmit={(firstLine) => send({ firstLine })} /> : <UploadZone uploads={uploads} />}
       <button type="button" onClick={() => setByHand(!byHand)} className="focusable mt-3 inline-flex min-h-11 items-center gap-2 rounded-[var(--r-sm)] text-[14px] font-medium text-[var(--accent-hi)]">
         {byHand ? <ScanLine className="h-4 w-4" aria-hidden /> : <Keyboard className="h-4 w-4" aria-hidden />}
@@ -71,7 +90,7 @@ export function NewSupplyScreen() {
           onAction={() => send({ fileIds: uploads.files.map((f) => f.id) })}
         />
       )}
-    </div>
+    </>
   );
 }
 

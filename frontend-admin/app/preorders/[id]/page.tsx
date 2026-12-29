@@ -1,7 +1,7 @@
 "use client";
 
-import { BatchScreen } from "@/features/supply";
+import { FormerSupply } from "@/features/supplies";
 
-export default function BatchPage() {
-  return <BatchScreen />;
+export default function FormerBatchPage() {
+  return <FormerSupply kind="batchId" />;
 }

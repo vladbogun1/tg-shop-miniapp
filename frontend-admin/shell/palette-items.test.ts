@@ -8,7 +8,7 @@ const BEFORE_B: [string, string][] = [
   ["/dispatch", "/dispatch"],
   ["/support", "/support"],
   ["/products", "/products"],
-  ["/preorders", "/preorders"],
+  ["/preorders", "/supplies"],
   ["/cards", "/cards"],
   ["/ai-tasks", "/ai-tasks"],
   ["/categories", "/categories"],

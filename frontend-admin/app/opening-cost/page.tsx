@@ -1,7 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { OpeningCostScreen } from "@/features/supply";
-
+/** «Начальная себестоимость» стала видом «Поставок»: старые остатки без закупки. */
 export default function OpeningCostPage() {
-  return <OpeningCostScreen />;
+  redirect("/supplies?view=opening");
 }

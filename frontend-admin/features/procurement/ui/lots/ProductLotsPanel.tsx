@@ -52,7 +52,7 @@ function LotRow({ l, priceMinor, onPriceOld }: { l: ShelfLot; priceMinor: number
           <div className="min-w-0">
             <div className="break-words text-[13.5px] font-semibold text-[var(--ink)]">
               {l.kind === "BATCH" && l.batchId != null ? (
-                <Link href={`/preorders/${l.batchId}`} className="text-[var(--accent-hi)] hover:underline">
+                <Link href={`/supplies/${l.batchId}`} className="text-[var(--accent-hi)] hover:underline">
                   {lotName(l)}
                 </Link>
               ) : (

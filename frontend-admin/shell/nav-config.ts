@@ -88,7 +88,7 @@ export const SECTIONS: NavSection[] = [
           { href: "/brands", label: "Бренды", icon: BadgeCheck },
         ],
       },
-      { href: "/preorders", label: "Поставки", icon: PackagePlus },
+      { href: "/supplies", label: "Поставки", icon: PackagePlus },
       {
         href: "/cards",
         label: "Карточки",
@@ -189,8 +189,8 @@ const TITLE: Record<string, string> = {
   "/broadcasts": "Рассылки",
   "/ads": "Реклама",
   "/products": "Товары",
-  "/preorders": "Поставки",
-  "/opening-cost": "Начальная себестоимость",
+  "/supplies": "Поставки",
+  "/supplies/new": "Новая поставка",
   "/reviews": "Отзывы",
   "/categories": "Категории",
   "/brands": "Бренды",
@@ -216,6 +216,7 @@ const TITLE_BY_PREFIX: [string, string][] = [
   ["/cards/ai-review/", "Проверка ИИ"],
   ["/orders/", "Заказ"],
   ["/ads/", "Реклама"],
+  ["/supplies/", "Поставка"],
   ["/preorders/", "Поставка"],
   ["/settings/", "Настройки"],
 ];
@@ -234,10 +235,11 @@ const ALL_ITEMS: NavItem[] = SECTIONS.flatMap((s) => s.items);
 
 /**
  * Страницы без своего пункта меню подсвечивают пункт, из которого в них приходят: вкладки — свой
- * пункт («Категории» → «Товары»), начальная себестоимость — «Метрики».
+ * пункт («Категории» → «Товары»).
  */
 const NAV_PARENT: Record<string, string> = {
-  "/opening-cost": "/metrics",
+  // Прежний адрес партии или черновика, пока ищется его поставка.
+  "/preorders": "/supplies",
   // Старые адреса, переехавшие в настройки (там редирект на /settings/payment и /settings/admins).
   "/payment": "/settings",
   "/admins": "/settings",

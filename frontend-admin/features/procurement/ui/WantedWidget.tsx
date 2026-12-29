@@ -26,7 +26,7 @@ interface Top {
   stock: number;
 }
 
-const DEMAND_HREF = "/preorders?tab=demand";
+const DEMAND_HREF = "/supplies?view=demand";
 
 function topWanted(rows: Demand[] | undefined): { top: Top[]; products: number } {
   const by = new Map<string, Demand[]>();

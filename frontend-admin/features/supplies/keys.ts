@@ -7,6 +7,8 @@ const SUPPLIES = ["supplies"] as const;
 /** Ключи кэша нового раздела «Поставки». */
 export const supplyKeys = {
   root: () => SUPPLIES,
+  /** Поставка, в которую ведёт адрес прежнего экрана. */
+  former: (kind: "draftId" | "batchId", id: string) => [...SUPPLIES, "former", kind, id] as const,
   lists: () => [...SUPPLIES, "list"] as const,
   list: (filter: { q: string; group: SupplyGroup; supplier: number | null }) => [...SUPPLIES, "list", filter] as const,
   one: (id: string) => [...SUPPLIES, "one", id] as const,

@@ -27,7 +27,7 @@ export function WaitersModal({ open, onClose, productId, title }: { open: boolea
             icon={<Factory className="h-4 w-4" />}
             onClick={() => {
               onClose();
-              router.push(`/preorders?newProduct=${encodeURIComponent(productId)}`);
+              router.push(`/supplies/new?product=${encodeURIComponent(productId)}`);
             }}
           >
             Заказать у завода

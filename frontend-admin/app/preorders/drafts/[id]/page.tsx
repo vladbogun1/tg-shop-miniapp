@@ -1,7 +1,7 @@
 "use client";
 
-import { DraftScreen } from "@/features/supply";
+import { FormerSupply } from "@/features/supplies";
 
-export default function SupplyDraftPage() {
-  return <DraftScreen />;
+export default function FormerDraftPage() {
+  return <FormerSupply kind="draftId" />;
 }
