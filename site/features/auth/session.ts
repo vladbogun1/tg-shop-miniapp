@@ -82,6 +82,13 @@ export function displayName(user: AuthUser | null): string | null {
   return full || (user.username ? `@${user.username.replace(/^@/, "")}` : null);
 }
 
+/** The account as the customer can tell it from another one: "Влад Богун (@vlad)". */
+export function accountName(user: AuthUser | null): string | null {
+  const name = displayName(user);
+  const nick = user?.username ? `@${user.username.replace(/^@/, "")}` : null;
+  return name && nick && name !== nick ? `${name} (${nick})` : name;
+}
+
 /**
  * Two letters for the header account button, from the Telegram profile: first letters of the first
  * and last name ("Влад Богун" → "ВБ"); otherwise the first two letters of the first name or of the

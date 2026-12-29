@@ -12,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { stripLocale } from "@/i18n";
 import { useI18n } from "@/i18n/context";
+import { addGuestOrderPath } from "@/lib/order-paths";
 import { displayName, rememberedUser, useLogout, useSession } from "@/features/auth";
 import { LifeBuoy } from "lucide-react";
 import { useSupportConfig, useSupportUnread } from "@/features/support/view/queries";
@@ -48,7 +49,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   }
 
   const items = [
-    { href: "/account", label: t("account.orders"), icon: Package, active: path === "/account" || path.startsWith("/account/orders") },
+    { href: "/account", label: t("account.orders"), icon: Package, active: path === "/account" || path === addGuestOrderPath || path.startsWith("/account/orders") },
     { href: "/account/reviews", label: t("account.reviews"), icon: MessageSquareText, active: path === "/account/reviews" },
     { href: "/account/waitlist", label: t("preorder.account.title"), icon: Bell, active: path === "/account/waitlist" },
     ...(supportEnabled ? [{ href: "/account/support", label: t("support.nav"), icon: LifeBuoy, active: path.startsWith("/account/support") }] : []),

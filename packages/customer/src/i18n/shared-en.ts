@@ -254,6 +254,7 @@ export const sharedEn: SharedDictionary = {
   "case.sealedTitle": "🎁 Your order comes with a gift case",
   "case.sealedText": "Open it — a device goes into your order for free, a discount comes as a promo code",
   "case.openShort": "Open",
+  "account.addGuestOrder": "Ordered without signing in? Add the order",
   "case.waiting": "🎁 Case waiting",
   "case.waitingPay": "🎁 Case after payment",
   "case.fromCase": "{rarity} · from the case",

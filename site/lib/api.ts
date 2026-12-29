@@ -18,6 +18,7 @@ import { type CreateOrderRequest, createCheckoutApi } from "@shop/customer/check
 import { type GuestContact, type GuestOffer } from "@shop/core/types";
 import { createGiftApi } from "@shop/customer/gift/api";
 import { createReviewApi } from "@shop/customer/review/api";
+import { createGuestClaimApi } from "@shop/customer/order/claim-api";
 import { createOrderApi, noAuthRetry, type OrderApi } from "@shop/customer/order/api";
 import { getActiveLocale, getActiveTag } from "@shop/core/i18n";
 import { type PublicCategory, type PublicProductPage, type StorefrontProduct, type WebLoginStart, type WebLoginStatus, type WebSession } from "@shop/core/site";
@@ -140,6 +141,8 @@ export const guestApi = {
   contact: (id: string) => http.get<GuestContact>(`${GUEST_ORDERS}/${id}/contact`),
   correctEmail: (id: string, email: string) => http.put<GuestContact>(`${GUEST_ORDERS}/${id}/email`, { email }),
   sendLetter: (id: string) => http.post<GuestContact>(`${GUEST_ORDERS}/${id}/letter`),
+  /** Moves the order to the signed-in account; only in the browser it was placed in (otherwise GUEST_CODE_REQUIRED). */
+  addToAccount: (id: string) => authed(() => http.post<void>(`${GUEST_ORDERS}/${id}/claim`)),
   /** The order screen's calls for this one order (the upload address carries its id). */
   order: (id: string): OrderApi =>
     createOrderApi(http, noAuthRetry, { returnTo: "SITE", paths: { orders: GUEST_ORDERS, uploads: `${GUEST_ORDERS}/${id}/uploads` } }),
@@ -186,6 +189,8 @@ export const api = {
   gift: createGiftApi(http, authed),
   /** Список и заказ — для кабинета и подстановки в оформление; экран заказа ходит через lib/order-access. */
   orders: () => orderApi.list(),
+  /** Orders placed without signing in → to the account, by a code to their e-mail. */
+  guestClaim: createGuestClaimApi(http, authed),
   order: (id: string) => orderApi.get(id),
 
   /** Отзывы и бонус-коды (V44): лента, ожидающие строки, мои отзывы, отправка (@shop/customer/review). */

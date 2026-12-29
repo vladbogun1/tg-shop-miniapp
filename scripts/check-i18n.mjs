@@ -74,7 +74,7 @@ function ownKeys(file, varName) {
 
 const shared = {};
 // Словари своих экранов (packages/customer/src/i18n/<file>-xx.ts, экспорт <var>Xx): подключаются хуками приложений поверх t.
-const SCOPED = { "страница заказа": ["order-delivery", "orderDelivery"], оформление: ["checkout-delivery", "checkoutDelivery"], "отзывы на заказ": ["review-deck", "reviewDeck"], "заказ без входа": ["guest-order", "guestOrder"] };
+const SCOPED = { "страница заказа": ["order-delivery", "orderDelivery"], оформление: ["checkout-delivery", "checkoutDelivery"], "отзывы на заказ": ["review-deck", "reviewDeck"], "заказ без входа": ["guest-order", "guestOrder"], "добавить заказ без входа": ["guest-claim", "guestClaim"] };
 const scoped = Object.fromEntries(Object.keys(SCOPED).map((n) => [n, {}]));
 const own = {};
 const dicts = {};

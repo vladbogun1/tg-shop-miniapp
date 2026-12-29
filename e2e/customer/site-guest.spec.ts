@@ -2,32 +2,16 @@
  * Website, a customer without Telegram: orders with an e-mail and a prepayment, pays (fake monobank), gets the letters
  * (fake mail server) and opens the order from a letter in another browser with the last digits of the phone.
  */
-import { request } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
-import { API_URL, SITE_URL } from "../env.js";
-import { login } from "../global-setup.js";
+import { SITE_URL } from "../env.js";
 import { insertOrder, newBuyerId } from "../lib/customer.js";
 import { query } from "../lib/db.js";
 import { letterTo } from "../lib/mailbox.js";
 import { FakeMono } from "../lib/mono.js";
+import { guestCheckout } from "./guest-helpers.js";
 import { addToCartFromProduct, fillCheckoutContactsAndBranch } from "./site-helpers.js";
 
 test.use({ baseURL: SITE_URL });
-
-/** The switch is on only here: the other specs pin the checkout that asks a visitor to sign in. */
-async function guestCheckout(on: boolean): Promise<void> {
-  const ctx = await request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${await login()}` } });
-  try {
-    if (on) {
-      const mail = await ctx.put("/api/admin/mail", { data: { address: "shop@example.test", password: "abcd efgh ijkl mnop" } });
-      expect(mail.status(), await mail.text()).toBe(200);
-    }
-    const saved = await ctx.put("/api/admin/settings", { data: { values: { "checkout.guestEnabled": on } } });
-    expect(saved.status(), await saved.text()).toBe(200);
-  } finally {
-    await ctx.dispose();
-  }
-}
 
 test.beforeAll(() => guestCheckout(true));
 test.afterAll(() => guestCheckout(false));
