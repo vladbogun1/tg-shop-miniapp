@@ -35,7 +35,7 @@ export function LeftSide({ pair, actions }: { pair: Pair; actions: PairActions }
       </button>
       <div className={cn(LEFT, "row-start-2 flex flex-col gap-2")}>
         {place && (
-          <button type="button" disabled={!view.finance} aria-label="Открыть скрин" onClick={() => actions.onOriginal(pair)} className="focusable block w-full rounded-[var(--r-md)]">
+          <button type="button" disabled={!view.finance} aria-label="Открыть скрин" onClick={() => actions.onOriginal(pair)} className="focusable flex w-full items-center rounded-[var(--r-md)] pointer-coarse:min-h-11">
             <OriginalCrop view={view} place={place} />
           </button>
         )}
