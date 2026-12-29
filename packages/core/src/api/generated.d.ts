@@ -5382,6 +5382,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/preorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open or close pre-orders; the people already waiting stay */
+        post: operations["AdminSupplyPreorderController_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/preorder/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which goods customers could order and what is in the way */
+        post: operations["AdminSupplyPreorderController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people waiting for the goods of a supply or of one line, in the order they came */
+        get: operations["AdminSupplyQueueController_waiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/supplies/{id}/queue/{place}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a person off the queue: they are told, the units kept for them go to the next one */
+        post: operations["AdminSupplyQueueController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/reading": {
         parameters: {
             query?: never;
@@ -13790,6 +13858,39 @@ export interface components {
             /** Format: int32 */
             waiting: number;
         };
+        SupplyPreorderChoice: {
+            terms?: components["schemas"]["SupplyPreorderTerms"];
+            token?: string;
+        };
+        SupplyPreorderPreview: {
+            /** Format: date-time */
+            expires: string;
+            next: components["schemas"]["SupplyPreorderTerms"];
+            now: components["schemas"]["SupplyPreorderTerms"];
+            /** Format: int32 */
+            people: number;
+            refused: ("NO_TERM" | "NOTHING_SHOWN")[];
+            rows: components["schemas"]["SupplyPreorderRow"][];
+            token: string;
+        };
+        SupplyPreorderRow: {
+            goods: string;
+            /** Format: int32 */
+            people: number;
+            picture: string;
+            shown: boolean;
+            title: string;
+            /** Format: int32 */
+            units: number;
+            variant: string;
+        };
+        SupplyPreorderTerms: {
+            /** @enum {string} */
+            distribution: "QUEUE_HOLD" | "ALL_AT_ONCE";
+            enabled: boolean;
+            /** Format: int32 */
+            holdHours: number;
+        };
         SupplyPrice: {
             /** Format: int64 */
             discountMinor: number;
@@ -13846,6 +13947,9 @@ export interface components {
             qty: number;
             title: string;
             variant: string;
+        };
+        SupplyQueueRemoval: {
+            reason?: string;
         };
         SupplyReadState: {
             active: boolean;
@@ -14130,6 +14234,7 @@ export interface components {
             owner: string;
             /** @enum {string} */
             phase: "READING" | "REVIEW" | "FIXED" | "PARTIAL" | "RECEIVED" | "CANCELLED" | "MERGED";
+            preorder: components["schemas"]["SupplyPreorderTerms"];
             questions: components["schemas"]["SupplyAsk"][];
             rates: {
                 [key: string]: string;
@@ -23189,6 +23294,115 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplyRegrouped"];
+                };
+            };
+        };
+    };
+    AdminSupplyPreorderController_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPreorderChoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSupplyPreorderController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyPreorderTerms"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyPreorderPreview"];
+                };
+            };
+        };
+    };
+    AdminSupplyQueueController_waiting: {
+        parameters: {
+            query?: {
+                lineId?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriberDto"][];
+                };
+            };
+        };
+    };
+    AdminSupplyQueueController_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+                place: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyQueueRemoval"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
                 };
             };
         };

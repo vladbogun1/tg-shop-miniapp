@@ -1,20 +1,22 @@
 package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.platform.time.ShopZone;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
+import com.maxsolch.shop.preorder.domain.PreorderNotice;
+import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.translation.app.BotTexts;
-import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.preorder.app.PreorderDtos.MyPreorderDto;
 import com.maxsolch.shop.notification.app.CustomerBot;
-import lombok.extern.slf4j.Slf4j;
+import com.maxsolch.shop.notification.app.NoticeWriter;
+import com.maxsolch.shop.notification.domain.Notice;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import com.maxsolch.shop.platform.tx.OnCommitted;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -23,14 +25,12 @@ import java.util.Locale;
 import static com.maxsolch.shop.platform.util.Texts.escHtml;
 
 /**
- * The bot messages of the pre-order queue (stage 4 of docs/PREORDERS-PLAN.md): after commit only, so
- * nobody hears about a hold that was rolled back, and best-effort — a Telegram failure is journaled
- * («Бот и сайт») and never undoes the queue change. Texts are {@code bot.preorder.*} in the customer's
+ * The words of the pre-order queue's bot messages ({@link PreorderNotices} decides who is told what, the outbox
+ * delivers). They are written when the message goes out, from the place as it is then. Texts are {@code bot.preorder.*} in the customer's
  * language (i18n/messages_*.properties, like the other bot phrases).
  */
-@Slf4j
 @Component
-public class PreorderNotifier {
+public class PreorderNotifier implements NoticeWriter {
 
     private static final DateTimeFormatter HOLD = DateTimeFormatter.ofPattern("HH:mm, dd.MM");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -39,115 +39,102 @@ public class PreorderNotifier {
     private final PreorderQueueReader queue;
     private final CustomerBot customer;
     private final BotTexts texts;
+    private final ObjectMapper json;
+    private final Clock clock;
     private final java.time.ZoneId zone;
 
-    public PreorderNotifier(PreorderQueueReader queue, CustomerBot customer, BotTexts texts, ShopZone shopZone) {
+    public PreorderNotifier(PreorderQueueReader queue, CustomerBot customer, BotTexts texts, ObjectMapper json,
+                            Clock clock, ShopZone shopZone) {
         this.queue = queue;
         this.customer = customer;
         this.texts = texts;
+        this.json = json;
+        this.clock = clock;
         this.zone = shopZone.zone();
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onSubscribed(PreorderEvents.Subscribed e) {
-        send("PREORDER_SUBSCRIBED", e.subscriptionId(), (d, l) -> {
-            MyPreorderDto p = d.place();
-            String text = p.eta() == null
-                    ? texts.get(l, "bot.preorder.subscribedNotify", title(p))
-                    : texts.get(l, "bot.preorder.subscribed", title(p), p.position() == null ? 1 : p.position(),
-                            p.qty(), eta(p.eta(), l));
-            return new Msg(text, mineButton(l));
-        });
+    @Override
+    public boolean writes(String kind) {
+        return PreorderNotice.Kind.known(kind);
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onHoldGranted(PreorderEvents.HoldGranted e) {
-        send("PREORDER_HOLD", e.subscriptionId(), (d, l) -> {
-            MyPreorderDto p = d.place();
-            String text = texts.get(l, "bot.preorder.held", title(p), p.heldQty(), at(p.holdUntil(), HOLD),
-                    MoneyFormat.amount(d.priceMinor()));
-            if (p.heldQty() < p.qty()) {
-                text += texts.get(l, "bot.preorder.heldPartial", p.qty() - p.heldQty());
-            }
-            return new Msg(text, buyButton(p, l));
-        });
+    @Override
+    public CustomerBot.Dm write(Notice notice, Locale locale) {
+        PreorderNotice said = facts(notice);
+        PreorderNotice.Kind kind = PreorderNotice.Kind.of(notice.kind());
+        return queue.describe(said.place(), locale)
+                .filter(d -> stillTrue(kind, said, d.place()))
+                .map(d -> text(kind, said, d, locale))
+                .orElse(null);
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onArrived(PreorderEvents.ArrivedNotice e) {
-        send("PREORDER_ARRIVED", e.subscriptionId(),
-                (d, l) -> new Msg(texts.get(l, "bot.preorder.arrived", title(d.place())), buyButton(d.place(), l)));
+    /** The place may have changed since: a unit bought, a hold over or taken back is not announced any more. */
+    private boolean stillTrue(PreorderNotice.Kind kind, PreorderNotice said, MyPreorderDto now) {
+        Status status = Status.valueOf(now.status());
+        return switch (kind) {
+            case SUBSCRIBED -> status.live();
+            case HOLD, HOLD_ENDING -> status == Status.HELD && sameHold(said.holdUntil(), now.holdUntil());
+            case ARRIVED -> status == Status.NOTIFIED && sameHold(said.holdUntil(), now.holdUntil());
+            case STILL_WAITING, BATCH_CANCELLED -> status == Status.WAITING;
+            case HOLD_EXPIRED -> status == Status.EXPIRED;
+            case CLOSED -> status == Status.CANCELLED;
+        };
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onHoldEnding(PreorderEvents.HoldEnding e) {
-        send("PREORDER_HOLD_ENDING", e.subscriptionId(), (d, l) -> new Msg(
-                texts.get(l, "bot.preorder.ending", title(d.place()), at(d.place().holdUntil(), TIME)),
-                buyButton(d.place(), l)));
+    /** The database rounds the moment, so equality is within a second. */
+    private boolean sameHold(Instant said, Instant now) {
+        if (said == null || now == null) {
+            return said == now;
+        }
+        return Duration.between(said, now).abs().compareTo(Duration.ofSeconds(1)) < 0 && now.isAfter(clock.instant());
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onHoldExpired(PreorderEvents.HoldExpired e) {
-        send("PREORDER_HOLD_EXPIRED", e.subscriptionId(),
-                (d, l) -> new Msg(texts.get(l, "bot.preorder.expired", title(d.place())), mineButton(l)));
+    private CustomerBot.Dm text(PreorderNotice.Kind kind, PreorderNotice said, PreorderQueueReader.Described d, Locale l) {
+        MyPreorderDto p = d.place();
+        return switch (kind) {
+            case SUBSCRIBED -> new CustomerBot.Dm(subscribed(p, l), mineButton(l));
+            case HOLD -> new CustomerBot.Dm(held(d, l), buyButton(p, l));
+            case ARRIVED -> new CustomerBot.Dm(texts.get(l, "bot.preorder.arrived", title(p)), buyButton(p, l));
+            case HOLD_ENDING -> new CustomerBot.Dm(
+                    texts.get(l, "bot.preorder.ending", title(p), at(p.holdUntil(), TIME)), buyButton(p, l));
+            case HOLD_EXPIRED -> new CustomerBot.Dm(texts.get(l, "bot.preorder.expired", title(p)), mineButton(l));
+            case STILL_WAITING -> new CustomerBot.Dm(
+                    texts.get(l, "bot.preorder.stillWaiting", title(p), said.position()), mineButton(l));
+            case CLOSED -> new CustomerBot.Dm(texts.get(l, closedKey(said.reason()), title(p)), mineButton(l));
+            case BATCH_CANCELLED -> new CustomerBot.Dm(
+                    texts.get(l, "bot.preorder.batchCancelledKept", title(p)), mineButton(l));
+        };
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onStillWaiting(PreorderEvents.StillWaiting e) {
-        send("PREORDER_STILL_WAITING", e.subscriptionId(), (d, l) -> new Msg(
-                texts.get(l, "bot.preorder.stillWaiting", title(d.place()), e.position()), mineButton(l)));
+    private String subscribed(MyPreorderDto p, Locale l) {
+        return p.eta() == null
+                ? texts.get(l, "bot.preorder.subscribedNotify", title(p))
+                : texts.get(l, "bot.preorder.subscribed", title(p), p.position() == null ? 1 : p.position(),
+                        p.qty(), eta(p.eta(), l));
     }
 
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onClosed(PreorderEvents.Closed e) {
-        String key = switch (e.reason() == null ? "" : e.reason()) {
+    private String held(PreorderQueueReader.Described d, Locale l) {
+        MyPreorderDto p = d.place();
+        String text = texts.get(l, "bot.preorder.held", title(p), p.heldQty(), at(p.holdUntil(), HOLD),
+                MoneyFormat.amount(d.priceMinor()));
+        return p.heldQty() < p.qty() ? text + texts.get(l, "bot.preorder.heldPartial", p.qty() - p.heldQty()) : text;
+    }
+
+    private static String closedKey(String reason) {
+        return switch (reason == null ? "" : reason) {
             case "BATCH_CANCELLED" -> "bot.preorder.batchCancelled";
             case "PRODUCT_GONE" -> "bot.preorder.productGone";
             default -> "bot.preorder.removed";
         };
-        send("PREORDER_CLOSED", e.subscriptionId(),
-                (d, l) -> new Msg(texts.get(l, key, title(d.place())), mineButton(l)));
-    }
-
-    @OnCommitted
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void onBatchCancelledKept(PreorderEvents.BatchCancelledKept e) {
-        send("PREORDER_BATCH_CANCELLED", e.subscriptionId(), (d, l) -> new Msg(
-                texts.get(l, "bot.preorder.batchCancelledKept", title(d.place())), mineButton(l)));
     }
 
     // ----- helpers -----
 
-    private record Msg(String text, InlineKeyboardMarkup buttons) {
-    }
-
-    private interface Builder {
-        Msg build(PreorderQueueReader.Described d, Locale locale);
-    }
-
-    private void send(String type, long subscriptionId, Builder builder) {
-        if (!customer.enabled()) {
-            return;
-        }
+    private PreorderNotice facts(Notice notice) {
         try {
-            Long userId = queue.ownerOf(subscriptionId);
-            customer.sendTo(type + " not delivered for place " + subscriptionId, userId,
-                    ActivityLog.Entry.bot(type).toCustomer(userId),
-                    locale -> queue.describe(subscriptionId, locale)
-                            .map(d -> {
-                                Msg m = builder.build(d, locale);
-                                return new CustomerBot.Dm(m.text(), m.buttons());
-                            })
-                            .orElse(null));
-        } catch (RuntimeException ex) {
-            log.warn("{} failed for place {}: {}", type, subscriptionId, ex.toString());
+            return json.readValue(notice.payload(), PreorderNotice.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("outbox message " + notice.id(), e);
         }
     }
 

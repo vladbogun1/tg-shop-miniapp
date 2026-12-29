@@ -23,6 +23,12 @@ public interface SupplyRepository extends JpaRepository<Supply, Long> {
             + "and json_extract(details, '$.cards.busy') = true order by id", nativeQuery = true)
     java.util.List<Long> withBusyCards();
 
+    /** Whatever may wait for people: not received yet, or with something left of it: things put aside, a bill that has not come. */
+    @Query(value = "select s.* from supplies s where s.deleted_at is null and (s.phase in ('REVIEW', 'FIXED', 'PARTIAL') "
+            + "or s.phase = 'RECEIVED' and (s.freight_state = 'WAITING' and not s.freight_closed or exists (select 1 from supply_boxes b "
+            + "where b.supply_id = s.id and b.state = 'POSTED' and json_length(b.discrepancies, '$.items') > 0))) order by s.id desc", nativeQuery = true)
+    java.util.List<Supply> unfinished();
+
     /** The supply these very files were already uploaded to; a deleted, cancelled or merged one does not count. */
     @Query("select s from Supply s where s.inputHash = :hash and s.deletedAt is null and s.phase not in "
             + "(com.maxsolch.shop.procurement.domain.Supply.Phase.CANCELLED, com.maxsolch.shop.procurement.domain.Supply.Phase.MERGED)")

@@ -21019,6 +21019,126 @@
         ],
         "type" : "object"
       },
+      "SupplyPreorderChoice" : {
+        "properties" : {
+          "terms" : {
+            "$ref" : "#/components/schemas/SupplyPreorderTerms"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplyPreorderPreview" : {
+        "properties" : {
+          "expires" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/SupplyPreorderTerms"
+          },
+          "now" : {
+            "$ref" : "#/components/schemas/SupplyPreorderTerms"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "refused" : {
+            "items" : {
+              "enum" : [
+                "NO_TERM",
+                "NOTHING_SHOWN"
+              ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyPreorderRow"
+            },
+            "type" : "array"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "expires",
+          "next",
+          "now",
+          "people",
+          "refused",
+          "rows",
+          "token"
+        ],
+        "type" : "object"
+      },
+      "SupplyPreorderRow" : {
+        "properties" : {
+          "goods" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "picture" : {
+            "type" : "string"
+          },
+          "shown" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "goods",
+          "people",
+          "picture",
+          "shown",
+          "title",
+          "units",
+          "variant"
+        ],
+        "type" : "object"
+      },
+      "SupplyPreorderTerms" : {
+        "properties" : {
+          "distribution" : {
+            "enum" : [
+              "QUEUE_HOLD",
+              "ALL_AT_ONCE"
+            ],
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "holdHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "distribution",
+          "enabled",
+          "holdHours"
+        ],
+        "type" : "object"
+      },
       "SupplyPrice" : {
         "properties" : {
           "discountMinor" : {
@@ -21205,6 +21325,14 @@
           "title",
           "variant"
         ],
+        "type" : "object"
+      },
+      "SupplyQueueRemoval" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SupplyReadState" : {
@@ -22195,6 +22323,9 @@
             ],
             "type" : "string"
           },
+          "preorder" : {
+            "$ref" : "#/components/schemas/SupplyPreorderTerms"
+          },
           "questions" : {
             "items" : {
               "$ref" : "#/components/schemas/SupplyAsk"
@@ -22255,6 +22386,7 @@
           "orders",
           "owner",
           "phase",
+          "preorder",
           "questions",
           "rates",
           "readRev",
@@ -39173,6 +39305,241 @@
           }
         ],
         "summary" : "Take the last merged supply out again",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/preorder" : {
+      "post" : {
+        "operationId" : "AdminSupplyPreorderController_set",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyPreorderChoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Open or close pre-orders; the people already waiting stay",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/preorder/preview" : {
+      "post" : {
+        "operationId" : "AdminSupplyPreorderController_preview",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyPreorderTerms"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyPreorderPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Which goods customers could order and what is in the way",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/queue" : {
+      "get" : {
+        "operationId" : "AdminSupplyQueueController_waiting",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "lineId",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubscriberDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The people waiting for the goods of a supply or of one line, in the order they came",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/queue/{place}/remove" : {
+      "post" : {
+        "operationId" : "AdminSupplyQueueController_remove",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "place",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyQueueRemoval"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Take a person off the queue: they are told, the units kept for them go to the next one",
         "tags" : [
           "Admin Supplies"
         ]

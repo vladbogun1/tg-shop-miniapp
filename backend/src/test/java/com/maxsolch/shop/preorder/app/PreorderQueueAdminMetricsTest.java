@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -41,13 +40,13 @@ class PreorderQueueAdminMetricsTest {
     @Mock ProductRepository products;
     @Mock PreorderQueueService queue;
     @Mock SettingsService settings;
-    @Mock DomainEvents events;
+    @Mock PreorderNotices notices;
 
     PreorderQueueAdmin admin;
 
     @BeforeEach
     void setUp() {
-        admin = new PreorderQueueAdmin(subs, batches, lineProducts, users, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), queue, settings, events,
+        admin = new PreorderQueueAdmin(subs, batches, lineProducts, users, new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class)), queue, settings, notices,
                 Clock.fixed(Instant.parse("2026-10-27T10:00:00Z"), ZoneOffset.UTC), new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
     }
 

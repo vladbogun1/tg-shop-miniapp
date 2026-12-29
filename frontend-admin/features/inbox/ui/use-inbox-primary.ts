@@ -69,8 +69,8 @@ export function useInboxPrimary() {
         // A support thread, not an order: entityId is the thread id.
         router.push(`/support?thread=${encodeURIComponent(item.entityId)}`);
         break;
-      case "SUPPLY_DRAFT":
-        router.push(`/preorders/drafts/${encodeURIComponent(item.entityId)}`);
+      case "SUPPLY":
+        router.push(`/supplies/${encodeURIComponent(item.entityId)}`);
         break;
       default:
         // «Посылки»: a parcel coming back opens «Отклонить» filled in (goingBackOf), the rest just the order.

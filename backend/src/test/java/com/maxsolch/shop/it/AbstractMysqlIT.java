@@ -27,6 +27,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
+import com.maxsolch.shop.notification.app.OutboxSender;
 import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.ExecutorService;
@@ -56,10 +57,22 @@ import static org.assertj.core.api.Assertions.assertThat;
         // the AI queue worker is driven by hand in the AI tests (it would take their jobs)
         "app.ai.worker-enabled=false",
         // so are the steps of a supply: the timer of another cached context works on the same database
-        "app.supply.first-tick=PT24H"
+        "app.supply.first-tick=PT24H",
+        "app.notification.outbox-first-tick=PT24H"
 })
 @Import(AbstractMysqlIT.InlineNotifications.class)
 public abstract class AbstractMysqlIT {
+
+    /** On a thread of its own, away from the transaction that has just committed, but awaited. */
+    private static void runAside(Runnable r) {
+        Thread t = new Thread(r, "inline-worker");
+        t.start();
+        try {
+            t.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     /** The order notifications run on the committing thread, so tests can assert right after the commit. */
     @TestConfiguration
@@ -71,11 +84,18 @@ public abstract class AbstractMysqlIT {
                 @Override
                 public ExecutorService bounded(String name, int capacity, RejectedExecutionHandler onFull,
                                                Duration drainOnStop) {
+                    if (OutboxSender.WORKER.equals(name)) {
+                        return inline(AbstractMysqlIT::runAside);
+                    }
                     if (!OrderNotificationListener.WORKER.equals(name)) {
                         return super.bounded(name, capacity, onFull, drainOnStop);
                     }
+                    return inline(Runnable::run);
+                }
+
+                private ExecutorService inline(java.util.function.Consumer<Runnable> how) {
                     return new AbstractExecutorService() {
-                        public void execute(Runnable r) { r.run(); }
+                        public void execute(Runnable r) { how.accept(r); }
                         public void shutdown() { }
                         public List<Runnable> shutdownNow() { return List.of(); }
                         public boolean isShutdown() { return false; }

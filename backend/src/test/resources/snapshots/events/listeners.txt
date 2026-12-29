@@ -40,14 +40,7 @@ OrderNotificationListener.onMerged(Merged) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onPaymentReceived(PaymentReceived) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onReturned(Returned) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onStatusChanged(StatusChanged) phase=AFTER_COMMIT fallback=true
-PreorderNotifier.onArrived(ArrivedNotice) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onBatchCancelledKept(BatchCancelledKept) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onClosed(Closed) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onHoldEnding(HoldEnding) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onHoldExpired(HoldExpired) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onHoldGranted(HoldGranted) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onStillWaiting(StillWaiting) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
-PreorderNotifier.onSubscribed(Subscribed) phase=AFTER_COMMIT fallback=true tx=REQUIRES_NEW
+OutboxSender.onFilled(OutboxFilled) phase=AFTER_COMMIT fallback=true
 ProductShelfJournal.onShelved(ProductShelved) phase=AFTER_COMMIT fallback=true
 ReviewCacheReset.on(RatingChanged) phase=AFTER_COMMIT fallback=true
 ReviewNotifier.on(BonusGrown) phase=AFTER_COMMIT fallback=true

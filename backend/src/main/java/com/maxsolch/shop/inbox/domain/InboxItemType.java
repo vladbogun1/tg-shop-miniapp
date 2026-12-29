@@ -30,11 +30,8 @@ public enum InboxItemType {
     PARCEL("Посылки", "Новая почта: отказ, возврат, ТТН не найдена, посылка долго лежит в отделении или не сдана — проверьте.", "ORDER", true),
     /** A product review waits for moderation (reviews.premoderation on); rows from {@code ReviewInboxSource}. */
     REVIEW("Отзывы на модерации", "Покупатели оставили отзывы — опубликуйте или скройте их в разделе «Отзывы».", "REVIEW", false),
-    /**
-     * A «Поставка с ИИ» draft is ready to check, or the AI failed on it; rows from {@code SupplyDraftInboxSource}.
-     * Leaves once the draft is accepted or deleted.
-     */
-    SUPPLY_DRAFT("Поставки ждут проверки", "ИИ разобрал накладную — проверьте и примите поставку; если не справился — повторите или удалите черновик.", "SUPPLY_DRAFT", false),
+    /** A supply waits for a person: a check, an unfinished count, things put aside, a term that is over; rows from {@code SupplyInboxSource}. */
+    SUPPLY("Поставки", "Поставка ждёт вас: проверка заказа, незаконченный пересчёт, отложенные вещи, прошедший срок или счёт за доставку.", "SUPPLY", false),
     /** Runs out within {@code metrics.lowStockDays} at the current pace. */
     LOW_STOCK("Заканчиваются", "Запаса хватит меньше чем на порог из «Настроек» — пора дозаказать.", "PRODUCT", true),
     /** The Nova Poshta integration itself needs a look (sync / tracking failing, new codes…); rows from {@code NpSystemInboxSource}. */

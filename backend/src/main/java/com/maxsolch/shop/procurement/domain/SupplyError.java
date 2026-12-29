@@ -98,7 +98,9 @@ public enum SupplyError implements ErrorCode {
     /** the card has no price, category, photo or characteristics to be shown with; {@code cards} — what is missing */
     CARD_INCOMPLETE,
     /** the card is not what the action is for; {@code cards} — why */
-    CATALOG_CHANGED;
+    CATALOG_CHANGED,
+    /** there is nothing to promise yet; {@code refused} — why */
+    PREORDER_NOT_ALLOWED;
 
     @Override
     public String code() {

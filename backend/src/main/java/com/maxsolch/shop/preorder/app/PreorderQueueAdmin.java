@@ -13,7 +13,6 @@ import com.maxsolch.shop.preorder.app.PreorderDtos.DemandDto;
 import com.maxsolch.shop.preorder.app.PreorderDtos.ReleaseRequest;
 import com.maxsolch.shop.preorder.app.PreorderDtos.ReleaseResult;
 import com.maxsolch.shop.preorder.app.PreorderDtos.SubscriberDto;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
@@ -25,7 +24,6 @@ import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatch.Distribution;
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.customer.app.Customers;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,13 +56,13 @@ public class PreorderQueueAdmin {
     private final Products products;
     private final PreorderQueueService queue;
     private final SettingsService settings;
-    private final DomainEvents events;
+    private final PreorderNotices notices;
     private final Clock clock;
     private final ShopZone shopZone;
 
     public PreorderQueueAdmin(PreorderSubscriptionRepository subs, BatchCatalog batches, LineProducts lineProducts,
                           Customers users, Products products, PreorderQueueService queue,
-                          SettingsService settings, DomainEvents events, Clock clock, ShopZone shopZone) {
+                          SettingsService settings, PreorderNotices notices, Clock clock, ShopZone shopZone) {
         this.subs = subs;
         this.batches = batches;
         this.lineProducts = lineProducts;
@@ -72,7 +70,7 @@ public class PreorderQueueAdmin {
         this.products = products;
         this.queue = queue;
         this.settings = settings;
-        this.events = events;
+        this.notices = notices;
         this.clock = clock;
         this.shopZone = shopZone;
     }
@@ -81,9 +79,19 @@ public class PreorderQueueAdmin {
     @Transactional(readOnly = true)
     public List<SubscriberDto> subscribersOfBatch(long id) {
         batches.require(id);
+        return waitingFor(batches.goodsOf(id));
+    }
+
+    /** The same for a supply, or for one of its lines. */
+    @Transactional(readOnly = true)
+    public List<SubscriberDto> subscribersOfSupply(long id, Long lineId) {
+        return waitingFor(batches.goodsOfSupply(id, lineId));
+    }
+
+    private List<SubscriberDto> waitingFor(List<BatchCatalog.Goods> goods) {
         List<PreorderSubscription> rows = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (BatchCatalog.Goods g : batches.goodsOf(id)) {
+        for (BatchCatalog.Goods g : goods) {
             if (seen.add(Lines.key(g.productId(), g.variantId()))) {
                 rows.addAll(subs.queue(g.productId(), g.variantId()));
             }
@@ -132,23 +140,35 @@ public class PreorderQueueAdmin {
                 conversion, (int) batches.arrivedUnitsBetween(start, end));
     }
 
-    /** Takes somebody off a queue; their hold, if any, goes to the next person. */
     @Transactional
     public void removeSubscriber(long subscriptionId, String adminName) {
-        PreorderSubscription s = subs.findById(subscriptionId)
+        takeOff(subscriptionId, "убран админом" + (adminName == null ? "" : " (" + adminName + ")"));
+    }
+
+    /**
+     * Takes somebody off a queue; their hold, if any, goes to the next person.
+     *
+     * @return false — they had left it already
+     */
+    @Transactional
+    public boolean takeOff(long subscriptionId, String reason) {
+        byte[] productId = subs.productOf(subscriptionId).orElseThrow(() -> new DomainException.NotFound(PreorderError.QUEUE_ENTRY_NOT_FOUND));
+        Product p = products.findByIdForUpdate(productId).orElse(null);
+        PreorderSubscription s = subs.findForUpdate(subscriptionId)
                 .orElseThrow(() -> new DomainException.NotFound(PreorderError.QUEUE_ENTRY_NOT_FOUND));
         if (!s.getStatus().live()) {
-            return;
+            return false;
         }
-        Product p = products.findByIdForUpdate(s.getProductId()).orElse(null);
         boolean wasHeld = s.getStatus() == Status.HELD;
-        s.close(Status.CANCELLED, "убран админом" + (adminName == null ? "" : " (" + adminName + ")"), clock.instant());
+        s.close(Status.CANCELLED, reason, clock.instant());
         subs.save(s);
-        events.publish(new PreorderEvents.Closed(s.getId(), "ADMIN"));
+        notices.closed(s, "ADMIN");
         if (wasHeld && p != null) {
+            queue.holdsChanged(p);
             queue.handOut(p, p.variant(s.getVariantId()), s.getBatchId(),
                     Distribution.QUEUE_HOLD, queue.holdHours(s.getBatchId()), false);
         }
+        return true;
     }
 
     /** The stock of a line was raised by hand (not through a batch): hand it to the queue now. */

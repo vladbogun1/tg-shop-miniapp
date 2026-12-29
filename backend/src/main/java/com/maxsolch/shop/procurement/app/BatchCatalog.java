@@ -6,6 +6,7 @@ import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.Supply;
+import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.infra.PreorderBatchItemRepository;
 import com.maxsolch.shop.procurement.infra.PreorderBatchRepository;
@@ -71,6 +72,14 @@ public class BatchCatalog {
         }
         return supplyLines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(supply.get().getId()).stream()
                 .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null)
+                .map(l -> new Goods(l.getProductId(), l.getVariantId())).toList();
+    }
+
+    /** The goods chosen for a supply, also before it is fixed. @param lineId null — all of them */
+    public List<Goods> goodsOfSupply(long supplyId, Long lineId) {
+        supplies.findById(supplyId).filter(s -> !s.deleted()).orElseThrow(() -> new DomainException.NotFound(SupplyError.NOT_FOUND));
+        return supplyLines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(supplyId).stream()
+                .filter(l -> l.getState() == SupplyLine.State.ACTIVE && l.getProductId() != null && (lineId == null || lineId.equals(l.getId())))
                 .map(l -> new Goods(l.getProductId(), l.getVariantId())).toList();
     }
 

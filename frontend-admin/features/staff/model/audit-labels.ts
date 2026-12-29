@@ -211,6 +211,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   REVIEW: "Отзыв",
   REPLY_TEMPLATE: "Шаблон ответа",
   SUPPLY_DRAFT: "Черновик поставки",
+  SUPPLY: "Поставка",
   NP_BOX: "Коробка НП",
   USER: "Покупатель",
 };

@@ -47,7 +47,10 @@ import com.maxsolch.shop.platform.security.JwtService;
 import com.maxsolch.shop.platform.security.Role;
 import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.preorder.app.PreorderNotices;
 import com.maxsolch.shop.preorder.domain.PreorderEvents;
+import com.maxsolch.shop.preorder.domain.PreorderSubscription;
+import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
 import com.maxsolch.shop.promo.domain.PromoCode;
 import com.maxsolch.shop.promo.infra.PromoCodeRepository;
 import com.maxsolch.shop.returns.app.Returns;
@@ -188,6 +191,10 @@ class ClientEndpointsLazyLoadingIT {
     PlatformTransactionManager txManager;
     @Autowired
     DomainEvents events;
+    @Autowired
+    PreorderNotices preorderNotices;
+    @Autowired
+    PreorderSubscriptionRepository preorderPlaces;
     @Autowired
     SettingsService settings;
     @Autowired
@@ -478,13 +485,14 @@ class ClientEndpointsLazyLoadingIT {
         assertThat(subs).isNotEmpty();
         long id = subs.get(0);
         new TransactionTemplate(txManager).executeWithoutResult(s -> {
-            events.publish(new PreorderEvents.Subscribed(id));
-            events.publish(new PreorderEvents.HoldGranted(id));
-            events.publish(new PreorderEvents.ArrivedNotice(id));
-            events.publish(new PreorderEvents.HoldEnding(id));
-            events.publish(new PreorderEvents.HoldExpired(id));
-            events.publish(new PreorderEvents.StillWaiting(id, 2));
-            events.publish(new PreorderEvents.BatchCancelledKept(id));
+            PreorderSubscription place = preorderPlaces.findById(id).orElseThrow();
+            preorderNotices.subscribed(place);
+            preorderNotices.holdGranted(place);
+            preorderNotices.arrived(place);
+            preorderNotices.holdEnding(place);
+            preorderNotices.holdExpired(place);
+            preorderNotices.stillWaiting(place, 2);
+            preorderNotices.batchCancelled(place);
             events.publish(new PreorderEvents.HoldsChanged("it"));
         });
         Long sid = id;

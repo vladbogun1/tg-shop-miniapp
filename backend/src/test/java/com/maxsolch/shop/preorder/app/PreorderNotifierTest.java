@@ -1,6 +1,9 @@
 package com.maxsolch.shop.preorder.app;
 
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
+import com.maxsolch.shop.notification.app.CustomerBot;
+import com.maxsolch.shop.notification.domain.Notice;
+import com.maxsolch.shop.preorder.domain.PreorderNotice;
+import com.maxsolch.shop.preorder.domain.PreorderNotice.Kind;
 import com.maxsolch.shop.notification.infra.NotificationProperties;
 import com.maxsolch.shop.customer.domain.User;
 import com.maxsolch.shop.platform.i18n.Messages;
@@ -9,6 +12,9 @@ import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.preorder.app.PreorderDtos.MyPreorderDto;
 import com.maxsolch.shop.customer.infra.UserRepository;
 import com.maxsolch.shop.notification.domain.TelegramGateway;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +53,20 @@ class PreorderNotifierTest {
 
     NotificationProperties props = new NotificationProperties();
     PreorderNotifier notifier;
+    CustomerBot customer;
+    static final Instant HOLD_END = Instant.parse("2026-11-12T15:00:00Z");
+    static final ObjectMapper JSON = JsonMapper.builder().findAndAddModules().build();
+
+    /** What the outbox does with a message whose turn has come. */
+    private void tell(Kind kind, PreorderNotice facts) {
+        customer.sendTo("not delivered", USER, ActivityLog.Entry.bot(kind.code()), locale -> {
+            try {
+                return notifier.write(new Notice(1, kind.code(), USER, JSON.writeValueAsString(facts), 0), locale);
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -57,11 +77,11 @@ class PreorderNotifierTest {
         props.getTelegram().setBotToken("test-token");
         props.setWebappBaseUrl("https://app.example.test");
         Messages msgs = new Messages((MessageSource) source, new com.maxsolch.shop.customer.app.UserLanguages(users));
-        notifier = new PreorderNotifier(queue,
-                new com.maxsolch.shop.notification.app.CustomerBot(bot, props, msgs, activity),
+        customer = new CustomerBot(bot, props, msgs, activity);
+        notifier = new PreorderNotifier(queue, customer,
                 new com.maxsolch.shop.translation.app.BotTexts(msgs, mock(com.maxsolch.shop.settings.app.SettingsService.class),
                         mock(com.maxsolch.shop.translation.app.TranslationService.class), new org.springframework.cache.concurrent.ConcurrentMapCacheManager()),
-                new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
+                JSON, java.time.Clock.fixed(HOLD_END.minusSeconds(7200), java.time.ZoneOffset.UTC), new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
         lenient().when(activity.bot(any(), any())).thenAnswer(inv -> ((ActivityLog.BotCall<?, ?>) inv.getArgument(1)).call());
     }
 
@@ -75,7 +95,6 @@ class PreorderNotifierTest {
     private void place(String status, int qty, Integer position, int heldQty, Instant holdUntil, EtaDto eta) {
         MyPreorderDto p = new MyPreorderDto(7, PRODUCT, null, "MCHOSE Ace 68", "mchose-ace-68", null, null, qty,
                 status, position, heldQty, holdUntil, Instant.parse("2026-10-27T10:00:00Z"), eta);
-        when(queue.ownerOf(7L)).thenReturn(USER);
         when(queue.describe(eq(7L), any())).thenReturn(Optional.of(new PreorderQueueReader.Described(USER, p, 719900)));
     }
 
@@ -95,7 +114,7 @@ class PreorderNotifierTest {
         place("WAITING", 2, 3, 0, null, new EtaDto("in_transit", "RANGE",
                 LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20), null, null));
 
-        notifier.onSubscribed(new PreorderEvents.Subscribed(7));
+        tell(Kind.SUBSCRIBED, PreorderNotice.of(7));
 
         SendMessage m = sent();
         assertThat(m.getChatId()).isEqualTo("42");
@@ -108,7 +127,7 @@ class PreorderNotifierTest {
         speaks("en");
         place("WAITING", 1, 1, 0, null, null);
 
-        notifier.onSubscribed(new PreorderEvents.Subscribed(7));
+        tell(Kind.SUBSCRIBED, PreorderNotice.of(7));
 
         assertThat(sent().getText()).contains("We will let you know").doesNotContain("Place");
     }
@@ -116,9 +135,9 @@ class PreorderNotifierTest {
     @Test
     void holdShowsKyivTimeThePriceAndTheShortfall() throws Exception {
         speaks("ru");
-        place("HELD", 3, null, 2, Instant.parse("2026-11-12T15:00:00Z"), null);
+        place("HELD", 3, null, 2, HOLD_END, null);
 
-        notifier.onHoldGranted(new PreorderEvents.HoldGranted(7));
+        tell(Kind.HOLD, PreorderNotice.of(7).until(HOLD_END));
 
         SendMessage m = sent();
         assertThat(m.getText()).contains("Приехало", "2 шт.", "17:00, 12.11", "7 199", "остальное (1 шт.)");
@@ -129,7 +148,7 @@ class PreorderNotifierTest {
     void approxEtaAndCancelledBatch() throws Exception {
         speaks("uk");
         place("WAITING", 1, 1, 0, null, new EtaDto("ordered", "APPROX", null, null, 2, null));
-        notifier.onSubscribed(new PreorderEvents.Subscribed(7));
+        tell(Kind.SUBSCRIBED, PreorderNotice.of(7));
         assertThat(sent().getText()).contains("~2 тиж.");
     }
 
@@ -138,7 +157,7 @@ class PreorderNotifierTest {
         speaks("uk");
         place("CANCELLED", 1, null, 0, null, null);
 
-        notifier.onClosed(new PreorderEvents.Closed(7, "BATCH_CANCELLED"));
+        tell(Kind.CLOSED, PreorderNotice.of(7).because("BATCH_CANCELLED"));
 
         assertThat(sent().getText()).contains("Поставку скасовано");
     }
@@ -147,7 +166,7 @@ class PreorderNotifierTest {
     void noTokenNoMessage() {
         props.getTelegram().setBotToken("");
 
-        notifier.onHoldExpired(new PreorderEvents.HoldExpired(7));
+        tell(Kind.HOLD_EXPIRED, PreorderNotice.of(7));
 
         verifyNoInteractions(bot, queue);
     }
@@ -156,12 +175,27 @@ class PreorderNotifierTest {
     void localWebappUrlSendsTheTextWithoutAButton() throws Exception {
         props.setWebappBaseUrl("http://localhost:3004");
         speaks("uk");
-        place("HELD", 1, null, 1, Instant.parse("2026-11-12T15:00:00Z"), null);
+        place("HELD", 1, null, 1, HOLD_END, null);
 
-        notifier.onHoldEnding(new PreorderEvents.HoldEnding(7));
+        tell(Kind.HOLD_ENDING, PreorderNotice.of(7).until(HOLD_END));
 
         SendMessage m = sent();
         assertThat(m.getText()).contains("Бронь закінчується о 17:00");
         assertThat(m.getReplyMarkup()).isNull();
+    }
+
+    @Test
+    void aPlaceThatChangedMeanwhileIsNotToldTheOldNews() {
+        lenient().when(users.findById(USER)).thenReturn(Optional.empty());
+        place("BOUGHT", 1, null, 0, null, null);
+        tell(Kind.HOLD, PreorderNotice.of(7).until(HOLD_END));
+        place("HELD", 1, null, 1, HOLD_END.plusSeconds(3600), null);
+        tell(Kind.HOLD, PreorderNotice.of(7).until(HOLD_END));
+        place("HELD", 1, null, 1, HOLD_END.minusSeconds(9000), null);
+        tell(Kind.HOLD_ENDING, PreorderNotice.of(7).until(HOLD_END.minusSeconds(9000)));
+        place("HELD", 1, null, 1, HOLD_END, null);
+        tell(Kind.STILL_WAITING, PreorderNotice.of(7).at(2));
+
+        verifyNoInteractions(bot);
     }
 }

@@ -32,7 +32,7 @@ const GROUP_ICON: Record<KnownInboxType, LucideIcon> = {
   SITE_ERROR: Globe,
   REVIEW: Star,
   SUPPORT: LifeBuoy,
-  SUPPLY_DRAFT: PackageCheck,
+  SUPPLY: PackageCheck,
   PARCEL: PackageX,
   NP_SYSTEM: Truck,
 };
@@ -49,7 +49,7 @@ const GROUP_TONE: Record<KnownInboxType, string> = {
   SITE_ERROR: "var(--text-muted)",
   REVIEW: "var(--accent)",
   SUPPORT: "var(--info)",
-  SUPPLY_DRAFT: "var(--accent)",
+  SUPPLY: "var(--accent)",
   PARCEL: "var(--warn)",
   NP_SYSTEM: "var(--danger)",
 };
@@ -93,7 +93,7 @@ const PRIMARY: Record<KnownInboxType, PrimaryAction> = {
   SITE_ERROR: { label: "Повторить", icon: RefreshCw },
   REVIEW: { label: "К отзывам", icon: Star },
   SUPPORT: { label: "Ответить", icon: MessageCircle },
-  SUPPLY_DRAFT: { label: "Открыть черновик", icon: PackageCheck },
+  SUPPLY: { label: "Открыть поставку", icon: PackageCheck },
   PARCEL: OPEN_ORDER,
   NP_SYSTEM: { label: "К настройкам", icon: Settings },
 };

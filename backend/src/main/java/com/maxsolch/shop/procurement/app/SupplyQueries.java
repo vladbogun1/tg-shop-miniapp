@@ -22,6 +22,7 @@ import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
 import com.maxsolch.shop.procurement.domain.LineBasis;
 import com.maxsolch.shop.procurement.domain.LineProof;
 import com.maxsolch.shop.procurement.domain.OrderEvidence;
+import com.maxsolch.shop.procurement.domain.PreorderBatch;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyDetails;
 import com.maxsolch.shop.procurement.domain.SupplyDocument;
@@ -30,7 +31,6 @@ import com.maxsolch.shop.procurement.domain.SupplyEdit.Target;
 import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.SupplyMerge;
-import com.maxsolch.shop.procurement.domain.SupplyShipment;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.evidence.Feature;
 import com.maxsolch.shop.procurement.domain.evidence.Field;
@@ -113,6 +113,7 @@ public class SupplyQueries {
         List<SupplyLine> all = lines.findBySupplyIdOrderByDocumentIdAscPositionNoAscIdAsc(id);
         Map<Long, List<SupplyLine>> byDocument = all.stream().collect(Collectors.groupingBy(SupplyLine::getDocumentId));
         Spot p = page(docs, all, d, finance);
+        PreorderBatch batch = s.getBatchId() == null ? null : batches.findById(s.getBatchId()).orElse(null);
         Map<String, String> rates = new TreeMap<>();
         if (finance) {
             docs.stream().map(SupplyDocument::getCurrency).filter(c -> c != null && !"UAH".equals(c)).forEach(c -> rates.put(c, SupplyFields.rate(d, c)));
@@ -122,14 +123,10 @@ public class SupplyQueries {
                 fields.of(Target.SUPPLY, finance, e -> SupplyFields.supply(e, s, d)), rates,
                 docs.stream().map(x -> order(x, byDocument.getOrDefault(x.getId(), List.of()), p)).toList(),
                 newCards.of(d, all, p.cards.values(), finance), d.questions().stream().map(q -> ask(q, p)).toList(), boxes.heads(id),
-                shipment(s, d), closings(d), text(s.getMergedInto()),
+                batch == null ? null : SupplyDelivery.known(d, batch), SupplyPreorder.terms(s, batch), closings(d), text(s.getMergedInto()),
                 d.merges().stream().filter(SupplyMerge::live).map(m -> text(m.supply())).toList(), s.getBatchId() == null ? null : String.valueOf(s.getBatchId()),
                 s.getOwnerId() == null ? null : admins.displayName(s.getOwnerId()).orElse(null), s.deleted(), !s.deleted() && access.mayChange(s),
                 finance, s.getCreatedAt(), s.getUpdatedAt());
-    }
-
-    private SupplyShipment shipment(Supply s, SupplyDetails d) {
-        return s.getBatchId() == null ? null : SupplyDelivery.known(d, batches.findById(s.getBatchId()).orElse(null));
     }
 
     private List<SupplyClosed> closings(SupplyDetails d) {

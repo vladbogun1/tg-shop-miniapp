@@ -16,8 +16,8 @@ export const INBOX_TYPES = [
   "REVIEW",
   /** Support question waiting for an answer: entityId = thread id, no orderId. */
   "SUPPORT",
-  /** «Поставка с ИИ» draft ready to check or failed: entityId = draft id. */
-  "SUPPLY_DRAFT",
+  /** A supply waits for a person; status = what for: entityId = supply id. */
+  "SUPPLY",
   /** The Nova Poshta integration itself (sync, tracking, status codes, sender branch, tariffs): entityId = kind. */
   "NP_SYSTEM",
 ] as const;

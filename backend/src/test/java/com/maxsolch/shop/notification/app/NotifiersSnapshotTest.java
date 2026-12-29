@@ -8,7 +8,10 @@ import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.translation.app.BotTexts;
 import com.maxsolch.shop.support.app.AdminBadge;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
+import com.maxsolch.shop.preorder.domain.PreorderNotice;
+import com.maxsolch.shop.preorder.domain.PreorderNotice.Kind;
+import com.maxsolch.shop.notification.domain.Notice;
+import com.maxsolch.shop.journal.app.ActivityLog;
 import com.maxsolch.shop.procurement.app.BatchDtos.EtaDto;
 import com.maxsolch.shop.preorder.app.PreorderDtos.MyPreorderDto;
 import com.maxsolch.shop.preorder.app.PreorderNotifier;
@@ -93,7 +96,23 @@ class NotifiersSnapshotTest {
 
     private PreorderNotifier preorder() {
         BotTexts texts = new BotTexts(h.messages, Mockito.mock(SettingsService.class), Mockito.mock(TranslationService.class), new org.springframework.cache.concurrent.ConcurrentMapCacheManager());
-        return new PreorderNotifier(queue, customerBot(), texts, new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
+        return new PreorderNotifier(queue, customerBot(), texts, JSON,
+                java.time.Clock.fixed(AT.minusSeconds(7200), java.time.ZoneOffset.UTC), new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            com.fasterxml.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
+    private Long placeOwner;
+
+    /** What the outbox does with a message whose turn has come. */
+    private void tell(PreorderNotifier n, Kind kind, PreorderNotice facts) {
+        customerBot().sendTo("not delivered", placeOwner, ActivityLog.Entry.bot(kind.code()).toCustomer(placeOwner), locale -> {
+            try {
+                return n.write(new Notice(1, kind.code(), placeOwner, JSON.writeValueAsString(facts), 0), locale);
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                throw new IllegalStateException(e);
+            }
+        });
     }
 
     private AdminSecurityNotifier adminSecurity() {
@@ -267,7 +286,7 @@ class NotifiersSnapshotTest {
                        EtaDto eta, String title, String variant) {
         MyPreorderDto p = new MyPreorderDto(7, PRODUCT, null, title, "mchose-ace-68", null, variant, qty,
                 status, position, heldQty, holdUntil, Instant.parse("2026-10-27T10:00:00Z"), eta);
-        doReturn(userId).when(queue).ownerOf(7L);
+        placeOwner = userId;
         doReturn(Optional.of(new PreorderQueueReader.Described(userId, p, 719900))).when(queue).describe(eq(7L), any());
     }
 
@@ -281,14 +300,14 @@ class NotifiersSnapshotTest {
         EtaDto range = new EtaDto("in_transit", "RANGE", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20), null, null);
         h.eachLang("subscribed, range", (label, id) -> {
             place(id, "WAITING", 2, 3, 0, null, range);
-            h.scene(label, null, () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+            h.scene(label, null, () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
         });
         h.eachLang("subscribed, no batch", (label, id) -> {
             place(id, "WAITING", 1, 1, 0, null, null);
-            h.scene(label, null, () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+            h.scene(label, null, () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
         });
         place(NotifyHarness.TG_UK, "WAITING", 1, null, 0, null, new EtaDto("ordered", "DATE", LocalDate.of(2026, 11, 10), null, null, null));
-        h.scene("subscribed, date, no position", null, () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+        h.scene("subscribed, date, no position", null, () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
         for (EtaDto e : new EtaDto[]{
                 new EtaDto("ordered", "APPROX", null, null, 2, null),
                 new EtaDto("ordered", "APPROX", null, null, 0, null),
@@ -299,51 +318,51 @@ class NotifiersSnapshotTest {
                 new EtaDto("ordered", "OTHER", null, null, null, null)}) {
             place(NotifyHarness.TG_RU, "WAITING", 1, 2, 0, null, e);
             h.scene("subscribed, eta mode " + e.mode() + " weeks=" + e.approxWeeks(), null,
-                    () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+                    () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
         }
         place(NotifyHarness.TG_UK, "WAITING", 1, 2, 0, null, null, null, null);
-        h.scene("subscribed, null title", null, () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+        h.scene("subscribed, null title", null, () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
         place(NotifyHarness.TG_UK, "WAITING", 1, 2, 0, null, null, "Ace", "  ");
-        h.scene("subscribed, blank variant", null, () -> n.onSubscribed(new PreorderEvents.Subscribed(7)));
+        h.scene("subscribed, blank variant", null, () -> tell(n, Kind.SUBSCRIBED, PreorderNotice.of(7)));
 
         h.eachLang("hold granted, partial", (label, id) -> {
             place(id, "HELD", 3, null, 2, AT, null);
-            h.scene(label, null, () -> n.onHoldGranted(new PreorderEvents.HoldGranted(7)));
+            h.scene(label, null, () -> tell(n, Kind.HOLD, PreorderNotice.of(7).until(AT)));
         });
         place(NotifyHarness.TG_EN, "HELD", 2, null, 2, AT, null);
-        h.scene("hold granted, full", null, () -> n.onHoldGranted(new PreorderEvents.HoldGranted(7)));
+        h.scene("hold granted, full", null, () -> tell(n, Kind.HOLD, PreorderNotice.of(7).until(AT)));
         place(NotifyHarness.TG_EN, "HELD", 2, null, 2, null, null);
-        h.scene("hold granted, no hold time", null, () -> n.onHoldGranted(new PreorderEvents.HoldGranted(7)));
+        h.scene("hold granted, no hold time", null, () -> tell(n, Kind.HOLD, PreorderNotice.of(7)));
         h.eachLang("arrived", (label, id) -> {
-            place(id, "WAITING", 1, 1, 0, null, null);
-            h.scene(label, null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
+            place(id, "NOTIFIED", 1, 1, 0, null, null);
+            h.scene(label, null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
         });
         h.eachLang("hold ending", (label, id) -> {
             place(id, "HELD", 1, null, 1, AT, null);
-            h.scene(label, null, () -> n.onHoldEnding(new PreorderEvents.HoldEnding(7)));
+            h.scene(label, null, () -> tell(n, Kind.HOLD_ENDING, PreorderNotice.of(7).until(AT)));
         });
         h.eachLang("hold expired", (label, id) -> {
             place(id, "EXPIRED", 1, null, 0, null, null);
-            h.scene(label, null, () -> n.onHoldExpired(new PreorderEvents.HoldExpired(7)));
+            h.scene(label, null, () -> tell(n, Kind.HOLD_EXPIRED, PreorderNotice.of(7)));
         });
         h.eachLang("still waiting", (label, id) -> {
             place(id, "WAITING", 1, 4, 0, null, null);
-            h.scene(label, null, () -> n.onStillWaiting(new PreorderEvents.StillWaiting(7, 4)));
+            h.scene(label, null, () -> tell(n, Kind.STILL_WAITING, PreorderNotice.of(7).at(4)));
         });
         h.eachLang("closed, batch cancelled", (label, id) -> {
             place(id, "CANCELLED", 1, null, 0, null, null);
-            h.scene(label, null, () -> n.onClosed(new PreorderEvents.Closed(7, "BATCH_CANCELLED")));
+            h.scene(label, null, () -> tell(n, Kind.CLOSED, PreorderNotice.of(7).because("BATCH_CANCELLED")));
         });
         place(NotifyHarness.TG_UK, "CANCELLED", 1, null, 0, null, null);
         for (String reason : new String[]{"PRODUCT_GONE", "BY_USER", null}) {
-            h.scene("closed, reason " + reason, null, () -> n.onClosed(new PreorderEvents.Closed(7, reason)));
+            h.scene("closed, reason " + reason, null, () -> tell(n, Kind.CLOSED, PreorderNotice.of(7).because(reason)));
         }
         h.eachLang("batch cancelled, kept", (label, id) -> {
             place(id, "WAITING", 1, 1, 0, null, null);
-            h.scene(label, null, () -> n.onBatchCancelledKept(new PreorderEvents.BatchCancelledKept(7)));
+            h.scene(label, null, () -> tell(n, Kind.BATCH_CANCELLED, PreorderNotice.of(7)));
         });
         h.props.setWebappBaseUrl("http://localhost:3000");
-        h.scene("web app url not https: no button", null, () -> n.onBatchCancelledKept(new PreorderEvents.BatchCancelledKept(7)));
+        h.scene("web app url not https: no button", null, () -> tell(n, Kind.BATCH_CANCELLED, PreorderNotice.of(7)));
         h.props.setWebappBaseUrl("https://app.example.test");
         h.assertSnapshot("preorderQueueMessages");
     }
@@ -351,25 +370,22 @@ class NotifiersSnapshotTest {
     @Test
     void preorderGuardsAndFailures() throws Exception {
         PreorderNotifier n = preorder();
-        place(NotifyHarness.TG_UK, "WAITING", 1, 1, 0, null, null);
+        place(NotifyHarness.TG_UK, "NOTIFIED", 1, 1, 0, null, null);
         h.props.getTelegram().setBotToken("");
-        h.scene("bot token blank", null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
+        h.scene("bot token blank", null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
         h.props.getTelegram().setBotToken("test-token");
         for (Long owner : new Long[]{null, 0L, -3L}) {
-            doReturn(owner).when(queue).ownerOf(7L);
-            h.scene("owner " + owner, null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
+            placeOwner = owner;
+            h.scene("owner " + owner, null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
         }
-        doReturn(NotifyHarness.TG_UK).when(queue).ownerOf(7L);
+        placeOwner = NotifyHarness.TG_UK;
         doReturn(Optional.empty()).when(queue).describe(eq(7L), any());
-        h.scene("place not found", null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
-        doThrow(new IllegalStateException("db down")).when(queue).ownerOf(7L);
-        h.scene("owner lookup throws", null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
-        doReturn(NotifyHarness.TG_UK).when(queue).ownerOf(7L);
+        h.scene("place not found", null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
         doThrow(new IllegalStateException("db down")).when(queue).describe(eq(7L), any());
-        h.scene("describe throws", null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
-        place(NotifyHarness.TG_UK, "WAITING", 1, 1, 0, null, null);
+        h.scene("describe throws", null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
+        place(NotifyHarness.TG_UK, "NOTIFIED", 1, 1, 0, null, null);
         h.failure = call -> new TelegramApiException("Forbidden: bot was blocked by the user");
-        h.scene("Telegram fails: swallowed, journaled", null, () -> n.onArrived(new PreorderEvents.ArrivedNotice(7)));
+        h.scene("Telegram fails: swallowed, journaled", null, () -> tell(n, Kind.ARRIVED, PreorderNotice.of(7)));
         h.failure = call -> null;
         h.assertSnapshot("preorderGuardsAndFailures");
     }

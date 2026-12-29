@@ -4,6 +4,7 @@ import com.maxsolch.shop.notification.domain.TelegramGateway;
 import com.maxsolch.shop.notification.infra.NotificationProperties;
 import com.maxsolch.shop.platform.i18n.Messages;
 import com.maxsolch.shop.journal.app.ActivityLog;
+import com.maxsolch.shop.journal.domain.JournalText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
@@ -76,15 +77,29 @@ public class CustomerBot {
      * @return whether the message went out
      */
     public boolean sendTo(String failure, Long tgUserId, ActivityLog.Entry entry, Function<Locale, Dm> compose) {
-        return canReach(tgUserId) && deliver(failure, tgUserId, entry, compose);
+        return send(failure, tgUserId, entry, compose).outcome() == NoticeOutcome.Outcome.SENT;
     }
 
-    private boolean deliver(String failure, Long tgUserId, ActivityLog.Entry entry, Function<Locale, Dm> compose) {
+    /**
+     * The same as {@link #sendTo}, for a caller that may try again: tells a message that surely did not go out from
+     * one nobody knows about.
+     */
+    public NoticeOutcome send(String failure, Long tgUserId, ActivityLog.Entry entry, Function<Locale, Dm> compose) {
+        if (!canReach(tgUserId)) {
+            return NoticeOutcome.NOTHING;
+        }
+        Dm dm;
         try {
-            Dm dm = compose.apply(messages.localeOf(tgUserId));
-            if (dm == null) {
-                return false;
-            }
+            dm = compose.apply(messages.localeOf(tgUserId));
+        } catch (RuntimeException e) {
+            log.warn("{}: {}", failure, e.getMessage());
+            return new NoticeOutcome(NoticeOutcome.Outcome.NOT_SENT, null, e.toString());
+        }
+        return dm == null ? NoticeOutcome.NOTHING : deliver(failure, tgUserId, entry, dm);
+    }
+
+    private NoticeOutcome deliver(String failure, Long tgUserId, ActivityLog.Entry entry, Dm dm) {
+        try {
             SendMessage msg = SendMessage.builder()
                     .chatId(String.valueOf(tgUserId))
                     .text(dm.text())
@@ -92,10 +107,10 @@ public class CustomerBot {
                     .replyMarkup(dm.markup())
                     .build();
             activity.bot(entry.text(dm.journalText()), () -> bot.execute(msg));
-            return true;
+            return NoticeOutcome.SENT;
         } catch (Exception e) {
             log.warn("{}: {}", failure, e.getMessage());
-            return false;
+            return NoticeOutcome.failed(e, JournalText.sanitize(String.valueOf(e.getMessage())));
         }
     }
 

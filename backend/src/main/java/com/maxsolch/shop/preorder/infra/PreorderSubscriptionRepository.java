@@ -68,6 +68,10 @@ public interface PreorderSubscriptionRepository extends JpaRepository<PreorderSu
             + "and s.holdUntil < :now order by s.holdUntil")
     List<Object[]> findExpiredHoldIds(@Param("now") Instant now, Pageable pageable);
 
+    /** Of a place: the product is locked before the place itself. */
+    @Query("select s.productId from PreorderSubscription s where s.id = :id")
+    java.util.Optional<byte[]> productOf(@Param("id") long id);
+
     /** One place, row-locked and read from the latest committed data (a buyer or the job may just have closed it). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from PreorderSubscription s where s.id = :id")

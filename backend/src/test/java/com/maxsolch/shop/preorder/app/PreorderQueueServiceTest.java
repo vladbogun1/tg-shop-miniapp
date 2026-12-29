@@ -62,6 +62,8 @@ class PreorderQueueServiceTest {
     @Mock
     DomainEvents events;
     @Mock
+    PreorderNotices notices;
+    @Mock
     Messages messages;
     @Mock
     com.maxsolch.shop.translation.app.TranslationService translations;
@@ -71,14 +73,18 @@ class PreorderQueueServiceTest {
     Product product;
     final AtomicLong ids = new AtomicLong(100);
 
+    private static PreorderSubscription place(long id) {
+        return org.mockito.ArgumentMatchers.argThat(s -> s != null && s.getId() == id);
+    }
+
     @BeforeEach
     void setUp() {
         com.maxsolch.shop.catalog.app.Products productsApp = new com.maxsolch.shop.catalog.app.Products(products, org.mockito.Mockito.mock(com.maxsolch.shop.catalog.infra.ProductImageRepository.class));
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         PreorderCards cards = new PreorderCards(subs, batches, productsApp, translations, clock,
                 new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"));
-        service = new PreorderQueueService(subs, batches, productsApp, settings, events, messages, cards, clock);
-        expiry = new PreorderHoldExpiry(subs, productsApp, events, service, clock,
+        service = new PreorderQueueService(subs, batches, productsApp, settings, events, notices, messages, cards, clock);
+        expiry = new PreorderHoldExpiry(subs, productsApp, notices, service, clock,
                 new org.springframework.transaction.support.AbstractPlatformTransactionManager() {
                     @Override
                     protected Object doGetTransaction() {
@@ -148,7 +154,7 @@ class PreorderQueueServiceTest {
         assertThat(saved.getValue().getSource()).isEqualTo("WEB");
         assertThat(saved.getValue().getCreatedAt()).isEqualTo(NOW);
         assertThat(dto.status()).isEqualTo("WAITING");
-        verify(events).publish(any(PreorderEvents.Subscribed.class));
+        verify(notices).subscribed(any());
     }
 
     @Test
@@ -187,7 +193,7 @@ class PreorderQueueServiceTest {
 
         assertThat(mine.getQty()).isEqualTo(3);
         assertThat(dto.id()).isEqualTo(5);
-        verify(events, never()).publish(any(PreorderEvents.Subscribed.class));
+        verify(notices, never()).subscribed(any());
     }
 
     @Test
@@ -228,7 +234,7 @@ class PreorderQueueServiceTest {
         assertThat(queue.get(0).getHoldUntil()).isEqualTo(NOW.plus(Duration.ofHours(24)));
         assertThat(queue.get(0).getBatchId()).isEqualTo(9L);
         assertThat(queue.get(2).getStatus().name()).isEqualTo("WAITING");
-        verify(events).publish(new PreorderEvents.StillWaiting(3, 1));
+        verify(notices).stillWaiting(place(3), eq(1));
     }
 
     @Test
@@ -315,8 +321,8 @@ class PreorderQueueServiceTest {
 
         assertThat(late.getStatus().name()).isEqualTo("EXPIRED");
         assertThat(next.getStatus().name()).isEqualTo("HELD");
-        verify(events).publish(new PreorderEvents.HoldExpired(1L));
-        verify(events).publish(new PreorderEvents.HoldGranted(2L));
+        verify(notices).holdExpired(place(1));
+        verify(notices).holdGranted(place(2));
     }
 
     @Test
@@ -346,7 +352,7 @@ class PreorderQueueServiceTest {
         assertThat(expiry.expireHolds()).isZero();
 
         assertThat(bought.getStatus().name()).isEqualTo("BOUGHT");
-        verify(events, never()).publish(any(PreorderEvents.HoldExpired.class));
+        verify(notices, never()).holdExpired(any());
     }
 
     @Test
@@ -356,7 +362,7 @@ class PreorderQueueServiceTest {
 
         assertThat(expiry.remindHolds()).isEqualTo(1);
         assertThat(s.getRemindedAt()).isEqualTo(NOW);
-        verify(events).publish(new PreorderEvents.HoldEnding(1L));
+        verify(notices).holdEnding(place(1));
     }
 
     @Test
@@ -383,7 +389,7 @@ class PreorderQueueServiceTest {
 
         assertThat(next.getStatus().name()).isEqualTo("HELD");
         assertThat(next.getHoldUntil()).isEqualTo(NOW.plus(Duration.ofHours(24)));
-        verify(events).publish(new PreorderEvents.HoldGranted(2L));
+        verify(notices).holdGranted(place(2));
     }
 
     @Test

@@ -13,9 +13,6 @@
 === place not found
 (nothing sent)
 
-=== owner lookup throws
-(nothing sent)
-
 === describe throws
 (nothing sent)
 

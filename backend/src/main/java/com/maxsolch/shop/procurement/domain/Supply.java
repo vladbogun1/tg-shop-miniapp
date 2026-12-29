@@ -195,6 +195,12 @@ public class Supply {
         transport = next;
     }
 
+    /** Whether new people may order what has not come. */
+    public void preorder(boolean open) {
+        requireExpecting();
+        preorderEnabled = open;
+    }
+
     /** What only the program keeps about the supply changed; the words people said are the same. */
     public void remembers(String details) {
         this.details = details;

@@ -1,7 +1,6 @@
 package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.platform.util.UuidUtil;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
@@ -12,7 +11,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -24,6 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,14 +36,18 @@ class QueueBatchPortTest {
 
     @Mock PreorderSubscriptionRepository subs;
     @Mock PreorderQueueService queue;
-    @Mock DomainEvents events;
+    @Mock PreorderNotices notices;
 
     QueueBatchPort port;
     byte[] productId;
 
+    private static PreorderSubscription place(long id) {
+        return org.mockito.ArgumentMatchers.argThat(s -> s != null && s.getId() == id);
+    }
+
     @BeforeEach
     void setUp() {
-        port = new QueueBatchPort(queue, subs, events, Clock.fixed(NOW, ZoneOffset.UTC));
+        port = new QueueBatchPort(queue, subs, notices, Clock.fixed(NOW, ZoneOffset.UTC));
         productId = UuidUtil.toBytes(UUID.randomUUID());
     }
 
@@ -73,9 +76,9 @@ class QueueBatchPortTest {
         port.onBatchCancelled(List.<byte[][]>of(new byte[][]{productId, null}), false, NOW);
 
         assertThat(q).extracting(PreorderSubscription::getStatus).containsExactly(PreorderSubscription.Status.WAITING, PreorderSubscription.Status.HELD, PreorderSubscription.Status.WAITING);
-        verify(events).publish(new PreorderEvents.BatchCancelledKept(1));
-        verify(events).publish(new PreorderEvents.BatchCancelledKept(3));
-        verify(events, never()).publish(new PreorderEvents.BatchCancelledKept(2));
+        verify(notices).batchCancelled(place(1));
+        verify(notices).batchCancelled(place(3));
+        verify(notices, never()).batchCancelled(place(2));
     }
 
     @Test
@@ -85,8 +88,8 @@ class QueueBatchPortTest {
         port.onBatchCancelled(List.<byte[][]>of(new byte[][]{productId, null}), true, NOW);
 
         assertThat(q).extracting(PreorderSubscription::getStatus).containsExactly(PreorderSubscription.Status.CANCELLED, PreorderSubscription.Status.HELD, PreorderSubscription.Status.CANCELLED);
-        verify(events).publish(new PreorderEvents.Closed(1, "BATCH_CANCELLED"));
-        verify(events).publish(new PreorderEvents.Closed(3, "BATCH_CANCELLED"));
+        verify(notices).closed(place(1), eq("BATCH_CANCELLED"));
+        verify(notices).closed(place(3), eq("BATCH_CANCELLED"));
     }
 
     @Test
@@ -95,7 +98,7 @@ class QueueBatchPortTest {
 
         port.onBatchCancelled(List.<byte[][]>of(new byte[][]{productId, null}, new byte[][]{productId, null}), false, NOW);
 
-        verify(events).publish(new PreorderEvents.BatchCancelledKept(1));
+        verify(notices).batchCancelled(place(1));
     }
 
     @Test

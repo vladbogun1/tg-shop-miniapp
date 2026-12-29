@@ -142,12 +142,6 @@ public class PreorderQueueReader {
                 .toList();
     }
 
-    /** Whose place this is (the bot needs their language before it describes the place). */
-    @Transactional(readOnly = true)
-    public Long ownerOf(long subscriptionId) {
-        return subs.findById(subscriptionId).map(PreorderSubscription::getUserId).orElse(null);
-    }
-
     /** One place as its owner sees it, with the product (for the bot messages); empty if either is gone. */
     @Transactional(readOnly = true)
     public Optional<Described> describe(long subscriptionId, Locale locale) {

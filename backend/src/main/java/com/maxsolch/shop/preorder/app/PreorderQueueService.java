@@ -58,19 +58,21 @@ public class PreorderQueueService {
     private final Products products;
     private final SettingsService settings;
     private final DomainEvents events;
+    private final PreorderNotices notices;
     private final Messages messages;
     /** The customer's card of a place (title, ETA, position). */
     private final PreorderCards cards;
     private final Clock clock;
 
     public PreorderQueueService(PreorderSubscriptionRepository subs, BatchCatalog batches, Products products,
-                                SettingsService settings, DomainEvents events, Messages messages,
+                                SettingsService settings, DomainEvents events, PreorderNotices notices, Messages messages,
                                 PreorderCards cards, Clock clock) {
         this.subs = subs;
         this.batches = batches;
         this.products = products;
         this.settings = settings;
         this.events = events;
+        this.notices = notices;
         this.messages = messages;
         this.cards = cards;
         this.clock = clock;
@@ -130,7 +132,7 @@ public class PreorderQueueService {
         s.setSource(SOURCE_WEB.equals(source) ? SOURCE_WEB : SOURCE_MINIAPP);
         s.setCreatedAt(clock.instant());
         PreorderSubscription saved = subs.save(s);
-        events.publish(new PreorderEvents.Subscribed(saved.getId()));
+        notices.subscribed(saved);
         return cards.toMine(saved, product, eta);
     }
 
@@ -164,7 +166,7 @@ public class PreorderQueueService {
         for (PreorderSubscription s : subs.findLiveByProduct(productId)) {
             s.close(Status.CANCELLED, "товар снят с продажи", now);
             subs.save(s);
-            events.publish(new PreorderEvents.Closed(s.getId(), "PRODUCT_GONE"));
+            notices.closed(s, "PRODUCT_GONE");
             n++;
         }
         return n;
@@ -263,7 +265,7 @@ public class PreorderQueueService {
                     s.setHoldUntil(until);
                     s.setBatchId(batchId);
                     told++;
-                    events.publish(new PreorderEvents.ArrivedNotice(s.getId()));
+                    notices.arrived(s);
                 }
             }
             subs.saveAll(queue);
@@ -281,11 +283,11 @@ public class PreorderQueueService {
             s.setNotifiedAt(now);
             s.setRemindedAt(null);
             s.setBatchId(batchId);
-            events.publish(new PreorderEvents.HoldGranted(s.getId()));
+            notices.holdGranted(s);
         }
         if (tellShort && !a.grants().isEmpty()) {
             for (PreorderRules.Short sh : a.shorts()) {
-                events.publish(new PreorderEvents.StillWaiting(sh.subscriptionId(), sh.position()));
+                notices.stillWaiting(byId.get(sh.subscriptionId()), sh.position());
             }
         }
         subs.saveAll(queue);

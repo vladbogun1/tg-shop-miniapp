@@ -9,4 +9,6 @@ import java.util.List;
 public interface SupplyBoxRepository extends JpaRepository<SupplyBox, Long> {
 
     List<SupplyBox> findBySupplyIdOrderByBoxNo(long supplyId);
+
+    List<SupplyBox> findBySupplyIdIn(java.util.Collection<Long> supplyIds);
 }

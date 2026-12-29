@@ -2,11 +2,9 @@ package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.catalog.app.Products;
 import com.maxsolch.shop.catalog.domain.Product;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch.Distribution;
 import org.springframework.data.domain.PageRequest;
@@ -36,17 +34,17 @@ public class PreorderHoldExpiry {
 
     private final PreorderSubscriptionRepository subs;
     private final Products products;
-    private final DomainEvents events;
+    private final PreorderNotices notices;
     private final PreorderQueueService queue;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public PreorderHoldExpiry(PreorderSubscriptionRepository subs, Products products, DomainEvents events,
+    public PreorderHoldExpiry(PreorderSubscriptionRepository subs, Products products, PreorderNotices notices,
                               PreorderQueueService queue, Clock clock, PlatformTransactionManager txManager) {
         this.tx = new TransactionTemplate(txManager);
         this.subs = subs;
         this.products = products;
-        this.events = events;
+        this.notices = notices;
         this.queue = queue;
         this.clock = clock;
     }
@@ -90,7 +88,7 @@ public class PreorderHoldExpiry {
         boolean wasHeld = s.getStatus() == Status.HELD;
         s.close(Status.EXPIRED, wasHeld ? "бронь закончилась" : "не купил после уведомления", now);
         subs.save(s);
-        events.publish(new PreorderEvents.HoldExpired(s.getId()));
+        notices.holdExpired(s);
         if (wasHeld && product != null) {
             queue.holdsChanged(product);
             queue.handOut(product, product.variant(s.getVariantId()), s.getBatchId(), Distribution.QUEUE_HOLD,
@@ -106,7 +104,7 @@ public class PreorderHoldExpiry {
         List<PreorderSubscription> due = subs.findHoldsToRemind(now, now.plus(REMIND_BEFORE), PageRequest.of(0, 100));
         for (PreorderSubscription s : due) {
             s.setRemindedAt(now);
-            events.publish(new PreorderEvents.HoldEnding(s.getId()));
+            notices.holdEnding(s);
         }
         subs.saveAll(due);
         return due.size();

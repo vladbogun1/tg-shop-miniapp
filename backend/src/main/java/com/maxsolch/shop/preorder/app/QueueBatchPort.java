@@ -2,14 +2,12 @@ package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
-import com.maxsolch.shop.preorder.domain.PreorderEvents;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
 import com.maxsolch.shop.procurement.domain.BatchQueue;
 import com.maxsolch.shop.procurement.domain.Lines;
 import com.maxsolch.shop.procurement.domain.PreorderBatch.Distribution;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -31,14 +29,14 @@ class QueueBatchPort implements BatchQueue {
 
     private final PreorderQueueService queue;
     private final PreorderSubscriptionRepository subs;
-    private final DomainEvents events;
+    private final PreorderNotices notices;
     private final Clock clock;
 
-    QueueBatchPort(PreorderQueueService queue, PreorderSubscriptionRepository subs, DomainEvents events,
+    QueueBatchPort(PreorderQueueService queue, PreorderSubscriptionRepository subs, PreorderNotices notices,
                    Clock clock) {
         this.queue = queue;
         this.subs = subs;
-        this.events = events;
+        this.notices = notices;
         this.clock = clock;
     }
 
@@ -74,9 +72,9 @@ class QueueBatchPort implements BatchQueue {
                 if (closeQueue) {
                     s.close(Status.CANCELLED, "поставка отменена", now);
                     subs.save(s);
-                    events.publish(new PreorderEvents.Closed(s.getId(), "BATCH_CANCELLED"));
+                    notices.closed(s, "BATCH_CANCELLED");
                 } else {
-                    events.publish(new PreorderEvents.BatchCancelledKept(s.getId()));
+                    notices.batchCancelled(s);
                 }
             }
         }

@@ -4,7 +4,6 @@ import com.maxsolch.shop.catalog.infra.ProductImageRepository;
 import com.maxsolch.shop.catalog.infra.ProductRepository;
 import com.maxsolch.shop.customer.app.Customers;
 import com.maxsolch.shop.platform.time.ShopZone;
-import com.maxsolch.shop.platform.tx.DomainEvents;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.preorder.app.PreorderDtos.SubscriberDto;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
@@ -44,14 +43,14 @@ class PreorderQueueAdminSubscribersTest {
     @Mock ProductRepository products;
     @Mock PreorderQueueService queue;
     @Mock SettingsService settings;
-    @Mock DomainEvents events;
+    @Mock PreorderNotices notices;
 
     PreorderQueueAdmin admin;
 
     @BeforeEach
     void setUp() {
         admin = new PreorderQueueAdmin(subs, batches, lineProducts, users,
-                new com.maxsolch.shop.catalog.app.Products(products, mock(ProductImageRepository.class)), queue, settings, events,
+                new com.maxsolch.shop.catalog.app.Products(products, mock(ProductImageRepository.class)), queue, settings, notices,
                 Clock.fixed(Instant.parse("2026-10-27T10:00:00Z"), ZoneOffset.UTC), new ShopZone("Europe/Kyiv"));
         when(lineProducts.productsOf(any())).thenReturn(Map.of());
         when(users.findAllById(any())).thenReturn(List.of());
