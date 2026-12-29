@@ -6,6 +6,7 @@ import { apiDelete, apiGet, apiPatch, apiPost, uploadFile } from "@/lib/http";
 import { apiOrigin } from "@/lib/origin";
 import { getAccessToken } from "@/lib/session";
 import { ApiError } from "@shop/core/errors";
+import type { SupplyResolution } from "./model/issue";
 import type { EditHead } from "./model/edit-queue";
 import type {
   AnswerCommand,
@@ -88,6 +89,11 @@ export const suppliesApi = {
   /** Снять со склада всю принятую коробку. */
   reverseBox: (id: string, box: string, reason: string, h: EditHead) => command(id, `boxes/${box}/reverse`, { reason }, h),
   dropBox: (id: string, box: string, reason: string, h: EditHead) => command(id, `boxes/${box}/void`, { reason }, h),
+
+  /** Что сделает решение об отложенной вещи; у решений без склада подписи нет. */
+  previewResolution: (id: string, body: SupplyResolution) => apiPost<SupplyReceiptPreview>(`${one(id)}/discrepancies/preview`, body),
+  resolveIssue: (id: string, body: { resolution: SupplyResolution; price: SupplyPriceChoice | null; token: string | null }, h: EditHead) => command(id, "discrepancies/resolve", body, h),
+  undoIssue: (id: string, body: { box: number; decision: number; reason: string }, h: EditHead) => command(id, "discrepancies/undo", body, h),
 
   /** Один файл → его картинки (PDF даёт по картинке на страницу); `onProgress` — доля отправленного, 0…1. */
   upload: (file: File, onProgress?: (sent: number) => void) => uploadFile<SupplyFile[]>(FILES, file, onProgress),

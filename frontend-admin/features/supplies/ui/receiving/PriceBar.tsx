@@ -5,24 +5,28 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { money } from "@shop/core/money";
 import { Button } from "@shop/ui/admin-button";
-import { suppliesApi } from "../../api";
 import { agreedPrice, priceButtons, priceNotes, typedPrice, type PriceWay } from "../../model/receipt";
 import type { SupplyReceiptPrice, SupplyReceiptRow } from "../../model/types";
-import { useDesk } from "../../queries/desk";
 
-/** Цена продажи одной позиции: подтверждает человек, по одной, и зелёной строка становится только после сервера. */
-export function PriceBar({ box, row, price, rows }: { box: string; row: SupplyReceiptRow; price: SupplyReceiptPrice; rows: readonly SupplyReceiptRow[] }) {
-  const desk = useDesk();
+interface Props {
+  row: SupplyReceiptRow;
+  price: SupplyReceiptPrice;
+  rows: readonly SupplyReceiptRow[];
+  busy: boolean;
+  /** `priceMinor` — только у своей цены, `minor` — сколько это в любом случае. `false` — не записалось. */
+  onSay(way: PriceWay, priceMinor: number | null, minor: number): Promise<boolean>;
+}
+
+/** Цена продажи одной позиции: подтверждает человек, по одной, и зелёной строка становится только после ответа. */
+export function PriceBar({ row, price, rows, busy, onSay }: Props) {
   const [changing, setChanging] = useState(false);
   const [own, setOwn] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const agreed = agreedPrice(row, rows);
-  const busy = desk.lane.acting !== null;
 
-  const say = async (way: PriceWay, priceMinor: number | null) => {
+  const say = async (way: PriceWay, minor: number) => {
     setSending(true);
-    const choice = { goods: row.goods, way, priceMinor, seen: price.seen };
-    const done = await desk.act("price", { box, choice }, (head) => suppliesApi.price(desk.view.id, box, choice, head), true);
+    const done = await onSay(way, way === "MANUAL" ? minor : null, minor);
     setSending(false);
     if (!done) return;
     setChanging(false);
@@ -58,7 +62,7 @@ export function PriceBar({ box, row, price, rows }: { box: string; row: SupplyRe
       {own === null ? (
         <div className="flex flex-wrap gap-2">
           {priceButtons(row, rows).map((b) => (
-            <Button key={b.way} variant="surface" className="min-h-11 flex-1 whitespace-nowrap sm:flex-none" disabled={busy} loading={sending} onClick={() => void say(b.way, b.way === "MANUAL" ? b.minor : null)}>
+            <Button key={b.way} variant="surface" className="min-h-11 flex-1 whitespace-nowrap sm:flex-none" disabled={busy} loading={sending} onClick={() => void say(b.way, b.minor)}>
               {b.label} {money(b.minor)}
             </Button>
           ))}

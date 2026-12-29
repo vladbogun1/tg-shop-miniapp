@@ -7,9 +7,10 @@ import { QueryState } from "@/components/ui/QueryState";
 import { cn } from "@/lib/cn";
 import { Image } from "@/lib/image";
 import { money } from "@shop/core/money";
+import { suppliesApi } from "../../api";
 import { UNKNOWN } from "../../model/count";
 import { plural, units } from "../../model/format";
-import { asideReason, planOf, receiptOf, type Receipt, type ReceivePlan } from "../../model/receipt";
+import { asideReason, planOf, receiptOf, type PriceWay, type Receipt, type ReceivePlan } from "../../model/receipt";
 import type { SupplyBoxHead, SupplyReceiptPreview, SupplyReceiptRow } from "../../model/types";
 import { useDesk } from "../../queries/desk";
 import { useReceipt, useStage } from "../../queries/receiving";
@@ -134,6 +135,11 @@ function People({ receipt }: { receipt: Receipt }) {
 
 function Row({ box, row, rows }: { box: string; row: SupplyReceiptRow; rows: readonly SupplyReceiptRow[] }) {
   const { price } = row;
+  const desk = useDesk();
+  const say = async (way: PriceWay, priceMinor: number | null) => {
+    const choice = { goods: row.goods, way, priceMinor, seen: price?.seen ?? "" };
+    return (await desk.act("price", { box, choice }, (head) => suppliesApi.price(desk.view.id, box, choice, head), true)) !== null;
+  };
   const aside = row.putAside > 0;
   const comes = row.accepted > 0;
   return (
@@ -148,7 +154,7 @@ function Row({ box, row, rows }: { box: string; row: SupplyReceiptRow; rows: rea
           {row.heldPeople > 0 && <span className="block text-[12px] leading-snug text-[var(--text-muted)]">Бронь на {units(row.heldQty)}</span>}
         </div>
       </div>
-      {price && <PriceBar box={box} row={row} price={price} rows={rows} />}
+      {price && <PriceBar row={row} price={price} rows={rows} busy={desk.lane.acting !== null} onSay={say} />}
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import type { SupplyResolution } from "./model/issue";
 import type { SupplyGroup } from "./model/types";
 
 const SUPPLIES = ["supplies"] as const;
@@ -12,6 +13,7 @@ export const supplyKeys = {
   sheet: (id: string, box: string) => [...SUPPLIES, "one", id, "sheet", box] as const,
   receipt: (id: string, box: string, finished: boolean) => [...SUPPLIES, "one", id, "receipt", box, finished] as const,
   boxResult: (id: string, box: string) => [...SUPPLIES, "one", id, "result", box] as const,
+  resolution: (id: string, resolution: SupplyResolution) => [...SUPPLIES, "one", id, "resolution", resolution] as const,
   history: (id: string) => [...SUPPLIES, "history", id] as const,
   comparison: (id: string, documentId: string) => [...SUPPLIES, "comparison", id, documentId] as const,
   candidates: (id: string, lineId: string, q: string) => [...SUPPLIES, "candidates", id, lineId, q] as const,

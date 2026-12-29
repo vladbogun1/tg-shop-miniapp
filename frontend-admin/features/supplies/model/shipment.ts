@@ -56,7 +56,8 @@ export function boxText(b: SupplyBoxHead): string {
 }
 
 const KIND: Record<SupplyPutAside["kind"], string> = { EXTRA: "Больше, чем в заказе", OTHER: "Этого товара нет в заказе", UNKNOWN: "Нет в магазине", DISPUTED: "Пересчёты не совпали" };
-export const asideKind = (kind: SupplyPutAside["kind"]) => KIND[kind];
+/** Почему вещь отложена. Спорное после уточнения уже не спорное, а просто без решения. */
+export const asideKind = (x: Pick<SupplyPutAside, "kind" | "counted">) => (x.kind === "DISPUTED" && x.counted ? "Количество уточнили" : KIND[x.kind]);
 
 /** Подпись над товаром в ведомости, когда заказ уже зафиксирован. */
 export function receivedText(p: SupplyPosition): string {

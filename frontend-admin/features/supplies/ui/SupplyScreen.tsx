@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { QueryState } from "@/components/ui/QueryState";
 import { DeskProvider, useDesk, useDeskOf } from "../queries/desk";
 import { useSupplyQuery } from "../queries/supplies";
@@ -50,11 +50,23 @@ function Steps() {
 function Step({ receiving }: { receiving: ReturnType<typeof useReceiving> }) {
   const { view, settling } = useDesk();
   const [stage] = useStage();
-  if (view.phase === "READING" || view.phase === "REVIEW") return <ReviewStep />;
+  const reviewing = view.phase === "READING" || view.phase === "REVIEW";
   const box = view.boxes.find((b) => b.state === "COUNTING");
+  useFromTheTop(reviewing ? "review" : box ? stage : "order");
+  if (reviewing) return <ReviewStep />;
   if (stage !== "order" && box) {
     return stage === "count" ? <CountStep key={box.id} box={box} /> : <ReceiptStep key={box.id} box={box} paused={receiving.now !== null} onReceive={(plan) => void receiving.receive(plan)} />;
   }
   if (stage !== "order" && settling) return <CenterSpinner label="Открываем коробку" />;
   return <ShipmentStep undo={receiving.now ? null : receiving.undo} onForget={receiving.forget} />;
+}
+
+/** Новый этап начинается сверху; первый показ не трогаем — там прокрутку возвращает браузер. */
+function useFromTheTop(place: string) {
+  const seen = useRef(place);
+  useEffect(() => {
+    if (seen.current === place) return;
+    seen.current = place;
+    window.scrollTo(0, 0);
+  }, [place]);
 }

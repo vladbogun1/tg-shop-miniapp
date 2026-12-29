@@ -21,7 +21,7 @@ const page = (items: SupplyCard[], waiting: SupplyCard[] = []): SupplyPage => ({
 describe("список поставок", () => {
   it("дело важнее этапа, удаление важнее всего", () => {
     const asks = { kind: "PUT_ASIDE", count: 2, since: null, overdue: false } as SupplyCard["asks"];
-    expect(stateOf(card({ id: "1", asks })).note).toBe("Отложено 2 шт.");
+    expect(stateOf(card({ id: "1", asks })).note).toBe("Отложено 2\u00a0шт.");
     expect(stateOf(card({ id: "1", asks, deleted: true })).text).toBe("Удалена");
     expect(stateOf(card({ id: "1", phase: "PARTIAL" })).note).toBe("Зачислено 4 из 10");
   });

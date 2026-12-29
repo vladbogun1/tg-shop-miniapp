@@ -18,12 +18,12 @@ export function UnitButtons({ value, label, onChange }: { value: number | null; 
     setTyping(false);
     if (/^\d{1,4}$/.test(text.trim())) onChange(Math.min(COUNT_MAX, Number(text)));
   };
-  const cell = "focusable min-h-12 rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--surface-2)] font-display text-[17px] font-bold hover:bg-[var(--surface-hover)]";
-  const chosen = "border-[#54D98A] bg-[#1D3527] text-[#8FEDB5]";
+  const cell = (on: boolean) =>
+    cn("focusable min-h-12 rounded-[var(--r-md)] border font-display font-bold", on ? "border-[#54D98A] bg-[#1D3527] text-[#8FEDB5]" : "border-[var(--line-strong)] bg-[var(--surface-2)] hover:bg-[var(--surface-hover)]");
   return (
     <div role="group" aria-label={`Сколько штук: ${label}`} className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.6fr)] gap-1.5">
       {QUICK.map((n) => (
-        <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)} className={cn(cell, value === n && chosen)}>
+        <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)} className={cn(cell(value === n), "text-[17px]")}>
           {n}
         </button>
       ))}
@@ -34,6 +34,7 @@ export function UnitButtons({ value, label, onChange }: { value: number | null; 
           maxLength={4}
           defaultValue={other ? String(value) : ""}
           aria-label={`Другое количество: ${label}`}
+          onFocus={(e) => e.target.select()}
           onBlur={(e) => enter(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
@@ -42,7 +43,7 @@ export function UnitButtons({ value, label, onChange }: { value: number | null; 
           className="focusable min-h-12 w-full min-w-0 rounded-[var(--r-md)] border border-[var(--accent)] bg-[var(--surface)] text-center font-display text-[17px] font-bold"
         />
       ) : (
-        <button type="button" aria-pressed={other} onClick={() => setTyping(true)} className={cn(cell, "text-[14px]", other && cn(chosen, "text-[17px]"))}>
+        <button type="button" aria-pressed={other} onClick={() => setTyping(true)} className={cn(cell(other), other ? "text-[17px]" : "text-[14px]")}>
           {other ? value : "Другое"}
         </button>
       )}

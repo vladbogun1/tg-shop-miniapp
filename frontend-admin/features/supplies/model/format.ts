@@ -12,7 +12,8 @@ export function plural(n: number, one: string, few: string, many: string): strin
 
 const count = (one: string, few: string, many: string) => (n: number) => `${n} ${plural(n, one, few, many)}`;
 
-export const units = (n: number) => `${n} шт.`;
+/** Неразрывный пробел: число не остаётся на строке без «шт.». */
+export const units = (n: number) => `${n}\u00a0шт.`;
 export const positions = count("позиция", "позиции", "позиций");
 export const questions = count("вопрос", "вопроса", "вопросов");
 export const pictures = count("скрин", "скрина", "скринов");

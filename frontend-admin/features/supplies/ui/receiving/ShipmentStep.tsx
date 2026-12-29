@@ -1,7 +1,7 @@
 "use client";
 
 /** Зафиксированный заказ: где он едет, какие коробки уже приняты и что ещё ждём. */
-import { CircleAlert, PackageCheck, PackageOpen, Truck, Undo2 } from "lucide-react";
+import { PackageCheck, PackageOpen, Truck, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
@@ -11,10 +11,11 @@ import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
 import { suppliesApi } from "../../api";
 import { units } from "../../model/format";
-import { asideKind, boxText, orderState, orderSums } from "../../model/shipment";
-import type { SupplyBoxHead, SupplyTransportRequest } from "../../model/types";
+import { boxText, orderState, orderSums } from "../../model/shipment";
+import type { SupplyTransportRequest } from "../../model/types";
 import { useDesk } from "../../queries/desk";
-import { useBoxResult, useStage, type Undoable } from "../../queries/receiving";
+import { useTakingBack } from "../../queries/issues";
+import { useStage, type Undoable } from "../../queries/receiving";
 import { useUrlChoice } from "../../queries/use-url-param";
 import { ActionBar } from "../common/ActionBar";
 import { StuckEdits } from "../common/StuckEdits";
@@ -23,6 +24,8 @@ import { DocumentsPanel } from "../documents/DocumentsPanel";
 import { OriginalViewer, type OriginalAt } from "../documents/OriginalViewer";
 import type { PairActions } from "../ledger/pair-actions";
 import { PairLedger } from "../ledger/PairLedger";
+import { BoxSheet } from "./BoxSheet";
+import { PutAside } from "./PutAside";
 
 const TABS = ["all", "docs"] as const;
 const nothing = () => undefined;
@@ -91,6 +94,8 @@ function StateCard() {
     void desk.act("transport", body, (head) => suppliesApi.transport(view.id, body, head), true);
   };
   const boxes = view.boxes.filter((b) => b.state !== "VOID");
+  const [opened, setOpened] = useState<string | null>(null);
+  const box = boxes.find((b) => b.id === opened);
   return (
     <section className="panel p-4">
       <div className="flex items-start gap-3">
@@ -120,11 +125,18 @@ function StateCard() {
       {(boxes.length > 0 || state.next) && (
         <ul className="mt-4 flex flex-wrap gap-2 text-[13px]">
           {boxes.map((b) => (
-            <li key={b.id} className={cn("rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2", b.state === "REVERSED" && "opacity-60")}>
-              <b className="block">
-                Коробка №{b.no} · {formatDayMonth(b.receivedAt)}
-              </b>
-              <span className="text-[var(--text-muted)]">{boxText(b)}</span>
+            <li key={b.id}>
+              <button
+                type="button"
+                disabled={b.state !== "POSTED" && b.state !== "REVERSED"}
+                onClick={() => setOpened(b.id)}
+                className={cn("focusable min-h-11 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-left enabled:hover:bg-[var(--surface-hover)]", b.state === "REVERSED" && "opacity-60")}
+              >
+                <b className="block">
+                  Коробка №{b.no} · {formatDayMonth(b.receivedAt)}
+                </b>
+                <span className="text-[var(--text-muted)]">{boxText(b)}</span>
+              </button>
             </li>
           ))}
           {state.next && (
@@ -135,47 +147,22 @@ function StateCard() {
           )}
         </ul>
       )}
-    </section>
-  );
-}
-
-function PutAside({ box }: { box: SupplyBoxHead }) {
-  const result = useBoxResult(box.id);
-  const items = (result.data?.putAside ?? []).filter((x) => x.left + x.leftDamaged > 0);
-  return (
-    <section className="mt-2.5 rounded-[var(--r-lg)] border border-[#77542A] bg-[#2A211A] p-4 text-[13px] leading-snug">
-      <div className="flex items-start gap-2">
-        <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#F6B84B]" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <b className="block text-[14px]">
-            Отложено {units(box.putAside)} · коробка №{box.no}
-          </b>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {items.map((x) => (
-              <li key={x.id} className="break-words">
-                {units(x.left + x.leftDamaged)} · {[x.title ?? "Товар удалён из каталога", x.variant].filter(Boolean).join(" · ")} <span className="text-[#D9B98A]">{asideKind(x.kind)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[#D9B98A]">Отложенные единицы недоступны для продажи. Остальные товары можно принимать дальше.</p>
-        </div>
-      </div>
+      {box && <BoxSheet box={box} onClose={() => setOpened(null)} />}
     </section>
   );
 }
 
 function UndoBar({ undo, onForget }: { undo: Undoable; onForget: () => void }) {
-  const desk = useDesk();
+  const taking = useTakingBack();
   const { until } = undo;
-  const busy = desk.lane.acting !== null;
+  const { busy } = taking;
   useEffect(() => {
     if (busy) return;
     const timer = window.setTimeout(onForget, Math.max(0, until - nowMs()));
     return () => window.clearTimeout(timer);
   }, [until, onForget, busy]);
   const back = async () => {
-    const done = await desk.act("reverse", { box: undo.box }, (head) => suppliesApi.reverseBox(desk.view.id, undo.box, "Отменили сразу после зачисления", head));
-    if (!done) return;
+    if (!(await taking.box(undo.box, "Отменили сразу после зачисления"))) return;
     toast.info("Приход отменён. Пересчёт сохранился");
     onForget();
   };
