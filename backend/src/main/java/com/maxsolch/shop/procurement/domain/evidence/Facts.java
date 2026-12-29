@@ -21,6 +21,10 @@ public record Facts(Map<String, Fact> all) {
     public record Fact(String value, String basis) {
     }
 
+    /** A question a person could not answer. */
+    public record Aside(String scope, Field field) {
+    }
+
     public Facts {
         all = Map.copyOf(all);
     }
@@ -54,6 +58,13 @@ public record Facts(Map<String, Fact> all) {
     java.util.Set<String> cards() {
         return all.keySet().stream().filter(k -> k.startsWith(CARD)).map(k -> k.substring(CARD.length(), k.lastIndexOf('|')))
                 .collect(java.util.stream.Collectors.toSet());
+    }
+
+    /** The questions put aside. An unknown delivery is not one of them: it is an answer, the bill comes later. */
+    public java.util.List<Aside> aside() {
+        return all.entrySet().stream().filter(e -> UNKNOWN.equals(e.getValue().value())).map(Map.Entry::getKey).sorted()
+                .map(k -> new Aside(k.substring(0, k.lastIndexOf('|')), Field.valueOf(k.substring(k.lastIndexOf('|') + 1))))
+                .filter(a -> a.field() != Field.FREIGHT).toList();
     }
 
     /** What was said, whatever was read meanwhile; null — nothing. */

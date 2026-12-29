@@ -3,7 +3,7 @@ import nextTs from "eslint-config-next/typescript";
 import { architectureLimits } from "../packages/core/eslint/architecture-limits.mjs";
 import { frontRules } from "../packages/core/eslint/front-rules.mjs";
 
-const ALLOW_RAW = ["next.config.ts", "public/sw.js", "lib/session.ts", "features/procurement/api.ts", "features/delivery/api.ts"];
+const ALLOW_RAW = ["next.config.ts", "public/sw.js", "lib/session.ts", "features/procurement/api.ts", "features/supplies/api.ts", "features/delivery/api.ts"];
 
 /**
  * Lint was configured as `next lint` with no config file at all, so it never ran.

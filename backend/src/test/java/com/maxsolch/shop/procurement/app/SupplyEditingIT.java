@@ -14,9 +14,11 @@ import com.maxsolch.shop.platform.security.AuthPrincipal;
 import com.maxsolch.shop.platform.security.Role;
 import com.maxsolch.shop.procurement.app.SupplyDocuments.ReadingAction;
 import com.maxsolch.shop.procurement.app.SupplyDocuments.ReadingCommand;
+import com.maxsolch.shop.procurement.app.SupplyEdits.AnswerCommand;
 import com.maxsolch.shop.procurement.app.SupplyEdits.EditCommand;
 import com.maxsolch.shop.procurement.app.SupplyEdits.NewLine;
 import com.maxsolch.shop.procurement.app.SupplyList.SupplyFilter;
+import com.maxsolch.shop.procurement.app.SupplyViews.SupplyAsk;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyCard;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyOrder;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyPageView;
@@ -30,7 +32,10 @@ import com.maxsolch.shop.procurement.domain.SupplyGroup;
 import com.maxsolch.shop.procurement.domain.SupplyLine;
 import com.maxsolch.shop.procurement.domain.SupplyStep;
 import com.maxsolch.shop.procurement.domain.SupplyTask;
+import com.maxsolch.shop.procurement.domain.evidence.Facts;
+import com.maxsolch.shop.procurement.domain.evidence.Field;
 import com.maxsolch.shop.procurement.domain.evidence.ReviewInput.Known;
+import com.maxsolch.shop.procurement.domain.evidence.ReviewResult.Blocker;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -322,6 +327,23 @@ class SupplyEditingIT extends AbstractMysqlIT {
 
         set(queries.one(id), SupplyEdit.QTY, line(v).id(), "6", "3");
         refused(SupplyError.HAS_DEPENDENCIES, () -> edits.undo(id, key(), queries.one(id).version(), event));
+    }
+
+    @Test
+    void aQuestionPutAsideCanBeAskedAgain() {
+        SupplyView v = byHand("Mouse G");
+        long id = Long.parseLong(v.id());
+        SupplyAsk asked = v.questions().stream().filter(q -> q.field() == Field.PRODUCT).findFirst().orElseThrow();
+        edits.answer(id, key(), v.version(), new AnswerCommand(asked.id(), asked.fingerprint(), Facts.UNKNOWN));
+        SupplyView later = queries.one(id);
+        assertThat(later.aside()).isTrue();
+        assertThat(later.questions()).noneMatch(q -> q.id().equals(asked.id()));
+        assertThat(later.blockers()).contains(Blocker.DEFERRED);
+
+        edits.askAgain(id, key(), later.version());
+        SupplyView again = queries.one(id);
+        assertThat(again.aside()).isFalse();
+        assertThat(again.questions()).anyMatch(q -> q.id().equals(asked.id()));
     }
 
     @Test

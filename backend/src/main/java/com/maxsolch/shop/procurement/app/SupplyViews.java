@@ -74,13 +74,14 @@ public final class SupplyViews {
     /**
      * @param readRev changes while the pictures are read, though the version does not
      * @param rates   UAH for one unit, by currency
+     * @param aside   some questions were put aside and may be asked again
      * @param shipment how it travels, {@code preorder} — may it be ordered; null — not fixed yet
      * @param closings what was given up, the undone ones too
      * @param mergedInto the supply its orders are in now; {@code merged} — supplies whose orders are here, the last one can be taken out
      */
     public record SupplyView(String id, long version, long readRev, Supply.Phase phase, Supply.Transport transport, String title, SupplyStep nextAction,
                              Set<Blocker> blockers, SupplySums sums, Map<SupplyEdit, String> fields, Map<String, String> rates,
-                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions,
+                             List<SupplyOrder> orders, List<SupplyNewCard> cards, List<SupplyAsk> questions, boolean aside,
                              List<SupplyBoxHead> boxes, SupplyShipment shipment, SupplyPreorderTerms preorder, List<SupplyClosed> closings, String mergedInto,
                              List<String> merged, String batchId, String owner, boolean deleted,
                              boolean mayEdit, boolean finance, Instant createdAt, Instant updatedAt) {

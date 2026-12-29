@@ -4926,6 +4926,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/supplies/{id}/answers/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask again what was put aside */
+        post: operations["AdminSuppliesController_askAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/supplies/{id}/archive": {
         parameters: {
             query?: never;
@@ -15169,6 +15186,7 @@ export interface components {
             eventId?: number;
         };
         SupplyView: {
+            aside: boolean;
             batchId: string;
             blockers: ("NO_LINES" | "QUESTIONS" | "UNCONFIRMED" | "MONEY" | "NO_RATE" | "NO_PRODUCT" | "DEFERRED")[];
             boxes: components["schemas"]["SupplyBoxHead"][];
@@ -23546,6 +23564,31 @@ export interface operations {
                 "application/json": components["schemas"]["AnswerCommand"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplyMutation"];
+                };
+            };
+        };
+    };
+    AdminSuppliesController_askAgain: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

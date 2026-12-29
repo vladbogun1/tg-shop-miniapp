@@ -23585,6 +23585,9 @@
       },
       "SupplyView" : {
         "properties" : {
+          "aside" : {
+            "type" : "boolean"
+          },
           "batchId" : {
             "type" : "string"
           },
@@ -23736,6 +23739,7 @@
           }
         },
         "required" : [
+          "aside",
           "batchId",
           "blockers",
           "boxes",
@@ -38982,6 +38986,61 @@
           }
         ],
         "summary" : "Answer a question",
+        "tags" : [
+          "Admin Supplies"
+        ]
+      }
+    },
+    "/api/admin/supplies/{id}/answers/again" : {
+      "post" : {
+        "operationId" : "AdminSuppliesController_askAgain",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "Idempotency-Key",
+            "required" : false,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "header",
+            "name" : "If-Match",
+            "required" : false,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyMutation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Ask again what was put aside",
         "tags" : [
           "Admin Supplies"
         ]

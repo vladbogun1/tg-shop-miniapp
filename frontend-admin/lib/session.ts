@@ -84,17 +84,25 @@ interface TokenTimes {
   hasId: boolean;
 }
 
-function tokenTimes(token: string): TokenTimes | null {
+function tokenClaims(token: string): { sub?: string; iat?: number; exp?: number; jti?: string } | null {
   try {
     const part = token.split(".")[1];
-    if (!part) return null;
-    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
-    const claims = JSON.parse(json) as { iat?: number; exp?: number; jti?: string };
-    if (typeof claims.iat !== "number" || typeof claims.exp !== "number") return null;
-    return { iat: claims.iat, exp: claims.exp, hasId: !!claims.jti };
+    return part ? JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) : null;
   } catch {
     return null;
   }
+}
+
+function tokenTimes(token: string): TokenTimes | null {
+  const claims = tokenClaims(token);
+  if (typeof claims?.iat !== "number" || typeof claims.exp !== "number") return null;
+  return { iat: claims.iat, exp: claims.exp, hasId: !!claims.jti };
+}
+
+/** Чей это вход (id админа из токена); `null` — вошедшего нет. Для данных, которые не должны достаться другому админу. */
+export function sessionSubject(): string | null {
+  const token = getAccessToken();
+  return (token && tokenClaims(token)?.sub) || null;
 }
 
 const REFRESH_RETRY_MS = 60_000;

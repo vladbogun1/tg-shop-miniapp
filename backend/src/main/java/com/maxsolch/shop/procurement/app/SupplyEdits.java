@@ -131,6 +131,17 @@ public class SupplyEdits {
         });
     }
 
+    /** Asks again everything that was put aside; what we pay for — only those who may see it. */
+    public SupplyMutation askAgain(long id, UUID key, Long version) {
+        return commands.run(id, new Command(key, version, "ASK_AGAIN", null), s -> {
+            access.requireDraft(s);
+            SupplyDetails d = details(s);
+            List<Said> said = new ArrayList<>();
+            d.said().aside().stream().filter(a -> access.finance() || !a.field().money()).forEach(a -> say(said, d, a.scope(), a.field(), null));
+            return apply(s, d, SupplyChange.said(said));
+        });
+    }
+
     public SupplyMutation addLine(long id, UUID key, Long version, NewLine l) {
         return commands.run(id, new Command(key, version, "ADD_LINE", l), s -> {
             access.requireDraft(s);

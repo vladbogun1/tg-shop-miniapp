@@ -115,6 +115,13 @@ public class AdminSuppliesController {
         return edits.answer(id, key, version, req);
     }
 
+    @PostMapping("/{id}/answers/again")
+    @Operation(summary = "Ask again what was put aside")
+    public SupplyMutation askAgain(@PathVariable long id, @RequestHeader(value = KEY, required = false) UUID key,
+                                   @RequestHeader(value = VERSION, required = false) Long version) {
+        return edits.askAgain(id, key, version);
+    }
+
     @PostMapping("/{id}/lines")
     @Operation(summary = "Add a line by hand")
     public SupplyMutation addLine(@PathVariable long id, @RequestHeader(value = KEY, required = false) UUID key,
