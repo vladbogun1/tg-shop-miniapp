@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { formatIsoOrNull } from "@/lib/format-iso";
 import type { Relay, RelayStatus } from "../api";
 import { useMailTest, useRelayConnect, useRelayDisconnect } from "../queries";
-import { RELAY_INFO } from "../model/relays";
+import { RELAY_INFO, type RelayInfo } from "../model/relays";
 
 interface Props {
   relay: Relay;
@@ -98,10 +98,10 @@ function Usage({ r, spare }: { r: RelayStatus; spare: string }) {
 }
 
 const PROBLEMS = {
-  QUOTA: (title: string) => `Лимит ${title} исчерпан. Дневной обновляется в полночь по UTC.`,
-  KEY: (title: string) => `${title} не принял ключ. Создайте новый и впишите его здесь.`,
-  DOMAIN: (title: string) => `${title} не разрешает писать с этого адреса. Проверьте, что домен там подтверждён.`,
-  OTHER: (title: string) => `${title} не взял последнее письмо.`,
+  QUOTA: ({ title, limitResets }: RelayInfo) => `Лимит ${title} исчерпан. ${limitResets}`,
+  KEY: ({ title }: RelayInfo) => `${title} не принял ключ. Создайте новый и впишите его здесь.`,
+  DOMAIN: ({ title }: RelayInfo) => `${title} не разрешает писать с этого адреса. Проверьте, что домен там подтверждён.`,
+  OTHER: ({ title }: RelayInfo) => `${title} не взял последнее письмо.`,
 } as const;
 
 function Problem({ r, spare }: { r: RelayStatus; spare: string }) {
@@ -112,7 +112,7 @@ function Problem({ r, spare }: { r: RelayStatus; spare: string }) {
   const quota = r.problem === "QUOTA";
   return (
     <div className={`mb-3 min-w-0 text-[13px] leading-snug ${quota ? "text-[var(--warn)]" : "text-[var(--danger-ink)]"}`}>
-      <p>{PROBLEMS[r.problem](RELAY_INFO[r.relay].title)} Такие письма уходят {spare}.</p>
+      <p>{PROBLEMS[r.problem](RELAY_INFO[r.relay])} Такие письма уходят {spare}.</p>
       <p className="mt-1 break-words text-[12px] text-[var(--text-muted)]">
         {formatIsoOrNull(r.problemAt)} · {r.problemText}
       </p>

@@ -19,10 +19,11 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Brevo, {@code POST /smtp/email} (developers.brevo.com/reference/send-transac-email). It remembers an
- * {@code idempotencyKey} for 30 minutes: longer than the queue takes to ask again.
+ * {@code idempotencyKey} for 30 minutes: enough for the first repeats of the queue, not for those hours later.
  */
 @Component
 public class BrevoClient implements RelayClient {
@@ -91,9 +92,11 @@ public class BrevoClient implements RelayClient {
         }
     }
 
-    /** Brevo takes only a UUID: the first half of the key written as one. */
+    /** Brevo takes only a UUID: the first half of the key with the marks of a version 4 one, in case it checks them. */
     private static String uuid(String key) {
-        return key.substring(0, 32).replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})", "$1-$2-$3-$4-$5");
+        long high = Long.parseUnsignedLong(key.substring(0, 16), 16);
+        long low = Long.parseUnsignedLong(key.substring(16, 32), 16);
+        return new UUID(high & ~0xF000L | 0x4000L, low & ~(0b11L << 62) | 0b10L << 62).toString();
     }
 
     /** {@code {"code":"unauthorized","message":"Key not found"}} */

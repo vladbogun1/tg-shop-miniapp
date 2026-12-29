@@ -43,6 +43,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -185,7 +186,9 @@ class BrevoTest {
         assertThat(body.path("textContent").asText()).isEqualTo("Привіт");
         assertThat(body.path("attachment").get(0).path("name").asText()).isEqualTo("чек.pdf");
         assertThat(body.path("attachment").get(0).path("content").asText()).isEqualTo("AQID");
-        assertThat(java.util.UUID.fromString(body.path("headers").path("idempotencyKey").asText())).isNotNull();
+        UUID key = UUID.fromString(body.path("headers").path("idempotencyKey").asText());
+        assertThat(key.version()).isEqualTo(4);
+        assertThat(key.variant()).isEqualTo(2);
         verify(smtp, never()).send(any(), any(), any());
     }
 
