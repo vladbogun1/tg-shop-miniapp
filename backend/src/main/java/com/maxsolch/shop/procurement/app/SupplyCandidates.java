@@ -54,7 +54,7 @@ public class SupplyCandidates {
         Map<UUID, ShopCard> byId = cards.stream().collect(Collectors.toMap(ShopCard::id, Function.identity()));
         return found.stream().map(o -> {
             Candidate c = offers.compare(words, o);
-            return new SupplyCandidate(SupplyQueries.shopCard(byId.get(o.productId()), o.variantId(), pictures.get(o.productId()), c.missing()),
+            return new SupplyCandidate(SupplyQueries.shopCard(byId.get(o.productId()), o.variantId(), pictures.get(o.productId()), c.missing(), c.close()),
                     offers.differences(words, o), c.doubts());
         }).toList();
     }

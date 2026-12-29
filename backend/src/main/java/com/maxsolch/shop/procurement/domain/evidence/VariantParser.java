@@ -66,13 +66,14 @@ public final class VariantParser {
             }
         });
         return new ParsedVariant(ParsedVariant.union(product.model(), variant.model()),
-                ParsedVariant.union(product.words(), variant.words()), Set.of(), f, unclear);
+                ParsedVariant.union(product.words(), variant.words()), Set.of(), f, unclear,
+                ParsedVariant.union(product.kinds(), variant.kinds()));
     }
 
     /** @param chosen the text names one thing: two colours in it are a two-coloured product, not a choice of colours */
     private ParsedVariant parse(String text, boolean chosen) {
         if (text == null || text.isBlank()) {
-            return new ParsedVariant(Set.of(), Set.of(), Set.of(), Map.of(), Set.of());
+            return new ParsedVariant(Set.of(), Set.of(), Set.of(), Map.of(), Set.of(), Set.of());
         }
         Map<Feature, Set<String>> found = new EnumMap<>(Feature.class);
         String written = Dictionary.normal(text);
@@ -101,7 +102,7 @@ public final class VariantParser {
                 unclear.add(f);
             }
         });
-        return new ParsedVariant(model, words, Set.of(), one, unclear);
+        return new ParsedVariant(model, words, Set.of(), one, unclear, dictionary.kinds(written));
     }
 
     /**

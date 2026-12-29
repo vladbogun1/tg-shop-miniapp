@@ -101,6 +101,17 @@ model = plus | pro | max | ultra | mini | air | lite | se | ultimate | extreme |
 word ultimate = 大师版
 word advanced = 进阶版
 
+# --- что это за вещь: «кабель» и «коврик» — никогда не один товар, как бы ни совпали марка и цвет
+kind мышь = мышь | мышка | миша | gaming mouse | mouse | mice | 鼠标
+kind клавиатура = клавиатура | клавіатура | keyboard | 键盘
+kind наушники = наушники | навушники | гарнитура | гарнітура | headset | headphones | earphones | iem | 耳机
+kind коврик = коврик | килимок | ковер | mousepad | mouse pad | 鼠标垫 | 桌垫
+kind глайды = глайды | глайди | mouse skates | mouse feet | 脚贴
+kind рукав = рукав | рукава | arm sleeve | 袖套 | 冰袖
+kind кабель = кабель | cable | 键盘线 | 数据线 | 伞绳
+kind кейкапы = кейкапы | кейкапи | keycaps | keycap | 键帽
+kind грипсы = грипсы | грипси | grip tape | 防滑贴
+
 # --- не говорит об исполнении ничего
 noise = игровая мышь | игровая мышка | беспроводная игровая мышь | мышь | мышка | миша | бездротова ігрова миша | бездротова | ігрова | ігровая | игровая | проводная | беспроводная | беспроводной | легкая | gaming mouse | wireless | gaming | mouse | mice
 noise = клавиатура | клавіатура | игровая клавиатура | механическая | механічна | магнитная | магнітна | keyboard | mechanical | magnetic | wired | hall effect

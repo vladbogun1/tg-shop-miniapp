@@ -92,8 +92,14 @@ export function useUploads(restore: boolean) {
     }
   }, []);
 
+  /** Удалить всё загруженное, не дожидаясь: экран уже уходит. */
+  const discard = useCallback(() => {
+    const one = new Map(files.map((f) => [f.page === null ? `f${f.id}` : `u${f.uploadId}`, f.id]));
+    for (const id of one.values()) suppliesApi.removeFile(id).catch(() => undefined);
+  }, [files]);
+
   const dismiss = useCallback((key: number) => setPending((all) => all.filter((p) => p.key !== key)), []);
-  return { files, pending, uploading: pending.some((p) => p.failed === null), add, remove, dismiss };
+  return { files, pending, uploading: pending.some((p) => p.failed === null), add, remove, discard, dismiss };
 }
 
 export type Uploads = ReturnType<typeof useUploads>;

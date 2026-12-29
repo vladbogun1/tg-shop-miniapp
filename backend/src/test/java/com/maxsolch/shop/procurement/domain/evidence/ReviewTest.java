@@ -190,6 +190,22 @@ class ReviewTest {
     }
 
     @Test
+    void aRowCutByTheEdgeOfAStripIsOneLineAndTheNextLikeItIsAnother() {
+        Block upper = boxed(item("ZQ4 Pro", "黑色", "x1", "¥199.00", 0), 700, 840);
+        overlaps.add(new Overlap("p1", "p2", 740, 260));
+        Block cutRest = boxed(item("ZQ4 Pro", "黑色", "x1", "¥199.00", 0), 0, 100);
+        Block another = boxed(item("ZQ4 Pro", "黑色", "x1", "¥199.00", 0), 110, 250);
+
+        assertThat(lines(evaluate(List.of(same("p1", page("p1", upper)), same("p2", page("p2", cutRest, total("¥199.00"))))))).hasSize(1);
+        assertThat(lines(evaluate(List.of(same("p1", page("p1", upper)), same("p2", page("p2", another, total("¥398.00"))))))).hasSize(2);
+    }
+
+    private static Block boxed(Block b, int top, int bottom) {
+        return new Block(b.kind(), b.raw(), new Reading.Box(0, top, 1000, bottom), b.title(), b.titleRu(), b.variant(), b.variantRu(), b.sku(), b.qty(),
+                b.setSize(), b.unitPrice(), b.lineTotal(), b.amount(), b.currency(), b.scope(), b.included(), b.cutTop(), b.cutBottom());
+    }
+
+    @Test
     void theSameModelAtAnotherPriceIsAnotherPurchase() {
         ReviewResult r = evaluate(seam("¥189.00"));
         assertThat(lines(r)).hasSize(4);

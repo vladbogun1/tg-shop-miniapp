@@ -29,7 +29,8 @@ export function goodsOf(pair: Pair): GoodsSide {
   const p = pair.position;
   if (pair.fresh) return freshSide(pair, pair.fresh);
   const similar = p.card === null && p.link !== "NEW";
-  const card = p.card ?? (similar ? (p.fit[0] ?? p.near[0] ?? null) : null);
+  // Общая только марка — это не «похожий»: чужое фото справа сбивает сильнее, чем пустое место.
+  const card = p.card ?? (similar ? ([...p.fit, ...p.near].find((c) => c.close) ?? null) : null);
   if (!card) return { card: null, similar: false, title: "Товар не выбран", variant: null, note: null, picture: null };
   const note = similar ? "Похожий в магазине" : card.active ? null : "Скрыт с сайта";
   return { card, similar, title: card.title, variant: card.variant, note, picture: card.picture };

@@ -19,6 +19,7 @@ import java.util.function.Function;
 final class Stitch {
 
     private static final int EDGE = 20;
+    private static final int WHOLE = 1000;
 
     /** A line of a document; {@code rows} — every place it is seen at, the fullest first. */
     record Item(String key, List<Row> rows) {
@@ -204,8 +205,26 @@ final class Stitch {
 
     private static boolean proven(List<ReviewInput.Overlap> overlaps, List<Row> above, List<Row> below) {
         return overlaps.stream().anyMatch(o -> o.above().equals(above.getFirst().pageId()) && o.below().equals(below.getFirst().pageId())
-                && above.stream().allMatch(r -> r.box() != null && r.box().top() >= o.from() - EDGE)
-                && below.stream().allMatch(r -> r.box() != null && r.box().bottom() <= o.to() + EDGE));
+                && java.util.stream.IntStream.range(0, above.size()).allMatch(i -> samePlace(o, above.get(i).box(), below.get(i).box())));
+    }
+
+    /**
+     * Both boxes lie in the shared part, or they are the same place of the picture: the edge of a strip often goes through a row, and
+     * then a part of it is outside. The boxes are drawn by eye, so half of the smaller one is enough.
+     */
+    private static boolean samePlace(ReviewInput.Overlap o, Reading.Box above, Reading.Box below) {
+        if (above == null || below == null) {
+            return false;
+        }
+        if (above.top() >= o.from() - EDGE && below.bottom() <= o.to() + EDGE) {
+            return true;
+        }
+        double scale = o.to() / (double) (WHOLE - o.from());
+        double top = Math.max(0, (above.top() - o.from()) * scale);
+        double bottom = (above.bottom() - o.from()) * scale;
+        double end = Math.min(o.to(), below.bottom());
+        double common = Math.min(bottom, end) - Math.max(top, below.top());
+        return common > 0 && common * 2 >= Math.min(bottom - top, end - below.top());
     }
 
     /** A line cut by the edge of a picture that does not go on at the next one: something was between them. */

@@ -99,7 +99,7 @@ public class Supplies {
             Instant now = clock.instant();
             for (SupplyDocument d : documents.lockOf(id)) {
                 reading.stop(s, d);
-                reading.taken(d);
+                reading.taken(d, false);
                 d.orderLive(false);
                 files.release(json.read(d.getFileManifest(), SupplyPages.class));
             }

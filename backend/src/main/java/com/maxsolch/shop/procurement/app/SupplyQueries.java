@@ -182,7 +182,7 @@ public class SupplyQueries {
                 : new SupplyPrice(l.getUnitFxMinor(), l.getGrossFxMinor(), l.getDiscountFxMinor(), l.getNetFxMinor(), l.getNetUahMinor());
         return new SupplyPosition(String.valueOf(l.getId()), l.getSourceKey(), l.getState(), l.getTitleOriginal(), l.getTitleRu(), l.getVariantOriginal(),
                 l.getVariantRu(), l.getQtyOrdered(), l.getQtyReceived(), l.getQtyReplaced(), l.getQtyClosed(), price, l.getLink(),
-                l.product() == null ? null : card(l.product(), l.variant(), Set.of(), p), cards(proof.fit(), p), cards(proof.near(), p), proof.fresh(),
+                l.product() == null ? null : card(l.product(), l.variant(), Set.of(), true, p), cards(proof.fit(), p), cards(proof.near(), p), proof.fresh(),
                 proofs(proof.proofs(), p), basis.places().stream().map(x -> place(x, p)).filter(Objects::nonNull).toList(),
                 fields.of(Target.LINE, p.finance, e -> SupplyFields.line(e, l, p.details, basis)), text(p.ties.from().get(l.getId())), text(p.ties.to().get(l.getId())));
     }
@@ -192,23 +192,23 @@ public class SupplyQueries {
     }
 
     private static List<SupplyShopCard> cards(List<LineProof.Card> all, Spot p) {
-        return all.stream().map(c -> card(c.productId(), c.variantId(), c.missing(), p)).filter(Objects::nonNull).toList();
+        return all.stream().map(c -> card(c.productId(), c.variantId(), c.missing(), c.close(), p)).filter(Objects::nonNull).toList();
     }
 
     /** null — the card is deleted. */
-    private static SupplyShopCard card(UUID product, UUID variant, Set<Feature> missing, Spot p) {
+    private static SupplyShopCard card(UUID product, UUID variant, Set<Feature> missing, boolean close, Spot p) {
         ShopCard c = p.cards.get(product);
         if (c == null) {
             return null;
         }
-        return shopCard(c, variant, p.pictures.get(product), missing);
+        return shopCard(c, variant, p.pictures.get(product), missing, close);
     }
 
-    static SupplyShopCard shopCard(ShopCard c, UUID variant, String picture, Set<Feature> missing) {
+    static SupplyShopCard shopCard(ShopCard c, UUID variant, String picture, Set<Feature> missing, boolean close) {
         ShopVariant v = c.variants().stream().filter(x -> x.id().equals(variant)).findFirst().orElse(null);
         return new SupplyShopCard(Known.key(c.id(), variant), c.id().toString(), variant == null ? null : variant.toString(), c.title(),
                 v == null ? null : v.name(), picture, c.priceMinor(), c.compareAtMinor(), c.active(), c.archived(),
-                v == null ? c.stock() : v.stock(), missing);
+                v == null ? c.stock() : v.stock(), missing, close);
     }
 
     /** Two readings of a price are both a price: they are shown only with the finance right. */

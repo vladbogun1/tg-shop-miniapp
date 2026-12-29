@@ -88,6 +88,25 @@ class CatalogMatcherTest {
     }
 
     @Test
+    void anotherSortOfThingIsNeitherACandidateNorAlike() {
+        Match m = match("ATTACK SHARK C03 键盘线", "白色", "Ковер Attack Shark berry", "Attack Shark R85 HE клавиатура белая");
+
+        assertThat(m.outcome()).isEqualTo(Outcome.NONE);
+        assertThat(m.near()).isEmpty();
+    }
+
+    @Test
+    void nextToTheSameCodeTheRestOfTheBrandIsNotOffered() {
+        Match m = match("ATTACK SHARK R85 HE 磁轴机械键盘 RT", "白色", "Клавиатура Attack Shark розовая ягода", "Клавиатура Attack Shark R85 HE белая",
+                "Клавиатура Attack Shark");
+        assertThat(m.candidates()).extracting(c -> names.get(c.offer().productId())).contains("Клавиатура Attack Shark R85 HE белая");
+        assertThat(m.candidates()).allMatch(CatalogMatcher.Candidate::close);
+
+        Match brand = match("ATK Nebula 无线鼠标", "黑色", "Мышь ATK Blazing Sky чёрная");
+        assertThat(brand.candidates()).singleElement().satisfies(c -> assertThat(c.close()).isFalse());
+    }
+
+    @Test
     void aFullySaidExecutionIsTakenByItself() {
         Match m = match("ATK A9 Plus 3.0", "白色", "ATK A9 Plus 2.0 белая", "ATK A9 Plus 3.0 белая", "ATK A9 Plus 3.0 чёрная", "ATK A9 белая");
 

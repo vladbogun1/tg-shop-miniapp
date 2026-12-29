@@ -163,6 +163,9 @@ record LineIdentity(ParsedVariant facts, Match match, Choice product, Proof name
             return "Название прочитано по-разному.";
         }
         Candidate first = match.candidates().getFirst();
+        if (!first.close()) {
+            return "Точно такой карточки нет, есть похожие.";
+        }
         Set<String> open = new TreeSet<>();
         first.missing().forEach(f -> open.add(label(f)));
         return match.candidates().size() > 1 ? "Подходит несколько карточек: " + match.candidates().size() + "."

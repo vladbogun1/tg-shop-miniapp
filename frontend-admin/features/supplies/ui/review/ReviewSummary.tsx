@@ -22,7 +22,8 @@ export function ReviewSummary() {
   const { todo, good } = split(pairs);
   const asks = view.questions.length;
   const state = total && STATE[total.state];
-  const left = todo.length + asks === 0 ? "Все позиции проверены" : `Проверено: ${good.length} из ${good.length + todo.length}${asks > 0 ? ` · ${questions(asks)}` : ""}`;
+  const reading = view.phase === "READING";
+  const left = reading ? "Сверим, когда всё прочитаем" : pairs.length === 0 ? "Добавьте товары или перечитайте скрины" : todo.length + asks === 0 ? "Все позиции проверены" : `Проверено: ${good.length} из ${good.length + todo.length}${asks > 0 ? ` · ${questions(asks)}` : ""}`;
   return (
     <section className="panel mb-3 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

@@ -17,6 +17,7 @@ import java.util.Map;
  * review of the supply left to do.
  *
  * @param legacy        carried over from the old screen: there were no readings and no facts
+ * @param legacyCreator the name of who entered it there, as it was kept: not an id
  * @param facts         by {@link Facts#key}
  * @param typed         lines added by hand
  * @param shipment      how the goods travel; null — nothing was said
@@ -24,7 +25,7 @@ import java.util.Map;
  * @param merges        other supplies that became a part of this one
  * @param rates         the official rates taken so far, by currency; a rate a person typed is a fact
  */
-public record SupplyDetails(int schemaVersion, Boolean legacy, Long legacyCreator, Map<String, Fact> facts, List<TypedLine> typed,
+public record SupplyDetails(int schemaVersion, Boolean legacy, String legacyCreator, Map<String, Fact> facts, List<TypedLine> typed,
                             Map<String, DayRate> rates, List<Question> questions, List<Blocker> blockers, Tally tally,
                             SupplyCards cards, SupplyShipment shipment, List<SupplyClosing> closings, List<SupplyMerge> merges) {
 

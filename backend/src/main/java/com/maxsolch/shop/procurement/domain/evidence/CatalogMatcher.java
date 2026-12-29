@@ -25,8 +25,10 @@ public final class CatalogMatcher {
     /**
      * @param missing what the candidate says and the line does not: to be asked
      * @param doubts  words one side has and the other has not; they forbid an automatic choice, not the candidate
+     * @param close   it has the code of the line, or the line says its whole name; without that only a common word, like the brand,
+     *                brought it here, and it is not shown as «this is probably it»
      */
-    public record Candidate(ShopItem offer, Set<Feature> missing, Set<String> doubts, int score) {
+    public record Candidate(ShopItem offer, Set<Feature> missing, Set<String> doubts, int score, boolean close) {
 
         boolean exact() {
             return missing.isEmpty() && doubts.isEmpty();
@@ -66,27 +68,40 @@ public final class CatalogMatcher {
         List<Candidate> near = new ArrayList<>();
         for (ShopItem o : offers) {
             int score = score(line, o.facts());
-            if (score > 0) {
+            if (score > 0 && !line.anotherKind(o.facts())) {
                 (contradicts(line, o.facts()) ? near : fit).add(compare(line, o));
             }
         }
-        Comparator<Candidate> best = Comparator.comparing((Candidate c) -> !c.exact()).thenComparing(c -> c.offer().archived()).thenComparing(c -> -c.score())
+        Comparator<Candidate> best = Comparator.comparing((Candidate c) -> !c.exact()).thenComparing(c -> !c.close()).thenComparing(c -> c.offer().archived())
+                .thenComparing(c -> -c.score())
                 .thenComparing(c -> c.offer().productId()).thenComparing(c -> c.offer().variantId(), Comparator.nullsFirst(Comparator.naturalOrder()));
         fit.sort(best);
         near.sort(best);
-        List<Candidate> close = near.stream().limit(SHOWN).toList();
+        List<Candidate> close = shown(near);
         if (fit.isEmpty()) {
             return new Match(Outcome.NONE, List.of(), close, close.isEmpty() ? null : QuestionCode.Q7);
         }
         if (fit.size() == 1 && fit.getFirst().exact() && !fit.getFirst().offer().archived()) {
             return new Match(Outcome.EXACT, fit, close, null);
         }
-        return new Match(Outcome.ASK, fit.stream().limit(SHOWN).toList(), close, question(line, fit));
+        return new Match(Outcome.ASK, shown(fit), close, question(line, fit));
+    }
+
+    /** Next to a close one, those brought by a common word alone are only noise for the person who chooses. */
+    private static List<Candidate> shown(List<Candidate> sorted) {
+        boolean any = sorted.stream().anyMatch(Candidate::close);
+        return sorted.stream().filter(c -> c.close() || !any).limit(SHOWN).toList();
+    }
+
+    private static boolean close(ParsedVariant line, ParsedVariant offer) {
+        return offer.model().stream().anyMatch(w -> ParsedVariant.isCode(w) && line.says(w))
+                || (line.model().stream().anyMatch(w -> glued(w, offer.model())))
+                || (offer.model().stream().allMatch(line::says) && offer.words().stream().allMatch(line::says));
     }
 
     /** How close the two are, whether they contradict each other or not. */
     public Candidate compare(ParsedVariant line, ShopItem o) {
-        return new Candidate(o, missing(line, o.facts()), doubts(line, o.facts()), score(line, o.facts()));
+        return new Candidate(o, missing(line, o.facts()), doubts(line, o.facts()), score(line, o.facts()), close(line, o.facts()));
     }
 
     private boolean contradicts(ParsedVariant line, ParsedVariant offer) {
@@ -105,6 +120,9 @@ public final class CatalogMatcher {
 
     private Set<String> differences(ParsedVariant line, ParsedVariant offer, Set<Feature> features) {
         Set<String> out = new TreeSet<>();
+        if (line.anotherKind(offer)) {
+            out.add("вид товара (" + String.join(", ", line.kinds()) + " / " + String.join(", ", offer.kinds()) + ")");
+        }
         if (!offer.model().isEmpty()) {
             line.model().stream().filter(w -> !offer.says(w) && !glued(w, offer.model())).forEach(out::add);
         }

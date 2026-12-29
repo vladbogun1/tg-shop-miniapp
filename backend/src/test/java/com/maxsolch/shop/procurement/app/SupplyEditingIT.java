@@ -4,6 +4,7 @@ import com.maxsolch.shop.ai.app.AiDocumentReads;
 import com.maxsolch.shop.ai.app.AiDocumentReads.Outcome;
 import com.maxsolch.shop.ai.app.AiDocumentReads.State;
 import com.maxsolch.shop.ai.app.AiPictures;
+import com.maxsolch.shop.ai.domain.AiError;
 import com.maxsolch.shop.ai.domain.AiFile;
 import com.maxsolch.shop.ai.infra.AiFileRepository;
 import com.maxsolch.shop.catalog.domain.Product;
@@ -101,6 +102,7 @@ class SupplyEditingIT extends AbstractMysqlIT {
     NbuRates bank;
 
     private String qtyOnPicture = "2";
+    private boolean aiOff;
     private final Map<Long, Long> fileOfLook = new HashMap<>();
     private long looks;
 
@@ -114,6 +116,9 @@ class SupplyEditingIT extends AbstractMysqlIT {
             return out;
         });
         when(ai.start(anyLong(), any())).thenAnswer(c -> {
+            if (aiOff) {
+                throw new DomainException.Conflict(AiError.DISABLED);
+            }
             AiDocumentReads.Look l = c.getArgument(1);
             fileOfLook.put(++looks, l.parts().getFirst().fileId());
             return looks;
@@ -409,6 +414,22 @@ class SupplyEditingIT extends AbstractMysqlIT {
         assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.WAITING, null, null, null)).items()).extracting(SupplyCard::id).contains(v.id());
         assertThat(list.page(new SupplyFilter("№" + v.id(), SupplyGroup.ON_THE_WAY, null, null, null)).items()).isEmpty();
         assertThat(list.page(new SupplyFilter(null, null, null, v.id(), 1)).tabs()).isNull();
+    }
+
+    @Test
+    void afterAReadingThatBroughtNothingTheNextOneIsTakenAtOnce() {
+        aiOff = true;
+        long id = Long.parseLong(supplies.fromPictures(key(), List.of(picture())).id());
+        readToTheEnd(id);
+        SupplyView empty = queries.one(id);
+        assertThat(empty.sums().lines()).isZero();
+
+        aiOff = false;
+        documents.read(id, key(), empty.version(), new ReadingCommand(ReadingAction.START, empty.orders().getFirst().id()));
+        readToTheEnd(id);
+        SupplyView v = queries.one(id);
+        assertThat(line(v).qty()).isEqualTo(2);
+        assertThat(v.orders().getFirst().reading().compare()).isFalse();
     }
 
     @Test

@@ -1,5 +1,19 @@
 package com.maxsolch.shop.procurement.infra;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.maxsolch.shop.procurement.domain.LineBasis;
+import com.maxsolch.shop.procurement.domain.LineProof;
+import com.maxsolch.shop.procurement.domain.OrderEvidence;
+import com.maxsolch.shop.procurement.domain.SupplyChange;
+import com.maxsolch.shop.procurement.domain.SupplyDetails;
+import com.maxsolch.shop.procurement.domain.reading.Readings;
+import com.maxsolch.shop.procurement.domain.reading.SupplyPages;
+import com.maxsolch.shop.procurement.domain.receiving.BoxCounts;
+import com.maxsolch.shop.procurement.domain.receiving.BoxResult;
+import com.maxsolch.shop.procurement.domain.receiving.Discrepancies;
+import com.maxsolch.shop.procurement.domain.receiving.PriceChecks;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.AfterEach;
@@ -8,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -74,6 +89,34 @@ class SuppliesImportIT {
     }
 
     @Test
+    void theNewSectionReadsEverythingTheImportWrote() throws Exception {
+        migrateTo("124");
+
+        assertThat(readable("SELECT details FROM supplies", SupplyDetails.class)).hasSize(4)
+                .allSatisfy(d -> assertThat(d.legacyCreator()).isEqualTo("Админ · тесты"));
+        assertThat(readable("SELECT file_manifest FROM supply_documents", SupplyPages.class)).hasSize(4);
+        assertThat(readable("SELECT readings FROM supply_documents", Readings.class)).hasSize(4);
+        assertThat(readable("SELECT evidence FROM supply_documents", OrderEvidence.class)).hasSize(4);
+        assertThat(readable("SELECT facts FROM supply_lines", LineBasis.class)).hasSize(5);
+        assertThat(readable("SELECT proof FROM supply_lines", LineProof.class)).hasSize(5);
+        assertThat(readable("SELECT counts FROM supply_boxes", BoxCounts.class)).hasSize(1);
+        assertThat(readable("SELECT discrepancies FROM supply_boxes", Discrepancies.class)).hasSize(1);
+        assertThat(readable("SELECT price_checks FROM supply_boxes WHERE price_checks IS NOT NULL", PriceChecks.class)).hasSizeLessThan(2);
+        assertThat(readable("SELECT result FROM supply_boxes", BoxResult.class)).hasSize(1);
+        assertThat(readable("SELECT after_data FROM supply_events", SupplyChange.class)).hasSize(4);
+    }
+
+    /** As {@code SupplyJson} reads it: fields it does not know are skipped, a value of another kind is a failure. */
+    private <T> List<T> readable(String sql, Class<T> type) throws Exception {
+        ObjectMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).findAndAddModules().build();
+        List<T> out = new ArrayList<>();
+        for (String text : strings(sql)) {
+            out.add(json.readValue(text, type));
+        }
+        return out;
+    }
+
+    @Test
     void everyLineKeepsItsPriceAndAnUnknownArrivalIsNotGuessed() {
         migrateTo("124");
 
@@ -111,8 +154,8 @@ class SuppliesImportIT {
     }
 
     private void batch(long id, String status, String currency, String rate) {
-        db.update("INSERT INTO preorder_batches (id, title, supplier_id, status, currency, fx_rate, arrived_at)"
-                        + " VALUES (?, ?, 1, ?, ?, ?, IF(? = 'ARRIVED', '2026-11-01 10:00:00', NULL))",
+        db.update("INSERT INTO preorder_batches (id, title, supplier_id, status, currency, fx_rate, created_by, arrived_at)"
+                        + " VALUES (?, ?, 1, ?, ?, ?, 'Админ · тесты', IF(? = 'ARRIVED', '2026-11-01 10:00:00', NULL))",
                 id, "Партия " + id, status, currency, rate, status);
     }
 

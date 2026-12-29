@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
  *   model = plus | pro | max                       a word that changes the model: it must match on both sides
  *   word ultimate = 大师版                          another way to write a word of the model
  *   noise = игровая мышь | wireless                says nothing about the execution
+ *   kind коврик = коврик | mousepad | 鼠标垫         what sort of thing it is: two sorts are never one product
  *   alike COLOR GREEN LAKE_GREEN                   different words that may be the same thing: ask, do not exclude
  * </pre>
  */
@@ -33,15 +34,18 @@ public final class Dictionary {
     private final List<Phrase> phrases;
     private final Set<String> modelWords;
     private final Map<Feature, Set<Set<String>>> alike;
+    private final List<Phrase> kinds;
 
-    private Dictionary(List<Phrase> phrases, Set<String> modelWords, Map<Feature, Set<Set<String>>> alike) {
+    private Dictionary(List<Phrase> phrases, List<Phrase> kinds, Set<String> modelWords, Map<Feature, Set<Set<String>>> alike) {
         this.phrases = phrases;
+        this.kinds = kinds;
         this.modelWords = modelWords;
         this.alike = alike;
     }
 
     public static Dictionary parse(List<String> lines) {
         List<Phrase> phrases = new ArrayList<>();
+        List<Phrase> kinds = new ArrayList<>();
         Set<String> modelWords = new HashSet<>();
         Map<Feature, Set<Set<String>>> alike = new HashMap<>();
         for (String raw : lines) {
@@ -64,16 +68,31 @@ public final class Dictionary {
                 if ("model".equals(head[0])) {
                     modelWords.add(text);
                 } else {
-                    phrases.add(phrase(text, head));
+                    ("kind".equals(head[0]) ? kinds : phrases).add(phrase(text, head));
                 }
             }
         }
         phrases.sort(Comparator.comparingInt(Phrase::length).reversed());      // «extra soft» before «soft»
-        return new Dictionary(List.copyOf(phrases), Set.copyOf(modelWords), Map.copyOf(alike));
+        kinds.sort(Comparator.comparingInt(Phrase::length).reversed());        // «mouse pad» before «mouse»
+        return new Dictionary(List.copyOf(phrases), List.copyOf(kinds), Set.copyOf(modelWords), Map.copyOf(alike));
     }
 
     List<Phrase> phrases() {
         return phrases;
+    }
+
+    /** Read apart from the rest: the words stay where they are and take part in everything else as before. */
+    Set<String> kinds(String written) {
+        Set<String> out = new HashSet<>();
+        String rest = written;
+        for (Phrase p : kinds) {
+            String without = p.pattern().matcher(rest).replaceAll(" ");
+            if (!without.equals(rest)) {
+                out.add(p.value());
+                rest = without;
+            }
+        }
+        return out;
     }
 
     boolean changesTheModel(String word) {
@@ -101,7 +120,7 @@ public final class Dictionary {
                 : "(?<![\\p{L}\\p{N}&&[^\\u3400-\\u9fff]])" + body + "(?![\\p{L}\\p{N}+&&[^\\u3400-\\u9fff]])";
         return switch (head[0]) {
             case "noise" -> new Phrase(Pattern.compile(regex), text.length(), null, "");
-            case "word" -> new Phrase(Pattern.compile(regex), text.length(), null, head[1]);
+            case "word", "kind" -> new Phrase(Pattern.compile(regex), text.length(), null, head[1]);
             default -> new Phrase(Pattern.compile(regex), text.length(), Feature.valueOf(head[0]), head[1]);
         };
     }

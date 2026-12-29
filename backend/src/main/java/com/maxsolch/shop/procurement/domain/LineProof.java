@@ -19,11 +19,14 @@ import java.util.UUID;
  */
 public record LineProof(int schemaVersion, Map<Field, Proof> proofs, List<Card> fit, List<Card> near, String fresh) {
 
-    /** @param missing what the card says and the line does not */
-    public record Card(UUID productId, UUID variantId, Set<Feature> missing, Set<String> doubts) {
+    /**
+     * @param missing what the card says and the line does not
+     * @param close   {@link CatalogMatcher.Candidate#close()}
+     */
+    public record Card(UUID productId, UUID variantId, Set<Feature> missing, Set<String> doubts, boolean close) {
 
         public static Card of(CatalogMatcher.Candidate c) {
-            return new Card(c.offer().productId(), c.offer().variantId(), c.missing(), c.doubts());
+            return new Card(c.offer().productId(), c.offer().variantId(), c.missing(), c.doubts(), c.close());
         }
     }
 

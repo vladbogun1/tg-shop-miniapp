@@ -163,9 +163,10 @@ public final class SupplyViews {
      *
      * @param value   what choosing it sends
      * @param missing what the card says and the line does not
+     * @param close   the name itself is alike, not only the brand
      */
     public record SupplyShopCard(String value, String productId, String variantId, String title, String variant, String picture, long priceMinor,
-                                 Long compareAtMinor, boolean active, boolean archived, int stock, Set<Feature> missing) {
+                                 Long compareAtMinor, boolean active, boolean archived, int stock, Set<Feature> missing, boolean close) {
     }
 
     public record SupplyProof(Proof.Status status, String rule, List<String> conflicts) {

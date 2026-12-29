@@ -15114,6 +15114,7 @@ export interface components {
         SupplyShopCard: {
             active: boolean;
             archived: boolean;
+            close: boolean;
             /** Format: int64 */
             compareAtMinor: number;
             missing: ("GENERATION" | "COLOR" | "SURFACE" | "BASE" | "PACKAGING" | "SIZE" | "CUT" | "SET_SIZE" | "CONNECTOR" | "MICROPHONE")[];

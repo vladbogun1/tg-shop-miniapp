@@ -88,10 +88,13 @@ public class SupplyReading {
         return r.ended();
     }
 
-    /** The review has taken the ended reading: the timer leaves the document alone. */
+    /** The review has taken the ended reading: the timer leaves the document alone. Returns what the document stands on now. */
     @Transactional
-    public void taken(SupplyDocument d) {
-        d.read(d.getReadings(), false, clock.instant());
+    public Readings taken(SupplyDocument d, boolean nothingToLose) {
+        Readings all = readings(d);
+        boolean at = nothingToLose && all.next() != null && all.current().blank();
+        d.read(at ? json.write(all.accepted()) : d.getReadings(), false, clock.instant());
+        return at ? all.accepted() : all;
     }
 
     /** A person does not want to wait: what was read stays. The caller holds the lock of the supply. */

@@ -32,7 +32,11 @@ export function NewSupplyScreen() {
     mutationFn: (v: { body: { fileIds: number[] } | { firstLine: NewLine }; key: string }) => suppliesApi.create(v.body, v.key),
     errorFallback: "Не получилось создать поставку",
     onSuccess: (made) => {
-      if (!made.changed) toast.info(`Эти скрины уже есть в поставке №${made.id}. Открываем её`);
+      if (!made.changed) {
+        toast.info(`Эти скрины уже есть в поставке №${made.id}. Открываем её`);
+        // Вторые копии никуда не вошли: останься они ждать, попали бы в следующую поставку.
+        uploads.discard();
+      }
       void client.invalidateQueries({ queryKey: supplyKeys.lists() });
       router.replace(`/supplies/${made.id}`);
     },

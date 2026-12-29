@@ -187,6 +187,11 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
         return r.end(how);
     }
 
+    /** Neither reader brought a single block: the AI was off, or every look failed. */
+    public boolean blank() {
+        return a.values().stream().allMatch(p -> p.blocks().isEmpty()) && b.values().stream().allMatch(p -> p.blocks().isEmpty());
+    }
+
     /** What the review works with, in the order of the pictures. */
     public List<PageReadings> pages() {
         return strips.stream().map(s -> new PageReadings(s.pageId(), a.get(s.pageId()), b.get(s.pageId()), ocr.get(s.pageId()))).toList();

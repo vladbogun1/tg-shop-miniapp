@@ -23358,6 +23358,9 @@
           "archived" : {
             "type" : "boolean"
           },
+          "close" : {
+            "type" : "boolean"
+          },
           "compareAtMinor" : {
             "format" : "int64",
             "type" : "integer"
@@ -23411,6 +23414,7 @@
         "required" : [
           "active",
           "archived",
+          "close",
           "compareAtMinor",
           "missing",
           "picture",

@@ -152,7 +152,7 @@ class NewCardsTest {
         fresh("a", "QX3C7A4F", "Black");
 
         Line l = lines().getFirst();
-        assertThat(l.match().candidates()).hasSize(2);
+        assertThat(l.match().candidates()).singleElement().satisfies(c -> assertThat(c.offer().productId()).isEqualTo(PAD));
         assertThat(l.proofs().get(Field.PRODUCT).status()).isEqualTo(Proof.Status.BLOCKED);
     }
 
