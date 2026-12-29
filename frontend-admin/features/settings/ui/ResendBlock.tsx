@@ -72,7 +72,7 @@ function Usage({ r }: { r: ResendStatus }) {
       </p>
       {near && (
         <p className="mt-1 text-[var(--warn)]">
-          Лимит близко, осталось {Math.max(limit - used, 0)}. Дальше письма уйдут с почты магазина.
+          Лимит близко, осталось {Math.max(limit - used, 0)}. Когда он кончится, письма пойдут с почты магазина.
         </p>
       )}
       <p className="mt-1 text-[var(--text-muted)]">
