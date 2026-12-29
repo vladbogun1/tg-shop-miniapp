@@ -95,6 +95,7 @@ export type SupplierCard = Nullable<Schemas["SupplierCard"], "note">;
 /** Картинка на сервере до создания поставки; у обычного файла `page` пуст. */
 export type SupplyFile = Nullable<Schemas["FileDto"], "page">;
 
+export type SupplyDayRate = Schemas["SupplyDayRate"];
 export type NewLine = Schemas["ProcurementSupplyEditsNewLine"];
 export type ReadingCommand = Schemas["ReadingCommand"];
 export type AnswerCommand = Schemas["AnswerCommand"];

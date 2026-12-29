@@ -15,6 +15,7 @@ import type {
   SupplierCard,
   SupplyCandidate,
   SupplyComparison,
+  SupplyDayRate,
   SupplyField,
   SupplyFile,
   SupplyGroup,
@@ -47,6 +48,8 @@ export const suppliesApi = {
   history: (id: string, cursor: string | null) => apiGet<SupplyHistoryPage>(`${one(id)}/history${query({ cursor })}`),
   comparison: (id: string, documentId: string) => apiGet<SupplyComparison>(`${one(id)}/documents/${documentId}/comparison`),
   candidates: (id: string, lineId: string, q: string) => apiGet<SupplyCandidate[]>(`${one(id)}/candidates${query({ lineId, q })}`),
+  /** Курс НБУ на день заказа; без дня — на сегодня. */
+  rate: (id: string, currency: string, date: string | null) => apiGet<SupplyDayRate>(`${one(id)}/rate${query({ currency, date })}`),
   suppliers: () => apiGet<SupplierCard[]>(`${BASE}/suppliers`),
   resolve: (from: { draftId?: string; batchId?: string }) => apiGet<{ id: string }>(`${BASE}/resolve${query(from)}`),
 

@@ -31,6 +31,7 @@ const config = [
       // time-date-now: next.config.ts и sw.js (обычный JS, core/time недоступен).
       // no-fetch: sw.js (нет HttpClient), lib/session.ts (выход с keepalive и тихое обновление токена, ошибка не разлогинивает),
       // features/procurement/api.ts и features/delivery/api.ts (скачивание файлов / PDF этикеток НП с токеном через blob;
+      // features/supplies/api.ts (скрины заказов с токеном через blob);
       // HttpClient разбирает только JSON, а этикеткам нужны заголовки X-Labels-Count / X-Dry-Run / X-Labels-Skipped).
       "time-date-now": ALLOW_RAW,
       "no-fetch": ALLOW_RAW,
