@@ -62,6 +62,11 @@ test("Resend: неверный ключ не сохраняется, письм�
   await page.getByRole("button", { name: "Отправить тестовое письмо" }).click();
   await expect(page.getByText("Лимит исчерпан", { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("resend-quota.png"), fullPage: true });
+  const close = page.getByRole("button", { name: "Закрыть уведомление" });
+  await expect(async () => {
+    if (await close.count()) await close.first().click({ timeout: 1000 });
+    expect(await close.count()).toBe(0);
+  }).toPass();
   await page.setViewportSize({ width: 360, height: 780 });
   await page.getByText("Лимит исчерпан", { exact: true }).scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
