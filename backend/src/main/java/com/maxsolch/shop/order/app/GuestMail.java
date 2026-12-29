@@ -64,9 +64,10 @@ public class GuestMail {
         return mailer.enabled();
     }
 
-    /** Mail is set up and the order was placed by a guest. */
+    /** Mail is set up and the order is a guest's (one moved to an account hears from the bot). */
     boolean canReach(byte[] orderId) {
-        return mailer.enabled() && guests.existsById(orderId);
+        return mailer.enabled() && guests.existsById(orderId)
+                && orders.findById(orderId).filter(Order::isGuest).isPresent();
     }
 
     public static Locale localeOf(Order order) {
@@ -80,7 +81,7 @@ public class GuestMail {
      */
     boolean queue(byte[] orderId, String type, Function<Locale, CustomerNote> compose) {
         OrderGuest guest = mailer.enabled() ? guests.findById(orderId).orElse(null) : null;
-        Order order = guest == null ? null : orders.findById(orderId).orElse(null);
+        Order order = guest == null ? null : orders.findById(orderId).filter(Order::isGuest).orElse(null);
         if (order == null) {
             return false;
         }

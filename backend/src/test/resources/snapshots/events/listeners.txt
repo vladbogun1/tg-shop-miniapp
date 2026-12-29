@@ -33,6 +33,7 @@ NovaPoshtaSyncService.onStartup(ApplicationReadyEvent) immediately
 OrderNotificationListener.onCancelRequestResolved(CancelRequestResolved) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onCancelRequested(CancelRequested) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onChatMessage(ChatMessagePosted) phase=AFTER_COMMIT fallback=true
+OrderNotificationListener.onClaimed(Claimed) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onCreated(Created) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onEdited(Edited) phase=AFTER_COMMIT fallback=true
 OrderNotificationListener.onExchanged(Exchanged) phase=AFTER_COMMIT fallback=true

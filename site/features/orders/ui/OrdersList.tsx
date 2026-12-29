@@ -12,11 +12,12 @@ import { Button, StatusChip } from "@shop/ui/primitives";
 import { useI18n } from "@/i18n/context";
 import { api } from "@/lib/api";
 import { useFmt } from "@/lib/use-fmt";
+import { AddGuestOrder } from "./AddGuestOrder";
 import { ParcelStage } from "./ParcelChip";
 import { PaymentBadge } from "./PaymentBadge";
 
 export function OrdersList() {
-  const { t, href } = useI18n();
+  const { t } = useI18n();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: orderKeys.list(),
     queryFn: () => api.orders(),
@@ -42,8 +43,17 @@ export function OrdersList() {
       </div>
     );
   }
-  if (orders.length === 0) {
-    return (
+  return (
+    <div className="flex flex-col gap-4">
+      {orders.length === 0 ? <NoOrders /> : <Rows orders={orders} />}
+      <AddGuestOrder />
+    </div>
+  );
+}
+
+function NoOrders() {
+  const { t, href } = useI18n();
+  return (
       <div className="nb hud-frame flex flex-col items-center gap-3 px-6 py-14 text-center">
         <PackageOpen className="h-10 w-10 text-[var(--accent)]" strokeWidth={1.75} />
         <p className="font-display text-[18px] font-extrabold uppercase tracking-[.02em] text-[var(--ink)]">{t("account.orders.empty.title")}</p>
@@ -52,8 +62,10 @@ export function OrdersList() {
           {t("common.toCatalog")}
         </Link>
       </div>
-    );
-  }
+  );
+}
+
+function Rows({ orders }: { orders: OrderSummary[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {orders.map((o) => (

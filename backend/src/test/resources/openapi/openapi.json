@@ -711,6 +711,24 @@
         },
         "type" : "object"
       },
+      "AddRequest" : {
+        "properties" : {
+          "orderIds" : {
+            "items" : {
+              "maxLength" : 36,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "orderIds"
+        ],
+        "type" : "object"
+      },
       "AdminBrandDto" : {
         "properties" : {
           "aliases" : {
@@ -6670,16 +6688,6 @@
         },
         "type" : "object"
       },
-      "CodeRequest" : {
-        "properties" : {
-          "code" : {
-            "maxLength" : 16,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "CohortRow" : {
         "properties" : {
           "buyers" : {
@@ -9942,6 +9950,14 @@
       },
       "GuestContactDto" : {
         "properties" : {
+          "addToAccount" : {
+            "enum" : [
+              "HERE",
+              "CODE"
+            ],
+            "nullable" : true,
+            "type" : "string"
+          },
           "canChangeEmail" : {
             "type" : "boolean"
           },
@@ -9965,6 +9981,7 @@
           }
         },
         "required" : [
+          "addToAccount",
           "canChangeEmail",
           "email",
           "letterAt",
@@ -9982,6 +9999,37 @@
         },
         "required" : [
           "email"
+        ],
+        "type" : "object"
+      },
+      "GuestOrderAdded" : {
+        "properties" : {
+          "orderId" : {
+            "type" : "string"
+          },
+          "problem" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "orderId",
+          "problem"
+        ],
+        "type" : "object"
+      },
+      "GuestOrderToAdd" : {
+        "properties" : {
+          "canAdd" : {
+            "type" : "boolean"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/OrderSummaryDto"
+          }
+        },
+        "required" : [
+          "canAdd",
+          "order"
         ],
         "type" : "object"
       },
@@ -13191,6 +13239,19 @@
         ],
         "type" : "object"
       },
+      "OpenRequest" : {
+        "properties" : {
+          "code" : {
+            "maxLength" : 12,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "code"
+        ],
+        "type" : "object"
+      },
       "OpeningRequest" : {
         "properties" : {
           "productId" : {
@@ -14156,6 +14217,19 @@
           "size",
           "swap",
           "tier"
+        ],
+        "type" : "object"
+      },
+      "OrderGuestOrderClaimControllerCodeRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "email"
         ],
         "type" : "object"
       },
@@ -19123,6 +19197,16 @@
       "StaffAdminIncidentControllerResolveRequest" : {
         "properties" : {
           "resolution" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StaffCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "maxLength" : 16,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -26060,7 +26144,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/StaffCodeRequest"
               }
             }
           },
@@ -26100,7 +26184,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/StaffCodeRequest"
               }
             }
           },
@@ -26221,7 +26305,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/StaffCodeRequest"
               }
             }
           },
@@ -26261,7 +26345,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/StaffCodeRequest"
               }
             }
           },
@@ -26308,7 +26392,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/StaffCodeRequest"
               }
             }
           },
@@ -44686,6 +44770,30 @@
         ]
       }
     },
+    "/api/guest/orders/{id}/claim" : {
+      "post" : {
+        "operationId" : "GuestOrderClaimController_addOpened",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Move the order opened in the browser of the checkout to my account",
+        "tags" : [
+          "Guest orders to account"
+        ]
+      }
+    },
     "/api/guest/orders/{id}/contact" : {
       "get" : {
         "operationId" : "GuestOrderController_contact",
@@ -45298,6 +45406,98 @@
         "summary" : "My orders with unread admin messages (notifications inbox)",
         "tags" : [
           "Me"
+        ]
+      }
+    },
+    "/api/me/guest-orders/add" : {
+      "post" : {
+        "operationId" : "GuestOrderClaimController_add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuestOrderAdded"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Move the chosen orders to my account (after the code)",
+        "tags" : [
+          "Guest orders to account"
+        ]
+      }
+    },
+    "/api/me/guest-orders/code" : {
+      "post" : {
+        "operationId" : "GuestOrderClaimController_sendCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderGuestOrderClaimControllerCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Send a code to the e-mail given at the checkout; the same answer whether it has orders or not",
+        "tags" : [
+          "Guest orders to account"
+        ]
+      }
+    },
+    "/api/me/guest-orders/open" : {
+      "post" : {
+        "operationId" : "GuestOrderClaimController_open",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuestOrderToAdd"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The code from the letter: the orders of that e-mail",
+        "tags" : [
+          "Guest orders to account"
         ]
       }
     },
@@ -48240,6 +48440,10 @@
     {
       "description" : "Accept an invite link: set login, password and 2FA",
       "name" : "Admin Invite"
+    },
+    {
+      "description" : "Moving orders placed without signing in to the account",
+      "name" : "Guest orders to account"
     },
     {
       "description" : "The legal seller (ФОП) of an order",

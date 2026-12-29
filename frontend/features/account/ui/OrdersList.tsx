@@ -6,6 +6,7 @@ import { Button } from "@shop/ui/primitives";
 import { useT } from "@/i18n/context";
 import type { OrderSummary } from "@/lib/api";
 import { haptic } from "@/platform/telegram";
+import { AddGuestOrder } from "./AddGuestOrder";
 import { EmptyState } from "./EmptyState";
 import { OrderCard } from "./OrderCard";
 
@@ -71,6 +72,12 @@ export function OrdersList({
           {orders.map((o, i) => (
             <OrderCard key={o.id} order={o} index={i} />
           ))}
+        </div>
+      )}
+
+      {ready && (
+        <div className="mt-4">
+          <AddGuestOrder />
         </div>
       )}
     </>

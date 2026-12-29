@@ -408,6 +408,10 @@ class ClientEndpointsLazyLoadingIT {
                 new SendMessageRequest("Відправимо завтра", null, null, null, null, null));
         ok(post("/api/me/orders/" + chatOrder + "/messages/read", token, "uk", null));
         ok(get("/api/me/orders/" + chatOrder + "/messages?limit=5", token, "uk"));
+        // orders placed without signing in: mail is off in tests, so a refusal is the right answer, not a crash
+        notServerError(post("/api/me/guest-orders/code", token, "uk", "{\"email\":\"it@example.test\"}"));
+        notServerError(post("/api/me/guest-orders/open", token, "uk", "{\"code\":\"123456\"}"));
+        notServerError(post("/api/me/guest-orders/add", token, "uk", "{\"orderIds\":[\"" + chatOrder + "\"]}"));
         // the customer cancels an unpaid order and asks to cancel a paid one
         ok(post("/api/me/orders/" + orders.get("newUnpaidToCancel") + "/cancel", token, "uk", "{\"reason\":\"передумав\"}"));
         ok(post("/api/me/orders/" + orders.get("paidToCancelRequest") + "/cancel-request", token, "uk", "{\"reason\":\"помилився\"}"));
@@ -549,6 +553,7 @@ class ClientEndpointsLazyLoadingIT {
             new TransactionTemplate(txManager).executeWithoutResult(s -> {
                 events.publish(new OrderEvents.Created(oid));
                 events.publish(new OrderEvents.StatusChanged(oid));
+                events.publish(new OrderEvents.Claimed(oid));
                 events.publish(new OrderEvents.PaymentReceived(oid, 100));
                 events.publish(new OrderEvents.Returned(oid, true, "товар x1", 100));
                 events.publish(new OrderEvents.Exchanged(oid, true, "товар"));
