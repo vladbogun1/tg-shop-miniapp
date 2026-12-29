@@ -64,3 +64,39 @@ test("остаток сдвинулся, пока шторка открыта: �
   await expect(sheet).toBeHidden();
   await expect.poll(async () => (await api.product(PRODUCT.scarf)).stock).toBe(11);
 });
+
+test("первый вариант забирает всю полку, вариант со штуками не удаляется, пустой удаляется", async ({ page, api }) => {
+  const before = (await api.product(PRODUCT.socks)).stock;
+  const variants = async () => ((await api.product(PRODUCT.socks)).variants ?? []).map((v) => [v.name, v.stock]);
+  const open = async () => {
+    await page.goto(`/products?edit=${PRODUCT.socks}`);
+    const modal = dialog(page, "Редактировать товар");
+    await modal.getByRole("button", { name: "Шаг 3: Цена и склад" }).click();
+    return modal;
+  };
+  const save = async (modal: Awaited<ReturnType<typeof open>>) => {
+    await modal.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(modal).toBeHidden();
+  };
+
+  let modal = await open();
+  await modal.getByRole("button", { name: "Добавить", exact: true }).click();
+  await modal.getByRole("textbox", { name: "Вариант 1: название" }).fill("M");
+  await expect(modal.getByText(`Все ${before} шт. на полке станут «M»`)).toBeVisible();
+  await modal.getByRole("button", { name: "Добавить", exact: true }).click();
+  await modal.getByRole("textbox", { name: "Вариант 2: название" }).fill("L");
+  await save(modal);
+  await expect.poll(variants).toEqual([["M", before], ["L", 0]]);
+
+  modal = await open();
+  const remove = modal.getByRole("button", { name: "Удалить вариант" });
+  await expect(remove).toHaveCount(2);
+  await remove.first().click();
+  await expect(toast(page, "Сначала исправьте остаток до нуля")).toBeVisible();
+  await expect(remove).toHaveCount(2);
+  await remove.last().click();
+  await expect(remove).toHaveCount(1);
+  await save(modal);
+  await expect.poll(variants).toEqual([["M", before]]);
+  expect((await api.product(PRODUCT.socks)).stock).toBe(before);
+});
