@@ -10,6 +10,7 @@ import com.maxsolch.shop.inventory.app.ReceivedUnits.Received;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.platform.web.CurrentActor;
+import com.maxsolch.shop.procurement.domain.BatchQueue;
 import com.maxsolch.shop.procurement.domain.PreorderBatchItem;
 import com.maxsolch.shop.procurement.domain.Supply;
 import com.maxsolch.shop.procurement.domain.SupplyError;
@@ -53,11 +54,12 @@ class ReceiptRemoval {
     private final ReceiptExpenses expenses;
     private final PurchasePrices costs;
     private final SupplyAccess access;
+    private final BatchQueue queue;
     private final Clock clock;
 
     ReceiptRemoval(PreorderBatchRepository batches, PreorderBatchItemRepository items, SupplyLineRepository lines, Products products, ReceivedUnits shelf,
                    ProcurementCards cards, ProductShelf display, CurrentActor actor, ExtraPurchase purchases, ReceiptExpenses expenses, PurchasePrices costs,
-                   SupplyAccess access, Clock clock) {
+                   SupplyAccess access, BatchQueue queue, Clock clock) {
         this.batches = batches;
         this.items = items;
         this.lines = lines;
@@ -70,6 +72,7 @@ class ReceiptRemoval {
         this.expenses = expenses;
         this.costs = costs;
         this.access = access;
+        this.queue = queue;
         this.clock = clock;
     }
 
@@ -127,6 +130,7 @@ class ReceiptRemoval {
             if (c.variantId() == null ? p.hasVariants() : v == null) {
                 throw gone(goods);
             }
+            queue.takeBackUntold(p, v, own.getFirst().getBatchId());
             ReceivedUnits.Refusal no = shelf.takeBack(p, v, own.stream()
                     .map(i -> new Received(i.getId(), i.getQtyArrived(), i.getReceiptKind() == PreorderBatchItem.Receipt.DAMAGED)).toList(), together);
             if (no != null) {

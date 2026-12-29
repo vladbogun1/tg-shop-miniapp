@@ -41,6 +41,20 @@ public class SupplyCandidates {
         this.offers = offers;
     }
 
+    /** Any goods of the shop by name: what turned up in a box and is not in the order. There is nothing to compare it with. */
+    @Transactional(readOnly = true)
+    public List<SupplyCandidate> named(String q) {
+        if (q == null || q.isBlank()) {
+            return List.of();
+        }
+        List<ShopCard> cards = catalog.all();
+        List<ShopItem> found = named(q, offers.of(cards), cards);
+        Map<UUID, String> pictures = catalog.pictures(found.stream().map(ShopItem::productId).collect(Collectors.toSet()));
+        Map<UUID, ShopCard> byId = cards.stream().collect(Collectors.toMap(ShopCard::id, Function.identity()));
+        return found.stream().map(o -> new SupplyCandidate(SupplyQueries.shopCard(byId.get(o.productId()), o.variantId(), pictures.get(o.productId()),
+                Set.of(), false), Set.of(), Set.of())).toList();
+    }
+
     /** @param q every word must be in the name; empty — the closest to the line */
     @Transactional(readOnly = true)
     public List<SupplyCandidate> search(long supplyId, long lineId, String q) {

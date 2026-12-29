@@ -127,7 +127,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.ai.worker-enabled=false",
         // and its timer would read the supplies of the other tests
         "app.supply.first-tick=PT24H",
-        "app.notification.outbox-first-tick=PT24H"
+        "app.notification.outbox-first-tick=PT24H",
+        "app.preorder.notice-delay=PT0S"
 })
 @AutoConfigureMockMvc
 class ClientEndpointsLazyLoadingIT {

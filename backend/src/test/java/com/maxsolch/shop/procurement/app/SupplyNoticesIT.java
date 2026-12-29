@@ -4,7 +4,9 @@ import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.notification.app.OutboxSender;
 import com.maxsolch.shop.notification.domain.TelegramGateway;
 import com.maxsolch.shop.notification.infra.TelegramBotConfig;
+import com.maxsolch.shop.preorder.infra.PreorderProperties;
 import com.maxsolch.shop.procurement.app.SupplyViews.SupplyView;
+import com.maxsolch.shop.procurement.domain.SupplyError;
 import com.maxsolch.shop.procurement.domain.receiving.PriceChecks.Way;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +41,10 @@ class SupplyNoticesIT extends AbstractSupplyReceivingIT {
     private TelegramBotConfig polling;
     @Autowired
     private OutboxSender sender;
+    @Autowired
+    private PreorderProperties delay;
+    @Autowired
+    private SupplyTakingBack takingBack;
 
     private Product mouse;
     private long user;
@@ -94,6 +101,34 @@ class SupplyNoticesIT extends AbstractSupplyReceivingIT {
         assertThat(stockOf(mouse)).isEqualTo(2);
         assertThat(outbox()).containsExactly("PREORDER_HOLD:UNCERTAIN");
         verify(telegram, times(1)).execute(to(user));
+    }
+
+    /** Ten seconds pass between the receipt and the message: whoever pressed by mistake takes the box back before that. */
+    @Test
+    void aBoxTakenBackBeforeTheMessageWentTellsNobody() throws Exception {
+        delay.getPreorder().setNoticeDelay(Duration.ofSeconds(10));
+        try {
+            post(v, box, true);
+        } finally {
+            delay.getPreorder().setNoticeDelay(Duration.ZERO);
+        }
+        sender.drain();
+        assertThat(outbox()).containsExactly("PREORDER_HOLD:PENDING");
+
+        takingBack.box(id(v), box, key(), version(v), "Не та коробка");
+        assertThat(outbox()).containsExactly("PREORDER_HOLD:CANCELLED");
+        assertThat(placeOf(user)).isEqualTo("WAITING:0");
+        assertThat(stockOf(mouse)).isZero();
+        verify(telegram, never()).execute(to(user));
+    }
+
+    @Test
+    void aBoxIsNotTakenBackFromUnderAPersonWhoWasTold() throws Exception {
+        post(v, box, true);
+        sender.drain();
+
+        refused(SupplyError.HOLD_CONFLICT, () -> takingBack.box(id(v), box, key(), version(v), "Не та коробка"));
+        assertThat(placeOf(user)).isEqualTo("HELD:1");
     }
 
     @Test

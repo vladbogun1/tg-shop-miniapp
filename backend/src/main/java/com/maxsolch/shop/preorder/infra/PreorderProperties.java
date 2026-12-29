@@ -5,8 +5,10 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Duration;
+
 /**
- * What the preorder module reads of {@code app.*}: where the digest of waiting orders goes.
+ * What the preorder module reads of {@code app.*}: where the digest of waiting orders goes, how long an arrival may be taken back unnoticed.
  * Binds a part of the {@code app.*} tree; keys and environment names are the same as before the split. Other
  * modules bind their own part of the same tree.
  */
@@ -17,6 +19,14 @@ import org.springframework.validation.annotation.Validated;
 public class PreorderProperties {
 
     private Telegram telegram = new Telegram();
+    private Preorder preorder = new Preorder();
+
+    @Getter
+    @Setter
+    public static class Preorder {
+        /** Customers hear of an arrival this much later: a box received by mistake is taken back before anybody is told. */
+        private Duration noticeDelay = Duration.ofSeconds(10);
+    }
 
     @Getter
     @Setter

@@ -59,9 +59,9 @@ public class AdminSupplyCatalogController {
     }
 
     @GetMapping("/{id}/candidates")
-    @Operation(summary = "Cards of the shop for a line and what each differs in; hidden and archived ones too")
-    public List<SupplyCandidate> candidates(@PathVariable long id, @RequestParam long lineId, @RequestParam(required = false) String q) {
-        return candidates.search(id, lineId, q);
+    @Operation(summary = "Cards of the shop for a line and what each differs in; hidden and archived ones too. Without a line — any goods by name")
+    public List<SupplyCandidate> candidates(@PathVariable long id, @RequestParam(required = false) Long lineId, @RequestParam(required = false) String q) {
+        return lineId == null ? candidates.named(q) : candidates.search(id, lineId, q);
     }
 
     @PostMapping("/{id}/cards/generate")

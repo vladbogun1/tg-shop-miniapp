@@ -418,6 +418,7 @@ class SupplyDiscrepanciesIT extends AbstractSupplyReceivingIT {
         SupplyView v = expected(new Bought(id(p), 1, "500.00"));
         long box = received(v, p, 1, Way.KEEP, null);
         assertThat(placeOf(user)).isEqualTo("HELD:1");
+        jdbc.update("UPDATE preorder_subscriptions SET notified_at = notified_at - INTERVAL 1 HOUR WHERE user_id = ?", user);
         refused(SupplyError.HOLD_CONFLICT, () -> takingBack.box(id(v), box, key(), version(v), "не та"));
         assertThat(List.of(stockOf(p), lotsLeftOf(p))).containsExactly(1, 1);
     }

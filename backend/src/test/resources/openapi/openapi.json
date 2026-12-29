@@ -39986,7 +39986,7 @@
           {
             "in" : "query",
             "name" : "lineId",
-            "required" : true,
+            "required" : false,
             "schema" : {
               "format" : "int64",
               "type" : "integer"
@@ -40021,7 +40021,7 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Cards of the shop for a line and what each differs in; hidden and archived ones too",
+        "summary" : "Cards of the shop for a line and what each differs in; hidden and archived ones too. Without a line — any goods by name",
         "tags" : [
           "Admin Supplies"
         ]

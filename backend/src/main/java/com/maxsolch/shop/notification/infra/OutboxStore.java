@@ -21,10 +21,16 @@ public class OutboxStore {
     }
 
     /** @return false when this very message is already there */
-    public boolean add(byte[] eventKey, String kind, long recipientId, String payload, Instant now) {
+    public boolean add(byte[] eventKey, String kind, long recipientId, String payload, Instant now, Instant due) {
         return jdbc.update("insert into notification_outbox (event_key, kind, recipient_id, payload, available_at, created_at) "
                         + "values (?, ?, ?, ?, ?, ?) on duplicate key update id = id",
-                eventKey, kind, recipientId, payload, Timestamp.from(now), Timestamp.from(now)) == 1;
+                eventKey, kind, recipientId, payload, Timestamp.from(due), Timestamp.from(now)) == 1;
+    }
+
+    /** Takes unsent messages about {@code facts} (a part of their payload) out of the line; false when there was none, or it is on its way. */
+    public boolean withdraw(String kind, long recipientId, String facts) {
+        return jdbc.update("update notification_outbox set state = 'CANCELLED' where state = 'PENDING' and attempts = 0 "
+                + "and kind = ? and recipient_id = ? and json_contains(payload, cast(? as json))", kind, recipientId, facts) > 0;
     }
 
     public List<Notice> due(Instant now, int limit) {

@@ -5171,7 +5171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cards of the shop for a line and what each differs in; hidden and archived ones too */
+        /** Cards of the shop for a line and what each differs in; hidden and archived ones too. Without a line — any goods by name */
         get: operations["AdminSupplyCatalogController_candidates"];
         put?: never;
         post?: never;
@@ -24060,8 +24060,8 @@ export interface operations {
     };
     AdminSupplyCatalogController_candidates: {
         parameters: {
-            query: {
-                lineId: number;
+            query?: {
+                lineId?: number;
                 q?: string;
             };
             header?: never;

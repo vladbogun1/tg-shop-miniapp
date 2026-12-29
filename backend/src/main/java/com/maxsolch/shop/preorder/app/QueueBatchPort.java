@@ -2,6 +2,7 @@ package com.maxsolch.shop.preorder.app;
 
 import com.maxsolch.shop.catalog.domain.Product;
 import com.maxsolch.shop.catalog.domain.ProductVariant;
+import com.maxsolch.shop.preorder.domain.PreorderNotice.Kind;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription;
 import com.maxsolch.shop.preorder.domain.PreorderSubscription.Status;
 import com.maxsolch.shop.preorder.infra.PreorderSubscriptionRepository;
@@ -48,6 +49,24 @@ class QueueBatchPort implements BatchQueue {
     @Override
     public HandOut handOut(Product product, ProductVariant variant, long batchId, Distribution mode, int holdHours, boolean tellShort) {
         return queue.handOut(product, variant, batchId, mode, holdHours, tellShort);
+    }
+
+    @Override
+    public void takeBackUntold(Product product, ProductVariant variant, long batchId) {
+        boolean released = false;
+        for (PreorderSubscription s : subs.lockQueue(product.getId(), variant == null ? null : variant.getId())) {
+            if (s.getStatus() == Status.WAITING) {
+                notices.unsaid(Kind.STILL_WAITING, s);
+            } else if (Long.valueOf(batchId).equals(s.getBatchId())
+                    && notices.unsaid(s.getStatus() == Status.HELD ? Kind.HOLD : Kind.ARRIVED, s)) {
+                s.waitAgain();
+                released = true;
+            }
+        }
+        subs.flush();
+        if (released) {
+            queue.holdsChanged(product);
+        }
     }
 
     @Override

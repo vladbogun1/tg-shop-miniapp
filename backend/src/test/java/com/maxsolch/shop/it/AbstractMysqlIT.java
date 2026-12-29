@@ -58,7 +58,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.ai.worker-enabled=false",
         // so are the steps of a supply: the timer of another cached context works on the same database
         "app.supply.first-tick=PT24H",
-        "app.notification.outbox-first-tick=PT24H"
+        "app.notification.outbox-first-tick=PT24H",
+        "app.preorder.notice-delay=PT0S"
 })
 @Import(AbstractMysqlIT.InlineNotifications.class)
 public abstract class AbstractMysqlIT {

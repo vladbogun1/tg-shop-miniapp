@@ -311,6 +311,8 @@ class SupplyCardsIT extends AbstractMysqlIT {
             assertThat(c.differences()).isNotEmpty();
         });
         assertThat(candidates.search(Long.parseLong(v.id()), Long.parseLong(line(v).id()), "нет такого")).isEmpty();
+        assertThat(candidates.named(model)).singleElement().satisfies(c -> assertThat(c.card().productId()).isEqualTo(white.toString()));
+        assertThat(candidates.named(" ")).isEmpty();
     }
 
     private UUID made(String title) {

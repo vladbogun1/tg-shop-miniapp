@@ -92,6 +92,15 @@ public class PreorderSubscription {
         status = to;
     }
 
+    /** Back in line, as if nothing had been offered; the place in line is kept. */
+    public void waitAgain() {
+        status = Status.WAITING;
+        heldQty = 0;
+        holdUntil = null;
+        remindedAt = null;
+        notifiedAt = null;
+    }
+
     /** Leaves the queue: no units kept any more. */
     public void close(Status to, String reason, Instant at) {
         status = to;

@@ -27,6 +27,12 @@ public interface BatchQueue {
      */
     HandOut handOut(Product product, ProductVariant variant, long batchId, PreorderBatch.Distribution mode, int holdHours, boolean tellShort);
 
+    /**
+     * An arrival of this batch is being taken back: whoever has not been told of it yet goes back to waiting as if it had never
+     * come. Holds people know about stay — the units under them cannot be taken.
+     */
+    void takeBackUntold(Product product, ProductVariant variant, long batchId);
+
     /** @param heldPeople have units kept for them; {@code state} — changes with anything a hand-out depends on */
     record Standing(int heldPeople, String state) {
     }
