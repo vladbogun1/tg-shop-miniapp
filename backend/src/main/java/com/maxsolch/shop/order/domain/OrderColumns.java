@@ -279,6 +279,10 @@ public abstract class OrderColumns {
     @Column(name = "merged_into_order_id", columnDefinition = "BINARY(16)")
     protected byte[] mergedIntoOrderId;
 
+    /** The legal seller (V117), fixed at the checkout: cashier, receipt and waybill follow it; null = the main one. */
+    @Column(name = "seller_id", columnDefinition = "BINARY(16)")
+    protected byte[] sellerId;
+
     @Column(name = "return_received_at")
     protected Instant returnReceivedAt;
 

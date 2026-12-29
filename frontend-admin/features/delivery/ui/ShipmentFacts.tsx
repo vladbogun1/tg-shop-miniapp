@@ -7,6 +7,7 @@ import type { Shipment } from "../model/types";
 
 function factsOf(s: Shipment, currency: string): { label: string; value: string }[] {
   const facts: { label: string; value: string }[] = [];
+  if (s.npAccount) facts.push({ label: "Кабинет НП", value: s.npAccount });
   if (s.weightG) facts.push({ label: "Вес", value: weightText(s.weightG) });
   if (s.lengthMm && s.widthMm && s.heightMm) facts.push({ label: "Коробка", value: boxText(s.lengthMm, s.widthMm, s.heightMm) });
   facts.push({ label: "Наложка", value: s.codMinor > 0 ? money(s.codMinor, currency) : "нет" });

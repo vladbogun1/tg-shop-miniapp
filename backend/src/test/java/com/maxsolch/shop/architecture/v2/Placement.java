@@ -34,6 +34,7 @@ final class Placement {
             List.of("procurement"),
             List.of("inventory"),
             List.of("catalog"),
+            List.of("seller"),
             List.of("customer", "staff"),
             List.of("ai", "translation", "media", "site", "notification", "mail"),
             List.of("settings", "whatsnew"),

@@ -62,12 +62,15 @@ final class SqlOwnership {
         own(m, "ai", "ai_usage", "ai_jobs", "ai_job_bodies", "ai_reserve", "ai_alerts", "ai_batches", "ai_apply_log", "ai_search_rest", "ai_files");
         own(m, "gift", "gift_case_items", "gift_case_tiers", "order_gift_cases");
         own(m, "delivery", "nova_poshta_cities", "nova_poshta_warehouses", "order_shipments", "np_webhook_events",
-                "np_boxes", "np_packing_memory", "order_parcel_links");
+                "np_boxes", "np_packing_memory", "order_parcel_links", "np_accounts",
+                "np_save_attempts");
         own(m, "returns", "order_exchange_lines", "order_exchanges", "order_return_lines", "order_returns");
         own(m, "order", "order_guests", "order_item_lots", "order_idempotency", "order_item_changes", "order_items", "order_messages", "order_money_movements", "orders");
         own(m, "payment", "payment_invoices", "payment_options", "payment_receipts_sent", "payment_requisites",
                 "payment_webhook_log");
         own(m, "preorder", "preorder_subscriptions");
+        own(m, "payment", "cashiers");
+        own(m, "seller", "sellers", "seller_years");
         own(m, "promo", "promo_codes", "promo_reservations");
         own(m, "review", "product_reviews", "review_photos");
         own(m, "support", "reply_templates", "support_messages", "support_threads");

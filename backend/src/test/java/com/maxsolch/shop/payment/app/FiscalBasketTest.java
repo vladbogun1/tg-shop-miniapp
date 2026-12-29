@@ -1,7 +1,6 @@
 package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.order.domain.OrderFixtures;
-import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.domain.MonobankGateway;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,9 +26,8 @@ class FiscalBasketTest {
         OrderFixtures.set(inv, "externalId", "inv-1");
         OrderFixtures.set(inv, "basketJson", stored);
 
-        OnlinePaymentService svc = new OnlinePaymentService(null, null, null, null, null, null, null,
-                org.mockito.Mockito.mock(SettingsService.class), null, java.time.Clock.systemUTC(),
-                new com.maxsolch.shop.platform.jobs.DbLocks(new com.maxsolch.shop.platform.jobs.InMemoryLockProvider(), java.time.Clock.systemUTC()));
+        OnlineRefunds svc = new OnlineRefunds(OneCashier.of(org.mockito.Mockito.mock(MonobankGateway.class)), null,
+                null, null, null, java.time.Clock.systemUTC());
         assertThat(svc.refundItems(inv, 350000, true)).containsExactlyElementsOf(sold);
 
         List<MonobankGateway.BasketItem> partial = svc.refundItems(inv, 10000, false);

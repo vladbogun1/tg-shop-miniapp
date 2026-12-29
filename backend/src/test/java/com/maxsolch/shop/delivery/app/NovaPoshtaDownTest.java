@@ -42,14 +42,11 @@ class NovaPoshtaDownTest {
         return api;
     }
 
-    private static NovaPoshtaSenderService sender() {
-        NovaPoshtaSenderService sender = mock(NovaPoshtaSenderService.class);
-        NovaPoshtaSenderService.SenderConfig cfg = new NovaPoshtaSenderService.SenderConfig("cp", "Shop",
+    private static NpAccounts.Cabinet cabinet(NovaPoshtaGateway api) {
+        return NpFixtures.accounts(api, new NovaPoshtaSenderService.SenderConfig("cp", "Shop",
                 "PrivatePerson", "contact", "Contact", "380000000000", List.of(),
                 List.of(new NovaPoshtaSenderService.SenderWarehouse("wh", "65", "Відділення №65", "city-from",
-                        "Харків")), "wh", Instant.now());
-        when(sender.get()).thenReturn(Optional.of(cfg));
-        return sender;
+                        "Харків")), "wh", Instant.now())).creating();
     }
 
     private static CacheManager caches() {
@@ -57,8 +54,8 @@ class NovaPoshtaDownTest {
                 DeliveryCaches.NP_STREETS);
     }
 
-    private static NovaPoshtaPriceService prices(NovaPoshtaGateway api) {
-        return new NovaPoshtaPriceService(api, sender(), mock(SettingsService.class), caches());
+    private static NovaPoshtaPriceService prices() {
+        return new NovaPoshtaPriceService(mock(SettingsService.class), caches());
     }
 
     @Test
@@ -66,9 +63,9 @@ class NovaPoshtaDownTest {
         NovaPoshtaGateway api = gateway();
         when(api.callQuick(eq("InternetDocument"), eq("getDocumentPrice"), any()))
                 .thenThrow(NovaPoshtaException.rejected("CityRecipient is invalid"));
-        NovaPoshtaPriceService prices = prices(api);
-        assertThat(prices.estimate("junk", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
-        assertThat(prices.estimate("city-to", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
+        NovaPoshtaPriceService prices = prices();
+        assertThat(prices.estimate(cabinet(api), "junk", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
+        assertThat(prices.estimate(cabinet(api), "city-to", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
         verify(api, times(2)).callQuick(anyString(), anyString(), any());
     }
 
@@ -77,9 +74,9 @@ class NovaPoshtaDownTest {
         NovaPoshtaGateway api = gateway();
         when(api.callQuick(anyString(), anyString(), any()))
                 .thenThrow(NovaPoshtaException.unavailable("timeout"));
-        NovaPoshtaPriceService prices = prices(api);
-        assertThat(prices.estimate("city-to", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
-        assertThat(prices.estimate("city-other", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
+        NovaPoshtaPriceService prices = prices();
+        assertThat(prices.estimate(cabinet(api), "city-to", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
+        assertThat(prices.estimate(cabinet(api), "city-other", NpServiceType.WAREHOUSE, PARCEL, 1500_00, 0)).isEmpty();
         verify(api, times(1)).callQuick(anyString(), anyString(), any());
     }
 
@@ -89,7 +86,7 @@ class NovaPoshtaDownTest {
         when(api.callQuick(anyString(), anyString(), any())).thenThrow(NovaPoshtaException.unavailable("timeout"));
         NovaPoshtaCityRepository cities = mock(NovaPoshtaCityRepository.class);
         when(cities.existsById("city-ref")).thenReturn(true);
-        NpCheckout c = new NpCheckout(api, null, null, mock(SettingsService.class), cities, caches());
+        NpCheckout c = new NpCheckout(NpFixtures.accounts(api), null, null, mock(SettingsService.class), cities, caches());
         assertThat(c.streets("city-ref", "Сумська")).isEmpty();
     }
 
@@ -97,7 +94,7 @@ class NovaPoshtaDownTest {
     void streetSearchOnlyAsksAboutKnownCities() {
         NovaPoshtaGateway api = gateway();
         NovaPoshtaCityRepository cities = mock(NovaPoshtaCityRepository.class);
-        NpCheckout c = new NpCheckout(api, null, null, mock(SettingsService.class), cities, caches());
+        NpCheckout c = new NpCheckout(NpFixtures.accounts(api), null, null, mock(SettingsService.class), cities, caches());
         assertThat(c.streets("anything-a-stranger-sends", "Сумська")).isEmpty();
         verify(api, never()).callQuick(anyString(), anyString(), any());
     }
@@ -108,9 +105,9 @@ class NovaPoshtaDownTest {
         JsonNode two = M.readTree("[{\"Ref\":\"r1\",\"Description\":\"Сумська\"},"
                 + "{\"Ref\":\"r2\",\"Description\":\"Сумський Шлях\"}]");
         when(api.call(eq("Address"), eq("getStreet"), any(ObjectNode.class))).thenReturn(two);
-        NpWaybillWriter w = new NpWaybillWriter(api, mock(SettingsService.class), null, Clock.systemUTC());
-        assertThat(w.findStreet("city", "вул. Сумська")).isEqualTo("r1");
-        assertThat(w.findStreet("city", "сумська")).isEqualTo("r1");
-        assertThatThrownBy(() -> w.findStreet("city", "Сум")).hasMessageContaining("Изменить доставку");
+        NpWaybillWriter w = new NpWaybillWriter(NpFixtures.accounts(api), null, null, Clock.systemUTC());
+        assertThat(w.findStreet(api, "city", "вул. Сумська")).isEqualTo("r1");
+        assertThat(w.findStreet(api, "city", "сумська")).isEqualTo("r1");
+        assertThatThrownBy(() -> w.findStreet(api, "city", "Сум")).hasMessageContaining("Изменить доставку");
     }
 }

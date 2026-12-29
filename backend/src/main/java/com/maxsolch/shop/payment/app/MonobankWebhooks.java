@@ -1,8 +1,10 @@
 package com.maxsolch.shop.payment.app;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.maxsolch.shop.payment.domain.CashierAccount;
 import com.maxsolch.shop.payment.domain.MonobankInvoiceStatus;
 import com.maxsolch.shop.payment.infra.WebhookLogStore;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -51,12 +53,17 @@ public class MonobankWebhooks {
 
     /** An exception from applying the status propagates (answers 500, monobank retries; the poll job is the net). */
     public Outcome handle(byte[] body, String xSign) {
-        if (!payments.isEnabled() || body == null || body.length == 0 || body.length > MAX_BODY) {
+        return handle(UuidUtil.toString(CashierAccount.firstId()), body, xSign);
+    }
+
+    /** @param cashierId whose address was called: the key and the invoice must be that merchant's */
+    public Outcome handle(String cashierId, byte[] body, String xSign) {
+        if (!payments.isEnabled() || !payments.knowsCashier(cashierId) || body == null || body.length == 0 || body.length > MAX_BODY) {
             return Outcome.IGNORED;
         }
         // Signature first: an unsigned call must not cost a database write (the log and the journal
         // are fed by anyone who can reach the URL otherwise); it only gets a short log line.
-        if (!verifier.verify(body, xSign)) {
+        if (!verifier.verify(cashierId, body, xSign)) {
             log.warn("monobank webhook with a bad signature rejected ({} bytes)", body.length);
             return Outcome.BAD_SIGNATURE;
         }
@@ -70,7 +77,7 @@ public class MonobankWebhooks {
         if (st == null) {
             return Outcome.UNREADABLE;
         }
-        payments.applyStatus(st);
+        payments.applyWebhook(cashierId, st);
         return Outcome.APPLIED;
     }
 

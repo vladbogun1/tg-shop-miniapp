@@ -35,12 +35,12 @@ final class PaymentReturnUrls {
                 + "?payment=return";
     }
 
-    String webhookUrl() {
+    /** Every cashier but the first has its own address: the signature is checked with that merchant's key. */
+    String webhookUrl(Cashiers.Cashier cashier) {
         String configured = props.getPayment().getMonobank().getWebhookUrl();
-        if (configured != null && !configured.isBlank()) {
-            return configured;
-        }
-        return trimSlash(props.getSite().getBaseUrl()) + "/api/payments/mono/webhook";
+        String url = configured != null && !configured.isBlank() ? configured
+                : trimSlash(props.getSite().getBaseUrl()) + "/api/payments/mono/webhook";
+        return cashier.first() ? url : trimSlash(url) + "/" + cashier.id();
     }
 
     private static String trimSlash(String s) {

@@ -9,6 +9,7 @@ import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.error.DomainException;
+import com.maxsolch.shop.platform.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,24 +30,27 @@ import java.util.function.Supplier;
 @Component
 class ShipmentStore {
 
+    /** Until it is brought in step: nobody knows what the unanswered request had in it. */
+    static final String RECOVERED = "ТТН нашлась в Новой почте после обрыва связи — сверьте её данные с заказом";
+
     private final OrderShipmentRepository shipments;
     private final ShipmentOrders orders;
-    private final NpWaybillWriter writer;
+    private final SaveAttempts attempts;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    ShipmentStore(OrderShipmentRepository shipments, ShipmentOrders orders, NpWaybillWriter writer,
+    ShipmentStore(OrderShipmentRepository shipments, ShipmentOrders orders, SaveAttempts attempts,
                   TransactionTemplate tx, Clock clock) {
         this.shipments = shipments;
         this.orders = orders;
-        this.writer = writer;
+        this.attempts = attempts;
         this.tx = tx;
         this.clock = clock;
     }
 
     /**
-     * Saves the waybill NP made: one retry; still failing, the order is marked uncertain so the next «Створити ТТН»
-     * finds it at NP by the order number instead of making another.
+     * Saves the waybill NP made: one retry; still failing, its {@link SaveAttempts} row stays, so the next «Створити
+     * ТТН» finds it at NP by the order number instead of making another.
      */
     OrderShipment persistSafely(byte[] orderId, Prepared p, NpResult r, Long estimate) {
         RuntimeException last = null;
@@ -58,9 +62,6 @@ class ShipmentStore {
                 log.warn("Saving NP waybill {} of order {} failed (attempt {}): {}", r.number(), p.shortId(),
                         attempt + 1, e.getMessage());
             }
-        }
-        if (!DryRunLabels.isDry(r.number())) {
-            writer.markUncertain(p.orderId());
         }
         log.error("NP waybill {} of order {} exists at NP but is not saved", r.number(), p.shortId(), last);
         throw new DomainException.BadRequest(DeliveryError.NP_NOT_SAVED, "ТТН " + r.number()
@@ -78,7 +79,11 @@ class ShipmentStore {
         s.setOrigin(OrderShipment.ORIGIN_API);
         s.setStage(ShipmentStage.CREATED.name());
         fill(s, p, r, estimate);
+        if (r.recovered()) {
+            s.setSyncError(RECOVERED);
+        }
         shipments.save(s);
+        attempts.clear(orderId);
         // The waybill exists at NP either way; the order mirrors it while it waits to be sent.
         boolean open = OrderStatus.NEW.name().equals(p.status()) || OrderStatus.APPROVED.name().equals(p.status());
         String current = orders.find(orderId).map(o -> o.trackingNumber()).orElse(null);
@@ -122,7 +127,12 @@ class ShipmentStore {
 
     private void fill(OrderShipment s, Prepared p, NpResult r, Long estimate) {
         suggestion(s, p);
-        s.setSenderWarehouseRef(p.from() == null ? null : p.from().ref());
+        if (r.accountId() != null) {
+            s.setNpAccountId(UuidUtil.toBytes(r.accountId()));
+        }
+        // Found in another cabinet after an unanswered save: this order's branch is not one of its sender's.
+        boolean sameCabinet = p.cabinet() == null || p.cabinet().id().equals(r.accountId());
+        s.setSenderWarehouseRef(p.from() == null || !sameCabinet ? null : p.from().ref());
         s.setCollectCod(p.collectCod());
         s.setCargoType(p.parcel().cargoType());
         s.setEstimateMinor(estimate);

@@ -156,7 +156,7 @@ public enum OrderError implements ErrorCode {
     NP_EDIT_POSTOMAT_REQUIRED,
     NP_EDIT_BRANCH_REQUIRED,
     RECIPIENT_NAME_REQUIRED,
-    // ordering on the site without signing in (V113)
+    // ordering on the site without signing in (V121)
     GUEST_DISABLED("GUEST_DISABLED"),
     GUEST_NEEDS_MAIL,
     GUEST_KEY_REQUIRED,
@@ -178,7 +178,13 @@ public enum OrderError implements ErrorCode {
     GUEST_NO_ON_DELIVERY,
     GUEST_NO_GIFT_CASE,
     GUEST_SHIP_UNPAID("GUEST_SHIP_UNPAID"),
-    MERGE_GUEST;
+    MERGE_GUEST,
+    // the legal seller (ФОП) of the order
+    /** {0} — #id, {1} — its seller, {2} — the seller of the order that stays. */
+    MERGE_DIFFERENT_SELLERS,
+    SELLER_CHANGE_NOT_OPEN,
+    /** {0} — the reason, from the module that holds it. */
+    SELLER_CHANGE_BLOCKED;
 
     private final String code;
 

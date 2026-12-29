@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** The Nova Poshta directory API as the sync needs it. The HTTP client in {@code infra} implements it. */
+/**
+ * The Nova Poshta directory API as the sync needs it. The HTTP client in {@code infra} implements it. Every read says
+ * whose key it goes with; null = without one (NP answers, but lets fewer requests through).
+ */
 public interface NovaPoshtaApi {
 
     /** An API address is configured (without one the sync has nothing to ask). */
@@ -14,7 +17,7 @@ public interface NovaPoshtaApi {
      * One page of the warehouse directory. An empty list means "nothing more": the last page, an answer that is
      * not a list, or a non-200 answer (the client logs the status).
      */
-    List<ApiWarehouse> warehousesPage(int page, int limit) throws IOException, InterruptedException;
+    List<ApiWarehouse> warehousesPage(String key, int page, int limit) throws IOException, InterruptedException;
 
     /** The API answered, but not with data: the sync must report it as a failure, not as the end of the directory. */
     class ApiException extends IOException {
@@ -39,7 +42,7 @@ public interface NovaPoshtaApi {
      * The branch types NP knows ({@code Address.getWarehouseTypes}): TypeOfWarehouse ref → its name.
      * Empty when NP has none to tell.
      */
-    Map<String, String> warehouseTypes() throws IOException, InterruptedException;
+    Map<String, String> warehouseTypes(String key) throws IOException, InterruptedException;
 
     /**
      * One warehouse as the API describes it (all texts as sent; coordinates are not parsed yet).

@@ -5,6 +5,7 @@ import { ChevronRight, Gift } from "lucide-react";
 import Link from "next/link";
 import { Tabs } from "@/components/ui/Tabs";
 import { PaymentSettingsScreen } from "@/features/payment";
+import { SellersPanel } from "@/features/seller";
 import { SitePanel } from "@/features/site";
 import { AdminsScreen } from "@/features/staff";
 import type { SettingsGroup, SettingItem } from "../api";
@@ -82,6 +83,8 @@ function PaymentContent(props: SectionContentProps) {
 
 function Panel({ panel }: { panel: SectionPanel }) {
   switch (panel) {
+    case "sellers":
+      return <SellersPanel />;
     case "gift-link":
       return <GiftLink />;
     case "site":

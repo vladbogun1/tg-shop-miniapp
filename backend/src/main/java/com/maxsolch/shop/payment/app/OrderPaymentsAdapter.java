@@ -2,7 +2,6 @@ package com.maxsolch.shop.payment.app;
 
 import com.maxsolch.shop.order.app.OnlinePaymentDto;
 import com.maxsolch.shop.order.app.OrderOnlinePayments;
-import com.maxsolch.shop.payment.domain.MonobankGateway;
 import com.maxsolch.shop.payment.domain.PaymentInvoice;
 import com.maxsolch.shop.payment.infra.PaymentInvoiceRepository;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -21,16 +20,16 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
 
     private final OnlinePaymentService payments;
     private final PaymentInvoiceRepository invoices;
-    private final MonobankGateway monobank;
+    private final OnlineRefunds refunds;
     private final Clock clock;
     private final SumChangeGuard sumChange;
 
     public OrderPaymentsAdapter(OnlinePaymentService payments, PaymentInvoiceRepository invoices,
-                                MonobankGateway monobank, Clock clock, SumChangeGuard sumChange) {
+                                OnlineRefunds refunds, Clock clock, SumChangeGuard sumChange) {
         this.sumChange = sumChange;
         this.payments = payments;
         this.invoices = invoices;
-        this.monobank = monobank;
+        this.refunds = refunds;
         this.clock = clock;
     }
 
@@ -43,7 +42,7 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
     public OnlinePaymentDto summary(byte[] orderId, long amountDueMinor) {
         List<PaymentInvoice> list = invoices.findByOrderIdOrderByCreatedAtDesc(orderId);
         if (list.isEmpty()) {
-            return new OnlinePaymentDto(monobank.isEnabled(), "none", null, null, 0, null, null, null);
+            return new OnlinePaymentDto(payments.isEnabled(), "none", null, null, 0, null, null, null);
         }
         // A paid invoice wins over a newer abandoned one (the card/method is what the customer wants to see) -
         // unless money is still due on a paid order (an item was added: a top-up), then the latest attempt
@@ -52,7 +51,7 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
                 ? list.get(0)
                 : list.stream().filter(i -> i.getAppliedAt() != null).findFirst().orElse(list.get(0));
         boolean live = inv.isPayable(clock.instant());
-        return new OnlinePaymentDto(monobank.isEnabled(), inv.getStatus(), live ? inv.getPageUrl() : null,
+        return new OnlinePaymentDto(payments.isEnabled(), inv.getStatus(), live ? inv.getPageUrl() : null,
                 inv.getExpiresAt(), inv.getAmountMinor(), inv.getMaskedPan(), inv.getPaymentMethod(),
                 inv.getFailureReason());
     }
@@ -101,7 +100,7 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
                 continue;
             }
             try {
-                payments.refund(orderId, inv.getExternalId(), null);
+                refunds.refund(orderId, inv.getExternalId(), null);
                 requested += left;
                 refunded++;
             } catch (RuntimeException e) {
@@ -115,16 +114,16 @@ public class OrderPaymentsAdapter implements OrderOnlinePayments {
 
     @Override
     public String refundableInvoice(byte[] orderId, long amountMinor) {
-        return payments.refundableInvoice(orderId, amountMinor);
+        return refunds.refundableInvoice(orderId, amountMinor);
     }
 
     @Override
     public void refund(byte[] orderId, String invoiceId, Long amountMinor) {
-        payments.refund(orderId, invoiceId, amountMinor);
+        refunds.refund(orderId, invoiceId, amountMinor);
     }
 
     @Override
     public void refundHeld(byte[] orderId, String invoiceId, Long amountMinor) {
-        payments.refundHeld(orderId, invoiceId, amountMinor);
+        refunds.refundHeld(orderId, invoiceId, amountMinor);
     }
 }

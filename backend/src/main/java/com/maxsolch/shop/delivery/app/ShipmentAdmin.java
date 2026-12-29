@@ -30,11 +30,12 @@ public class ShipmentAdmin {
     private final ShipmentLabels labels;
     private final ShipmentTrackingService tracking;
     private final ShipmentOrders orders;
+    private final NpAccounts accounts;
     private final AdminAuditService audit;
 
     ShipmentAdmin(ShipmentCreation creation, ShipmentEditing editing, ShipmentCancellation cancellation,
                   ShipmentBatch batch, ShipmentLabels labels, ShipmentTrackingService tracking,
-                  ShipmentOrders orders, AdminAuditService audit) {
+                  ShipmentOrders orders, NpAccounts accounts, AdminAuditService audit) {
         this.creation = creation;
         this.editing = editing;
         this.cancellation = cancellation;
@@ -42,6 +43,7 @@ public class ShipmentAdmin {
         this.labels = labels;
         this.tracking = tracking;
         this.orders = orders;
+        this.accounts = accounts;
         this.audit = audit;
     }
 
@@ -97,6 +99,6 @@ public class ShipmentAdmin {
     }
 
     private ShipmentBrief brief(OrderShipment s, byte[] orderId) {
-        return ShipmentFacts.brief(s, orders.find(orderId).orElse(null));
+        return ShipmentFacts.brief(s, orders.find(orderId).orElse(null)).withNpAccount(accounts.labels().apply(s));
     }
 }

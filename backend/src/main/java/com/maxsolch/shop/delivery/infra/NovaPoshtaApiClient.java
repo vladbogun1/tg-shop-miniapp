@@ -10,7 +10,6 @@ import com.maxsolch.shop.platform.http.HttpClientSettings;
 import com.maxsolch.shop.platform.http.HttpClients;
 import com.maxsolch.shop.platform.http.ResilientHttp;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
@@ -26,7 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Nova Poshta JSON API 2.0 with our business key, over {@code platform.http}.
+ * Nova Poshta JSON API 2.0 with one cabinet's key ({@link NpHttpConnections} keeps one client per key), over {@code platform.http}.
  *
  * <ul>
  *   <li>Reads ({@link #call}): POST by the API's design but harmless to repeat — retried by the platform client
@@ -37,11 +36,10 @@ import java.util.regex.Pattern;
  *       here, so no app path can make a real waybill on the demo stand.</li>
  * </ul>
  * Every call passes one gate: a small gap after the previous call and, after NP answered «To many requests» (or
- * HTTP 429), a growing pause for everybody. The gate is plain fields on the clock without a lock: two calls slipping
+ * HTTP 429), a growing pause for everybody with this key. The gate is plain fields on the clock without a lock: two calls slipping
  * through at once cost one extra request, which NP tolerates. The key never reaches a log.
  */
 @Slf4j
-@Component
 public class NovaPoshtaApiClient implements NovaPoshtaGateway {
 
     static final String DEFAULT_URL = "https://api.novaposhta.ua/v2.0/json/";
@@ -52,6 +50,7 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
     static final long MAX_PAUSE_MS = 60_000;
 
     private final DeliveryProperties props;
+    private final String key;
     private final ObjectMapper mapper;
     private final Clock clock;
     private final ResilientHttp http;
@@ -63,7 +62,8 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
     private long pausedUntil;
     private int throttled;
 
-    public NovaPoshtaApiClient(DeliveryProperties props, ObjectMapper mapper, Clock clock, HttpClients clients) {
+    public NovaPoshtaApiClient(DeliveryProperties props, ObjectMapper mapper, Clock clock, HttpClients clients, String key) {
+        this.key = key;
         this.props = props;
         this.mapper = mapper;
         this.clock = clock;
@@ -79,8 +79,7 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
 
     @Override
     public boolean keyConfigured() {
-        String k = props.getNovaposhta().getApiKey();
-        return k != null && !k.isBlank();
+        return !key.isBlank();
     }
 
     @Override
@@ -122,7 +121,7 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
     private enum Mode { READ, QUICK, WRITE }
 
     private JsonNode send(String model, String method, JsonNode methodProperties, Mode mode) {
-        String key = requireKey();
+        requireKey();
         ObjectNode root = mapper.createObjectNode();
         root.put("apiKey", key);
         root.put("modelName", model);
@@ -227,7 +226,7 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
 
     @Override
     public byte[] printPdf(String kind, List<String> ttns) {
-        String key = requireKey();
+        requireKey();
         if (ttns == null || ttns.isEmpty()) {
             throw NovaPoshtaException.rejected("Нет ТТН для печати");
         }
@@ -276,12 +275,10 @@ public class NovaPoshtaApiClient implements NovaPoshtaGateway {
         return print.send(HttpRequest.newBuilder().uri(uri).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
-    private String requireKey() {
-        String key = props.getNovaposhta().getApiKey();
-        if (key == null || key.isBlank()) {
-            throw NovaPoshtaException.rejected("Ключ API Новой почты не настроен (NOVAPOSHTA_API_KEY)");
+    private void requireKey() {
+        if (!keyConfigured()) {
+            throw NovaPoshtaException.rejected("У кабинета Новой почты нет ключа API — «Настройки» → «Доставка»");
         }
-        return key;
     }
 
     static String firstError(JsonNode body) {

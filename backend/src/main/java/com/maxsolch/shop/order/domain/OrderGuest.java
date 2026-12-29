@@ -12,7 +12,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
- * The contact of a customer who ordered without signing in (V113). {@code linkVersion} is part of every link and
+ * The contact of a customer who ordered without signing in (V121). {@code linkVersion} is part of every link and
  * session of the order: raising it closes all of them at once. The columns not mapped here (wrong answers, the time
  * of the last letter) belong to {@code GuestOrderStore}, which counts them atomically.
  */

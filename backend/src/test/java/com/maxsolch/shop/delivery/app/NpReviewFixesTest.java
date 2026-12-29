@@ -102,7 +102,7 @@ class NpReviewFixesTest {
                 NpServiceType.WAREHOUSE, "city", "Харків", warehouseRef, "Відділення №1", null, null, null, null,
                 "Петренко Іван", null, null, null, "+380991090362", codMinor > 0, 2080_00, codMinor, codMinor == 0,
                 0, false,
-                false, false, null, NOW, null, lines, "", null, false);
+                false, false, null, NOW, null, lines, "", null, null, false);
     }
 
     private static ShippingOrder order(OrderStatus status, long codMinor) {
@@ -194,7 +194,7 @@ class NpReviewFixesTest {
         SettingsService settings = mock(SettingsService.class);
         when(settings.getInt(DeliverySettings.NP_COD_FEE_PCT)).thenReturn(2);
         when(settings.getInt(DeliverySettings.NP_COD_FEE_FIXED)).thenReturn(20);
-        NovaPoshtaPriceService prices = new NovaPoshtaPriceService(null, null, settings, null);
+        NovaPoshtaPriceService prices = new NovaPoshtaPriceService(settings, null);
         assertThat(prices.codFee(1980_00)).isEqualTo(59_60L);
         assertThat(prices.codFee(0)).isZero();
         NovaPoshtaPriceService.Estimate e = new NovaPoshtaPriceService.Estimate(100_40, 59_60L);

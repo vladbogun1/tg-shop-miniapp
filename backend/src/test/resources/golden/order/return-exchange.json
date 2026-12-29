@@ -399,7 +399,9 @@
       "mergedFromIds" : [
         "00000000-0000-4000-8000-000000000037"
       ],
-      "customerProblemReason" : null
+      "customerProblemReason" : null,
+      "sellerId" : "00000000-0000-0000-0000-000000000001",
+      "sellerName" : "Основной"
     }
   },
   "card" : {

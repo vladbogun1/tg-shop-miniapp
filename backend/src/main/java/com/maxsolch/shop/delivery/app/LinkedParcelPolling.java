@@ -5,9 +5,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.NpJson;
+import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.ParcelLink;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
 import com.maxsolch.shop.delivery.domain.ShipmentStatusMapper;
+import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.delivery.infra.ParcelLinkRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
@@ -39,36 +41,41 @@ public class LinkedParcelPolling {
     private final ParcelLinkRepository links;
     private final LinkedParcels linked;
     private final ShipmentOrders orders;
-    private final NovaPoshtaGateway api;
+    private final OrderShipmentRepository shipments;
+    private final NpAccounts accounts;
     private final SettingsService settings;
     private final Clock clock;
 
-    LinkedParcelPolling(ParcelLinkRepository links, LinkedParcels linked, ShipmentOrders orders, NovaPoshtaGateway api,
-                        SettingsService settings, Clock clock) {
+    LinkedParcelPolling(ParcelLinkRepository links, LinkedParcels linked, ShipmentOrders orders,
+                        OrderShipmentRepository shipments, NpAccounts accounts, SettingsService settings, Clock clock) {
         this.links = links;
         this.linked = linked;
         this.orders = orders;
-        this.api = api;
+        this.shipments = shipments;
+        this.accounts = accounts;
         this.settings = settings;
         this.clock = clock;
     }
 
     /** @return how many linked waybills were asked about */
     public int pollDue() {
-        if (!settings.getBool(DeliverySettings.NP_TRACKING) || !api.keyConfigured()) {
+        if (!settings.getBool(DeliverySettings.NP_TRACKING) || !accounts.anyKey()) {
             return 0;
         }
         Instant now = clock.instant();
         List<ParcelLink> due = links.findDueForPoll(
                 List.of(ShipmentStage.RECEIVED.name(), ShipmentStage.CANCELLED.name()),
                 now.minus(FOLLOW), now.minus(ShipmentTrackingService.MIN_INTERVAL), PageRequest.of(0, 300));
-        for (int i = 0; i < due.size(); i += ShipmentTrackingService.BATCH) {
-            poll(due.subList(i, Math.min(due.size(), i + ShipmentTrackingService.BATCH)));
-        }
+        // NP made them on the basis of our waybills, in the same cabinet.
+        Map<String, OrderShipment> ours = new HashMap<>();
+        shipments.findAllById(due.stream().map(ParcelLink::getShipmentId).toList())
+                .forEach(s -> ours.put(UuidUtil.toString(s.getId()), s));
+        accounts.batches(due, l -> ours.get(UuidUtil.toString(l.getShipmentId())), ShipmentTrackingService.BATCH)
+                .forEach(b -> poll(b.cabinet().api(), b.rows()));
         return due.size();
     }
 
-    void poll(List<ParcelLink> all) {
+    void poll(NovaPoshtaGateway api, List<ParcelLink> all) {
         // Demo numbers (NP_DRY_RUN) do not exist at NP: stamped, never asked about.
         List<ParcelLink> batch = all.stream().filter(l -> !DryRunLabels.isDry(l.getTtn())).toList();
         if (batch.size() < all.size()) {
@@ -79,7 +86,7 @@ public class LinkedParcelPolling {
         }
         JsonNode data;
         try {
-            data = api.call("TrackingDocument", "getStatusDocuments", request(batch));
+            data = api.call("TrackingDocument", "getStatusDocuments", request(api, batch));
         } catch (RuntimeException e) {
             log.warn("NP poll of {} linked waybills failed: {}", batch.size(), e.getMessage());
             linked.stamp(batch.stream().map(ParcelLink::getId).toList(), e.getMessage() == null ? "" : e.getMessage());
@@ -112,7 +119,7 @@ public class LinkedParcelPolling {
         }
     }
 
-    private ObjectNode request(List<ParcelLink> batch) {
+    private ObjectNode request(NovaPoshtaGateway api, List<ParcelLink> batch) {
         Map<String, String> phones = new HashMap<>();
         orders.findAll(batch.stream().map(ParcelLink::getOrderId).toList())
                 .forEach(o -> phones.put(UuidUtil.toString(o.id()), phone(o)));

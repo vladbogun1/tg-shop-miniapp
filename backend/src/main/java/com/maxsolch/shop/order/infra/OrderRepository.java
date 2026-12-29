@@ -50,6 +50,19 @@ public interface OrderRepository extends JpaRepository<Order, byte[]> {
             + "order by o.createdAt desc")
     List<Order> findWithItemsByStatus(@Param("status") OrderStatus status);
 
+    boolean existsBySellerId(byte[] sellerId);
+
+    /** Orders written by the version before V117 while it was being replaced (or after a rollback). */
+    @Modifying
+    @Query(value = "update orders set seller_id = :seller, updated_at = updated_at where seller_id is null", nativeQuery = true)
+    int assignSellerless(@Param("seller") byte[] seller);
+
+    /** Open orders of a legal seller without a waybill; {@code main} — those written without a seller are its too. */
+    @Query("select o.id from Order o where (o.sellerId = :seller or (:main = true and o.sellerId is null)) "
+            + "and o.status in (com.maxsolch.shop.order.domain.OrderStatus.NEW, com.maxsolch.shop.order.domain.OrderStatus.APPROVED) "
+            + "and o.archivedAt is null and (o.trackingNumber is null or o.trackingNumber = '') order by o.createdAt")
+    List<byte[]> findUnshippedOf(@Param("seller") byte[] seller, @Param("main") boolean main);
+
     /** One order with its lines (online payment builds the basket outside a transaction). */
     @Query("select distinct o from Order o left join fetch o.items where o.id = :id")
     Optional<Order> findWithItemsById(@Param("id") byte[] id);

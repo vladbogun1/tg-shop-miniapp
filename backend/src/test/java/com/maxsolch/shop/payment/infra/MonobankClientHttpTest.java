@@ -57,7 +57,7 @@ class MonobankClientHttpTest {
         server.stop(0);
     }
 
-    private MonobankClient client(String token) {
+    private MonobankGateway client(String token) {
         PaymentProperties props = new PaymentProperties();
         props.getPayment().getMonobank().setToken(token);
         props.getPayment().getMonobank().setApiUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/");
@@ -65,8 +65,13 @@ class MonobankClientHttpTest {
     }
 
     /** One place that builds the client, so the construction can change without touching the cases. */
-    private static MonobankClient newClient(PaymentProperties props) {
-        return new MonobankClient(props, JSON, new HttpClients(new HttpClientsProperties()));
+    private static MonobankGateway newClient(PaymentProperties props) {
+        return api(props, new HttpClientsProperties());
+    }
+
+    private static MonobankGateway api(PaymentProperties props, HttpClientsProperties http) {
+        MonobankHttpConnections c = new MonobankHttpConnections(props, JSON, new HttpClients(http));
+        return c.api(c.serverToken());
     }
 
     @Test
@@ -140,7 +145,7 @@ class MonobankClientHttpTest {
         PaymentProperties props = new PaymentProperties();
         props.getPayment().getMonobank().setToken("t");
         props.getPayment().getMonobank().setApiUrl("http://127.0.0.1:" + server.getAddress().getPort());
-        MonobankClient client = new MonobankClient(props, JSON, new HttpClients(overrides));
+        MonobankGateway client = api(props, overrides);
 
         assertThatThrownBy(client::pubkey).isInstanceOf(MonobankGateway.MonobankException.class);
         assertThat(hits.get()).isEqualTo(3);

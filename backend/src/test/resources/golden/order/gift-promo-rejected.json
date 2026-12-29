@@ -418,7 +418,9 @@
       "returns" : [ ],
       "mergedIntoId" : null,
       "mergedFromIds" : [ ],
-      "customerProblemReason" : null
+      "customerProblemReason" : null,
+      "sellerId" : "00000000-0000-0000-0000-000000000001",
+      "sellerName" : "Основной"
     }
   },
   "card" : {

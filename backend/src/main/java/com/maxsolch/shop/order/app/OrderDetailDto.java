@@ -106,7 +106,7 @@ public record OrderDetailDto(
         @Nullable AdminExtras admin) {
 
     @lombok.Builder
-    public record AdminExtras(/** Placed without signing in (V113): reached by e-mail, see /api/admin/orders/{id}/guest. */
+    public record AdminExtras(/** Placed without signing in (V121): reached by e-mail, see /api/admin/orders/{id}/guest. */
                               boolean guest,
                               @Nullable Instant archivedAt,
                               @Nullable String archivedBy,
@@ -131,7 +131,10 @@ public record OrderDetailDto(
                               /** Orders merged into this one, oldest first. */
                               List<String> mergedFromIds,
                               /** V96: the buyer is marked «проблемный покупатель» — the admin's reason; null = not. */
-                              @Nullable String customerProblemReason) {
+                              @Nullable String customerProblemReason,
+                              /** V117: the legal seller (ФОП) of the order. */
+                              String sellerId,
+                              String sellerName) {
     }
 
     /** Another open order of the same customer for «Объединить» (V71) and the merged result. */

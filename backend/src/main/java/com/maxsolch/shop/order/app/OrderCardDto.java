@@ -26,7 +26,7 @@ public record OrderCardDto(
         long amountDueMinor,
         /** MINIAPP | WEB | ADMIN — where the order was placed. */
         @Schema(implementation = com.maxsolch.shop.order.domain.OrderSource.class) String source,
-        /** Placed on the site without signing in (V113). */
+        /** Placed on the site without signing in (V121). */
         boolean guest,
         /** PENDING | APPROVED | DECLINED — customer's cancellation request; null = none. */
         @Schema(implementation = com.maxsolch.shop.order.domain.CancelRequestStatus.class) @Nullable String cancelRequestStatus,

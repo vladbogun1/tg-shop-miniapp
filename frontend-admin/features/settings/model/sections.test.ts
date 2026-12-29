@@ -11,8 +11,9 @@ const item = (key: string, group: string, label: string, subgroup: string | null
 
 describe("разделы настроек", () => {
   it("порядок как в макете; «Админы» только главному", () => {
-    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "orders", "stock", "bot", "guest", "reviews", "support", "ai", "gift", "site", "admins", "system"]);
+    expect(ids(ALL_GROUPS, true)).toEqual(["payment", "delivery", "sellers", "orders", "stock", "bot", "guest", "reviews", "support", "ai", "gift", "site", "admins", "system"]);
     expect(ids(ALL_GROUPS, false)).not.toContain("admins");
+    expect(ids(ALL_GROUPS, false)).not.toContain("sellers");
     expect(ids(ALL_GROUPS, undefined)).not.toContain("admins");
   });
 

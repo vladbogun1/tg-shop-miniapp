@@ -139,7 +139,7 @@ Cookies `HttpOnly` + `SameSite=Lax` + `Secure` (`WEB_COOKIE_SECURE`, в `dev` в
 
 Покупатель **не может** пометить заказ оплаченным. `paid` и `received_minor` меняют только:
 - админ — `PATCH /api/admin/orders/{id}/paid`;
-- проверенный статус monobank: вебхук `POST /api/payments/mono/webhook` с валидной подписью
+- проверенный статус monobank: вебхук `POST /api/payments/mono/webhook/{id кассы}` с валидной подписью этой кассы
   `X-Sign` (ECDSA по ключу из `/api/merchant/pubkey`) или ответ `GET /api/merchant/invoice/status`,
   запрошенный самим бэкендом. Сумма и валюта должны совпасть со счётом, успех зачисляется
   ровно один раз, устаревшие (по `modifiedDate`) статусы игнорируются — `PaymentStatusApplier`.

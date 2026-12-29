@@ -61,11 +61,11 @@ class ShipmentBriefCustomerJsonTest {
                 b.serviceType(), b.stage(), b.statusCode(), b.statusText(), b.scheduledDelivery(), b.arrivedAt(),
                 b.receivedAt(), b.storagePaidFrom(), b.returnTtn(), b.codMinor(), b.deliveryCostMinor(), b.weightG(),
                 b.lengthMm(), b.widthMm(), b.heightMm(), b.trackingUrl(), b.createdAt(), b.lastEventAt(),
-                b.lastPolledAt(), b.pollError(), b.printedAt(), b.staleReasons(), b.handedOver(), packing);
+                b.lastPolledAt(), b.pollError(), b.printedAt(), b.staleReasons(), b.handedOver(), packing, "Кабинет");
 
         JsonNode adminJson = json.valueToTree(admin);
         assertThat(adminJson.get("packing").get("boxConfirmedBy").asText()).isEqualTo("Пакувальник");
-        assertThat(keys(json.valueToTree(admin.forCustomer()))).doesNotContain("packing");
-        assertThat(keys(json.valueToTree(b))).doesNotContain("packing");
+        assertThat(keys(json.valueToTree(admin.forCustomer()))).doesNotContain("packing", "npAccount");
+        assertThat(keys(json.valueToTree(b))).doesNotContain("packing", "npAccount");
     }
 }

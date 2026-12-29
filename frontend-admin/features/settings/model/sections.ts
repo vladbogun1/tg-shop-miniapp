@@ -11,6 +11,7 @@ import {
   Globe,
   LifeBuoy,
   Mail,
+  Scale,
   type LucideIcon,
   Server,
   SlidersHorizontal,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 
 /** Панели, которые живут в разделе рядом с полями настроек (или вместо них). */
-export type SectionPanel = "payment-methods" | "np" | "gift-link" | "site" | "admins" | "system" | "mail";
+export type SectionPanel = "payment-methods" | "np" | "sellers" | "gift-link" | "site" | "admins" | "system" | "mail";
 
 export type SectionBlock = "shop" | "team";
 
@@ -71,6 +72,16 @@ export const SECTIONS: readonly SettingsSection[] = [
     description: "Новая Почта: что видит покупатель в чекауте, как создаются ТТН, коробки и как следим за посылкой.",
     groups: [NP_GROUP],
     panels: ["np"],
+    block: "shop",
+  },
+  {
+    id: "sellers",
+    title: "ФОПы",
+    icon: Scale,
+    description: "Чей оборот сколько набрал, лимит года, касса каждого и кому достаётся новый заказ. Только для главного админа.",
+    groups: [],
+    panels: ["sellers"],
+    superOnly: true,
     block: "shop",
   },
   {

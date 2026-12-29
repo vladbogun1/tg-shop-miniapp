@@ -24,5 +24,7 @@ public record AdminInvoiceDto(
         @Nullable Instant appliedAt,
         boolean refundPending,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Whose cashier took it. */
+        String sellerName) {
 }

@@ -4,10 +4,10 @@ import { QUERY_PRESETS } from "@shop/core/query";
 import { useApiMutation } from "@shop/ui/mutation";
 import { toast } from "@shop/ui/toast";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchLabels, npAdminApi, npWebhookApi, shipmentApi } from "./api";
+import { fetchLabels, npAdminApi, shipmentApi } from "./api";
 import { deliveryKeys } from "./keys";
 import { successMessage, type ShipmentMode } from "./model/shipment-form";
-import type { BatchResult, LabelFormat, ParcelSize, ProductSize, SenderConfig, Shipment, ShipmentOptions } from "./model/types";
+import type { BatchResult, LabelFormat, ParcelSize, ProductSize, Shipment, ShipmentOptions } from "./model/types";
 
 // ---- ТТН заказа -----------------------------------------------------------------------------------
 
@@ -88,59 +88,10 @@ export function useBatchShipments(onDone: (rows: BatchResult[]) => void) {
   });
 }
 
-// ---- отправитель, коробки, вебхук ----------------------------------------------------------------
+// ---- отправитель (кабинеты и вебхуки — в account-queries.ts) --------------------------------------
 
 export function useSenderQuery(enabled = true) {
   return useQuery({ queryKey: deliveryKeys.sender(), queryFn: npAdminApi.sender, enabled, retry: false });
-}
-
-export function useLoadSender() {
-  return useApiMutation({
-    mutationFn: () => npAdminApi.loadSender(),
-    invalidate: [deliveryKeys.sender()],
-    success: "Данные отправителя загружены из кабинета НП",
-    errorFallback: "Не удалось загрузить отправителя",
-  });
-}
-
-export function useSaveSender() {
-  return useApiMutation({
-    mutationFn: (cfg: SenderConfig) => npAdminApi.saveSender(cfg),
-    invalidate: [deliveryKeys.sender()],
-    success: "Отправитель сохранён",
-    errorFallback: "Не удалось сохранить отправителя",
-  });
-}
-
-export function useCheckKey() {
-  return useApiMutation({
-    mutationFn: () => npAdminApi.checkKey(),
-    errorFallback: "Не удалось проверить ключ",
-    toastOnError: true,
-  });
-}
-
-export function useWebhookQuery() {
-  return useQuery({ queryKey: deliveryKeys.webhook(), queryFn: npWebhookApi.status, retry: false });
-}
-
-export function useSubscribeWebhook(onDone: () => void) {
-  return useApiMutation({
-    mutationFn: (tin: string) => npWebhookApi.subscribe(tin.trim() || undefined),
-    invalidate: [deliveryKeys.webhook()],
-    success: "Подписка оформлена — статусы будут приходить сразу",
-    errorFallback: "Не удалось подписаться",
-    onSuccess: onDone,
-  });
-}
-
-export function useUnsubscribeWebhook() {
-  return useApiMutation({
-    mutationFn: (id: string) => npWebhookApi.unsubscribe(id),
-    invalidate: [deliveryKeys.webhook()],
-    success: "Подписка удалена",
-    errorFallback: "Не удалось удалить подписку",
-  });
 }
 
 // ---- размеры посылок ---------------------------------------------------------------------------

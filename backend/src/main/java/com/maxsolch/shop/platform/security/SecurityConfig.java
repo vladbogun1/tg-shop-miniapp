@@ -73,7 +73,8 @@ public class SecurityConfig {
                         // Orders placed without signing in: each is opened by its own cookie (GuestOrders.open)
                         .requestMatchers("/api/guest/**").permitAll()
                         // monobank webhook: authenticated by its X-Sign ECDSA signature, not a token
-                        .requestMatchers(HttpMethod.POST, "/api/payments/mono/webhook").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments/mono/webhook",
+                                "/api/payments/mono/webhook/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/promo-codes/preview").permitAll()
                         .requestMatchers("/api/np/**").permitAll()
                         // Private attachments: the signed, expiring link in the query string IS the

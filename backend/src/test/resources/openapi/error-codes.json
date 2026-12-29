@@ -256,6 +256,7 @@
       "MONO_REFUND_FAILED" : "MONO_REFUND_FAILED"
     },
     "ReviewError" : { },
+    "SellerError" : { },
     "StaffError" : {
       "BAD_CODE" : "BAD_CODE",
       "BAD_NAME" : "BAD_NAME",

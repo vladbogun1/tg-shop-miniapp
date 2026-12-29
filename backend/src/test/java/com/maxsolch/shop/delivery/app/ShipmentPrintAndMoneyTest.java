@@ -40,7 +40,7 @@ class ShipmentPrintAndMoneyTest {
 
     private final OrderShipmentRepository shipments = mock(OrderShipmentRepository.class);
     private final ShipmentStore store = new ShipmentStore(shipments, mock(ShipmentOrders.class),
-            mock(NpWaybillWriter.class), new NpFixtures.DirectTx(), CLOCK);
+            mock(SaveAttempts.class), new NpFixtures.DirectTx(), CLOCK);
 
     // --- 2c
 
@@ -90,7 +90,7 @@ class ShipmentPrintAndMoneyTest {
 
         assertThat(editing.update(ORDER, Options.defaults(), false)).isNull();
 
-        verify(writer, never()).save(any(), any());
+        verify(writer, never()).update(any(), any());
         verify(mockStore, never()).refill(any(), any(), any(), any());
         assertThat(printed.getPrintedAt()).isEqualTo(PRINTED);
     }
@@ -153,9 +153,7 @@ class ShipmentPrintAndMoneyTest {
         BoxSuggestion parcels = mock(BoxSuggestion.class);
         when(parcels.forOrder(any())).thenReturn(new BoxSuggestion.Suggested(new Parcel(1000, 200, 150, 100, "t"),
                 "t", BoxSuggestion.BY_SIZE));
-        NovaPoshtaSenderService sender = mock(NovaPoshtaSenderService.class);
-        when(sender.get()).thenReturn(Optional.empty());
-        ShipmentPreparation p = new ShipmentPreparation(mock(NovaPoshtaGateway.class), sender, parcels, orders,
+        ShipmentPreparation p = new ShipmentPreparation(NpFixtures.accounts(mock(NovaPoshtaGateway.class)), parcels, orders,
                 mock(OrderShipmentRepository.class), mock(NovaPoshtaWarehouseRepository.class),
                 mock(SettingsService.class), new ShopZone("Europe/Kyiv"), CLOCK);
         return p.prepare(ORDER, Options.defaults());

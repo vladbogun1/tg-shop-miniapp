@@ -10,6 +10,7 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,5 +72,21 @@ class PaymentJobsTest {
         jobs.run();
 
         verify(lifecycle, org.mockito.Mockito.never()).expireUnpaid(any(), any());
+    }
+
+    /** A payment the silent bank may have taken: the order waits a day more instead of being cancelled at once. */
+    @Test
+    void anOrderIsNotCancelledOnTimeWhileTheBankDoesNotAnswer() {
+        byte[] overdue = UuidUtil.randomBytes();
+        when(payments.isEnabled()).thenReturn(true);
+        when(orders.overdueUnpaidIds(now)).thenReturn(List.of(overdue));
+        when(payments.refreshOrder(overdue)).thenReturn(false);
+
+        jobs.run();
+        verify(lifecycle, never()).expireUnpaid(any(), any());
+
+        when(orders.overdueUnpaidIds(now.minus(Duration.ofHours(24)))).thenReturn(List.of(overdue));
+        jobs.run();
+        verify(lifecycle).expireUnpaid(overdue, now);
     }
 }
