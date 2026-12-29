@@ -189,6 +189,19 @@ class MarketplaceOrderTest {
     }
 
     @Test
+    void aNumberNextToGoodsIsAlwaysAskedAbout() {
+        List<Block> blocks = new ArrayList<>(first(Kind.STRUCK_PRICE).blocks());
+        blocks.set(1, count("3 товарів", 90));
+        blocks.set(blocks.size() - 1, sum(Kind.TOTAL, "119,51$", 960));
+        int last = blocks.stream().filter(b -> b.kind() == Kind.ITEM).mapToInt(b -> b.box().bottom()).max().orElseThrow();
+        for (int gap : List.of(-20, 40, 120)) {
+            Unread number = new Unread(new Box(930, last + gap, 976, last + gap + 24), "x3", "POSSIBLE_QUANTITY");
+            assertThat(review(new ReadPage("p60", 2, blocks, List.of(number))).questions().stream().anyMatch(q -> q.field() == Field.HOLE))
+                    .isEqualTo(gap < 100);
+        }
+    }
+
+    @Test
     void anUnreadPlaceOfTheNextOrderIsNoAdvert() {
         Unread place = new Unread(new Box(30, 900, 970, 990), "Мишка", "POSSIBLE_ITEM");
         List<Block> order = List.of(item(MOUSE, "Чорний A9 PLUS", "x1", "10,00$", 200), new Block(Kind.TOTAL, "Сума 1 товару: 10,00$", new Box(30, 400, 970, 440),

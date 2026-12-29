@@ -26,6 +26,8 @@ final class Adverts {
     static final String BELOW = "BELOW_TOTAL";
     /** The reason of a number that may be of the page and not of the order. */
     static final String LOOSE = "LOOSE_NUMBER";
+    /** Of the 1000 of a picture's height; the readers place one line up to 70 apart. */
+    private static final int FAR = 100;
     private static final Pattern PIECES = Pattern.compile("(\\d{1,4})\\s*(?:товар|шт|件|items?\\b|pcs)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private Adverts() {
@@ -52,8 +54,8 @@ final class Adverts {
     }
 
     /**
-     * Why the place is asked about. On a picture with one order only, goods may be an advert when they are under its sum, and a loose
-     * number may be of the page itself (the badge of the cart) wherever it is: every line has a quantity of its own.
+     * Why the place is asked about. On a picture with one order only, goods may be an advert when they are under its sum, and a number
+     * far below all the goods may be of the page itself (the badge of the cart). A number next to goods is always asked about.
      */
     static String reason(Reading.Unread u, List<Row> page) {
         List<Row> sums = page.stream().filter(r -> SUMS.contains(r.kind())).toList();
@@ -64,6 +66,9 @@ final class Adverts {
         if (page.stream().filter(r -> ORDER.contains(r.kind())).anyMatch(r -> r.box() == null || r.box().bottom() > sum.bottom())) {
             return u.reason();
         }
-        return "POSSIBLE_QUANTITY".equals(u.reason()) ? LOOSE : "POSSIBLE_ITEM".equals(u.reason()) && u.box().top() >= sum.bottom() ? BELOW : u.reason();
+        if ("POSSIBLE_QUANTITY".equals(u.reason())) {
+            return page.stream().filter(r -> r.kind() == Kind.ITEM).allMatch(r -> u.box().top() >= r.box().bottom() + FAR) ? LOOSE : u.reason();
+        }
+        return "POSSIBLE_ITEM".equals(u.reason()) && u.box().top() >= sum.bottom() ? BELOW : u.reason();
     }
 }
