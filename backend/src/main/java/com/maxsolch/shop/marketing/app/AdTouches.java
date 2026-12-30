@@ -45,16 +45,18 @@ public class AdTouches {
     private final AdTouchStore touches;
     private final AdLinkStore links;
     private final AdEventQueue events;
+    private final AdOrders orders;
     private final StaffVisitors staff;
     private final CurrentActor actor;
     private final MarketingProperties props;
     private final Clock clock;
 
-    AdTouches(AdTouchStore touches, AdLinkStore links, AdEventQueue events, StaffVisitors staff, CurrentActor actor,
-              MarketingProperties props, Clock clock) {
+    AdTouches(AdTouchStore touches, AdLinkStore links, AdEventQueue events, AdOrders orders, StaffVisitors staff,
+              CurrentActor actor, MarketingProperties props, Clock clock) {
         this.touches = touches;
         this.links = links;
         this.events = events;
+        this.orders = orders;
         this.staff = staff;
         this.actor = actor;
         this.props = props;
@@ -108,6 +110,9 @@ public class AdTouches {
         }
         if (in.event() != null && uuid(in.productId()) != null) {
             events.product(touch, in.event(), uuid(in.productId()));
+        }
+        if (uuid(in.orderId()) != null) {
+            orders.guestOrdered(touch, uuid(in.orderId()));
         }
     }
 

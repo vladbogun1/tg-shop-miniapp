@@ -87,8 +87,10 @@ public final class AdDtos {
 
     /**
      * What happened next in the visit; every field is optional. An empty body only ties the visit to the signed-in
-     * customer. {@code event}: VIEW or CART with {@code productId}.
+     * customer. {@code event}: VIEW or CART with {@code productId}. {@code orderId}: the order just placed in this
+     * browser without signing in.
      */
-    public record AdTouchUpdate(String loginId, Boolean checkout, Boolean consent, String event, String productId) {
+    public record AdTouchUpdate(String loginId, Boolean checkout, Boolean consent, String event, String productId,
+                                String orderId) {
     }
 }

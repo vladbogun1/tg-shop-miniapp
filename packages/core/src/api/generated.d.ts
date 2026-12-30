@@ -7536,6 +7536,7 @@ export interface components {
             consent?: boolean;
             event?: string;
             loginId?: string;
+            orderId?: string;
             productId?: string;
         };
         AddItemRequest: {

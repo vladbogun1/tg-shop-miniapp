@@ -19,14 +19,18 @@
  */
 import { m } from "framer-motion";
 import { Check, Loader2, Ticket, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { bonusKind } from "@shop/core/bonuses";
 import { useT } from "@/i18n/context";
-import { BonusOffer, useMyBonuses } from "./BonusOffer";
+import { useMyBonuses } from "./use-my-bonuses";
 import { swallowPromoEnter, usePromoPreview as useSharedPromoPreview } from "@shop/customer/checkout/promo";
 import { api, type PromoPreview } from "@/lib/api";
 import { useCartPromoItems } from "@/features/cart";
 import { useFmt } from "@/lib/use-fmt";
+import { withChunkStub } from "@shop/ui/chunk-stub";
 
+// Few customers have a bonus: its card is loaded only for them, and without it the field still works.
+const BonusOffer = dynamic(() => withChunkStub(import("./BonusOffer").then((m) => m.BonusOffer), () => null), { ssr: false });
 
 export function PromoField({
   code,
@@ -61,7 +65,7 @@ export function PromoField({
 
   return (
     <div>
-      <BonusOffer bonuses={bonuses} visible={state === "empty"} onApply={onChange} />
+      {bonuses.length > 0 && <BonusOffer bonuses={bonuses} visible={state === "empty"} onApply={onChange} />}
       <div
         className="flex items-center gap-2 rounded-[var(--r)] border border-[var(--line-strong)] bg-[var(--surface-2)] px-4 py-2.5 transition-colors focus-within:border-[var(--accent)]"
         style={
