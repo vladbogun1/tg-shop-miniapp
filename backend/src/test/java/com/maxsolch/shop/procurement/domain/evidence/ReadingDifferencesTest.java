@@ -148,6 +148,7 @@ class ReadingDifferencesTest {
         for (Block other : List.of(block(Kind.FREIGHT, "Доставка з урахуванням акцій: 2,00$", "2,00$", null, 300),
                 block(Kind.COUPON, "Знижка після застосування купона -3,00$", "-3,00$", null, 300), block(Kind.DISCOUNT, "Після застосування акцій: -3,00$", "-3,00$", null, 300),
                 block(Kind.STRUCK_PRICE, "Доставка: 3,00$ Безкоштовно", "3,00$", null, 300),
+                block(Kind.STRUCK_PRICE, "3,00$", "3,00$", null, 400),
                 block(Kind.DISCOUNT, "Ви заощадили після застосування акцій: 3,00$", "3,00$", null, 300),
                 block(Kind.SERVICE, "Ваша выгода с учетом акций: 3,00$", "3,00$", null, 300))) {
             ReadPage p = page(item("Миша A9", "Чорний", "x1", "12,50$", 200), other);

@@ -49,7 +49,7 @@ public final class Promotion {
                 out.set(i, notice(b));          // the reader has taken it already
                 continue;
             }
-            if (unit == null || sum <= 0 || sum >= unit || !inside(b, out.get(at)) && (!said || of(out, sum)) && !alone(out)) {
+            if (unit == null || sum <= 0 || sum >= unit || !inside(b, out.get(at)) && (!said || of(out, sum))) {
                 continue;                       // nothing says whose price it is
             }
             out.set(at, priced(out.get(at), b.amount()));
@@ -77,10 +77,6 @@ public final class Promotion {
             }
         }
         return b;
-    }
-
-    private static boolean alone(List<Block> blocks) {
-        return blocks.stream().filter(b -> b.kind() == Kind.ITEM).count() == 1;
     }
 
     private static boolean of(List<Block> blocks, Long sum) {
