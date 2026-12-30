@@ -36,8 +36,9 @@ public final class Review {
         List<ReconciledPage> pages = laid(in.pages(), in.closer(), in.can());
         LineIdentity.Tools tools = new LineIdentity.Tools(parser, matcher, in.offers(), in.memory(), Map.of(), null);
         ReviewInput printed = in.unanswered();
-        List<Stitch.Document> docs = withManual(Stitch.documents(pages.stream().map(ReconciledPage::withoutNames).toList(), in.overlaps(), in.facts(),
+        List<Stitch.Document> docs = withManual(Stitch.documents(ShopPage.asked(pages).stream().map(ReconciledPage::withoutNames).toList(), in.overlaps(), in.facts(),
                 d -> new DocumentReview(d, printed, tools).whole() || new DocumentReview(d, in, tools).whole()), in);
+        docs = docs.stream().map(LostGoods::named).toList();
         docs = withNamed(docs, pages, in.facts());
         LineIdentity.Tools knowing = tools.with(LineIdentity.answered(docs.stream().flatMap(d -> d.items().stream()).map(Stitch.Item::row).toList(), in.facts()));
         List<Document> out = new ArrayList<>();
@@ -112,7 +113,7 @@ public final class Review {
     /** «Ещё товар» about an unread place is a line of that order: its number, price and card are asked about like of any other. */
     private static List<Stitch.Document> withNamed(List<Stitch.Document> docs, List<ReconciledPage> pages, Facts facts) {
         Map<String, Row> names = new java.util.HashMap<>();
-        pages.stream().flatMap(p -> p.rows().stream()).filter(Row::nameOnly).forEach(r -> names.put(r.place().key(), r));
+        pages.stream().flatMap(p -> p.rows().stream()).filter(r -> r.nameOnly() || r.noNumbers()).forEach(r -> names.put(r.place().key(), r));
         List<Stitch.Document> out = new ArrayList<>();
         for (Stitch.Document d : docs) {
             Map<String, Row> more = new java.util.LinkedHashMap<>();
@@ -128,7 +129,7 @@ public final class Review {
     private static Stitch.Item typed(TypedLine m) {
         Seen none = Seen.NOTHING;
         Row r = new Row(m.key(), null, Kind.ITEM, null, null, Seen.of(m.title(), null, null), null, Seen.of(m.variant(), null, null), null,
-                none, none, none, none, none, none, null, null, null, false, false, false, false, true);
+                none, none, none, none, none, none, none, null, null, false, false, false, false, true);
         return new Stitch.Item(m.key(), List.of(r));
     }
 

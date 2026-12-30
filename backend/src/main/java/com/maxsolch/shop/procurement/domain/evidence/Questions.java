@@ -32,10 +32,16 @@ final class Questions {
     }
 
     static Question hole(ReconciledPage.Hole h) {
+        if (LostGoods.COUNT.equals(h.reason()) || LostGoods.TWICE.equals(h.reason())) {
+            return counted(h);
+        }
         String why = switch (h.reason() == null ? "" : h.reason()) {
             case "CUT" -> "Позиция обрезана краем скрина и не продолжается на следующем.";
             case "ITEMS_NOT_READ" -> "На скрине видно больше товаров, чем прочитано (" + h.raw() + ").";
+            case Reconcile.NOTHING_READ -> "На этом скрине ничего не прочиталось. Перечитайте заказ или добавьте скрин крупнее.";
             case "POSSIBLE_AMOUNT" -> "Здесь есть сумма, которая ни к чему не отнесена.";
+            case ShopPage.REASON -> "Это похоже на страницу товара в магазине, а не на заказ.";
+            case OrderCurrency.OTHER -> "Здесь сумма в другой валюте, в заказ она не вошла.";
             case "POSSIBLE_QUANTITY", Adverts.LOOSE -> "Здесь может быть количество.";
             case "POSSIBLE_ITEM", Adverts.BELOW -> "Здесь может быть ещё один товар.";
             default -> "Этот участок не удалось прочитать.";
@@ -44,6 +50,15 @@ final class Questions {
                 List.of(new Choice("SERVICE", "Служебный текст"), new Choice("ITEM", "Ещё товар"), new Choice("AMOUNT", "Скидка или доставка"),
                         new Choice(Facts.UNKNOWN, "Добавить скрин")),
                 List.of(new Place(h.pageId(), h.box())), "Пока участок не разобран, заказ может быть неполным.", h.key());
+    }
+
+    /** Everything is read, but the numbers of the goods do not agree: lines are added and removed in the list itself. */
+    private static Question counted(ReconciledPage.Hole h) {
+        boolean count = LostGoods.COUNT.equals(h.reason());
+        return new Question(QuestionCode.Q3, h.key(), Field.HOLE, count ? "На скрине указано другое число штук, чем прочитано (" + h.raw() + ")."
+                : "Возможно, один товар прочитан дважды: два чтения увидели его по-разному.", count ? "Все ли товары заказа есть в списке?" : "Это разные товары? Лишнюю строку уберите из списка.",
+                Answer.CHOICE, List.of(new Choice("SERVICE", count ? "Да, список верный" : "Да, это разные товары"), new Choice(Facts.UNKNOWN, count ? "Нет, добавлю скрин" : "Не могу определить")),
+                List.of(new Place(h.pageId(), h.box())), "От этого зависит, сколько штук мы закупаем.", h.key());
     }
 
     static Question number(Field f, String key, List<Place> places, Proof p, String basis) {
@@ -66,8 +81,10 @@ final class Questions {
                 "Итог проверяет все цены и количества сразу.", basis);
     }
 
-    static Question currency(String key, List<Place> places) {
-        return new Question(QuestionCode.Q8, key, Field.CURRENCY, typed(places) ? "Валюта ещё не указана." : "Знак валюты не прочитался.", "В какой валюте этот заказ?", Answer.CHOICE,
+    /** @param seen the signs that were read; more than one — the readers or the lines disagree */
+    static Question currency(String key, List<Place> places, Collection<String> seen) {
+        String why = typed(places) ? "Валюта ещё не указана." : seen.size() > 1 ? "Знак валюты прочитался по-разному: " + String.join(" и ", seen) + "." : "Знак валюты не прочитался.";
+        return new Question(QuestionCode.Q8, key, Field.CURRENCY, why, "В какой валюте этот заказ?", Answer.CHOICE,
                 List.of(new Choice("CNY", "¥ юани"), new Choice("USD", "$ доллары"), new Choice("EUR", "€ евро"), new Choice("PLN", "zł злотые"),
                         new Choice("UAH", "₴ гривны")), places, "По валюте берётся курс.", key);
     }

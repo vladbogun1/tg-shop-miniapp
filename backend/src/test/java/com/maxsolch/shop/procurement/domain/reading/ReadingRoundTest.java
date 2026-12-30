@@ -124,6 +124,15 @@ class ReadingRoundTest {
     }
 
     @Test
+    void theTimeInTheQueueIsNotTheTimeOfTheReading() {
+        ReadingRound r = ReadingRound.start(1, phone(1), T0).queued(T0.plusSeconds(600));
+        assertThat(r.late(T0.plusSeconds(600 + 12 * 60))).isFalse();
+        assertThat(r.late(T0.plusSeconds(600 + 12 * 60 + 1))).isTrue();
+        assertThat(r.queued(T0.plusSeconds(630))).isSameAs(r);
+        assertThat(r.queued(T0.plusSeconds(3590)).late(T0.plusSeconds(3601))).isTrue();
+    }
+
+    @Test
     void theRecognizerSeesEachPageOnce() {
         ReadingRound r = ReadingRound.start(1, phone(2), T0).recognized(new OcrPage("p1", List.of()));
         assertThat(r.toRecognize()).extracting(Strip::pageId).containsExactly("p2");

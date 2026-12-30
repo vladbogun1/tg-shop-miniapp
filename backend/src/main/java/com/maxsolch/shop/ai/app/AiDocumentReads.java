@@ -35,7 +35,8 @@ public class AiDocumentReads {
     public record Look(String key, List<PicturePart> parts, boolean thorough, String prompt, String promptVersion) {
     }
 
-    public enum State { RUNNING, DONE, FAILED }
+    /** QUEUED — no one has begun it yet. */
+    public enum State { QUEUED, RUNNING, DONE, FAILED }
 
     /** @param reason of a failure, a code of {@link AiError} or the verdict of the check of the answer */
     public record Outcome(State state, String answer, String reason, String step) {
@@ -96,7 +97,7 @@ public class AiDocumentReads {
             return new Outcome(State.FAILED, null, AiError.JOB_NOT_FOUND.name(), null);
         }
         if (j.status().active()) {
-            return new Outcome(State.RUNNING, null, null, j.step());
+            return new Outcome(j.status() == JobStatus.QUEUED ? State.QUEUED : State.RUNNING, null, null, j.step());
         }
         return j.status() == JobStatus.DONE && j.answer() != null
                 ? new Outcome(State.DONE, j.answer(), null, null)

@@ -24,7 +24,6 @@ import java.util.function.Function;
  */
 public final class Reconcile {
 
-    private static final int SAME = 40;
     private static final int GAP = -20;
     private static final int CLOSE = 10;
     private static final double SURE = 0.85;
@@ -34,17 +33,24 @@ public final class Reconcile {
     }
 
     /** @param closer the closer looks taken at single rows of this page, by the key of the row */
-    public static ReconciledPage page(String pageId, ReadPage a, ReadPage b, Map<String, Block> closer, OcrPage ocr, Abilities can) {
+    static final String NOTHING_READ = "NOTHING_READ";
+
+    public static ReconciledPage page(String pageId, ReadPage first, ReadPage second, Map<String, Block> closer, OcrPage ocr, Abilities can) {
+        ReadPage a = Promotion.settled(first);
+        ReadPage b = Promotion.settled(second);
         List<Block> left = a == null ? List.of() : a.blocks();
         List<Block> right = b == null ? List.of() : b.blocks();
         List<Row> rows = new ArrayList<>();
         for (Pair p : align(left, right)) {
-            Block x = p.left < 0 ? null : left.get(p.left);
-            Block y = p.right < 0 ? null : right.get(p.right);
+            Block x = p.left < 0 ? null : Promotion.unlessOld(left.get(p.left), p.right, right);
+            Block y = p.right < 0 ? null : Promotion.unlessOld(right.get(p.right), p.left, left);
             String key = pageId + (x != null ? "-a" + p.left : "-b" + p.right);
-            rows.add(row(key, pageId, x, y, closer.get(key), p.disputed, ocr, can));
+            Block look = SamePlace.stray(closer.get(key), p.left, p.right, left, right) ? null : closer.get(key);
+            rows.add(row(key, pageId, x, y, look, p.disputed, ocr, can));
         }
-        return new ReconciledPage(pageId, rows, holes(pageId, rows, b, ocr, can));
+        List<Hole> holes = holes(pageId, rows, b, ocr, can);
+        // a picture is never lost in silence: its goods would be missing from an order that looks whole
+        return new ReconciledPage(pageId, rows, rows.isEmpty() && holes.isEmpty() ? List.of(new Hole(pageId, new Box(0, 0, 1000, 1000), null, NOTHING_READ)) : holes);
     }
 
     private record Pair(int left, int right, boolean disputed) {
@@ -58,26 +64,26 @@ public final class Reconcile {
         int[][] back = new int[n + 1][m + 1];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < m; j++) {
-                s[i][j] = score(a.get(i), b.get(j));
+                s[i][j] = SamePlace.score(a.get(i), b.get(j));
             }
         }
         for (int i = 0; i <= n; i++) {
             for (int j = 0; j <= m; j++) {
                 fwd[i][j] = i + j == 0 ? 0 : Math.max(Math.max(i > 0 ? fwd[i - 1][j] + GAP : LOW, j > 0 ? fwd[i][j - 1] + GAP : LOW),
-                        i > 0 && j > 0 && s[i - 1][j - 1] >= SAME ? fwd[i - 1][j - 1] + s[i - 1][j - 1] : LOW);
+                        i > 0 && j > 0 && s[i - 1][j - 1] >= SamePlace.SAME ? fwd[i - 1][j - 1] + s[i - 1][j - 1] : LOW);
             }
         }
         for (int i = n; i >= 0; i--) {
             for (int j = m; j >= 0; j--) {
                 back[i][j] = i == n && j == m ? 0 : Math.max(Math.max(i < n ? back[i + 1][j] + GAP : LOW, j < m ? back[i][j + 1] + GAP : LOW),
-                        i < n && j < m && s[i][j] >= SAME ? back[i + 1][j + 1] + s[i][j] : LOW);
+                        i < n && j < m && s[i][j] >= SamePlace.SAME ? back[i + 1][j + 1] + s[i][j] : LOW);
             }
         }
         List<Pair> out = new ArrayList<>();
         int i = 0;
         int j = 0;
         while (i < n || j < m) {
-            if (i < n && j < m && s[i][j] >= SAME && back[i][j] == back[i + 1][j + 1] + s[i][j]) {
+            if (i < n && j < m && s[i][j] >= SamePlace.SAME && back[i][j] == back[i + 1][j + 1] + s[i][j]) {
                 out.add(new Pair(i, j, disputed(i, j, s, fwd, back)));
                 i++;
                 j++;
@@ -90,45 +96,18 @@ public final class Reconcile {
         return out;
     }
 
-    private static final int LOW = Integer.MIN_VALUE / 4;
+    private static final int LOW = SamePlace.NEVER;
 
     /** Is there a layout of nearly the same score where this block of A belongs to something else? */
     private static boolean disputed(int i, int j, int[][] s, int[][] fwd, int[][] back) {
         int other = LOW;
         for (int k = 0; k <= s[i].length; k++) {
             other = Math.max(other, fwd[i][k] + GAP + back[i + 1][k]);
-            if (k < s[i].length && k != j && s[i][k] >= SAME) {
+            if (k < s[i].length && k != j && s[i][k] >= SamePlace.SAME) {
                 other = Math.max(other, fwd[i][k] + s[i][k] + back[i + 1][k + 1]);
             }
         }
         return back[0][0] - other < CLOSE;
-    }
-
-    private static int score(Block a, Block b) {
-        if ((a.kind() == Kind.ITEM) != (b.kind() == Kind.ITEM)) {
-            return LOW;
-        }
-        if (a.kind() != Kind.ITEM) {
-            boolean amounts = same(a.amount(), b.amount(), Printed::money);
-            boolean text = same(a.raw(), b.raw(), Printed::text);
-            int kind = a.kind() == b.kind() ? 30 : 0;
-            return kind + (amounts ? 20 : 0) + (text ? 20 : 0) + (near(a, b) ? 10 : 0);
-        }
-        int s = near(a, b) ? 20 : 0;
-        if (same(a.title(), b.title(), Printed::text) || (!Printed.codes(a.title()).isEmpty() && Printed.codes(a.title()).equals(Printed.codes(b.title())))) {
-            s += 25;
-        } else if (blank(a.variant()) != blank(b.variant()) && !Printed.codes(name(a)).isEmpty() && Printed.codes(name(a)).equals(Printed.codes(name(b)))) {
-            s += 40;                        // one of the readers took the variant for the end of the name
-        } else if (!Printed.codes(a.title()).isEmpty() && !Printed.codes(b.title()).isEmpty()) {
-            s -= 25;
-        }
-        s += same(a.variant(), b.variant(), Printed::text) || (blank(a.variant()) && blank(b.variant())) ? 15 : 0;
-        s += same(a.qty(), b.qty(), Printed::count) ? 10 : 0;
-        return s + (same(a.unitPrice(), b.unitPrice(), Printed::money) || same(a.lineTotal(), b.lineTotal(), Printed::money) ? 10 : 0);
-    }
-
-    private static String name(Block b) {
-        return Objects.toString(b.title(), "") + " " + Objects.toString(b.variant(), "");
     }
 
     /** Another model at another price: the neighbour was looked at. */
@@ -136,29 +115,16 @@ public final class Reconcile {
         Set<String> seen = new java.util.HashSet<>(Printed.codes(t.title()));
         Set<String> read = x == null ? Set.of() : Printed.codes(x.title());
         boolean apart = !seen.isEmpty() && !read.isEmpty() && !seen.removeAll(read);
-        return x == null || apart && !same(t.unitPrice(), x.unitPrice(), Printed::money);
+        return x == null || apart && !SamePlace.same(t.unitPrice(), x.unitPrice(), Printed::money);
     }
 
-    /** The boxes the AI gives are approximate: they help to pair, a distance between them forbids nothing. */
-    private static boolean near(Block a, Block b) {
-        return a.box() != null && b.box() != null && a.box().sameRow(b.box()) >= 0.5;
-    }
-
-    private static boolean blank(String s) {
-        return s == null || s.isBlank();
-    }
-
-    private static <V> boolean same(String a, String b, Function<String, V> parse) {
-        if (blank(a) || blank(b)) {
-            return false;
-        }
-        V x = parse.apply(a);
-        return x != null && x.equals(parse.apply(b));
-    }
-
-    private static Row row(String key, String pageId, Block a, Block b, Block look, boolean disputed, OcrPage ocr, Abilities can) {
+    private static Row row(String key, String pageId, Block first, Block second, Block look, boolean disputed, OcrPage ocr, Abilities can) {
+        Block closer = useful(look, first, second) ? look : null;
+        List<Block> all = java.util.Arrays.asList(first, second, closer);
+        Block a = SameName.settled(first, all);
+        Block b = SameName.settled(second, all);
+        Block t = SameName.settled(closer, all);
         Block main = a != null ? a : b;
-        Block t = useful(look, a, b) ? look : null;
         // the second reader looks longer and draws the boxes better
         Box box = b != null && b.box() != null ? b.box() : main.box();
         List<Word> here = ocr == null || box == null ? List.of() : ocr.words().stream()
@@ -169,7 +135,7 @@ public final class Reconcile {
                 read.apply(Block::sku), number(read.apply(Block::qty), here, can, Printed::count), read.apply(Block::setSize),
                 number(read.apply(Block::unitPrice), here, can, Printed::money),
                 number(read.apply(Block::lineTotal), here, can, Printed::money),
-                number(read.apply(Block::amount), here, can, Printed::money), first(a, b, t, Block::currency),
+                number(read.apply(Block::amount), here, can, Printed::money), read.apply(Block::currency),
                 t != null && t.scope() != null ? t.scope() : LinePlace.scope(of(a, Block::scope), of(b, Block::scope)), included(a, b, t), main.cutTop() || (b != null && b.cutTop()),
                 main.cutBottom() || (b != null && b.cutBottom()), (a == null || b == null) && t == null, disputed, t != null);
     }

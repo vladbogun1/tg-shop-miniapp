@@ -29,7 +29,7 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
      */
     public record Row(String key, String pageId, Reading.Kind kind, Reading.Box box, String raw, Seen title, String titleRu,
                       Seen variant, String variantRu, Seen sku, Seen qty, Seen setSize, Seen unit, Seen total, Seen amount,
-                      String currency, String scope, Boolean included, boolean cutTop, boolean cutBottom, boolean one,
+                      Seen currency, String scope, Boolean included, boolean cutTop, boolean cutBottom, boolean one,
                       boolean disputed, boolean looked) {
 
         boolean item() {
@@ -50,6 +50,16 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
                     && variant.empty() && sku.empty() && qty.empty() && unit.empty() && total.empty();
         }
 
+        /** Neither how many nor for how much. */
+        boolean noNumbers() {
+            return item() && sku.empty() && qty.empty() && unit.empty() && total.empty();
+        }
+
+        /** This reader saw the row. */
+        boolean by(Seen.Source reader) {
+            return java.util.stream.Stream.of(title, variant, qty, unit, total).anyMatch(s -> s.by().containsKey(reader));
+        }
+
         Hole place() {
             return new Hole(pageId, box, raw, "POSSIBLE_ITEM");
         }
@@ -68,7 +78,7 @@ public record ReconciledPage(String pageId, List<Row> rows, List<Hole> holes) {
         /** The line a person said is there: nothing of it is read, so everything is asked about. */
         Row line() {
             Seen none = Seen.NOTHING;
-            return new Row(key(), pageId, Reading.Kind.ITEM, box, raw, none, null, none, null, none, none, none, none, none, none, null, null, null,
+            return new Row(key(), pageId, Reading.Kind.ITEM, box, raw, none, null, none, null, none, none, none, none, none, none, none, null, null,
                     false, false, true, false, true);
         }
 

@@ -51,8 +51,11 @@ final class Stitch {
             out.addAll(orders(part, p -> of(p, pages, out, overlaps, facts), whole));
         }
         List<Hole> lost = pages.stream().filter(p -> p.rows().isEmpty()).flatMap(p -> p.holes().stream()).toList();
-        if (!lost.isEmpty() && !out.isEmpty()) {
+        if (!lost.isEmpty()) {
             // a picture nothing was read on is still a picture of some order
+            if (out.isEmpty()) {
+                out.add(new Document(lost.getFirst().pageId(), List.of(), List.of(), List.of(), new ArrayList<>()));
+            }
             out.getLast().holes().addAll(lost);
         }
         return out;
@@ -73,7 +76,12 @@ final class Stitch {
                 .filter(d -> d.stream().mapToInt(x -> x.items().size()).sum() == printed.getFirst().items().size())
                 .filter(d -> named.equals(rows) || d.stream().noneMatch(OnlySum::before))
                 .filter(d -> d.stream().allMatch(x -> whole.test(x) || !repeats && x != d.getFirst() && OrdersByTotal.unfinished(x)))
-                .findFirst().orElse(printed);
+                .findFirst().orElseGet(() -> repeats || printed.stream().allMatch(whole) ? printed : counted(rows, printed, made));
+    }
+
+    private static List<Document> counted(List<Row> rows, List<Document> printed, Function<List<List<Row>>, List<Document>> made) {
+        List<List<Row>> parts = OrdersByTotal.byCount(rows);
+        return parts.size() > 1 ? made.apply(parts) : printed;
     }
 
     private static List<Document> of(List<List<Row>> parts, List<ReconciledPage> pages, List<Document> before, List<ReviewInput.Overlap> overlaps,
@@ -97,7 +105,7 @@ final class Stitch {
 
     /** Marketplaces print the order number above the goods or under them; the first one in the upload tells which. */
     private static List<List<Row>> split(List<Row> rows) {
-        Kind mark = distinct(rows, Kind.ORDER_NO) > 1 ? Kind.ORDER_NO : distinct(rows, Kind.ORDER_NO) == 0 && distinct(rows, Kind.SELLER) > 1 ? Kind.SELLER : null;
+        Kind mark = distinct(rows, Kind.ORDER_NO) > 1 ? Kind.ORDER_NO : distinct(rows, Kind.ORDER_NO) == 0 && distinct(overGoods(rows), Kind.SELLER) > 1 ? Kind.SELLER : null;
         if (mark == null) {
             return rows.isEmpty() ? List.of() : List.of(rows);
         }
@@ -108,8 +116,9 @@ final class Stitch {
         List<Row> now = new ArrayList<>();
         String current = null;
         boolean closed = false;
+        List<Row> marks = mark == Kind.SELLER ? overGoods(rows) : rows;
         for (Row r : rows) {
-            String value = r.kind() == mark ? name(r) : null;
+            String value = r.kind() == mark && marks.contains(r) ? name(r) : null;
             boolean next = under ? closed && (r.item() || r.kind() == Kind.SELLER)
                     : value != null && (current == null ? goodsFirst : !value.equals(current));
             if (next) {
@@ -127,6 +136,15 @@ final class Stitch {
         }
         out.add(now);
         return out;
+    }
+
+    /** A shop is named over its goods: a name with no goods after it (often it is the colour of the last ones) begins no order. */
+    private static List<Row> overGoods(List<Row> rows) {
+        int last = rows.size();
+        while (last > 0 && !rows.get(last - 1).item()) {
+            last--;
+        }
+        return rows.subList(0, last);
     }
 
     /** Every number is printed over the goods of its own picture; the goods before the first of them are of an order whose number is not seen. */

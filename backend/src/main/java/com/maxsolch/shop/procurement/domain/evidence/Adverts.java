@@ -1,5 +1,6 @@
 package com.maxsolch.shop.procurement.domain.evidence;
 
+import com.maxsolch.shop.procurement.domain.evidence.InvoiceMoney.Total;
 import com.maxsolch.shop.procurement.domain.evidence.Reading.Kind;
 import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Hole;
 import com.maxsolch.shop.procurement.domain.evidence.ReconciledPage.Row;
@@ -34,15 +35,24 @@ final class Adverts {
     }
 
     /** Keys of the unread places that are no part of the order. */
-    static Set<String> under(Stitch.Document doc, int pieces) {
+    static Set<String> under(Stitch.Document doc, int pieces, Total met) {
         if (!printed(doc.heads()).equals(Set.of(pieces))) {
             return Set.of();
         }
-        return doc.holes().stream().filter(h -> (BELOW.equals(h.reason()) || LOOSE.equals(h.reason())) && Printed.currency(h.raw()) == null)
-                .map(Hole::key).collect(Collectors.toSet());
+        return doc.holes().stream().filter(h -> met == Total.EXACT && (BELOW.equals(h.reason()) || LOOSE.equals(h.reason())) && Printed.currency(h.raw()) == null
+                        || (met == Total.EXACT || met == Total.ROUNDED) && emptyEdge(h, doc)).map(Hole::key).collect(Collectors.toSet());
     }
 
-    private static Set<Integer> printed(List<Row> heads) {
+    /** A strip at the edge of the picture, outside of all the goods, where the reader himself saw nothing to write down. */
+    private static boolean emptyEdge(Hole h, Stitch.Document doc) {
+        if (!"CUT".equals(h.reason()) || h.box() == null || h.raw() != null && !h.raw().isBlank()) {
+            return false;
+        }
+        List<Row> goods = doc.items().stream().flatMap(i -> i.rows().stream()).filter(r -> h.pageId().equals(r.pageId())).toList();
+        return !goods.isEmpty() && goods.stream().allMatch(r -> r.box() != null && (h.box().bottom() <= r.box().top() || h.box().top() >= r.box().bottom()));
+    }
+
+    static Set<Integer> printed(List<Row> heads) {
         Set<Integer> out = new HashSet<>();
         for (Row r : heads) {
             Matcher m = PIECES.matcher(Objects.toString(r.raw(), ""));

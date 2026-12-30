@@ -29,15 +29,18 @@ final class DocumentReview {
     private static final Pattern DATE = Pattern.compile("(20\\d\\d)\\D{1,3}(\\d{1,2})\\D{1,3}(\\d{1,2})");
 
     private final Stitch.Document doc;
+    private final OrderCurrency currency;
     private final ReviewInput in;
     private final LineIdentity.Tools tools;
     /** null — not in the list of the shop. */
     private final Long supplier;
     private final List<Question> questions = new ArrayList<>();
+    private final List<ReconciledPage.Hole> doubts = new ArrayList<>();
     private final Map<Field, Proof> proofs = new EnumMap<>(Field.class);
 
     DocumentReview(Stitch.Document doc, ReviewInput in, LineIdentity.Tools tools) {
-        this.doc = doc;
+        this.currency = OrderCurrency.of(doc, in.facts());
+        this.doc = currency.own(doc);
         this.in = in;
         this.supplier = supplier();
         this.tools = tools.of(supplier);
@@ -67,7 +70,7 @@ final class DocumentReview {
         }
         Long total = total();
         Counted counted = counted(numbers, doc.heads(), skipped, total, rate);
-        Set<String> explained = Set.of();
+        Set<String> explained = new HashSet<>();
         PaidPrice paid = counted.money().invoice().total() == Total.EXACT && complete(numbers) ? null : PaidPrice.of(doc.items(), doc.heads(), numbers);
         if (paid != null) {
             Counted other = counted(paid.numbers(), paid.rest(doc.heads()), skipped, total, rate);
@@ -79,8 +82,10 @@ final class DocumentReview {
         }
         if (counted.money().invoice().total() == Total.EXACT && complete(numbers)) {
             explained = explained(explained, counted.money());
-            explained.addAll(Adverts.under(doc, pieces(numbers, skipped)));
         }
+        Total met = complete(numbers) ? counted.money().invoice().total() : Total.DIFFERENT;
+        explained.addAll(Adverts.under(doc, pieces(numbers, skipped), met));
+        doubts.addAll(LostGoods.doubts(doc, pieces(numbers, skipped), skipped, met));
         boolean whole = holes(explained) && doc.seams().isEmpty();
         List<Item> priced = counted.priced();
         List<InvoiceMoney.Line> lines = counted.lines();
@@ -172,7 +177,7 @@ final class DocumentReview {
     private boolean holes(Set<String> explained) {
         boolean closed = true;
         List<Row> clear = doc.heads().stream().filter(r -> explained.contains(r.key())).toList();
-        for (ReconciledPage.Hole h : doc.holes()) {
+        for (ReconciledPage.Hole h : java.util.stream.Stream.concat(doc.holes().stream(), doubts.stream()).toList()) {
             if (explained.contains(h.key()) || clear.stream().anyMatch(r -> r.pageId().equals(h.pageId()) && r.box().equals(h.box()))) {
                 continue;
             }
@@ -289,7 +294,8 @@ final class DocumentReview {
     /** Asked last: a wrong line explains a wrong total, and it is the line that must be corrected. */
     private void proveTotal(Long total, DocumentMoney money, boolean ready) {
         String said = in.facts().get(doc.key(), Field.TOTAL, totalBasis());
-        List<Place> places = doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL).map(r -> new Place(r.pageId(), r.box())).toList();
+        List<Place> places = java.util.stream.Stream.concat(doc.heads().stream().filter(r -> r.kind() == Kind.TOTAL), currency.totals().stream())
+                .map(r -> new Place(r.pageId(), r.box())).toList();
         Total state = money.invoice().total();
         if (state == Total.EXACT || state == Total.ROUNDED) {
             proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, said == null ? Status.PROVEN : Status.MANUAL, total, state == Total.EXACT ? "adds-up" : "rounding"));
@@ -300,7 +306,7 @@ final class DocumentReview {
             proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, aside ? Status.BLOCKED : Status.MANUAL, null, "no-total"));
             return;
         }
-        String why = state == Total.MISSING ? totals().isEmpty() ? "Итог заказа не нашёлся." : "Итог прочитан по-разному."
+        String why = state == Total.MISSING ? totals().isEmpty() ? currency.noTotal() : "Итог прочитан по-разному."
                 : "Позиции не сходятся с итогом: разница " + BigDecimal.valueOf(money.invoice().differenceMinor(), 2).toPlainString() + ".";
         proofs.put(Field.TOTAL, Proof.of(Field.TOTAL, said == null ? Status.QUESTION : Status.BLOCKED, total, "does-not-add"));
         boolean numbersOpen = questions.stream().anyMatch(q -> q.code() == QuestionCode.Q8);
@@ -310,23 +316,12 @@ final class DocumentReview {
     }
 
     private String currency() {
-        String said = in.facts().get(doc.key(), Field.CURRENCY, null);
-        Set<String> seen = new HashSet<>();
-        doc.heads().forEach(r -> add(seen, r.currency(), r.raw()));
-        doc.items().forEach(i -> add(seen, i.row().currency(), i.row().unit().shown()));
-        String c = said != null ? said : seen.size() == 1 ? seen.iterator().next() : null;
-        proofs.put(Field.CURRENCY, Proof.of(Field.CURRENCY, said != null ? Status.MANUAL : c != null ? Status.PROVEN : Status.QUESTION, c, "sign"));
+        String c = currency.code();
+        proofs.put(Field.CURRENCY, Proof.of(Field.CURRENCY, currency.said() ? Status.MANUAL : c != null ? Status.PROVEN : Status.QUESTION, c, "sign"));
         if (c == null && !doc.items().isEmpty()) {
-            questions.add(Questions.currency(doc.key(), doc.items().getFirst().places()));
+            questions.add(Questions.currency(doc.key(), doc.items().getFirst().places(), currency.seen()));
         }
         return c;
-    }
-
-    private static void add(Set<String> seen, String code, String text) {
-        String c = Printed.currency(code) != null ? Printed.currency(code) : Printed.currency(text);
-        if (c != null) {
-            seen.add(c);
-        }
     }
 
     /** The seller and the order number do not stop the work: a missing one is shown as missing. */

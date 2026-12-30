@@ -17,8 +17,8 @@ import java.util.List;
 @Component
 class ReadingPrompts {
 
-    static final String VERSION_A = "supply-read-a-3";
-    static final String VERSION_B = "supply-read-b-3";
+    static final String VERSION_A = "supply-read-a-4";
+    static final String VERSION_B = "supply-read-b-4";
     private static final String FRAGMENT =
             "Прочитай только предоставленный увеличенный фрагмент. Не восстанавливай содержимое за его границами.\n\n";
 

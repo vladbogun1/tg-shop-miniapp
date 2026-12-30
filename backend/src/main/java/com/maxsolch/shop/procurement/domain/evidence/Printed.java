@@ -26,9 +26,14 @@ public final class Printed {
     private Printed() {
     }
 
+    /** «12.30S»: on small pictures the dollar sign is read as a letter. */
+    private static String dollar(String s) {
+        return s.replaceAll("^s$|(?<=\\d[.,]\\d{2}) ?s$", "\\$");
+    }
+
     /** Minor units, always without the sign (a discount is printed as «-¥20» and as «¥20»). */
     public static Long money(String s) {
-        Matcher m = MONEY.matcher(plain(s));
+        Matcher m = MONEY.matcher(dollar(plain(s)));
         if (!m.matches()) {
             return null;
         }
@@ -48,7 +53,7 @@ public final class Printed {
 
     /** The currency of a sign or a code; a bare «¥» on a marketplace order is the yuan. */
     public static String currency(String s) {
-        String t = plain(s);
+        String t = dollar(plain(s));
         if (t.matches(".*(?:¥|元|rmb|cny).*")) {
             return "CNY";
         }

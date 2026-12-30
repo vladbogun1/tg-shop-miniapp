@@ -1,6 +1,7 @@
 package com.maxsolch.shop.procurement.domain.reading;
 
 import com.maxsolch.shop.procurement.domain.evidence.OcrPage;
+import com.maxsolch.shop.procurement.domain.evidence.Promotion;
 import com.maxsolch.shop.procurement.domain.evidence.Reading;
 import com.maxsolch.shop.procurement.domain.evidence.Reading.Block;
 import com.maxsolch.shop.procurement.domain.evidence.Reading.Box;
@@ -26,11 +27,15 @@ import java.util.stream.Collectors;
  * @param rev    the number of the reading; an answer to another number is ignored
  * @param looked the closer looks were chosen: they are chosen once
  * @param end    how it ended; null — still running
+ * @param until  when it is given up; null — {@link #DEADLINE} after the start. The time in the queue of the AI does not count
  */
 public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List<Pass> passes, Map<String, ReadPage> a,
-                           Map<String, ReadPage> b, Map<String, OcrPage> ocr, Map<String, Block> closer, boolean looked, End end) {
+                           Map<String, ReadPage> b, Map<String, OcrPage> ocr, Map<String, Block> closer, boolean looked, End end, Instant until) {
 
     public static final Duration DEADLINE = Duration.ofMinutes(12);
+    /** However long the queue is. */
+    static final Duration CEILING = Duration.ofHours(1);
+    private static final Duration STEP = Duration.ofMinutes(1);
     /** Pictures the AI takes at once. */
     static final int AT_ONCE = 10;
     static final int CLOSER_LOOKS = 8;
@@ -87,7 +92,7 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
                 passes.add(new Pass(k, i + 1, 1, all.subList(i * AT_ONCE, Math.min(all.size(), (i + 1) * AT_ONCE)), null, null, State.WAITING, null));
             }
         }
-        return new ReadingRound(rev, now, all, passes, Map.of(), Map.of(), Map.of(), Map.of(), false, null);
+        return new ReadingRound(rev, now, all, passes, Map.of(), Map.of(), Map.of(), Map.of(), false, null, null);
     }
 
     /** Looks that are over, one way or the other, of all that were asked for. */
@@ -111,17 +116,17 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
     public ReadingRound answered(Pass p, Reading r) {
         ReadingRound next = put(p, p.with(p.jobId(), State.DONE, null));
         if (p.kind() == Kind.T) {
-            Block found = nearest(r.pages().getFirst(), p.row());
+            Block found = nearest(Promotion.settled(r.pages().getFirst()), p.row());
             Map<String, Block> c = new HashMap<>(closer);
             if (found != null) {
                 c.put(p.row().key(), found);
             }
-            return new ReadingRound(rev, startedAt, strips, next.passes, a, b, ocr, c, looked, end);
+            return new ReadingRound(rev, startedAt, strips, next.passes, a, b, ocr, c, looked, end, until);
         }
         Map<String, ReadPage> read = new HashMap<>(p.kind() == Kind.A ? a : b);
         r.pages().forEach(page -> read.put(page.pageId(), page));
         return new ReadingRound(rev, startedAt, strips, next.passes, p.kind() == Kind.A ? read : a, p.kind() == Kind.B ? read : b, ocr, closer,
-                looked, end);
+                looked, end, until);
     }
 
     /** The task failed or its answer is of no use: once more, if that may help. */
@@ -139,7 +144,7 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
     public ReadingRound recognized(OcrPage page) {
         Map<String, OcrPage> m = new HashMap<>(ocr);
         m.put(page.pageId(), page);
-        return new ReadingRound(rev, startedAt, strips, passes, a, b, m, closer, looked, end);
+        return new ReadingRound(rev, startedAt, strips, passes, a, b, m, closer, looked, end, until);
     }
 
     public boolean readersDone() {
@@ -160,7 +165,7 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
             Strip part = PageStrips.around(from, d.box(), d.pageId() + "t" + n);
             all.add(new Pass(Kind.T, n, 1, List.of(part), new Asked(d.rowKey(), d.item(), at(from, d.box(), part)), null, State.WAITING, null));
         }
-        return new ReadingRound(rev, startedAt, strips, all, a, b, ocr, closer, true, end);
+        return new ReadingRound(rev, startedAt, strips, all, a, b, ocr, closer, true, end, until);
     }
 
     private static int at(Strip from, Box row, Strip part) {
@@ -175,7 +180,20 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
     }
 
     public boolean late(Instant now) {
-        return !ended() && now.isAfter(startedAt.plus(DEADLINE));
+        return !ended() && now.isAfter(until());
+    }
+
+    @Override
+    public Instant until() {
+        return until == null ? startedAt.plus(DEADLINE) : until;
+    }
+
+    /** Every open task still waits for its turn: the time to read begins when one of them does. Moved by whole steps, not at every look. */
+    public ReadingRound queued(Instant now) {
+        Instant last = startedAt.plus(CEILING);
+        Instant next = now.plus(DEADLINE).isBefore(last) ? now.plus(DEADLINE) : last;
+        return ended() || next.isBefore(until().plus(STEP)) ? this
+                : new ReadingRound(rev, startedAt, strips, passes, a, b, ocr, closer, looked, end, next);
     }
 
     /** The deadline or a person: what was read stays, the open tasks are given up. */
@@ -198,13 +216,13 @@ public record ReadingRound(long rev, Instant startedAt, List<Strip> strips, List
     }
 
     private ReadingRound end(End how) {
-        return new ReadingRound(rev, startedAt, strips, passes, a, b, ocr, closer, looked, how);
+        return new ReadingRound(rev, startedAt, strips, passes, a, b, ocr, closer, looked, how, until);
     }
 
     private ReadingRound put(Pass old, Pass now) {
         List<Pass> all = new ArrayList<>(passes);
         all.set(all.indexOf(old), now);
-        return new ReadingRound(rev, startedAt, strips, all, a, b, ocr, closer, looked, end);
+        return new ReadingRound(rev, startedAt, strips, all, a, b, ocr, closer, looked, end, until);
     }
 
     /** The neighbours may be on the picture too: the block of the right kind closest to where the row was seen. */

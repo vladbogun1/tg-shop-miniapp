@@ -147,13 +147,21 @@ public class SupplyReading {
 
     private ReadingRound step(Held h, ReadingRound from) {
         ReadingRound r = from;
-        for (Pass p : from.open()) {
+        if (waiting(h, from)) {
+            r = r.queued(clock.instant());
+        }
+        for (Pass p : r.open()) {
             r = p.jobId() == null ? start(h, r, p) : collect(h, r, p);
         }
         if (r.readersDone() && !r.looked() && (!ocr.on() || r.toRecognize().isEmpty())) {
             r = r.look(Review.doubts(r.pages(), ocr.abilities()));
         }
         return r.finishIfDone();
+    }
+
+    private boolean waiting(Held h, ReadingRound r) {
+        List<Pass> open = r.open();
+        return !open.isEmpty() && open.stream().allMatch(p -> p.jobId() != null && ai.outcome(p.jobId(), h.document.getOwnerId()).state() == AiDocumentReads.State.QUEUED);
     }
 
     private ReadingRound start(Held h, ReadingRound r, Pass p) {
@@ -170,7 +178,7 @@ public class SupplyReading {
     private ReadingRound collect(Held h, ReadingRound r, Pass p) {
         Outcome o = ai.outcome(p.jobId(), h.document.getOwnerId());
         return switch (o.state()) {
-            case RUNNING -> r;
+            case QUEUED, RUNNING -> r;
             case FAILED -> r.failed(p, o.reason(), !FINAL.contains(o.reason()));
             case DONE -> {
                 try {
