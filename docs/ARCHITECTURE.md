@@ -62,6 +62,7 @@ Ousterhout, Fowler, Feathers, Nygard). Правила проверяет ArchUni
 | `settings` | настройки магазина, правимые из админки (то, что не в `application.yml`) |
 | `audit` | журнал действий админов (`AdminAuditService.record` — вызывается из `app`) |
 | `whatsnew` | «Что нового»: журнал обновлений магазина для админов, публикует релизный скрипт (`PUT /api/admin/whats-new/{version}`) |
+| `recap` | «Итоги года»: готовая HTML-страница на каждого админа в приватном бакете `year-recap`; содержимого в git нет, загружается `PUT /api/admin/year-recap/{year}/pages/{adminId}` |
 | `journal` | журнал «Бот и сайт» (`ActivityLog`): события бота и сайта |
 | `analytics` | события клиентов, воронка, метрики |
 | `finance` | маржа, P&L, отчёты по деньгам (`MarginService`, «Финансы») |

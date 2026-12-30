@@ -262,6 +262,7 @@
     "PromoError" : {
       "PROMO_USED" : "PROMO_USED"
     },
+    "RecapError" : { },
     "ReturnsError" : {
       "MONO_REFUND_FAILED" : "MONO_REFUND_FAILED"
     },

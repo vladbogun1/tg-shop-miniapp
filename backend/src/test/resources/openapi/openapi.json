@@ -16463,6 +16463,28 @@
         ],
         "type" : "object"
       },
+      "RecapPageDto" : {
+        "properties" : {
+          "html" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "html"
+        ],
+        "type" : "object"
+      },
+      "RecapStatusDto" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "available"
+        ],
+        "type" : "object"
+      },
       "ReceiptDto" : {
         "properties" : {
           "amountMinor" : {
@@ -36053,6 +36075,129 @@
         ]
       }
     },
+    "/api/admin/year-recap/{year}" : {
+      "get" : {
+        "operationId" : "AdminYearRecapController_status",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "year",
+            "required" : true,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecapStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Is there a recap for this admin",
+        "tags" : [
+          "Admin year recap"
+        ]
+      }
+    },
+    "/api/admin/year-recap/{year}/page" : {
+      "get" : {
+        "operationId" : "AdminYearRecapController_page",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "year",
+            "required" : true,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecapPageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "The recap page of this admin",
+        "tags" : [
+          "Admin year recap"
+        ]
+      }
+    },
+    "/api/admin/year-recap/{year}/pages/{adminId}" : {
+      "put" : {
+        "operationId" : "AdminYearRecapController_publish",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "year",
+            "required" : true,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "path",
+            "name" : "adminId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecapPageDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "Publish the page of an admin; again = replace it",
+        "tags" : [
+          "Admin year recap"
+        ]
+      }
+    },
     "/api/app-info" : {
       "get" : {
         "operationId" : "AppInfoController_appInfo",
@@ -40307,6 +40452,10 @@
     {
       "description" : "Street search and delivery price estimate",
       "name" : "Nova Poshta checkout"
+    },
+    {
+      "description" : "The year in review, a page per admin",
+      "name" : "Admin year recap"
     },
     {
       "description" : "Returns and exchanges of an order",

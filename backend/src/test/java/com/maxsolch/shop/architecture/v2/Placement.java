@@ -37,7 +37,7 @@ final class Placement {
             List.of("seller"),
             List.of("customer", "staff"),
             List.of("ai", "translation", "media", "site", "notification", "mail"),
-            List.of("settings", "whatsnew"),
+            List.of("settings", "whatsnew", "recap"),
             List.of("audit", "journal"),
             List.of(PLATFORM));
 
