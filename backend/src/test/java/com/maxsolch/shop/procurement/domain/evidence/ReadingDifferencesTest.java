@@ -32,6 +32,9 @@ class ReadingDifferencesTest {
         ReadPage a = page(item("Миша A9", "Чорний", "x2", "30,00$", 200), note("Після застосування акцій: 24,00$", "24,00$", 300), total("48,00$"));
         ReadPage b = page(item("Миша A9", "Чорний", "x2", "24,00$", 200), sum(Kind.STRUCK_PRICE, "30,00$", 210), total("48,00$"));
         assertThat(lines(a, b)).singleElement().extracting(Line::qty, Line::unitMinor).containsExactly(2, 2400L);
+        // a small picture: the first word and the sign are misread
+        ReadPage small = page(item("Миша A9", "Чорний", "x2", "30,00S", 200), block(Kind.UNKNOWN, "Псина застосування акцій: 24.00S", "24.00S", null, 300), total("48,00$"));
+        assertThat(lines(small, b)).singleElement().extracting(Line::unitMinor).isEqualTo(2400L);
     }
 
     @Test
@@ -133,7 +136,10 @@ class ReadingDifferencesTest {
     @Test
     void deliveryAndCouponsNearThePromotionAreNotThePrice() {
         for (Block other : List.of(block(Kind.FREIGHT, "Доставка з урахуванням акцій: 2,00$", "2,00$", null, 300),
-                block(Kind.COUPON, "Знижка після застосування купона -3,00$", "-3,00$", null, 300), block(Kind.DISCOUNT, "Після застосування: -3,00$", "-3,00$", null, 300))) {
+                block(Kind.COUPON, "Знижка після застосування купона -3,00$", "-3,00$", null, 300), block(Kind.DISCOUNT, "Після застосування акцій: -3,00$", "-3,00$", null, 300),
+                block(Kind.STRUCK_PRICE, "Доставка: 3,00$ Безкоштовно", "3,00$", null, 300),
+                block(Kind.DISCOUNT, "Ви заощадили після застосування акцій: 3,00$", "3,00$", null, 300),
+                block(Kind.SERVICE, "Ваша выгода с учетом акций: 3,00$", "3,00$", null, 300))) {
             ReadPage p = page(item("Миша A9", "Чорний", "x1", "12,50$", 200), other);
             assertThat(lines(p, p)).singleElement().extracting(Line::unitMinor).isEqualTo(1250L);
         }

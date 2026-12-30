@@ -18,14 +18,15 @@ import java.util.regex.Pattern;
  */
 public final class Promotion {
 
-    /** Without the first word: on small pictures it is read as anything. «Купон застосовано» is another thing. */
-    private static final Pattern WORDS = Pattern.compile("застосуван|после применени|з урахуванням акц|с учетом акц", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** The whole phrase and nothing else: «Ви заощадили після застосування акцій: 3$» is no price. The first word may be misread on small pictures. */
+    private static final Pattern PHRASE = Pattern.compile("\\P{L}*(?:\\p{L}+\\s+)?(?:застосуван|применени)\\p{L}*\\s+ак\\p{L}+[^\\p{L}\\d−–-]*\\d[\\d\\s.,]*[^\\p{L}\\d]*(?:usd|uah|cny|eur|грн|s)?\\.?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern WORD = Pattern.compile("(?<!\\p{L})(?!(?:usd|uah|cny|eur|грн)\\b)\\p{L}{2,}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern IN_VARIANT = Pattern.compile("(?<!\\p{L})(?:п\\p{L}*\\s+)?(?:застосуван|применени)[^;|]*?\\d+(?:[.,]\\d{1,2})?\\s*[$₴€¥]?\\s*[;,/|]?\\s*",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** What a reader may call a price: a delivery, a coupon and a total have sums of their own whatever words stand next to them. */
     private static final Set<Kind> PRICES = EnumSet.of(Kind.STRUCK_PRICE, Kind.UNKNOWN, Kind.SERVICE, Kind.DISCOUNT);
-    private static final Pattern OFF = Pattern.compile("[-−–]\\s*[$₴€¥]?\\s*\\d|знижк|скидк|економ|эконом|купон|достав", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private Promotion() {
     }
@@ -40,8 +41,9 @@ public final class Promotion {
             Block b = out.get(i);
             Long sum = PRICES.contains(b.kind()) ? Printed.money(b.amount()) : null;
             String raw = Objects.toString(b.raw(), "");
-            boolean said = WORDS.matcher(raw).find() && !OFF.matcher(raw + " " + b.amount()).find();
-            int at = sum == null || !said && b.kind() != Kind.STRUCK_PRICE ? -1 : owner(out, i);
+            boolean said = PHRASE.matcher(raw).matches();
+            boolean bare = b.kind() == Kind.STRUCK_PRICE && !WORD.matcher(raw).find();
+            int at = sum == null || !said && !bare ? -1 : owner(out, i);
             Long unit = at < 0 ? null : Printed.money(out.get(at).unitPrice());
             if (said && unit != null && sum.equals(unit)) {
                 out.set(i, notice(b));          // the reader has taken it already
