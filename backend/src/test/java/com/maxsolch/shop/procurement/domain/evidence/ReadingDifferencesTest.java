@@ -121,6 +121,16 @@ class ReadingDifferencesTest {
     }
 
     @Test
+    void anOptionRepeatedInTheNameIsNoDifference() {
+        ReadPage a = page(item("Миша A9 Plus", "White", "x1", "20,00$", 200), total("20,00$"));
+        ReadPage b = page(item("Миша A9 Plus White", "White", "x1", "20,00$", 200), total("20,00$"));
+        assertThat(lines(a, b)).singleElement().extracting(Line::title, Line::variant).containsExactly("Миша A9 Plus", "White");
+        assertThat(review(both(a, b)).questions()).extracting(Question::field).doesNotContain(Field.MODEL);
+        ReadPage other = page(item("Миша A9 White", "White", "x1", "20,00$", 200), total("20,00$"));
+        assertThat(review(both(a, other)).questions()).extracting(Question::field).contains(Field.MODEL);
+    }
+
+    @Test
     void aDotInTheModelIsADifference() {
         ReadPage a = page(item("Миша ATK F1 V20", "Чорний", "x1", "20,00$", 200), total("20,00$"));
         ReadPage b = page(item("Миша ATK F1 V2.0", "Чорний", "x1", "20,00$", 200), total("20,00$"));

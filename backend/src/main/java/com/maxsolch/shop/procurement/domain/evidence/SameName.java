@@ -22,7 +22,7 @@ final class SameName {
             return b;
         }
         Block full = all.stream().filter(x -> x != null && x.title() != null && says(x, b))
-                .max(Comparator.comparingInt((Block x) -> Printed.text(x.title()).length()).thenComparing(x -> -all.indexOf(x))).orElse(b);
+                .max(Comparator.comparing((Block x) -> !repeats(x)).thenComparingInt(x -> Printed.text(x.title()).length()).thenComparing(x -> -all.indexOf(x))).orElse(b);
         return full == b || Objects.equals(full.title(), b.title()) ? b : new Block(b.kind(), b.raw(), b.box(), full.title(), full.titleRu(), full.variant(), full.variantRu(),
                 b.sku(), b.qty(), b.setSize(), b.unitPrice(), b.lineTotal(), b.amount(), b.currency(), b.scope(), b.included(), b.cutTop(), b.cutBottom());
     }
@@ -36,9 +36,15 @@ final class SameName {
         return Printed.option(s) + Printed.codes(s);
     }
 
+    /** «R68 HE Black | Black»: the option has been written into the name as well. */
+    private static boolean repeats(Block b) {
+        String option = Printed.plain(b.variant());
+        return !option.isEmpty() && Printed.plain(b.title()).endsWith(" " + option);
+    }
+
     /** With the brand written apart and without it. */
     private static Set<String> texts(Block b) {
-        String name = b.title() + " " + Objects.toString(b.variant(), "");
+        String name = repeats(b) ? b.title() : b.title() + " " + Objects.toString(b.variant(), "");
         return new java.util.HashSet<>(List.of(text(name), text(Objects.toString(b.sku(), "") + " " + name)));
     }
 }
