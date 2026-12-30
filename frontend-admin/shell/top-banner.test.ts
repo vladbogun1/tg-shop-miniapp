@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { topBanner } from "./top-banner";
 
-const base = { pathname: "/", fullscreen: false, updateReady: false, loading: false, unseen: 1 };
+const base = { pathname: "/", fullscreen: false, updateReady: false, loading: false, unseen: 1, recap: false };
 
 describe("topBanner", () => {
   it("shows the news before the offers", () => {
@@ -12,6 +12,12 @@ describe("topBanner", () => {
   it("leaves the screen to «Обновить приложение»", () => {
     expect(topBanner({ ...base, updateReady: true })).toBe("none");
     expect(topBanner({ ...base, updateReady: true, unseen: 0 })).toBe("none");
+  });
+
+  it("puts the unseen year recap before the news", () => {
+    expect(topBanner({ ...base, recap: true })).toBe("recap");
+    expect(topBanner({ ...base, recap: true, fullscreen: true })).toBe("offers");
+    expect(topBanner({ ...base, recap: true, updateReady: true })).toBe("none");
   });
 
   it("stays out of the full-screen review and of its own page", () => {

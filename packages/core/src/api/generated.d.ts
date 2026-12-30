@@ -5457,6 +5457,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/year-recap/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Is there a recap for this admin */
+        get: operations["AdminYearRecapController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/year-recap/{year}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The recap page of this admin */
+        get: operations["AdminYearRecapController_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/year-recap/{year}/pages/{adminId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publish the page of an admin; again = replace it */
+        put: operations["AdminYearRecapController_publish"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-info": {
         parameters: {
             query?: never;
@@ -12185,6 +12236,12 @@ export interface components {
             units: number;
             /** Format: int64 */
             valueMinor: number;
+        };
+        RecapPageDto: {
+            html: string;
+        };
+        RecapStatusDto: {
+            available: boolean;
         };
         ReceiptDto: {
             /** Format: int64 */
@@ -22227,6 +22284,75 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReleaseNoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminYearRecapController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecapStatusDto"];
+                };
+            };
+        };
+    };
+    AdminYearRecapController_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecapPageDto"];
+                };
+            };
+        };
+    };
+    AdminYearRecapController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                adminId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapPageDto"];
             };
         };
         responses: {

@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import "./metrics.css";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useFinanceAccess } from "@/features/procurement";
+import { RecapButton } from "@/features/year-recap";
 import { MetricsHeader } from "./MetricsHeader";
 import { CustomersTab } from "./tabs/CustomersTab";
 import { FunnelTab } from "./tabs/FunnelTab";
@@ -60,7 +61,7 @@ function MetricsBody() {
 
   return (
     <div className="mx-root min-w-0">
-      <PageHeader title="Метрики" subtitle="Продажи, деньги, склад, покупатели и прогнозы" />
+      <PageHeader title="Метрики" subtitle="Продажи, деньги, склад, покупатели и прогнозы" actions={<RecapButton />} />
       <MetricsHeader
         params={params}
         onChange={setParams}
