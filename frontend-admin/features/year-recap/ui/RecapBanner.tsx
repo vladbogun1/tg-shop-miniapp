@@ -6,11 +6,23 @@ import { RECAP_YEAR } from "../queries";
 import { markRecapSeen } from "../seen";
 import { RecapOverlay } from "./RecapOverlay";
 
-/** Плашка «Итоги года готовы»: до первого просмотра или «×» на этом устройстве. */
-export function RecapBanner() {
+/**
+ * Плашка «Итоги года готовы»: до первого просмотра или «×» на этом устройстве. Смонтирована всегда, `show` решает
+ * только про саму плашку: открытые итоги не должны пропасть, если её место займёт «Обновить приложение».
+ */
+export function RecapBanner({ show }: { show: boolean }) {
   const [open, setOpen] = useState(false);
-  // «Просмотрено» ставим при закрытии: иначе плашка исчезла бы вместе с открытыми из неё итогами.
-  if (open) return <RecapOverlay onClose={markRecapSeen} />;
+  if (open) {
+    return (
+      <RecapOverlay
+        onClose={() => {
+          markRecapSeen();
+          setOpen(false);
+        }}
+      />
+    );
+  }
+  if (!show) return null;
   return (
     <div className="card mb-4 flex items-center gap-1 pr-1.5" data-app-chrome data-testid="year-recap-banner">
       <button type="button" onClick={() => setOpen(true)} className="group flex min-w-0 flex-1 items-center gap-3 rounded-[var(--r-lg)] p-2.5 text-left">

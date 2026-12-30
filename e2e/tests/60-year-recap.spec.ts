@@ -16,12 +16,14 @@ async function recapReady(page: Page) {
 
 test("страница другого админа загружается, но мне не видна", async ({ page }) => {
   const api = await Api.create();
-  expect((await api.raw("put", `${ROOT}/pages/1`, { html: HTML })).status).toBe(204);
+  expect((await api.raw("put", `${ROOT}/pages/999999`, { html: HTML })).status).toBe(204);
   expect((await api.raw("get", ROOT)).body.available).toBe(false);
   expect((await api.raw("get", `${ROOT}/page`)).status).toBe(404);
   await api.dispose();
 
+  const answered = page.waitForResponse((r) => r.url().endsWith(ROOT));
   await page.goto("/metrics");
+  await answered;
   await expect(page.getByRole("heading", { name: "Метрики" })).toBeAttached();
   await expect(page.getByRole("button", { name: "Итоги года 2026" })).toBeHidden();
 });

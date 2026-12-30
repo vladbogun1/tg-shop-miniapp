@@ -35,7 +35,7 @@ export function PageHeader({
           {subtitle && <p className="text-[13px] leading-snug text-[var(--text-muted)] lg:mt-1 lg:text-[14px]">{subtitle}</p>}
         </div>
         {/* max-w-full: a wide segmented control scrolls inside itself instead of pushing the page sideways. */}
-        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 max-lg:order-3">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-lg:order-3">{actions}</div>}
       </div>
       <div className="min-w-0 max-lg:order-2 empty:hidden">{below}</div>
     </div>

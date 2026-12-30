@@ -25,7 +25,7 @@ export function TopBanners() {
   });
   return (
     <>
-      {show === "recap" && <RecapBanner />}
+      <RecapBanner show={show === "recap"} />
       {show === "whats-new" && data && <ReleaseBanner count={data.count} title={data.title ?? ""} lastId={data.lastId} />}
       {show === "offers" && <InstallBanner />}
       {/* Смонтирован всегда: он ещё и продлевает подписку этого устройства на push. */}

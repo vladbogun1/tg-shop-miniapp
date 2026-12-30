@@ -40,7 +40,10 @@ public class MinioRecapFiles implements RecapFiles {
             client.statObject(StatObjectArgs.builder().bucket(BUCKET).object(key(year, adminId)).build());
             return true;
         } catch (ErrorResponseException e) {
-            return false; // no page for this admin, or no bucket yet: the usual case, not worth a log line
+            if (!missing(e)) {
+                log.warn("Year recap storage refused: {}", e.getMessage());
+            }
+            return false;
         } catch (Exception e) {
             log.warn("Year recap storage did not answer: {}", e.getMessage());
             return false;
@@ -52,7 +55,11 @@ public class MinioRecapFiles implements RecapFiles {
         try (InputStream in = client.getObject(GetObjectArgs.builder().bucket(BUCKET).object(key(year, adminId)).build())) {
             return Optional.of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } catch (ErrorResponseException e) {
-            return Optional.empty();
+            if (missing(e)) {
+                return Optional.empty();
+            }
+            log.warn("Year recap storage refused: {}", e.getMessage());
+            throw new DomainException.Unavailable(RecapError.STORAGE_DOWN);
         } catch (Exception e) {
             log.warn("Could not read the year recap: {}", e.getMessage());
             throw new DomainException.Unavailable(RecapError.STORAGE_DOWN);
@@ -72,6 +79,12 @@ public class MinioRecapFiles implements RecapFiles {
             log.warn("Could not store the year recap: {}", e.getMessage());
             throw new DomainException.Unavailable(RecapError.STORAGE_DOWN);
         }
+    }
+
+    /** No page for this admin, or no bucket before the first upload: the usual case, not worth a log line. */
+    private static boolean missing(ErrorResponseException e) {
+        String code = e.errorResponse().code();
+        return "NoSuchKey".equals(code) || "NoSuchBucket".equals(code);
     }
 
     private static String key(int year, long adminId) {
