@@ -34,8 +34,9 @@ const MAX_TOLD = 30;
  */
 export const adUnsentCell = storageCell(localStore, "mx-ad-unsent");
 
-/** «переход заказ»: заказ без входа, о котором сервер ещё не узнал. Отдельно, чтобы новый переход его не стёр. */
+/** «переход заказ» через запятую: заказы без входа, о которых сервер ещё не узнал. Новый переход их не стирает. */
 export const adOrderCell = storageCell(localStore, "mx-ad-order");
+const untold = () => adOrderCell.read()?.split(",") ?? [];
 
 function told(): string[] {
   const raw = adToldCell.read();
@@ -52,6 +53,8 @@ function parseVisit(raw: string | null): AdVisit | null {
     return null;
   }
 }
+
+type AccountAnswer = boolean | "guest" | null;
 
 const NONE: AdVisit = { id: null, at: 0, events: false };
 
@@ -84,7 +87,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
   let opening: Promise<AdOpened | null> | null = null;
   let product: string | null = null;
   let answers: Promise<void> = Promise.resolve();
-  let asking: Promise<boolean | null> | null = null;
+  let asking: Promise<AccountAnswer> | null = null;
   const visit = () => parseVisit(adVisitCell.read());
   const save = (v: AdVisit) => adVisitCell.write(JSON.stringify(v));
   /**
@@ -124,23 +127,28 @@ export function createAdTracker(api: AdsApi): AdTracker {
     if (!refused()) return body;
     const account = unsent() ? true : await reconcile();
     if (!refused()) return body;
-    if (account || unsent()) return { ...body, consent: false };
+    if (account === true || unsent()) return { ...body, consent: false };
+    // Вышел из аккаунта и заказал гостем: заказ в отчёт нужен, а отказ этого браузера действует и для него.
+    if (account === "guest" && body.orderId) return { ...body, consent: false };
     // Ответ аккаунта неизвестен: оформление и заказ — события для TikTok, их не отправляем.
     return body.checkout || body.orderId ? null : body;
   }
 
-  /** Без `placed` — досказать заказ, который не дошёл. */
+  /** Без `placed` — досказать заказы, которые не дошли. */
   async function ordered(placed?: string): Promise<void> {
-    try {
-      const touch = placed && (await touchId());
-      if (touch) adOrderCell.write(`${touch} ${placed}`);
-      const [id, orderId] = adOrderCell.read()?.split(" ") ?? [];
-      const message = id && (await withAnswer({ orderId }));
-      if (!message) return;
-      await api.update(id, message);
-      adOrderCell.write(null);
-    } catch {
-      // Останется в ячейке до следующего открытия.
+    const touch = placed && (await touchId());
+    if (touch) adOrderCell.write([...untold(), `${touch} ${placed}`].join(","));
+    for (const entry of untold()) {
+      const [id, orderId] = entry.split(" ");
+      try {
+        const message = await withAnswer({ orderId });
+        if (!message) continue;
+        await api.update(id, message);
+        // Пока ждали, мог добавиться ещё один.
+        adOrderCell.write(untold().filter((e) => e !== entry).join(",") || null);
+      } catch {
+        // Останется в ячейке до следующего открытия.
+      }
     }
   }
 
@@ -198,9 +206,9 @@ export function createAdTracker(api: AdsApi): AdTracker {
 
   /**
    * Ответ аккаунта новее того, что помнит этот браузер, — кроме отказа, который ещё не дошёл. Возвращает «аккаунт
-   * отказался»; null — никто не вошёл, спросить не вышло или человек успел ответить сам.
+   * отказался»; "guest" — никто не вошёл; null — спросить не вышло или человек успел ответить сам.
    */
-  function reconcile(): Promise<boolean | null> {
+  function reconcile(): Promise<AccountAnswer> {
     if (asking) return asking;
     const asked = answers.then(ask).catch(() => null);
     answers = asked.then(() => undefined);
@@ -208,10 +216,11 @@ export function createAdTracker(api: AdsApi): AdTracker {
     return asking;
   }
 
-  async function ask(): Promise<boolean | null> {
+  async function ask(): Promise<AccountAnswer> {
     const before = adConsentCell.read();
     const known = await api.choose({});
-    if (!known.account || adUnsentCell.read() || adConsentCell.read() !== before) return null;
+    if (adUnsentCell.read() || adConsentCell.read() !== before) return null;
+    if (!known.account) return "guest";
     if (known.refused) adConsentCell.write("0");
     else if (refused()) {
       adConsentCell.write(null);

@@ -64,6 +64,7 @@ describe("заказ без входа", () => {
     const { ads, update, choose } = setup();
     await ads.open({ code: "a" });
     adConsentCell.write("0");
+    choose.mockRejectedValueOnce(new Error("offline"));
     ads.ordered("o1");
     await flush();
     expect(update).not.toHaveBeenCalled();
@@ -71,6 +72,30 @@ describe("заказ без входа", () => {
     ads.resume();
     await flush();
     expect(update.mock.calls).toEqual([["t1", { orderId: "o1", consent: false }]]);
+  });
+
+  it("отказался в аккаунте, вышел и заказал гостем: заказ уходит вместе с отказом", async () => {
+    const { ads, update } = setup();
+    await ads.open({ code: "a" });
+    adConsentCell.write("0");
+    ads.ordered("o1");
+    await flush();
+    expect(update.mock.calls).toEqual([["t1", { orderId: "o1", consent: false }]]);
+  });
+
+  it("второй заказ не стирает первый, пока тот не дошёл", async () => {
+    const { ads, update } = setup();
+    await ads.open({ code: "a" });
+    update.mockRejectedValue(new Error("offline"));
+    ads.ordered("o1");
+    await flush();
+    ads.ordered("o2");
+    await flush();
+    update.mockReset();
+    ads.resume();
+    await flush();
+    expect(update.mock.calls).toEqual([["t1", { orderId: "o1" }], ["t1", { orderId: "o2" }]]);
+    expect(adOrderCell.read()).toBeNull();
   });
 
   it("отказ гостя, ещё не дошедший до аккаунта, уходит вместе с заказом", async () => {
