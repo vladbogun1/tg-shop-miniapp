@@ -7,31 +7,13 @@
  * next order and forget it. It is not applied by itself (a single-use code may be worth more on a
  * bigger order); one tap puts it into the field, where it is checked and held like any other code.
  */
-import { useQuery } from "@tanstack/react-query";
-import { STALE_TIME } from "@shop/core/query";
 import { AnimatePresence, m } from "framer-motion";
 import { Gift } from "lucide-react";
 import { BONUS_EXPIRING_DAYS, isCaseBonus, pickBonusOffer, reviewBonusText } from "@shop/core/bonuses";
 import { caseDiscountText } from "@shop/core/giftcase";
 import { type BonusCode } from "@shop/core/types";
-import { reviewKeys } from "@shop/customer/review/keys";
 import { useT } from "@/i18n/context";
-import { api } from "@/lib/api";
-import { useSession } from "@/features/auth";
 import { useFmt } from "@/lib/use-fmt";
-
-/** My review bonuses; empty until signed in, and a failed load just means no offer. */
-export function useMyBonuses(): BonusCode[] {
-  const session = useSession();
-  const q = useQuery({
-    // Same key as the account's "My bonuses", so a code used there is not offered here.
-    queryKey: reviewKeys.bonuses,
-    queryFn: () => api.reviews.bonuses(),
-    enabled: session.status === "authed",
-    staleTime: STALE_TIME.minute,
-  });
-  return q.data ?? [];
-}
 
 export function BonusOffer({
   bonuses,
@@ -62,7 +44,7 @@ export function BonusOffer({
   if (offer && offer.more > 0) meta.push({ text: t("promo.bonus.more", { n: offer.more }) });
 
   return (
-    <AnimatePresence initial={false}>
+    <AnimatePresence>
       {show && offer && (
         <m.div
           key={offer.bonus.code}
