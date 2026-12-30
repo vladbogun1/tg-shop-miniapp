@@ -669,6 +669,9 @@
           "loginId" : {
             "type" : "string"
           },
+          "orderId" : {
+            "type" : "string"
+          },
           "productId" : {
             "type" : "string"
           }

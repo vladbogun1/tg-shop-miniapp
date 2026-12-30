@@ -150,7 +150,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         AdLinkDto link = link();
         AdTouchDto visit = open(link.code(), "click-" + UUID.randomUUID(), null);
         String login = UUID.randomUUID().toString();
-        touches.update(visit.touchId(), new AdTouchUpdate(login, null, null, null, null));
+        touches.update(visit.touchId(), new AdTouchUpdate(login, null, null, null, null, null));
         tx.executeWithoutResult(s -> events.publish(new WebLoginConfirmed(UuidUtil.toBytes(login), user)));
 
         Order order = order(user, product(10_000, 5));
@@ -160,7 +160,7 @@ class AdAttributionIT extends AbstractMysqlIT {
                 .satisfies(m -> assertThat(m.name()).isEqualTo(link.name()));
         // Someone else signing in on the same phone does not take the visit over.
         long other = user + 1;
-        as(other, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        as(other, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null, null)));
         assertThat(markOf(order(other, product(10_000, 5)))).isNull();
     }
 
@@ -186,7 +186,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         Order order = order(user, product(10_000, 5));
         assertThat(markOf(order)).isNull();
 
-        as(user, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        as(user, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null, null)));
         adOrders.reconcile(user);
 
         assertThat(markOf(order)).isEqualTo(link.code());
@@ -224,7 +224,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         AdTouchDto second = visitWithConsent(true);
 
         props.getMarketing().getTiktok().setEnabled(false);
-        touches.update(second.touchId(), new AdTouchUpdate(null, null, false, null, null));
+        touches.update(second.touchId(), new AdTouchUpdate(null, null, false, null, null, null));
         props.getMarketing().getTiktok().setEnabled(true);
         payments.recordOnlinePayment(order.getId(), 50_000);
 
@@ -236,7 +236,7 @@ class AdAttributionIT extends AbstractMysqlIT {
     @Test
     void aVisitWithoutAnAnswerIsReported() {
         AdTouchDto visit = visitOf(link().code());
-        touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, "VIEW", id(product(10_000, 1))));
+        touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, "VIEW", id(product(10_000, 1)), null));
         Order order = order(user, product(50_000, 5));
         payments.recordOnlinePayment(order.getId(), 50_000);
 
@@ -252,13 +252,13 @@ class AdAttributionIT extends AbstractMysqlIT {
         AdTouchDto signedIn = visitOf(link().code());
         AdTouchDto byBot = open(link().code(), "click-" + UUID.randomUUID(), null);
         String login = UUID.randomUUID().toString();
-        touches.update(byBot.touchId(), new AdTouchUpdate(login, null, null, null, null));
+        touches.update(byBot.touchId(), new AdTouchUpdate(login, null, null, null, null, null));
         tx.executeWithoutResult(s -> events.publish(new WebLoginConfirmed(UuidUtil.toBytes(login), user)));
         // A guest whose browser remembers the refusal.
         AdTouchDto guest = touches.open(new AdTouchOpen(link().code(), "click-" + UUID.randomUUID(), null, "/", null, true), false, true);
 
         assertThat(List.of(consentOf(signedIn), consentOf(byBot), consentOf(guest))).containsOnly("DENIED");
-        touches.update(guest.touchId(), new AdTouchUpdate(null, true, null, "VIEW", id(product(10_000, 1))));
+        touches.update(guest.touchId(), new AdTouchUpdate(null, true, null, "VIEW", id(product(10_000, 1)), null));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketing_outbox", Integer.class)).isZero();
 
         // Allowed again: every visit of the customer, and the next one has nothing to inherit.
@@ -284,7 +284,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         AdTouchDto old = visitOf(link().code());
         AdTouchDto guest = open(link().code(), "click-" + UUID.randomUUID(), null);
         touches.choose(new AdChoiceInput(true, List.of(guest.touchId(), "not-a-key")));
-        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null, null)));
         assertThat(List.of(consentOf(old), consentOf(guest))).containsOnly("DENIED");
 
         touches.choose(new AdChoiceInput(false, List.of(guest.touchId())));
@@ -299,7 +299,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         // The first device again: it keeps only a copy of the old refusal, so it does not send it.
         AdTouchDto signedIn = visitOf(link().code());
         AdTouchDto guest = open(link().code(), "click-" + UUID.randomUUID(), null);
-        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        as(user, () -> touches.update(guest.touchId(), new AdTouchUpdate(null, null, null, null, null, null)));
         payments.recordOnlinePayment(order(user, product(50_000, 5)).getId(), 50_000);
 
         assertThat(consentOf(first)).isEqualTo("GRANTED");
@@ -314,7 +314,7 @@ class AdAttributionIT extends AbstractMysqlIT {
         AdTouchDto visit = open(link().code(), "click-" + UUID.randomUUID(), null);
         as(user, () -> touches.choose(new AdChoiceInput(true, List.of(visit.touchId()))));
         as(user, () -> touches.choose(new AdChoiceInput(false, List.of())));
-        as(user, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null)));
+        as(user, () -> touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, null, null, null)));
 
         assertThat(consentOf(visit)).isEqualTo("GRANTED");
         as(user, () -> assertThat(touches.choose(new AdChoiceInput(null, null)).refused()).isFalse());
@@ -328,7 +328,7 @@ class AdAttributionIT extends AbstractMysqlIT {
             jdbc.update("INSERT INTO marketing_outbox (dedupe_key, event, touch_id, payload, next_attempt_at, occurred_at) "
                     + "VALUES (?, 'VIEW', ?, '{}', NOW() + INTERVAL 1 DAY, NOW())", "it:" + i + ":" + visit.touchId(), id);
         }
-        touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, "VIEW", id(product(10_000, 1))));
+        touches.update(visit.touchId(), new AdTouchUpdate(null, null, null, "VIEW", id(product(10_000, 1)), null));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM marketing_outbox WHERE touch_id = ?", Integer.class, id)).isEqualTo(60);
     }
 

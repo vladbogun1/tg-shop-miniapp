@@ -41,6 +41,11 @@ public class OrderAttributionStore {
                 a.inheritedFrom());
     }
 
+    public List<byte[]> orderedSince(Instant since) {
+        return jdbc.query("select order_id from order_attribution where ordered_at >= ?", (rs, i) -> rs.getBytes(1),
+                Timestamp.from(since));
+    }
+
     public List<OrderAttribution> ofOrders(Collection<byte[]> orderIds) {
         if (orderIds.isEmpty()) {
             return List.of();

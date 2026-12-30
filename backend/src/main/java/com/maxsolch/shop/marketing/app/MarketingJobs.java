@@ -44,12 +44,16 @@ class MarketingJobs {
     @SchedulerLock(name = "MarketingJobs.reconcile", lockAtMostFor = "PT9M", lockAtLeastFor = "PT30S")
     @Scheduled(cron = "${app.marketing.reconcile-cron:0 */10 * * * *}")
     public void reconcile() {
-        for (long user : orders.recentCustomers()) {
-            try {
-                orders.reconcile(user);
-            } catch (RuntimeException e) {
-                log.warn("Ad attribution: reconciliation of a customer failed: {}", e.toString());
-            }
+        orders.recentCustomers().forEach(user -> quietly(() -> orders.reconcile(user)));
+        orders.recentlyMarked().forEach(order -> quietly(() -> orders.sync(order)));
+    }
+
+    /** One failure must not stop the others. */
+    private static void quietly(Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException e) {
+            log.warn("Ad attribution: reconciliation failed: {}", e.toString());
         }
     }
 

@@ -18,9 +18,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * Which ad an order came from: the customer's last ad visit of the 7 days before it. {@link #sync} can be repeated any
- * number of times, so the listeners may lose an event and the reconciliation finishes their work. Own transactions: the
- * callers run after the order's commit.
+ * Which ad an order came from: the customer's last ad visit of the 7 days before it. An order placed without signing in
+ * has no customer to look visits up by, so the browser that placed it names its visit ({@link #guestOrdered}).
+ * {@link #sync} can be repeated any number of times, so the listeners may lose an event and the reconciliation finishes
+ * their work. Own transactions: the callers run after the order's commit.
  */
 @Service
 public class AdOrders {
@@ -48,6 +49,17 @@ public class AdOrders {
         orders.find(orderId).ifPresent(this::sync);
     }
 
+    /**
+     * The browser of this visit placed the order without signing in. Both keys are random and known only to that browser;
+     * a visit that cannot have brought the order is ignored. Joins the caller's transaction: a refusal that came in the
+     * same message has to be seen here.
+     */
+    @Transactional
+    public void guestOrdered(AdTouch touch, byte[] orderId) {
+        orders.find(orderId).filter(o -> o.isGuest() && !withoutAd(o) && touch.covers(o.getCreatedAt()))
+                .ifPresent(o -> purchases.queue(o, store.of(orderId).orElseGet(() -> mark(o, touch))));
+    }
+
     /** Two orders became one: the target keeps its own mark, otherwise takes the one of the order merged into it. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void merged(byte[] targetId, byte[] sourceId) {
@@ -66,6 +78,11 @@ public class AdOrders {
         return touches.usersSince(clock.instant().minus(RECONCILE));
     }
 
+    /** Marked orders whose payment may have been missed; the only way to find those placed without signing in. */
+    List<byte[]> recentlyMarked() {
+        return store.orderedSince(clock.instant().minus(RECONCILE));
+    }
+
     /** Re-checks the recent orders of one customer who came from an ad. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void reconcile(long userId) {
@@ -74,9 +91,7 @@ public class AdOrders {
     }
 
     private void sync(Order order) {
-        // An order typed in by an admin, or the replacement of an exchange, was not brought by an ad. Without a customer
-        // profile there is nobody whose visits could be looked up.
-        if (order.getSource() == OrderSource.ADMIN || order.getExchangeOfOrderId() != null || order.getUserId() == null) {
+        if (withoutAd(order)) {
             return;
         }
         OrderAttribution mark = store.of(order.getId()).orElseGet(() -> attribute(order));
@@ -85,13 +100,23 @@ public class AdOrders {
         }
     }
 
+    /** An order typed in by an admin, or the replacement of an exchange, was not brought by an ad. */
+    private static boolean withoutAd(Order order) {
+        return order.getSource() == OrderSource.ADMIN || order.getExchangeOfOrderId() != null;
+    }
+
     private OrderAttribution attribute(Order order) {
-        Instant at = order.getCreatedAt();
-        AdTouch touch = touches.lastOf(order.getUserId(), at.minus(AdTouch.ATTRIBUTION_WINDOW), at).orElse(null);
-        if (touch == null) {
+        if (order.getUserId() == null) {
             return null;
         }
-        OrderAttribution mark = new OrderAttribution(order.getId(), touch.linkId(), touch.id(), touch.clickedAt(), at, null);
+        Instant at = order.getCreatedAt();
+        return touches.lastOf(order.getUserId(), at.minus(AdTouch.ATTRIBUTION_WINDOW), at)
+                .map(touch -> mark(order, touch)).orElse(null);
+    }
+
+    private OrderAttribution mark(Order order, AdTouch touch) {
+        OrderAttribution mark = new OrderAttribution(order.getId(), touch.linkId(), touch.id(), touch.clickedAt(),
+                order.getCreatedAt(), null);
         store.insert(mark);
         return mark;
     }

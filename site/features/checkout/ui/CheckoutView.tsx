@@ -79,21 +79,12 @@ export function CheckoutView() {
     }
   }, [toLogin, router, href]);
 
-  if (!hydrated || (session.status !== "authed" && !guest)) {
-    return (
-      <div className="container-site pt-10">
-        <p className="flex items-center gap-2 text-[15px] font-medium text-[var(--muted)]">
-          <Loader2 className="h-5 w-5 animate-spin" /> {t("checkout.checkingSession")}
-        </p>
-      </div>
-    );
-  }
-
-  if (leavingFor) {
+  const checking = !hydrated || (session.status !== "authed" && !guest);
+  if (checking || leavingFor) {
     return (
       <div className="container-site pt-10">
         <p className="flex items-center gap-2 text-[15px] font-medium text-[var(--muted)]" aria-live="polite">
-          <Loader2 className="h-5 w-5 animate-spin" /> {t("checkout.toPayment")}
+          <Loader2 className="h-5 w-5 animate-spin" /> {t(checking ? "checkout.checkingSession" : "checkout.toPayment")}
         </p>
       </div>
     );
@@ -115,5 +106,11 @@ export function CheckoutView() {
 
   if (guest && !guestForm) return <CheckoutChoice />;
 
-  return <CheckoutForm guest={guest} onPlaced={setLeavingFor} />;
+  function onPlaced(orderId: string) {
+    setLeavingFor(orderId);
+    // A signed-in customer's order is found by their own visits.
+    if (guest) ads.ordered(orderId);
+  }
+
+  return <CheckoutForm guest={guest} onPlaced={onPlaced} />;
 }

@@ -16,6 +16,11 @@ public record AdTouch(byte[] id, long linkId, String surface, String ttclid, Str
     /** Opening the same link again within this time is the same visit. */
     public static final Duration SAME_VISIT = Duration.ofMinutes(30);
 
+    /** Whether an order placed at this moment may count as brought by this visit. */
+    public boolean covers(Instant orderedAt) {
+        return !clickedAt.isAfter(orderedAt) && !clickedAt.isBefore(orderedAt.minus(ATTRIBUTION_WINDOW));
+    }
+
     public boolean sendable() {
         return ttclid != null && !DENIED.equals(consent);
     }

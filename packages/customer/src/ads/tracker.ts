@@ -34,6 +34,9 @@ const MAX_TOLD = 30;
  */
 export const adUnsentCell = storageCell(localStore, "mx-ad-unsent");
 
+/** «переход заказ»: заказ без входа, о котором сервер ещё не узнал. Отдельно, чтобы новый переход его не стёр. */
+export const adOrderCell = storageCell(localStore, "mx-ad-order");
+
 function told(): string[] {
   const raw = adToldCell.read();
   return raw ? raw.split(",") : [];
@@ -65,6 +68,8 @@ export interface AdTracker {
   /** Покупатель вошёл в этом браузере. */
   claim(): void;
   checkout(): void;
+  /** Заказ оформлен без входа: у него нет покупателя, по которому сервер нашёл бы переход сам. */
+  ordered(orderId: string): void;
   /** Открытый товар; null — страница закрыта. */
   view(productId: string | null): void;
   cart(productId: string): void;
@@ -120,8 +125,23 @@ export function createAdTracker(api: AdsApi): AdTracker {
     const account = unsent() ? true : await reconcile();
     if (!refused()) return body;
     if (account || unsent()) return { ...body, consent: false };
-    // Ответ аккаунта неизвестен: оформление — событие для TikTok, его не отправляем.
-    return body.checkout ? null : body;
+    // Ответ аккаунта неизвестен: оформление и заказ — события для TikTok, их не отправляем.
+    return body.checkout || body.orderId ? null : body;
+  }
+
+  /** Без `placed` — досказать заказ, который не дошёл. */
+  async function ordered(placed?: string): Promise<void> {
+    try {
+      const touch = placed && (await touchId());
+      if (touch) adOrderCell.write(`${touch} ${placed}`);
+      const [id, orderId] = adOrderCell.read()?.split(" ") ?? [];
+      const message = id && (await withAnswer({ orderId }));
+      if (!message) return;
+      await api.update(id, message);
+      adOrderCell.write(null);
+    } catch {
+      // Останется в ячейке до следующего открытия.
+    }
   }
 
   const viewed = () => {
@@ -215,6 +235,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
       });
     },
     checkout: () => void send({ checkout: true }),
+    ordered,
     view(productId) {
       product = productId;
       // Пока переход не записан, просмотр отправит open().
@@ -234,6 +255,7 @@ export function createAdTracker(api: AdsApi): AdTracker {
     resume() {
       if (adVisitCell.read() !== null && !visit()) adVisitCell.write(null);
       if (adUnsentCell.read() === "1") answer();
+      void ordered();
     },
     sync: () => void reconcile(),
   };
