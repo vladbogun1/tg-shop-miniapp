@@ -33,9 +33,16 @@ public final class AdDtos {
     public record AdRowDto(String code, int clicks, int signedIn, int checkouts, int orders, int sales) {
     }
 
-    /** {@code tiktokEvents}: whether purchases are sent to TikTok. */
-    public record AdReportDto(LocalDate from, LocalDate to, List<AdRowDto> rows, boolean tiktokEvents, long eventsWaiting,
-                              long eventsFailed) {
+    /** All links together in one bucket (hour, day or week), by the moment of the click. */
+    public record AdPointDto(String bucket, int clicks, int orders, int sales) {
+    }
+
+    /**
+     * {@code tiktokEvents}: whether purchases are sent to TikTok; {@code series} adds up to {@code rows},
+     * {@code granularity} (HOUR, DAY, WEEK) is the size of its buckets.
+     */
+    public record AdReportDto(LocalDate from, LocalDate to, List<AdRowDto> rows, String granularity,
+                              List<AdPointDto> series, boolean tiktokEvents, long eventsWaiting, long eventsFailed) {
     }
 
     /**
@@ -50,8 +57,13 @@ public final class AdDtos {
                              BigDecimal fxRate) {
     }
 
-    /** {@code lastRate}: hryvnias per dollar typed last time, offered as the default. */
-    public record AdMoneyReportDto(List<AdMoneyDto> rows, List<AdSpendDto> spend, BigDecimal lastRate) {
+    /** Money of all links together; spend is typed per day, so a bucket is a day or a week, never an hour. */
+    public record AdMoneyPointDto(String bucket, long revenueMinor, long profitMinor, long spendMinor) {
+    }
+
+    /** {@code lastRate}: hryvnias per dollar typed last time, offered as the default; {@code series} adds up to {@code rows}. */
+    public record AdMoneyReportDto(List<AdMoneyDto> rows, List<AdSpendDto> spend, List<AdMoneyPointDto> series,
+                                   BigDecimal lastRate) {
     }
 
     /** {@code currency}: UAH or USD; {@code fxRate} only for USD. */

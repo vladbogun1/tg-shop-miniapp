@@ -7498,9 +7498,19 @@ export interface components {
             /** Format: int32 */
             unknownCost: number;
         };
+        AdMoneyPointDto: {
+            bucket: string;
+            /** Format: int64 */
+            profitMinor: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            /** Format: int64 */
+            spendMinor: number;
+        };
         AdMoneyReportDto: {
             lastRate: number;
             rows: components["schemas"]["AdMoneyDto"][];
+            series: components["schemas"]["AdMoneyPointDto"][];
             spend: components["schemas"]["AdSpendDto"][];
         };
         AdOrderDto: {
@@ -7523,6 +7533,15 @@ export interface components {
             /** @enum {string} */
             placement: "TIKTOK_PROMOTE" | "TIKTOK_ADS" | "TIKTOK_PROFILE" | "INSTAGRAM_ADS" | "INSTAGRAM_PROFILE" | "INSTAGRAM_STORY" | "TELEGRAM_POST" | "QR" | "OTHER";
         };
+        AdPointDto: {
+            bucket: string;
+            /** Format: int32 */
+            clicks: number;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            sales: number;
+        };
         AdReportDto: {
             /** Format: int64 */
             eventsFailed: number;
@@ -7530,7 +7549,9 @@ export interface components {
             eventsWaiting: number;
             /** Format: date */
             from: string;
+            granularity: string;
             rows: components["schemas"]["AdRowDto"][];
+            series: components["schemas"]["AdPointDto"][];
             tiktokEvents: boolean;
             /** Format: date */
             to: string;

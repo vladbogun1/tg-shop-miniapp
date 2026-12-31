@@ -28,6 +28,9 @@ export type AdLocale = "uk" | "ru" | "en";
 export type AdLinkPatch = { name?: string; archived?: boolean };
 
 export type AdRow = Schemas["AdRowDto"];
+/** Все ссылки вместе за час, день или неделю; сумма точек равна сумме строк. */
+export type AdPoint = Schemas["AdPointDto"];
+export type AdMoneyPoint = Schemas["AdMoneyPointDto"];
 export type AdReport = Schemas["AdReportDto"];
 export type AdOrder = Omit<Schemas["AdOrderDto"], "status"> & { status: "NEW" | "APPROVED" | "SHIPPED" | "DELIVERED" | "REJECTED" };
 
@@ -39,6 +42,7 @@ export type AdSpendDay = Omit<Schemas["AdSpendDto"], "currency" | "fxRate"> & { 
 export interface AdMoneyReport {
   rows: AdMoney[];
   spend: AdSpendDay[];
+  series: AdMoneyPoint[];
   /** Курс, введённый в прошлый раз. */
   lastRate: number | null;
 }

@@ -1,12 +1,15 @@
 package com.maxsolch.shop.marketing.app;
 
 import com.maxsolch.shop.analytics.app.AdminMetricsService;
+import com.maxsolch.shop.analytics.domain.Buckets;
 import com.maxsolch.shop.analytics.domain.MetricsFacts.OrderFact;
 import com.maxsolch.shop.analytics.domain.MetricsPeriod;
+import com.maxsolch.shop.analytics.domain.MetricsPeriod.Granularity;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.finance.app.OrderMargins;
 import com.maxsolch.shop.finance.domain.MarginRows.OrderProfit;
 import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyPointDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyReportDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdSpendDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdSpendInput;
@@ -24,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -65,7 +69,8 @@ public class AdMoney {
     @Transactional(readOnly = true)
     public AdMoneyReportDto report(String token, String from, String to) {
         MetricsPeriod period = metrics.period(token, from, to);
-        Map<Long, List<OrderFact>> orders = report.ordersByLink(period);
+        List<AdReport.AdOrder> brought = report.ordersOf(period);
+        Map<Long, List<OrderFact>> orders = AdReport.byLink(brought);
         Map<String, OrderProfit> profits = margins.of(orders.values().stream().flatMap(List::stream)
                 .filter(OrderFact::sold).map(OrderFact::id).toList());
         List<AdSpend> days = spend.between(period.from().atZone(zone.zone()).toLocalDate(),
@@ -76,7 +81,30 @@ public class AdMoney {
         List<AdMoneyDto> rows = all.stream().map(l -> row(l, orders.getOrDefault(l.id(), List.of()), profits,
                 daysByLink.getOrDefault(l.id(), List.of()))).toList();
         return new AdMoneyReportDto(rows, days.stream().map(d -> new AdSpendDto(codes.get(d.linkId()), d.date(),
-                d.amountMinor(), d.currency(), d.inputMinor(), d.fxRate())).toList(), spend.lastRate());
+                d.amountMinor(), d.currency(), d.inputMinor(), d.fxRate())).toList(), series(period, brought, profits, days),
+                spend.lastRate());
+    }
+
+    /** Orders stand on the day of their click, next to the spend that brought them; profit as in {@link #row}. */
+    private List<AdMoneyPointDto> series(MetricsPeriod period, List<AdReport.AdOrder> orders,
+                                         Map<String, OrderProfit> profits, List<AdSpend> days) {
+        Granularity g = period.granularity() == Granularity.HOUR ? Granularity.DAY : period.granularity();
+        Map<String, long[]> acc = new LinkedHashMap<>(); // revenue, profit, spend
+        Buckets.keys(period.from(), period.to(), g, zone.zone()).forEach(k -> acc.put(k, new long[3]));
+        for (AdReport.AdOrder o : orders) {
+            OrderProfit p = profits.get(o.order().id());
+            if (p != null) {
+                long[] a = acc.computeIfAbsent(Buckets.key(o.clickedAt(), g, zone.zone()), k -> new long[3]);
+                a[0] += p.revenue();
+                a[1] += p.complete() ? p.profit() : 0;
+            }
+        }
+        for (AdSpend d : days) {
+            acc.computeIfAbsent(Buckets.key(d.date().atStartOfDay(zone.zone()).toInstant(), g, zone.zone()),
+                    k -> new long[3])[2] += d.amountMinor();
+        }
+        return acc.entrySet().stream().map(e -> new AdMoneyPointDto(e.getKey(), e.getValue()[0], e.getValue()[1],
+                e.getValue()[2])).toList();
     }
 
     private static AdMoneyDto row(AdLink link, List<OrderFact> orders, Map<String, OrderProfit> profits, List<AdSpend> days) {

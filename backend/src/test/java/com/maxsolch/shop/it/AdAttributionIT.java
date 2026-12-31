@@ -8,6 +8,10 @@ import com.maxsolch.shop.marketing.app.AdDtos.AdLinkCreate;
 import com.maxsolch.shop.marketing.app.AdDtos.AdLinkDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdLinkPatch;
 import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyPointDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdMoneyReportDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdPointDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdReportDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdRowDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdSpendInput;
 import com.maxsolch.shop.marketing.app.AdDtos.AdTouchDto;
@@ -40,6 +44,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -378,6 +383,65 @@ class AdAttributionIT extends AbstractMysqlIT {
                 .isInstanceOf(DomainException.BadRequest.class);
         assertThatThrownBy(() -> admin(() -> money.put(link.code(), new AdSpendInput(today, "USD", 1, null))))
                 .isInstanceOf(DomainException.BadRequest.class);
+    }
+
+    @Test
+    void theChartAddsUpToTheCardsAndStandsOnTheDayOfTheClick() {
+        ZoneId kyiv = ZoneId.of("Europe/Kyiv");
+        LocalDate today = LocalDate.now(kyiv);
+        LocalDate clickDay = today.minusDays(2);
+        AdLinkDto link = link();
+        AdTouchDto visit = visitOf(link.code());
+        // Half past midnight in Kyiv is still the day before in UTC.
+        Timestamp click = Timestamp.from(clickDay.atTime(0, 30).atZone(kyiv).toInstant());
+        AdReportDto before = freshReport("7d", null, null);
+        jdbc.update("UPDATE ad_touches SET clicked_at = ? WHERE id = ?", click, UuidUtil.toBytes(visit.touchId()));
+        Order order = order(user, product(50_000, 5));
+        payments.markPaid(order.getId(), 50_000);
+        admin(() -> money.put(link.code(), new AdSpendInput(clickDay, "UAH", 7_000, null)));
+
+        AdReportDto week = freshReport("7d", null, null);
+        AdMoneyReportDto cash = money.report("7d", null, null);
+
+        assertThat(week.granularity()).isEqualTo("DAY");
+        assertThat(week.series()).hasSize(7);
+        assertThat(point(week, clickDay).clicks()).isEqualTo(point(before, clickDay).clicks() + 1);
+        assertThat(point(week, clickDay).sales()).isEqualTo(point(before, clickDay).sales() + 1);
+        assertThat(week.series().stream().mapToInt(AdPointDto::clicks).sum()).isEqualTo(week.rows().stream().mapToInt(AdRowDto::clicks).sum());
+        assertThat(week.series().stream().mapToInt(AdPointDto::orders).sum()).isEqualTo(week.rows().stream().mapToInt(AdRowDto::orders).sum());
+        assertThat(week.series().stream().mapToInt(AdPointDto::sales).sum()).isEqualTo(week.rows().stream().mapToInt(AdRowDto::sales).sum());
+        assertMoneyAddsUp(cash);
+        assertThat(cash.series()).filteredOn(p -> p.bucket().equals(clickDay.toString())).singleElement().satisfies(p -> {
+            assertThat(p.spendMinor()).isGreaterThanOrEqualTo(7_000);
+            assertThat(p.revenueMinor()).isGreaterThanOrEqualTo(50_000);
+        });
+
+        // One day: visits by the hour, money still by the day. A long period: weeks, spend included.
+        assertThat(freshReport("custom", clickDay.toString(), clickDay.toString()).granularity()).isEqualTo("HOUR");
+        AdMoneyReportDto day = money.report("custom", clickDay.toString(), clickDay.toString());
+        assertThat(day.series()).singleElement().satisfies(p -> assertThat(p.bucket()).isEqualTo(clickDay.toString()));
+        assertMoneyAddsUp(day);
+        String from = today.minusDays(120).toString();
+        assertThat(freshReport("custom", from, today.toString()).granularity()).isEqualTo("WEEK");
+        AdMoneyReportDto weeks = money.report("custom", from, today.toString());
+        assertThat(weeks.series()).hasSizeBetween(17, 19);
+        assertMoneyAddsUp(weeks);
+    }
+
+    private static void assertMoneyAddsUp(AdMoneyReportDto r) {
+        assertThat(r.series().stream().mapToLong(AdMoneyPointDto::revenueMinor).sum()).isEqualTo(r.rows().stream().mapToLong(AdMoneyDto::revenueMinor).sum());
+        assertThat(r.series().stream().mapToLong(AdMoneyPointDto::profitMinor).sum()).isEqualTo(r.rows().stream().mapToLong(AdMoneyDto::profitMinor).sum());
+        assertThat(r.series().stream().mapToLong(AdMoneyPointDto::spendMinor).sum()).isEqualTo(
+                r.rows().stream().mapToLong(m -> m.spendMinor() == null ? 0 : m.spendMinor()).sum());
+    }
+
+    private static AdPointDto point(AdReportDto r, LocalDate day) {
+        return r.series().stream().filter(p -> p.bucket().equals(day.toString())).findFirst().orElseThrow();
+    }
+
+    private AdReportDto freshReport(String token, String from, String to) {
+        forgetFacts();
+        return report.report(token, from, to);
     }
 
     private AdLinkDto link() {
