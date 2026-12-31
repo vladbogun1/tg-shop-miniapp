@@ -378,6 +378,32 @@
         ],
         "type" : "object"
       },
+      "AdMoneyPointDto" : {
+        "properties" : {
+          "bucket" : {
+            "type" : "string"
+          },
+          "profitMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "revenueMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spendMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "bucket",
+          "profitMinor",
+          "revenueMinor",
+          "spendMinor"
+        ],
+        "type" : "object"
+      },
       "AdMoneyReportDto" : {
         "properties" : {
           "lastRate" : {
@@ -386,6 +412,12 @@
           "rows" : {
             "items" : {
               "$ref" : "#/components/schemas/AdMoneyDto"
+            },
+            "type" : "array"
+          },
+          "series" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdMoneyPointDto"
             },
             "type" : "array"
           },
@@ -399,6 +431,7 @@
         "required" : [
           "lastRate",
           "rows",
+          "series",
           "spend"
         ],
         "type" : "object"
@@ -476,6 +509,32 @@
         ],
         "type" : "object"
       },
+      "AdPointDto" : {
+        "properties" : {
+          "bucket" : {
+            "type" : "string"
+          },
+          "clicks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sales" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "bucket",
+          "clicks",
+          "orders",
+          "sales"
+        ],
+        "type" : "object"
+      },
       "AdReportDto" : {
         "properties" : {
           "eventsFailed" : {
@@ -490,9 +549,18 @@
             "format" : "date",
             "type" : "string"
           },
+          "granularity" : {
+            "type" : "string"
+          },
           "rows" : {
             "items" : {
               "$ref" : "#/components/schemas/AdRowDto"
+            },
+            "type" : "array"
+          },
+          "series" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdPointDto"
             },
             "type" : "array"
           },
@@ -508,7 +576,9 @@
           "eventsFailed",
           "eventsWaiting",
           "from",
+          "granularity",
           "rows",
+          "series",
           "tiktokEvents",
           "to"
         ],

@@ -14,6 +14,7 @@ import { useProductsByIds } from "@/features/product";
 import { copyOf, EMPTY_FORM, type LinkForm } from "../model/link-form";
 import type { AdLink, AdMoney, AdRow } from "../model/types";
 import { useAdLinks, useAdMoney, useAdReport } from "../queries";
+import { AdsSummary } from "./AdsSummary";
 import { LinkCard } from "./LinkCard";
 import { LinkModal } from "./LinkModal";
 import { PeriodBar } from "./PeriodBar";
@@ -67,6 +68,7 @@ export function AdsScreen() {
         refetch={() => Promise.all([linksQ.refetch(), reportQ.refetch()])}
         loadingLabel="Загрузка рекламы"
       >
+        {links.length > 0 && <AdsSummary links={links} period={period} />}
         {shown.length === 0 ? (
           <EmptyState
             icon={Megaphone}

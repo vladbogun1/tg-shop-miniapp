@@ -23,6 +23,10 @@ public class AdTouchStore {
     public record ClickTotals(long linkId, int clicks, int signedIn, int checkouts) {
     }
 
+    /** Visits of all links within one hour; {@code first} is the earliest of them. */
+    public record HourClicks(Instant first, int clicks) {
+    }
+
     private static final String SELECT = "select id, link_id, surface, ttclid, landing_path, telegram_user_id, clicked_at, "
             + "consent from ad_touches ";
 
@@ -144,6 +148,14 @@ public class AdTouchStore {
                         (rs, i) -> new ClickTotals(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)),
                         Timestamp.from(from), Timestamp.from(to))
                 .stream().collect(Collectors.toMap(ClickTotals::linkId, Function.identity()));
+    }
+
+    /** Hours, not days: which day an hour belongs to is decided in the shop's zone, not in the database's. */
+    public List<HourClicks> hourly(Instant from, Instant to) {
+        return jdbc.query("select min(clicked_at), count(*) from ad_touches where clicked_at >= ? and clicked_at < ? "
+                        + "group by date_format(clicked_at, '%Y%m%d%H')",
+                (rs, i) -> new HourClicks(rs.getTimestamp(1).toInstant(), rs.getInt(2)),
+                Timestamp.from(from), Timestamp.from(to));
     }
 
     /** The click ids of TikTok are not needed after the sending window: counts stay, the id and its hash go. */

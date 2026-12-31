@@ -2,14 +2,15 @@ package com.maxsolch.shop.marketing.app;
 
 import com.maxsolch.shop.analytics.app.AdminMetricsService;
 import com.maxsolch.shop.analytics.app.MetricsFactsLoader;
+import com.maxsolch.shop.analytics.domain.Buckets;
 import com.maxsolch.shop.analytics.domain.MetricsFacts.OrderFact;
 import com.maxsolch.shop.analytics.domain.MetricsPeriod;
 import com.maxsolch.shop.marketing.app.AdDtos.AdOrderDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdOrderMarkDto;
+import com.maxsolch.shop.marketing.app.AdDtos.AdPointDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdReportDto;
 import com.maxsolch.shop.marketing.app.AdDtos.AdRowDto;
 import com.maxsolch.shop.marketing.domain.AdLink;
-import com.maxsolch.shop.marketing.domain.OrderAttribution;
 import com.maxsolch.shop.marketing.infra.AdLinkStore;
 import com.maxsolch.shop.marketing.infra.AdTouchStore;
 import com.maxsolch.shop.marketing.infra.MarketingOutboxStore;
@@ -19,6 +20,8 @@ import com.maxsolch.shop.platform.util.UuidUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +34,10 @@ import java.util.stream.Collectors;
  */
 @Service
 public class AdReport {
+
+    /** An order and the click that brought it. */
+    record AdOrder(long linkId, Instant clickedAt, OrderFact order) {
+    }
 
     private final AdLinkStore links;
     private final AdTouchStore touches;
@@ -59,7 +66,8 @@ public class AdReport {
     public AdReportDto report(String token, String from, String to) {
         MetricsPeriod period = metrics.period(token, from, to);
         Map<Long, AdTouchStore.ClickTotals> funnels = touches.funnels(period.from(), period.to());
-        Map<Long, List<OrderFact>> orders = ordersByLink(period);
+        List<AdOrder> brought = ordersOf(period);
+        Map<Long, List<OrderFact>> orders = byLink(brought);
         List<AdRowDto> rows = links.all().stream().map(l -> {
             AdTouchStore.ClickTotals f = funnels.getOrDefault(l.id(), new AdTouchStore.ClickTotals(l.id(), 0, 0, 0));
             List<OrderFact> own = orders.getOrDefault(l.id(), List.of());
@@ -68,18 +76,37 @@ public class AdReport {
         }).toList();
         MarketingOutboxStore.Health health = outbox.health();
         return new AdReportDto(period.from().atZone(zone.zone()).toLocalDate(),
-                period.to().minusMillis(1).atZone(zone.zone()).toLocalDate(), rows, events.active(), health.waiting(),
-                health.failed());
+                period.to().minusMillis(1).atZone(zone.zone()).toLocalDate(), rows, period.granularity().name(),
+                series(period, brought), events.active(), health.waiting(), health.failed());
+    }
+
+    private List<AdPointDto> series(MetricsPeriod period, List<AdOrder> orders) {
+        Map<String, int[]> acc = new LinkedHashMap<>(); // clicks, orders, sales
+        Buckets.keys(period.from(), period.to(), period.granularity(), zone.zone()).forEach(k -> acc.put(k, new int[3]));
+        for (AdTouchStore.HourClicks h : touches.hourly(period.from(), period.to())) {
+            acc.computeIfAbsent(Buckets.key(h.first(), period.granularity(), zone.zone()), k -> new int[3])[0] += h.clicks();
+        }
+        for (AdOrder o : orders) {
+            int[] a = acc.computeIfAbsent(Buckets.key(o.clickedAt(), period.granularity(), zone.zone()), k -> new int[3]);
+            a[1]++;
+            a[2] += o.order().sold() ? 1 : 0;
+        }
+        return acc.entrySet().stream()
+                .map(e -> new AdPointDto(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2])).toList();
     }
 
     /** The orders of the clicks in the period; one merged into another is left out, its target stands for it. */
-    Map<Long, List<OrderFact>> ordersByLink(MetricsPeriod period) {
+    List<AdOrder> ordersOf(MetricsPeriod period) {
         Map<String, OrderFact> byId = factsById();
         return attributions.clickedIn(period.from(), period.to()).stream()
-                .filter(a -> byId.containsKey(UuidUtil.toString(a.orderId())))
-                .filter(a -> !"MERGED".equals(byId.get(UuidUtil.toString(a.orderId())).rejectReasonCode()))
-                .collect(Collectors.groupingBy(OrderAttribution::linkId,
-                        Collectors.mapping(a -> byId.get(UuidUtil.toString(a.orderId())), Collectors.toList())));
+                .map(a -> new AdOrder(a.linkId(), a.clickedAt(), byId.get(UuidUtil.toString(a.orderId()))))
+                .filter(o -> o.order() != null && !"MERGED".equals(o.order().rejectReasonCode()))
+                .toList();
+    }
+
+    static Map<Long, List<OrderFact>> byLink(List<AdOrder> orders) {
+        return orders.stream().collect(Collectors.groupingBy(AdOrder::linkId,
+                Collectors.mapping(AdOrder::order, Collectors.toList())));
     }
 
     @Transactional(readOnly = true)
