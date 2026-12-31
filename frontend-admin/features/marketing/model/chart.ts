@@ -1,8 +1,13 @@
 /** Что рисует общий график рекламы и как подписаны его точки. */
 import { formatNumber, toMajor } from "@shop/core/money";
-import type { AdMoneyPoint, AdPoint } from "./types";
+import type { AdMoneyPoint, AdPoint, AdReport } from "./types";
 
 export type ChartMode = "money" | "clicks" | "sales";
+
+/** Бэкенд, откаченный на версию без графика, точек не присылает: тогда остаются одни плитки. */
+export function hasSeries(report: Partial<Pick<AdReport, "series">>): boolean {
+  return Array.isArray(report.series);
+}
 
 /** Деньги вносят по дням: за один день сравнивать нечего, хватает плиток. */
 export function chartModes(money: AdMoneyPoint[]): ChartMode[] {

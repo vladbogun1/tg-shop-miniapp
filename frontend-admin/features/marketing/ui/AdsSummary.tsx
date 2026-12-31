@@ -7,7 +7,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/money";
-import { chartModes, isEmptyChart, type ChartMode } from "../model/chart";
+import { chartModes, hasSeries, isEmptyChart, type ChartMode } from "../model/chart";
 import type { AdPeriod } from "../model/period";
 import { summarize, type AdSummary } from "../model/totals";
 import type { AdLink, AdMoneyReport, AdReport } from "../model/types";
@@ -84,7 +84,7 @@ function ChartBlock({ report, cash }: { report: AdReport; cash: AdMoneyReport | 
 export function AdsSummary({ links, period }: { links: AdLink[]; period: AdPeriod }) {
   const reportQ = useAdReport(period);
   const moneyQ = useAdMoney(period);
-  if (!reportQ.data || moneyQ.isLoading) return null;
+  if (!reportQ.data || moneyQ.isLoading) return <Skeleton className="mb-4 h-[420px] w-full" />;
   const cash = moneyQ.data ?? null;
   const stale = reportQ.isPlaceholderData || moneyQ.isPlaceholderData;
   const s = summarize(links, reportQ.data.rows, cash);
@@ -99,7 +99,7 @@ export function AdsSummary({ links, period }: { links: AdLink[]; period: AdPerio
         <FunnelFigures row={s.row} />
       </div>
       <Doubts s={s} />
-      <ChartBlock report={reportQ.data} cash={cash} />
+      {hasSeries(reportQ.data) && <ChartBlock report={reportQ.data} cash={cash} />}
     </section>
   );
 }

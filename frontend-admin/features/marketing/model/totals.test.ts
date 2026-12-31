@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisMoney, bucketLabel, chartModes, isEmptyChart } from "./chart";
+import { axisMoney, bucketLabel, chartModes, hasSeries, isEmptyChart } from "./chart";
 import { totalMoney, totalRow, unitCost, withoutSpend } from "./totals";
 import type { AdLink, AdMoney, AdRow } from "./types";
 
@@ -40,6 +40,10 @@ describe("общий график", () => {
     expect(chartModes([day("2026-12-29"), day("2026-12-30")])[0]).toBe("money");
     expect(isEmptyChart("money", [], [day("2026-12-29")])).toBe(true);
     expect(isEmptyChart("clicks", [{ bucket: "2026-12-29", clicks: 1, orders: 0, sales: 0 }], [])).toBe(false);
+  });
+  it("старый бэкенд точек не присылает", () => {
+    expect(hasSeries({})).toBe(false);
+    expect(hasSeries({ series: [] })).toBe(true);
   });
   it("подписи", () => {
     expect(bucketLabel("2026-12-29", "DAY")).toBe("29.12");
