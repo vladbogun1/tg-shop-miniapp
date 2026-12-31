@@ -47,14 +47,14 @@ function tip<T extends { bucket: string }>(granularity: string, lines: (p: T) =>
 }
 
 const moneyLines = (p: AdMoneyPoint): Line[] => [
-  { label: "Прибыль", value: money(p.profitMinor), color: C.accent },
   { label: "Расход", value: money(p.spendMinor), color: C.steel },
+  { label: "Прибыль", value: money(p.profitMinor), color: C.accent },
   { label: "Итог", value: money(p.profitMinor - p.spendMinor) },
 ];
 const clickLines = (p: AdPoint): Line[] => [{ label: "Переходы", value: String(p.clicks), color: C.accent }];
 const saleLines = (p: AdPoint): Line[] => [
-  { label: "Продано", value: String(p.sales), color: C.accent },
   { label: "Заказы", value: String(p.orders), color: C.steel },
+  { label: "Продано", value: String(p.sales), color: C.accent },
 ];
 
 interface Props {

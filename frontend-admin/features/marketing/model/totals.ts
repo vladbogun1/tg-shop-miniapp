@@ -9,7 +9,10 @@ export function totalRow(rows: AdRow[]): AdRow {
   return { code: ALL, clicks: sum("clicks"), signedIn: sum("signedIn"), checkouts: sum("checkouts"), orders: sum("orders"), sales: sum("sales") };
 }
 
-/** Расход null, только если его не внесли ни по одной ссылке. */
+/**
+ * Расход null, только если его не внесли ни по одной ссылке. В карточке заказ без себестоимости прячет прибыль целиком,
+ * а здесь он один погасил бы итог всей рекламы: прибыль складывается из известных, сколько осталось за бортом — unknownCost.
+ */
 export function totalMoney(rows: AdMoney[]): AdMoney {
   const sum = (key: "revenueMinor" | "profitMinor" | "unknownCost" | "spendDays") => rows.reduce((n, r) => n + r[key], 0);
   const spent = rows.filter((r) => r.spendMinor !== null);
@@ -24,7 +27,7 @@ export function totalMoney(rows: AdMoney[]): AdMoney {
   };
 }
 
-/** Платные ссылки с переходами, но без внесённого расхода: из-за них общий итог выглядит лучше, чем есть. */
+/** Платные ссылки с переходами, но без внесённого расхода: из-за них общий расход меньше настоящего. */
 export function withoutSpend(links: AdLink[], rows: AdRow[], money: AdMoney[]): number {
   return links.filter(
     (l) =>

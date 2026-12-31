@@ -45,8 +45,8 @@ function Doubts({ s }: { s: AdSummary }) {
   if (s.missingSpend === 0 && unknown === 0) return null;
   return (
     <div className="mt-2 flex flex-col gap-1">
-      {s.missingSpend > 0 && <Warning text={`Платных ссылок без внесённого расхода: ${s.missingSpend}. Итог выглядит лучше, чем есть.`} />}
-      {unknown > 0 && <Warning text={`Заказов без себестоимости: ${unknown}. Без неё прибыль и итог не посчитать, на графике прибыли этих заказов нет.`} />}
+      {s.missingSpend > 0 && <Warning text={`Платных ссылок без внесённого расхода: ${s.missingSpend}. На самом деле потрачено больше.`} />}
+      {unknown > 0 && <Warning text={`Заказов без себестоимости: ${unknown}. Их прибыль сюда не вошла.`} />}
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function AdsSummary({ links, period }: { links: AdLink[]; period: AdPerio
         <Prices s={s} />
       </div>
       <div className={cn("grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4", s.money && "xl:grid-cols-8")}>
-        {s.money && <MoneyFigures m={s.money} />}
+        {s.money && <MoneyFigures m={{ ...s.money, unknownCost: 0 }} />}
         <FunnelFigures row={s.row} />
       </div>
       <Doubts s={s} />

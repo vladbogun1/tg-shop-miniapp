@@ -45,7 +45,7 @@ describe("общий график", () => {
     expect(bucketLabel("2026-12-29", "DAY")).toBe("29.12");
     expect(bucketLabel("2026-12-28", "WEEK")).toBe("с 28.12");
     expect(bucketLabel("2026-12-29T07", "HOUR")).toBe("07:00");
-    expect(axisMoney(80_000)).toBe("800 ₴");
-    expect(axisMoney(150_000)).toBe("1,5 тыс");
+    expect(axisMoney(80_000)).toBe("800\u00a0₴");
+    expect(axisMoney(150_000)).toBe("1,5\u00a0тыс");
   });
 });

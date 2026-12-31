@@ -25,6 +25,6 @@ export function bucketLabel(key: string, granularity: string): string {
 export function axisMoney(minor: number): string {
   const major = toMajor(minor);
   return Math.abs(major) >= 1000
-    ? `${formatNumber(major / 1000, "ru-RU", { maximumFractionDigits: 1 })} тыс`
-    : `${formatNumber(major, "ru-RU", { maximumFractionDigits: 0 })} ₴`;
+    ? `${formatNumber(major / 1000, "ru-RU", { maximumFractionDigits: 1 })}\u00a0тыс`
+    : `${formatNumber(major, "ru-RU", { maximumFractionDigits: 0 })}\u00a0₴`;
 }
