@@ -266,6 +266,7 @@ export const ru = {
     "Картой онлайн, Apple Pay, Google Pay или предоплата + наложенный платёж.",
   "product.promise.returns.title": "Возврат 14 дней",
   "product.promise.returns.text": "Не подошло — вернём деньги по закону о защите прав потребителей.",
+  "product.promise.returns.mat": "Не подошло — вернём деньги, если одноразовая упаковка не вскрыта.",
   "product.promise.warranty.title": "Гарантия",
   "product.promise.warranty.text": "Проверяем перед отправкой, гарантия по условиям магазина.",
   "gallery.photo": "{alt} — фото {n}",

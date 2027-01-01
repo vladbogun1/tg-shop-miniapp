@@ -1,10 +1,10 @@
-import { BadgeInfo, CreditCard, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { BadgeInfo, CreditCard, PackageOpen, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { availabilityOf, type Availability } from "@shop/core/availability";
 import { type Locale } from "@shop/core/i18n";
 import { priceDecimal } from "@shop/core/money";
-import { type CatalogSchema, categoryPath, MARKDOWN_COLLECTION_SLUG, type ProductCondition, specRows } from "@shop/core/catalog";
+import { type CatalogSchema, categoryPath, isMousepad, MARKDOWN_COLLECTION_SLUG, type ProductCondition, specRows } from "@shop/core/catalog";
 import { compareGroupOf } from "@shop/core/compare";
 import { imgproxyUrl } from "@shop/core/image";
 import { type StorefrontProduct } from "@shop/core/site";
@@ -236,7 +236,23 @@ function BrandAndCondition({
   );
 }
 
-function PromiseList({ locale, t }: { locale: Locale; t: T }) {
+/** Mouse pads only: an opened single-use bag means no "didn't suit me" return (returns.md). */
+function MatSealNotice({ locale, t }: { locale: Locale; t: T }) {
+  return (
+    <div className="mt-4 flex gap-3 rounded-[var(--r-card)] border border-[color-mix(in_srgb,var(--warn)_45%,transparent)] bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] p-3.5">
+      <PackageOpen className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warn)]" strokeWidth={2} />
+      <div className="min-w-0 text-[14px] leading-snug text-[var(--ink)]">
+        <p className="font-bold">{t("product.matSeal.title")}</p>
+        <p className="mt-0.5 font-medium">{t("product.matSeal.text")}</p>
+        <a href={localePath(locale, "/returns")} className="mt-1 inline-block py-1 font-semibold underline underline-offset-4 transition-colors hover:text-[var(--accent-hi)]">
+          {t("info.returns")}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function PromiseList({ locale, t, mousepad }: { locale: Locale; t: T; mousepad: boolean }) {
   return (
     <ul className="mt-6 grid gap-3 sm:grid-cols-2">
       {PROMISES.map(({ icon: Icon, title, text, href }) => (
@@ -250,7 +266,9 @@ function PromiseList({ locale, t }: { locale: Locale; t: T }) {
             ) : (
               <p className="text-[13px] font-display font-bold uppercase tracking-[.06em] text-[var(--ink)]">{t(title)}</p>
             )}
-            <p className="mt-0.5 text-[13px] font-medium leading-snug text-[var(--muted)]">{t(text)}</p>
+            <p className="mt-0.5 text-[13px] font-medium leading-snug text-[var(--muted)]">
+              {t(mousepad && text === "product.promise.returns.text" ? "product.promise.returns.mat" : text)}
+            </p>
           </div>
         </li>
       ))}
@@ -323,6 +341,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   const condition = productCondition(product);
   const markdown = condition !== "NEW";
+  const mousepad = isMousepad(schema, product.categoryId);
   const specs = specRows(schema, product.categoryId, product.specs, locale, yesNo(locale));
   const productLd = productLdOf({ product, locale, t, catPath, specs, images, markdown, avail, preStarts, reviewPage });
 
@@ -337,9 +356,10 @@ export default async function ProductPage({ params }: { params: Params }) {
         <div className="min-w-0">
           <BuyBox product={product} compareGroup={compareGroupOf(schema, product.categoryId)} preorder={preorder} />
           <BrandAndCondition product={product} condition={condition} locale={locale} t={t} />
+          {mousepad && <MatSealNotice locale={locale} t={t} />}
           <AskProductButton productId={product.id} productTitle={product.title} />
           <TrackProductView productId={product.id} />
-          <PromiseList locale={locale} t={t} />
+          <PromiseList locale={locale} t={t} mousepad={mousepad} />
         </div>
       </div>
 

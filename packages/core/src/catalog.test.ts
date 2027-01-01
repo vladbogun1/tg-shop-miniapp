@@ -5,6 +5,7 @@ import {
   filterProducts,
   filterToParams,
   formatSpec,
+  isMousepad,
   priceBounds,
   type CatalogFilter,
   type CatalogSchema,
@@ -133,6 +134,18 @@ describe("url", () => {
     const sp = new URLSearchParams("brand=a,b&cond=markdown,bad,used&price=10..&f.sensor=paw,hero&f.w=1..2&inStock=true&q=hi&f.empty=");
     expect(filterFromParams(sp)).toMatchSnapshot();
     expect(filterFromParams({ brand: ["a"], "f.x": "1,2", inStock: "1" })).toMatchSnapshot();
+  });
+});
+
+describe("isMousepad", () => {
+  const categories = [
+    { id: "r", slug: "kovriki", parentId: null },
+    { id: "g", slug: "steklyannyy-pad", parentId: "r" },
+    { id: "m", slug: "myshki", parentId: null },
+  ] as unknown as CatalogSchema["categories"];
+
+  it("the mouse pad category and everything under it, nothing else", () => {
+    expect(["r", "g", "m", "gone", null].map((id) => isMousepad({ categories }, id))).toEqual([true, true, false, false, false]);
   });
 });
 
