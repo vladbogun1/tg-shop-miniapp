@@ -9,16 +9,12 @@
  */
 import { CircleDollarSign, Gift, Package, Smartphone } from "lucide-react";
 import { money } from "@/lib/money";
-import { codMinor, needsTopUp } from "@shop/core/orders";
+import { codMinor } from "@shop/core/orders";
 import { useConfirm } from "@shop/ui/confirm";
 import { Button } from "@shop/ui/admin-button";
 import type { AdminOrderDetail } from "../../api";
+import { hasTopUp } from "../../model/money-due";
 import { useTopUpModeMutation } from "../../queries/details";
-
-/** Тот же набор условий, что у сервера (OrderMoney.topUpDueMinor): оплачен онлайн, стал дороже, ещё не отправлен. */
-export function hasTopUp(order: AdminOrderDetail): boolean {
-  return needsTopUp(order) && order.paid && !order.exchangeOfId && !!order.paymentDueAt;
-}
 
 function NoticeState({ order }: { order: AdminOrderDetail }) {
   if (order.topUpNotified) return <>Покупателю отправлено сообщение с кнопкой «Доплатити».</>;

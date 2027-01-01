@@ -93,8 +93,8 @@ export function PaymentTermsModal({ open, order, onClose, onChanged }: Props) {
             autoFocus
             {...form.register("custom")}
             placeholder="0"
-            hint={`От ${fmt(leastCustomMinor(order))} до ${fmt(restMinor(order))}`}
-            error={custom.trim() !== "" && !plan ? "Сумма не подходит" : undefined}
+            hint={rangeHint(leastCustomMinor(order), restMinor(order), fmt)}
+            error={custom.trim() !== "" && !plan ? `Сумма не подходит. ${rangeHint(leastCustomMinor(order), restMinor(order), fmt)}` : undefined}
           />
         )}
         {mode !== "REST_ON_DELIVERY" && mayBeOptional(order) && (
@@ -111,6 +111,11 @@ export function PaymentTermsModal({ open, order, onClose, onChanged }: Props) {
       </div>
     </Modal>
   );
+}
+
+/** Нижняя граница видна, только когда она есть: после предоплаты можно просить любую сумму. */
+function rangeHint(least: number, most: number, fmt: (minor: number) => string): string {
+  return least > 1 ? `От ${fmt(least)} до ${fmt(most)}` : `До ${fmt(most)}`;
 }
 
 function submitLabel(plan: TermsPlan | null): string {

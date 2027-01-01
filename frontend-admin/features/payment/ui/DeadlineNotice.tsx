@@ -42,11 +42,11 @@ export function DeadlineNotice({ order, now }: { order: PaymentOrder; now: numbe
           {tone === "postponed" ? "Отложен до" : "Оплатить до"} {formatDateTime(due)}
         </b>
         {overdue ? (
-          // Only NEW orders are auto-cancelled (OrderService.expireUnpaid); an approved one stays.
-          order.status === "NEW" ? (
+          // Only unpaid NEW orders are auto-cancelled; an approved one, or one with a prepayment, stays.
+          order.status === "NEW" && !order.paid ? (
             <> · просрочено — заказ отменится автоматически</>
           ) : (
-            <> · срок прошёл, но заказ одобрен: покупатель всё ещё может оплатить. Не будет платить — отклоните заказ</>
+            <> · срок прошёл, но заказ сам не отменится: покупатель всё ещё может оплатить. Не будет платить — отклоните заказ</>
           )
         ) : (
           left && <> · осталось {left}</>

@@ -11,6 +11,7 @@ import { readableAuditDetails } from "@/features/staff";
 const ACTION_LABEL: Record<string, string> = {
   ORDER_STATUS: "Статус",
   ORDER_PAID: "Оплата",
+  ORDER_PAYMENT_TERMS: "Изменена оплата",
   ORDER_GIFT: "Подарок",
   ORDER_ITEM_ADD: "Позиция добавлена",
   ORDER_ITEM_QTY: "Количество",

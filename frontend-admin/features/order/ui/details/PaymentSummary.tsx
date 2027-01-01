@@ -9,10 +9,9 @@ import { Badge } from "@/components/ui/Badge";
 import { OrderSellerRow } from "@/features/seller";
 import type { AdminOrderDetail } from "../../api";
 import { canChangeTerms } from "../../model/payment-terms";
-import { codMinor } from "../../model/status";
+import { moneyDue } from "../../model/money-due";
 import { PaymentTermsModal } from "../modals/PaymentTermsModal";
 import { Row, Section, SectionAction } from "./section";
-import { hasTopUp } from "./TopUpBlock";
 
 export function PaymentSummary({ order, onChanged }: { order: AdminOrderDetail; onChanged: () => void }) {
   const [termsOpen, setTermsOpen] = useState(false);
@@ -50,10 +49,9 @@ export function PaymentSummary({ order, onChanged }: { order: AdminOrderDetail; 
   );
 }
 
-/** «Получено · Ждём онлайн · Наложка · Возвращено». Обязательную доплату онлайн на почте не берут — в «Наложке» её нет. */
+/** «Получено · Ждём онлайн · Наложка · Возвращено». */
 function MoneyRow({ order }: { order: AdminOrderDetail }) {
-  const onlineDue = hasTopUp(order) && !order.balanceOnDelivery ? order.amountDueMinor : 0;
-  const cod = codMinor(order) - onlineDue;
+  const { onlineMinor: onlineDue, onDeliveryMinor: cod } = moneyDue(order);
   const refunded = order.refundedMinor ?? 0;
   const atPickup = order.deliveryMethod === "PICKUP" && !!order.paymentOnDelivery;
   return (

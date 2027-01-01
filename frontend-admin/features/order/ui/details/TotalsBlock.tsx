@@ -5,13 +5,12 @@ import { CASE_TIER_LABEL } from "@/features/gift";
 import { money } from "@/lib/money";
 import { payableMinor } from "@shop/core/orders";
 import type { AdminOrderDetail } from "../../api";
-import { codMinor } from "../../model/status";
+import { moneyDue } from "../../model/money-due";
 
 /** `was` — сумма при оформлении, если состав её изменил. */
 export function TotalsBlock({ order, was }: { order: AdminOrderDetail; was: number | null }) {
   const gift = order.gift ?? null;
   const giftDiscount = order.giftDiscountMinor ?? 0;
-  const cod = codMinor(order);
   return (
     <div className="tabular mt-4 space-y-1 border-t border-[var(--line)] pt-3 text-[13px]">
       {was != null && (
@@ -55,10 +54,26 @@ export function TotalsBlock({ order, was }: { order: AdminOrderDetail; was: numb
           </div>
         </>
       )}
+      <MoneyLeft order={order} />
+    </div>
+  );
+}
+
+/** Сколько уже получено и что осталось собрать: онлайн и на почте. */
+function MoneyLeft({ order }: { order: AdminOrderDetail }) {
+  const { onlineMinor: onlineDue, onDeliveryMinor: cod } = moneyDue(order);
+  return (
+    <>
       {order.receivedMinor > 0 && (
         <div className="flex justify-between text-[var(--text-muted)]">
           <span>Получено</span>
           <span>{money(order.receivedMinor, order.currency)}</span>
+        </div>
+      )}
+      {onlineDue > 0 && (
+        <div className="flex justify-between text-[var(--text-muted)]">
+          <span>Ждём онлайн</span>
+          <span>{money(onlineDue, order.currency)}</span>
         </div>
       )}
       {order.deliveryMethod === "NOVA_POSHTA" && cod > 0 && (
@@ -67,6 +82,6 @@ export function TotalsBlock({ order, was }: { order: AdminOrderDetail; was: numb
           <span>{money(cod, order.currency)}</span>
         </div>
       )}
-    </div>
+    </>
   );
 }
