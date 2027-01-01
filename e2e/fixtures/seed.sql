@@ -256,6 +256,8 @@ INSERT INTO order_items (order_id, product_id, title_snapshot, price_minor_snaps
 INSERT INTO order_messages (order_id, sender_type, sender_id, sender_name, type, text, created_at, delivered_at, read_at) VALUES
   (UUID_TO_BIN('e2e00003-0000-4000-8000-000000000003'), 'CUSTOMER', 900000003, 'Марія Чатова', 'TEXT',
    'Добрий день! Коли відправите?', NOW() - INTERVAL 25 MINUTE, NOW() - INTERVAL 25 MINUTE, NULL);
+-- Chats older than the admin are not news for them: the bootstrap admin is older than the message above.
+UPDATE admin_users SET created_at = NOW() - INTERVAL 1 YEAR;
 
 -- ============================================================================
 --  Specs 23+ (sections that had no spec): their own rows, so the rows above stay as they were.

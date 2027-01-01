@@ -1,7 +1,6 @@
 "use client";
 
 /** Чат заказа: страница сообщений, отправка, картинка, «прочитано», сокет. */
-import { nowMs } from "@shop/core/time";
 import { useApiMutation } from "@shop/ui/mutation";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -9,7 +8,7 @@ import { closeChatNotifications } from "@/features/notification";
 import { subscribeOrderChat } from "@/shell/realtime";
 import { orderApi, type OrderMessage } from "../api";
 import { orderKeys } from "../keys";
-import { appendMessage, markCustomerRead } from "../model/chat";
+import { appendMessage, unreadFromCustomer } from "../model/chat";
 
 /** Последняя страница чата; та же запись кэша, что у бейджа непрочитанных на вкладке «Чат». */
 export function useOrderMessagesQuery(orderId: string | null) {
@@ -20,8 +19,19 @@ export function useOrderMessagesQuery(orderId: string | null) {
   });
 }
 
+/** Сколько сообщений покупателя не прочитал текущий админ — бейдж вкладки «Чат». */
+export function useUnreadInChat(orderId: string | null): number {
+  const messagesQ = useOrderMessagesQuery(orderId);
+  const readQ = useQuery({
+    queryKey: orderKeys.chatRead(orderId),
+    queryFn: () => orderApi.readMark(orderId as string),
+    enabled: !!orderId,
+  });
+  return unreadFromCustomer(messagesQ.data, readQ.data?.lastReadMessageId);
+}
+
 /**
- * Сбой «прочитано» молча игнорируем. Что при этом происходит: на сервере отметки нет, кэш сообщений и
+ * Сбой «прочитано» молча игнорируем. Что при этом происходит: на сервере отметки нет, отметка и
  * доска/«Внимание» не обновляются (бейдж остаётся), закрывать уведомления не нужно; повторится при
  * следующем открытии чата или новом сообщении покупателя. Риск: бейдж «непрочитано» может задержаться;
  * тем же catch глотается и ошибка самого обновления кэша ниже. Поведение намеренно прежнее.
@@ -31,7 +41,7 @@ function ignoreMarkReadFailure(): void {
 }
 
 /**
- * Пометить чат прочитанным: покупатель видит ✓✓, с доски и из «Внимание» уходит бейдж.
+ * Пометить чат прочитанным у себя (у других админов он остаётся непрочитанным): покупатель видит ✓✓, с доски и из «Внимание» уходит бейдж.
  * Не `useApiMutation`: вызовы идут и при открытии, и на каждое новое сообщение покупателя — защита от
  * двойного нажатия молча отбросила бы второй, а кэш уже считал бы сообщение прочитанным. Ошибка тихая.
  */
@@ -39,7 +49,7 @@ export function markOrderRead(qc: QueryClient, orderId: string): void {
   orderApi
     .markRead(orderId)
     .then(() => {
-      qc.setQueryData<OrderMessage[]>(orderKeys.messages(orderId), (prev) => markCustomerRead(prev, new Date(nowMs()).toISOString()));
+      void qc.invalidateQueries({ queryKey: orderKeys.chatRead(orderId) });
       void qc.invalidateQueries({ queryKey: orderKeys.board() });
       // «Внимание» (and its badge on the menu / bell) lists unread chats.
       void qc.invalidateQueries({ queryKey: orderKeys.inbox() });

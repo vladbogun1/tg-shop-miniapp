@@ -7,19 +7,6 @@ export function appendMessage(prev: OrderMessage[] = [], msg: OrderMessage): Ord
   return prev.some((p) => p.id === msg.id) ? prev : [...prev, msg];
 }
 
-/** Сообщения покупателя помечены прочитанными (без копии списка, если нечего менять). */
-export function markCustomerRead(prev: OrderMessage[] = [], nowIso: string): OrderMessage[] {
-  let changed = false;
-  const next = prev.map((m) => {
-    if (m.senderType === "CUSTOMER" && !m.readAt) {
-      changed = true;
-      return { ...m, readAt: nowIso };
-    }
-    return m;
-  });
-  return changed ? next : prev;
-}
-
 /** Старые страницы перед последней: без дублей с последней страницей. */
 export function mergeOlder(latest: OrderMessage[], older: OrderMessage[]): OrderMessage[] {
   if (older.length === 0) return latest;
@@ -27,8 +14,14 @@ export function mergeOlder(latest: OrderMessage[], older: OrderMessage[]): Order
   return [...older.filter((m) => !seen.has(m.id)), ...latest];
 }
 
-export function unreadFromCustomer(messages: OrderMessage[] | undefined): number {
-  return (messages ?? []).filter((m) => m.senderType === "CUSTOMER" && !m.readAt).length;
+/**
+ * Сколько сообщений покупателя не прочитал текущий админ. У каждого админа своя отметка `lastReadId`; ответ любого
+ * админа гасит всё, что было до него (то же правило на сервере — `ChatUnread`). Отметка ещё не загружена — 0.
+ */
+export function unreadFromCustomer(messages: OrderMessage[] | undefined, lastReadId: number | undefined): number {
+  if (!messages || lastReadId === undefined) return 0;
+  const seen = messages.reduce((id, m) => (m.senderType === "ADMIN" ? Math.max(id, m.id) : id), lastReadId);
+  return messages.filter((m) => m.senderType === "CUSTOMER" && m.id > seen).length;
 }
 
 // ---- drafts -----------------------------------------------------------------

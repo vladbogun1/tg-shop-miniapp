@@ -2,7 +2,6 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
-import com.maxsolch.shop.order.domain.SenderType;
 import com.maxsolch.shop.audit.app.AdminAuditService;
 import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -197,11 +196,6 @@ public class AdminOrders {
         Order order = queries.load(id);
         long adminId = actor.userId();
         return messageService.postAdminMessage(order.getId(), adminId, audit.currentAdminName(), req);
-    }
-
-    /** The customer's messages of the order are read. */
-    public void markCustomerMessagesRead(String id) {
-        messageService.markRead(queries.load(id).getId(), SenderType.CUSTOMER);
     }
 
     private static OrderMoneyMovement.Channel channelOrOther(String name) {

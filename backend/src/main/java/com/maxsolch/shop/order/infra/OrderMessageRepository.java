@@ -68,10 +68,6 @@ public interface OrderMessageRepository extends JpaRepository<OrderMessage, Long
     @Query("update OrderMessage m set m.readAt = :now where m.senderType = :senderType and m.readAt is null")
     int markAllRead(@Param("senderType") SenderType senderType, @Param("now") Instant now);
 
-    /** Total unread messages of a sender type across ALL orders (admin bell). */
-    @Query("select count(m) from OrderMessage m where m.senderType = :senderType and m.readAt is null")
-    long countUnreadBySenderType(@Param("senderType") SenderType senderType);
-
     /** Total unread messages of a sender type across one user's orders (customer bell). */
     @Query("select count(m) from OrderMessage m where m.senderType = :senderType "
             + "and m.readAt is null and m.order.userId = :userId")

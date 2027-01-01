@@ -29,7 +29,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -81,18 +80,6 @@ public class AdminOrderController {
 
     private OrderWindow window(String range, String from, String to) {
         return queries.window(range, from, to);
-    }
-
-    @GetMapping("/unread-count")
-    @Operation(summary = "Total unread customer messages across all orders (admin bell)")
-    public Map<String, Long> unreadCount() {
-        return Map.of("count", messageService.totalUnreadForAdmin());
-    }
-
-    @PostMapping("/read-all")
-    @Operation(summary = "Mark ALL unread customer messages read")
-    public Map<String, Integer> readAll() {
-        return Map.of("marked", messageService.markAllReadForAdmin());
     }
 
     @GetMapping("/board")
@@ -297,13 +284,6 @@ public class AdminOrderController {
     @Operation(summary = "Send a chat message (admin) — pings the customer")
     public MessageDto sendMessage(@PathVariable String id, @RequestBody SendMessageRequest req) {
         return orders.sendMessage(id, req);
-    }
-
-    @PostMapping("/{id}/messages/read")
-    @Operation(summary = "Mark customer messages as read")
-    public ResponseEntity<Void> markRead(@PathVariable String id) {
-        orders.markCustomerMessagesRead(id);
-        return ResponseEntity.noContent().build();
     }
 
     private Order load(String id) {
