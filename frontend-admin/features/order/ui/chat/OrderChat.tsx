@@ -13,12 +13,13 @@
  *  - Draft kept per order across tab switches; ⚡ reply templates in the customer's language.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Paperclip, Send, Zap } from "lucide-react";
+import { ArrowDown, LoaderCircle, Paperclip, Send, Zap } from "lucide-react";
 import { CHAT_PAGE, type OrderMessage } from "../../api";
 import { useCoarsePointer } from "@/lib/use-media";
 import { toast } from "@shop/ui/toast";
 import { Button } from "@shop/ui/admin-button";
 import { Lightbox } from "@shop/ui/overlay";
+import { useStickToBottom } from "@shop/ui/use-stick-to-bottom";
 import { ChatDaySection, useChatDays } from "@/components/ui/ChatDays";
 import { loadDraft, mergeOlder, saveDraft } from "../../model/chat";
 import {
@@ -29,6 +30,7 @@ import {
   useSendPhotoMutation,
 } from "../../queries/chat";
 import { Bubble, ReplyTo } from "@/components/ui/Bubble";
+import { CHAT_TOOL, ChatField, focusEnd } from "@/components/ui/ChatField";
 import { useRenderedTemplatesQuery } from "../../queries/templates";
 import { QuickTemplates } from "./QuickTemplates";
 import { TemplatePicker } from "./ReplyTemplates";
@@ -76,6 +78,10 @@ export function OrderChat({ orderId }: { orderId: string }) {
   const canLoadOlder = !olderExhausted && latest.length >= CHAT_PAGE;
 
   useOrderChatRealtime(orderId);
+
+  // The box shrinks while the reply field grows: at the bottom it stays at the bottom.
+  // Re-attached once the first page is in, so photos and cards that load later do not push the end away.
+  useStickToBottom(scrollRef, `${orderId}:${messages.length > 0}`);
 
   // Stick to the bottom when a new message arrives at the END (not when older ones are prepended).
   const lastId = messages.length ? messages[messages.length - 1].id : null;
@@ -161,11 +167,11 @@ export function OrderChat({ orderId }: { orderId: string }) {
 
   function insertTemplate(t: string) {
     setText(text.trim() ? `${text.replace(/\s+$/, "")}\n${t}` : t);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => focusEnd(inputRef.current));
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
+    <div className="relative flex h-full min-h-0 w-full flex-col">
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scrollRef} onScroll={onScroll} className="thin-scroll flex flex-1 flex-col gap-2 overflow-y-auto p-1">
           {canLoadOlder && (
@@ -203,53 +209,45 @@ export function OrderChat({ orderId }: { orderId: string }) {
 
       <QuickTemplates templates={templates} onPick={insertTemplate} onAll={() => setTemplatesOpen(true)} />
 
-      <ReplyTo m={replyTo} onCancel={() => setReplyTo(null)} />
-      <div className="mt-1 flex items-end gap-2">
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="nb-press grid h-11 w-11 shrink-0 place-items-center rounded-[var(--r-md)] border border-[var(--border-2)] bg-[var(--surface-2)] text-[var(--text-muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] disabled:opacity-50"
-          aria-label="Прикрепить"
-        >
-          <Paperclip className="h-5 w-5" />
-        </button>
-        <button
-          onClick={() => setTemplatesOpen(true)}
-          className="nb-press grid h-11 w-11 shrink-0 place-items-center rounded-[var(--r-md)] border border-[var(--border-2)] bg-[var(--surface-2)] text-[var(--text-muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)]"
-          aria-label="Шаблоны ответов"
-          title="Шаблоны ответов"
-        >
-          <Zap className="h-5 w-5" />
-        </button>
-        <textarea
-          ref={inputRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={onPaste}
-          onKeyDown={(e) => {
-            // Desktop: Enter sends, Shift+Enter is a new line. Phone: Enter is always a new line —
-            // a multi-line answer could not be typed there — and the button sends.
-            if (e.key === "Enter" && !e.shiftKey && !coarse && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          rows={coarse ? 2 : 1}
-          // The hint lives in the tooltip: in the narrow two-column card the placeholder was cut mid-word.
-          placeholder="Сообщение клиенту…"
-          title={coarse ? undefined : "Enter — отправить, Shift+Enter — новая строка, можно вставить фото"}
-          className="thin-scroll max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] px-3.5 py-[11px] text-[14px] leading-5 text-[var(--text)] outline-none transition-[border-color,box-shadow] pointer-fine:placeholder:truncate placeholder:text-[13px] placeholder:text-[var(--text-faint)] hover:border-[var(--border-2)] focus:border-[var(--accent)] focus:shadow-[var(--ring-accent)]"
-        />
-        <Button
-          variant="accent"
-          onClick={send}
-          loading={sending}
-          aria-label="Отправить"
-          className="!h-11 !w-11 shrink-0 !rounded-[var(--r-md)] !p-0"
-          icon={<Send className="h-5 w-5" />}
-        />
-      </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+      <ChatField
+        inputRef={inputRef}
+        value={text}
+        reply={<ReplyTo m={replyTo} onCancel={() => setReplyTo(null)} />}
+        onChange={(e) => setText(e.target.value)}
+        onPaste={onPaste}
+        onKeyDown={(e) => {
+          // Desktop: Enter sends, Shift+Enter is a new line. Phone: Enter is always a new line —
+          // a multi-line answer could not be typed there — and the button sends.
+          if (e.key === "Enter" && !e.shiftKey && !coarse && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        placeholder="Сообщение клиенту…"
+        title={coarse ? undefined : "Enter — отправить, Shift+Enter — новая строка, можно вставить фото"}
+        tools={
+          <>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className={CHAT_TOOL} aria-label="Прикрепить" title="Прикрепить фото">
+              {uploading ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
+            </button>
+            <button type="button" onClick={() => setTemplatesOpen(true)} className={CHAT_TOOL} aria-label="Шаблоны ответов" title="Шаблоны ответов">
+              <Zap className="h-5 w-5" />
+            </button>
+          </>
+        }
+        send={
+          <Button
+            variant="accent"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={send}
+            loading={sending}
+            aria-label="Отправить"
+            className="!h-10 !w-11 shrink-0 !rounded-[var(--r-sm)] !p-0 pointer-coarse:!h-11"
+            icon={<Send className="h-5 w-5" />}
+          />
+        }
+      />
 
       <TemplatePicker open={templatesOpen} templates={templates} onClose={() => setTemplatesOpen(false)} onPick={insertTemplate} />
     </div>

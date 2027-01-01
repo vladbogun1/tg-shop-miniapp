@@ -6628,6 +6628,18 @@
         },
         "type" : "object"
       },
+      "ChatReadDto" : {
+        "properties" : {
+          "lastReadMessageId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "lastReadMessageId"
+        ],
+        "type" : "object"
+      },
       "Check" : {
         "properties" : {
           "problems" : {
@@ -29265,7 +29277,7 @@
     },
     "/api/admin/orders/read-all" : {
       "post" : {
-        "operationId" : "AdminOrderController_readAll",
+        "operationId" : "AdminOrderChatReadsController_readAll",
         "responses" : {
           "200" : {
             "content" : {
@@ -29287,9 +29299,9 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Mark ALL unread customer messages read",
+        "summary" : "Mark ALL customer messages read for the acting admin",
         "tags" : [
-          "Admin Orders"
+          "Admin Order Chat Reads"
         ]
       }
     },
@@ -29331,7 +29343,7 @@
     },
     "/api/admin/orders/unread-count" : {
       "get" : {
-        "operationId" : "AdminOrderController_unreadCount",
+        "operationId" : "AdminOrderChatReadsController_unreadCount",
         "responses" : {
           "200" : {
             "content" : {
@@ -29353,9 +29365,9 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Total unread customer messages across all orders (admin bell)",
+        "summary" : "Customer messages unread for the acting admin across all orders",
         "tags" : [
-          "Admin Orders"
+          "Admin Order Chat Reads"
         ]
       }
     },
@@ -30415,8 +30427,42 @@
       }
     },
     "/api/admin/orders/{id}/messages/read" : {
+      "get" : {
+        "operationId" : "AdminOrderChatReadsController_readMark",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatReadDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "How far the acting admin has read the chat",
+        "tags" : [
+          "Admin Order Chat Reads"
+        ]
+      },
       "post" : {
-        "operationId" : "AdminOrderController_markRead",
+        "operationId" : "AdminOrderChatReadsController_markRead",
         "parameters" : [
           {
             "in" : "path",
@@ -30437,9 +30483,9 @@
             "bearer-jwt" : [ ]
           }
         ],
-        "summary" : "Mark customer messages as read",
+        "summary" : "Mark customer messages as read by the acting admin (the customer sees them as seen)",
         "tags" : [
-          "Admin Orders"
+          "Admin Order Chat Reads"
         ]
       }
     },
@@ -40458,6 +40504,10 @@
     {
       "description" : "Spend, revenue and profit per ad link (finance only)",
       "name" : "Admin ads money"
+    },
+    {
+      "description" : "What the acting admin has read in the order chats",
+      "name" : "Admin Order Chat Reads"
     },
     {
       "description" : "Taking a gift case back from an open order",

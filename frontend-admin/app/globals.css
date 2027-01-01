@@ -106,6 +106,8 @@
   :root { --bottom-nav: 0px; }
 }
 html.kb-open { --bottom-nav: 0px; }
+/* Small phone with the keyboard up: the chat drops its extras so that the text and «Отправить» stay above it. */
+@media (max-height: 700px) { html.kb-open .kb-extra { display: none; } }
 
 /* Exo 2 (display): page titles, KPI numbers, nav, buttons, badges, tabs. `--font-display` is
    set by next/font on <html>; Inter (`--font-body`) carries tables, fields and running text. */

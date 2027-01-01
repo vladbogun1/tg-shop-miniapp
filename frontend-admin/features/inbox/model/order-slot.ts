@@ -16,6 +16,6 @@ export interface OrderDrawerProps {
 export interface InboxOrderSlot {
   OrderDrawer: ComponentType<OrderDrawerProps>;
   markAllRead: () => Promise<{ marked: number } | undefined>;
-  /** Ключ доски заказов — устаревает после «Прочитать всё». */
-  boardKey: readonly unknown[];
+  /** Ключи кэша, которые устаревают после «Прочитать всё»: доска и личные отметки чатов. */
+  staleAfterRead: (readonly unknown[])[];
 }

@@ -166,12 +166,6 @@ public class MessageService {
         return messageRepository.countUnreadForUser(userId, SenderType.ADMIN);
     }
 
-    /** Total unread CUSTOMER messages across all orders (admin bell). */
-    @Transactional(readOnly = true)
-    public long totalUnreadForAdmin() {
-        return messageRepository.countUnreadBySenderType(SenderType.CUSTOMER);
-    }
-
     // ----- conversations inbox (notifications modal) -----
 
     /** A customer's orders with unread ADMIN messages, newest first (customer inbox). */
@@ -207,12 +201,6 @@ public class MessageService {
                 last == null ? null : last.getSenderType().name(),
                 last == null ? o.getCreatedAt() : last.getCreatedAt(),
                 unread);
-    }
-
-    /** Mark ALL unread customer messages read (admin "read all"). Returns count marked. */
-    @Transactional
-    public int markAllReadForAdmin() {
-        return messageRepository.markAllRead(SenderType.CUSTOMER, clock.instant());
     }
 
     /** Strip HTML tags + collapse whitespace for short text previews (SYSTEM cards carry HTML). */

@@ -27,7 +27,7 @@ export function QuickTemplates({
   if (list.length === 0) return null;
   const locale = list[0].locale;
   return (
-    <div className="mt-2 flex items-center gap-1.5">
+    <div className="kb-extra mt-2 flex items-center gap-1.5">
       <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {list.slice(0, SHOWN).map((t) => (
           <button

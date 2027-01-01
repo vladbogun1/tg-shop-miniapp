@@ -38,7 +38,14 @@ function useKeyboardWatcher() {
         // iOS keeps the layout viewport and shrinks only the visual one; Android (resizes-content)
         // shrinks both — then the focus check alone tells us.
         const shrunk = vv.height < window.innerHeight * 0.8 || window.innerHeight < screen.height * 0.6;
-        root.classList.toggle("kb-open", typing && shrunk);
+        const open = typing && shrunk;
+        root.classList.toggle("kb-open", open);
+        // iOS: how much of the page bottom the keyboard covers, and the height left above it — the chat
+        // field lifts itself by that much. 0 where the page itself shrinks, and while pinch-zoomed.
+        const covered = open && vv.scale < 1.05 ? Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height)) : 0;
+        root.style.setProperty("--kb-inset", `${covered}px`);
+        if (open) root.style.setProperty("--vv-h", `${Math.round(vv.height)}px`);
+        else root.style.removeProperty("--vv-h");
       });
     };
     const onFocusIn = (e: FocusEvent) => {
@@ -57,14 +64,18 @@ function useKeyboardWatcher() {
     };
     const onFocusOut = () => window.setTimeout(update, 50);
     vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     return () => {
       cancelAnimationFrame(raf);
       vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       root.classList.remove("kb-open");
+      root.style.removeProperty("--kb-inset");
+      root.style.removeProperty("--vv-h");
     };
   }, []);
 }
