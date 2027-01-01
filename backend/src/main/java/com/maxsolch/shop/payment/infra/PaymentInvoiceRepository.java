@@ -48,6 +48,10 @@ public interface PaymentInvoiceRepository extends JpaRepository<PaymentInvoice, 
             + "or i.status = 'failure' and i.expiresAt > :now or i.refundPendingUntil > :now)")
     boolean existsUnfinished(@Param("seller") byte[] seller, @Param("now") Instant now);
 
+    /** Pages that may still take money: open ones and, until they expire, the ones with a declined card. */
+    @Query("select i from PaymentInvoice i where i.status in ('created', 'failure') and i.expiresAt > :expiresAfter")
+    List<PaymentInvoice> findPayable(@Param("expiresAfter") Instant expiresAfter);
+
     /**
      * Paid invoices whose receipts may still be on their way: paid since {@code since}, or refunded
      * (a return check follows) and touched since then.

@@ -58,9 +58,15 @@ export function buildStatusPayload(a: {
   };
 }
 
-/** What happens to the money of a rejected SHIPPED order: the prepayment stays as the delivery fee. */
-export function heldMoneyKind(received: number, prepay: number | undefined): "held" | "over" | "unknown" {
-  if (prepay != null && prepay > 0 && received <= prepay) return "held";
-  if (prepay != null && received > prepay) return "over";
-  return "unknown";
+/** At most this much of a refused parcel's money stays with the shop: the delivery both ways (RefusalFee.java). */
+const REFUSAL_FEE_MINOR = 10_000;
+
+/**
+ * What stays with the shop when a SHIPPED order is rejected, and what is left to give back. Null — the order has no
+ * prepayment now: whether it started with one, only the server's money journal knows.
+ */
+export function heldMoney(received: number, prepay: number | undefined): { keptMinor: number; backMinor: number } | null {
+  if (!prepay || prepay <= 0) return null;
+  const keptMinor = Math.min(received, REFUSAL_FEE_MINOR);
+  return { keptMinor, backMinor: received - keptMinor };
 }

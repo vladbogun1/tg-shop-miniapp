@@ -42,11 +42,11 @@ public final class PaymentPostponement {
                 && !order.isPaid() && order.getReceivedMinor() <= 0 && OrderMoney.onlinePaymentMissing(order);
     }
 
-    /** Hours the customer had to pay: {@code usual}, or from the order to the postponed deadline. */
+    /** Hours the customer had to pay: {@code usual}, or more when an admin moved the deadline. */
     public static int hoursToPay(Order order, int usual) {
-        if (order.getPaymentPostponedAt() == null || order.getCreatedAt() == null || order.getPaymentDueAt() == null) {
+        if (order.getCreatedAt() == null || order.getPaymentDueAt() == null) {
             return usual;
         }
-        return (int) Math.max(1, Duration.between(order.getCreatedAt(), order.getPaymentDueAt()).toHours());
+        return (int) Math.max(usual, Duration.between(order.getCreatedAt(), order.getPaymentDueAt()).toHours());
     }
 }

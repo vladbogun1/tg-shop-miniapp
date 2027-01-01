@@ -133,7 +133,8 @@ class ShipmentStore {
         // Found in another cabinet after an unanswered save: this order's branch is not one of its sender's.
         boolean sameCabinet = p.cabinet() == null || p.cabinet().id().equals(r.accountId());
         s.setSenderWarehouseRef(p.from() == null || !sameCabinet ? null : p.from().ref());
-        s.setCollectCod(p.collectCod());
+        // Nothing to collect is not «do not collect»: money added to the order later goes onto the waybill.
+        s.setCollectCod(p.collectCod() || p.codMinor() == 0);
         s.setCargoType(p.parcel().cargoType());
         s.setEstimateMinor(estimate);
         s.setTtn(r.number());

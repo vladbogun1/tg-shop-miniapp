@@ -14,6 +14,7 @@ import com.maxsolch.shop.payment.infra.PaymentProperties;
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.app.OrderLookup;
+import com.maxsolch.shop.order.app.ParcelGuard;
 import com.maxsolch.shop.platform.jobs.DbLocks;
 import com.maxsolch.shop.journal.app.ActivityLog;
 import lombok.extern.slf4j.Slf4j;
@@ -66,11 +67,14 @@ public class OnlinePaymentService {
     private static final java.time.Duration START_LOCK_WAIT = java.time.Duration.ofSeconds(30);
     private final DbLocks locks;
     private final CashierInvoices issued;
+    private final ParcelGuard parcels;
 
     public OnlinePaymentService(Cashiers cashiers, PaymentInvoiceRepository invoices, OrderLookup orders,
                                 PaymentProperties props,
                                 PaymentStatusApplier applier,
-                                ActivityLog activity, Clock clock, DbLocks locks, CashierInvoices issued) {
+                                ActivityLog activity, Clock clock, DbLocks locks, CashierInvoices issued,
+                                ParcelGuard parcels) {
+        this.parcels = parcels;
         this.issued = issued;
         this.locks = locks;
         this.cashiers = cashiers;
@@ -195,7 +199,8 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
         }
         long amount = OrderMoney.amountDueMinor(order);
-        if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.DELIVERED || amount <= 0) {
+        if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.DELIVERED
+                || amount <= 0 || parcels.collectsTheRest(order)) {
             throw new DomainException.Conflict(PaymentError.NOT_PAYABLE);
         }
         // The deadline binds a NEW order only (it is auto-cancelled after it). Once an admin approved the

@@ -18,6 +18,12 @@ public interface OrderPaymentOptions {
     Optional<Option> firstActive(String deliveryKey);
 
     /**
+     * The option paid online with exactly this prepayment (0 = the whole total), also a switched-off one: an admin
+     * may put an order on it.
+     */
+    Optional<Option> findOnline(long prepaymentMinor);
+
+    /**
      * «Готівкою при отриманні» at a pickup: an {@link #KIND_ON_DELIVERY} option offered for PICKUP and nothing else.
      * Its own on/off switch is the option itself. Any other «при отриманні» option (no list or a mixed one) is Nova
      * Poshta's cash on delivery, under {@link CheckoutSettings#ON_DELIVERY_ENABLED}, and never fits a pickup.

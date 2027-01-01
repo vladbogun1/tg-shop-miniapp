@@ -167,8 +167,9 @@ public class OrderNotificationListener {
         withOrder(event.orderId(), order -> {
             refreshDispatch(order);
             if (event.kind() == OrderEvents.EditKind.TRACKING
-                    || event.kind() == OrderEvents.EditKind.DETAILS) {
-                // The channel card prints the ТТН and the address — re-post it with the fix.
+                    || event.kind() == OrderEvents.EditKind.DETAILS
+                    || event.kind() == OrderEvents.EditKind.PAYMENT) {
+                // The channel card prints the ТТН, the address and the payment — re-post it with the fix.
                 seller.onStatusChanged(order);
             }
             tellCustomer(order, event);

@@ -29,18 +29,19 @@ final class OrderNotes {
     /** Money arrived online. */
     static String paid(Messages messages, Locale locale, Order order, long amountMinor) {
         String cur = " " + nz(order.getCurrency());
-        // A guest has only the letter to learn from what is left to pay after a prepayment.
-        long rest = order.isGuest() && OrderMoney.amountDueMinor(order) == 0 ? OrderMoney.codMinor(order) : 0;
-        // A top-up of an order that had been paid before: nothing left to check, it is paid in full.
-        boolean topUp = rest == 0 && order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
+        // Not the first money of the order: there is nothing left to check and confirm.
+        boolean again = order.getReceivedMinor() > amountMinor && OrderMoney.amountDueMinor(order) == 0;
+        // A guest has only the letter to learn from what is left to pay after a prepayment; an extra part payment
+        // must not read as «paid in full» either.
+        long rest = (order.isGuest() || again) && OrderMoney.amountDueMinor(order) == 0 ? OrderMoney.codMinor(order) : 0;
         return messages.get(locale, "bot.paid.title") + "\n"
                 + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
-                + messages.get(locale, paidKey(order, topUp), money(amountMinor) + cur)
+                + messages.get(locale, paidKey(order, again, rest), money(amountMinor) + cur)
                 + (rest > 0 ? "\n" + messages.get(locale, "bot.paid.rest", money(rest) + cur) : "");
     }
 
     /** A guest's letter may come after «the order is confirmed»: it does not promise to check and confirm. */
-    private static String paidKey(Order order, boolean topUp) {
-        return topUp ? "bot.paid.topUp" : order.isGuest() ? "mail.guest.paid" : "bot.paid.body";
+    private static String paidKey(Order order, boolean again, long rest) {
+        return again && rest == 0 ? "bot.paid.topUp" : order.isGuest() || again ? "mail.guest.paid" : "bot.paid.body";
     }
 }

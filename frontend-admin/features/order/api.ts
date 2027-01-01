@@ -31,6 +31,8 @@ export type MergeCandidate = Schemas["MergeCandidateDto"];
 export type CancelApproveResult = Schemas["ApproveResponse"];
 /** Способ доплаты: ONLINE — кнопка у покупателя, ON_DELIVERY — наложкой, WAIVE — скидкой за счёт магазина. */
 export type TopUpMode = Schemas["TopUpRequest"]["mode"];
+export type PaymentTermsBody = Schemas["PaymentTermsRequest"];
+export type PaymentTermsMode = PaymentTermsBody["mode"];
 /** Строка списка «Отправка». */
 export type AdminDispatchOrder = Schemas["DispatchOrderDto"];
 export type OrderMessage = Schemas["OrderMessageDto"];
@@ -237,6 +239,8 @@ export const orderApi = {
   applyDiscount: (id: string, body: DiscountBody) => apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/discount`, body),
   /** Как берём доплату оплаченного заказа: онлайн (по умолчанию), наложкой при получении или за счёт магазина. */
   chooseTopUp: (id: string, mode: TopUpMode) => apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/top-up`, { mode }),
+  /** «Изменить оплату»: весь остаток онлайн, своя сумма или остаток наложкой; покупатель получит сообщение. */
+  choosePaymentTerms: (id: string, body: PaymentTermsBody) => apiPost<AdminOrderDetail>(`/api/admin/orders/${id}/payment-terms`, body),
 
   /** Запрос отмены от покупателя: отмена (CHANGED_MIND) + возврат на склад + полный возврат monobank. */
   approveCancelRequest: (id: string, comment?: string) =>

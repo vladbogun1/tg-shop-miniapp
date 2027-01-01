@@ -12,6 +12,8 @@ import com.maxsolch.shop.order.domain.OrderPaymentState;
 import com.maxsolch.shop.order.domain.PaymentPostponement;
 import com.maxsolch.shop.order.infra.OrderMoneyMovementRepository;
 import com.maxsolch.shop.order.infra.OrderRepository;
+import com.maxsolch.shop.platform.i18n.Messages;
+import com.maxsolch.shop.platform.util.MoneyFormat;
 import com.maxsolch.shop.platform.util.UuidUtil;
 import com.maxsolch.shop.seller.app.Sellers;
 import com.maxsolch.shop.seller.domain.Seller;
@@ -52,6 +54,7 @@ class OrderDetailView {
     private final OrderShipmentView shipments;
     private final OrderItemHistoryView itemHistory;
     private final Sellers sellers;
+    private final Messages messages;
 
     OrderDetailView(OrderRepository orderRepository,
                     OrderOnlinePayments onlinePayments,
@@ -67,7 +70,9 @@ class OrderDetailView {
                     CustomerFlags customerFlags,
                     OrderShipmentView shipments,
                     OrderItemHistoryView itemHistory,
-                    Sellers sellers) {
+                    Sellers sellers,
+                    Messages messages) {
+        this.messages = messages;
         this.sellers = sellers;
         this.itemHistory = itemHistory;
         this.shipments = shipments;
@@ -94,6 +99,10 @@ class OrderDetailView {
         if (o.getPaymentOptionId() != null && ContentLocale.isTranslated(lang)) {
             paymentTitle = translationService.overlay(lang).text(TranslationEntityType.PAYMENT_OPTION,
                     UuidUtil.toString(o.getPaymentOptionId()), TranslationEntityType.TITLE, paymentTitle);
+        } else if (o.getPaymentOptionId() == null
+                && OrderPaymentTermsChange.titleFor(o.getPrepaymentMinor()).equals(paymentTitle)) {
+            paymentTitle = messages.get(Messages.normalize(lang), o.getPrepaymentMinor() == 0
+                    ? "order.payment.full" : "order.payment.part", MoneyFormat.uah(o.getPrepaymentMinor()));
         }
         return detailCore(o, lang, it -> !(sealed && it.isAutoGift() && it.getCaseRarity() != null))
                 .paymentOptionTitle(paymentTitle)

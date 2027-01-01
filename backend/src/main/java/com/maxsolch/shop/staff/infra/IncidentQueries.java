@@ -33,28 +33,32 @@ public class IncidentQueries {
         return out;
     }
 
-    /** Refused orders that kept customer money with no «удержано за доставку» entry. */
+    /** Refused orders that kept more customer money than the «удержано за доставку» entries explain. */
     private List<IncidentFinding> rejectedWithMoney() {
         return jdbc.query("""
                 select bin_to_uuid(o.id) ref, o.total_minor, o.prepayment_minor, o.received_minor, o.refunded_minor,
-                       o.reject_reason_code, o.rejected_at
+                       o.reject_reason_code, o.rejected_at, coalesce(k.retained, 0) retained_minor
                 from orders o
-                where o.status = 'REJECTED' and o.received_minor > o.refunded_minor
-                  and not exists (select 1 from order_money_movements m where m.order_id = o.id and m.kind = 'RETAINED')
+                left join (select order_id, sum(amount_minor) retained from order_money_movements
+                           where kind = 'RETAINED' group by order_id) k on k.order_id = o.id
+                where o.status = 'REJECTED'
+                  and o.received_minor - o.refunded_minor - coalesce(k.retained, 0) > 0
                 """, (rs, n) -> {
             String ref = rs.getString("ref");
-            long kept = rs.getLong("received_minor") - rs.getLong("refunded_minor");
+            long retained = rs.getLong("retained_minor");
+            long kept = rs.getLong("received_minor") - rs.getLong("refunded_minor") - retained;
             String facts = "Сумма заказа " + uah(rs.getLong("total_minor"))
                     + ", предоплата " + uah(rs.getLong("prepayment_minor"))
                     + ", получено " + uah(rs.getLong("received_minor"))
                     + ", возвращено " + uah(rs.getLong("refunded_minor"))
+                    + (retained > 0 ? ", удержано за доставку " + uah(retained) : "")
                     + ". Отклонён " + when(rs.getTimestamp("rejected_at"))
                     + (rs.getString("reject_reason_code") == null ? "" : ", причина " + rs.getString("reject_reason_code"))
                     + ".";
             return new IncidentFinding(AUTO + "rejected-kept:" + ref, "Отклонён, у магазина осталось " + uah(kept), ref,
                     kept > rs.getLong("prepayment_minor") && rs.getLong("prepayment_minor") > 0 ? "HIGH" : "MEDIUM",
                     facts,
-                    "Деньги клиента остались у магазина, но в журнале нет ни возврата, ни «удержано за доставку». "
+                    "Деньги клиента остались у магазина, но в журнале нет на них ни возврата, ни «удержано за доставку». "
                             + "Либо это предоплата за доставку при отказе (тогда всё в порядке), либо возврат сделали "
                             + "вне админки и не отметили.",
                     "Если это предоплата за доставку — оформите в мастере возврата «удержать». Если деньги "

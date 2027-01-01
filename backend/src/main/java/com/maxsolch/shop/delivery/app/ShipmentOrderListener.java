@@ -67,7 +67,7 @@ class ShipmentOrderListener {
                 manual.forgetForPickup(e.orderId());
                 editing.syncWithOrder(e.orderId());
             });
-            case COMPOSITION, REPLACED, REMOVED, GIFT, DISCOUNT, SILENT ->
+            case COMPOSITION, REPLACED, REMOVED, GIFT, DISCOUNT, PAYMENT, SILENT ->
                     run(e.orderId(), "edit", () -> editing.syncWithOrder(e.orderId()));
             default -> {
                 // a gift case changes neither the parcel nor the money on it

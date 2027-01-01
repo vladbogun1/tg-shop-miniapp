@@ -66,6 +66,24 @@ class GuestPrepaymentNotesTest {
     }
 
     @Test
+    void changedPayment_namesWhatIsOnlineAndWhatIsOnDelivery() {
+        Order o = guest(260_000, 100_000, 10_000);
+        OrderFixtures.set(o, "paid", true);
+        notifier.notifyCustomerTopUp(o, 90_000, true);
+        assertThat(text()).contains("Получено: <b>100").contains("Оплатите онлайн: <b>900")
+                .containsPattern("При получении на Новой почте: <b>1.?600").doesNotContain("отменится");
+    }
+
+    @Test
+    void aPartPaymentAfterThePrepayment_isNotCalledPaidInFull() {
+        Order o = guest(260_000, 100_000, 100_000);
+        OrderFixtures.set(o, "guestLocale", null);
+        notifier.onPaymentReceived(o, 90_000);
+        assertThat(text()).contains("Поступило 900").containsPattern("При получении на Новой почте: <b>1.?600")
+                .doesNotContain("полностью").doesNotContain("проверим");
+    }
+
+    @Test
     void anExchangeAsksOnlineForThePrepaymentOnly() {
         Order o = guest(300_000, 10_000, 0);
         OrderFixtures.set(o, "exchangeOfOrderId", UuidUtil.toBytes(UUID.randomUUID().toString()));

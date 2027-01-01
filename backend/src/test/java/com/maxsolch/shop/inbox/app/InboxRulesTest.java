@@ -467,4 +467,10 @@ class InboxRulesTest {
                 .doesNotContain(id(1), id(2));
         assertThat(inbox.total()).isEqualTo(inbox.groups().stream().mapToInt(Group::count).sum());
     }
+
+    @Test
+    void paidOrderAskedForMore_isShownOnlyAfterItsDeadline() {
+        assertThat(InboxRules.isApprovedUnpaid(approvedOnline(id(1), 260_000, 0, 10_000, NOW.plus(Duration.ofHours(3))), NOW)).isFalse();
+        assertThat(InboxRules.isApprovedUnpaid(approvedOnline(id(1), 260_000, 0, 10_000, NOW.minus(Duration.ofHours(1))), NOW)).isTrue();
+    }
 }

@@ -95,6 +95,8 @@ public final class OrderEvents {
         TRACKING,
         /** Recipient / delivery address corrected: refresh the seller's cards, nothing for the customer. */
         DETAILS,
+        /** An admin changed how the order is paid. */
+        PAYMENT,
         /** Nothing to tell the customer — only refresh the seller's dispatch card. */
         SILENT
     }

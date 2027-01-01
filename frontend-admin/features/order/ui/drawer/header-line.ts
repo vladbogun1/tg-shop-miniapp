@@ -1,9 +1,10 @@
 /** Вторая строка шапки карточки: что срочного про деньги (дедлайн оплаты, наложка) — чистые правила. */
-import { codMinor, paymentState } from "@shop/core/orders";
+import { paymentState } from "@shop/core/orders";
 import { formatShortDateTime, formatTime, nowMs } from "@shop/core/time";
 import { isOverdue, timeLeft } from "@/features/payment";
 import { money } from "@/lib/money";
 import type { AdminOrderDetail } from "../../api";
+import { moneyDue } from "../../model/money-due";
 
 export interface HeaderLine {
   text: string;
@@ -24,6 +25,9 @@ type Source = Pick<
   | "deliveryMethod"
   | "currency"
   | "admin"
+  | "prepaymentMinor"
+  | "exchangeOfId"
+  | "balanceOnDelivery"
 >;
 
 /**
@@ -46,7 +50,11 @@ export function headerLine(order: Source, now = nowMs()): HeaderLine | null {
       tone: order.admin?.paymentPostponed ? "info" : "warn",
     };
   }
-  const cod = codMinor(order);
+  const { onlineMinor, onDeliveryMinor: cod } = moneyDue(order);
+  if (onlineMinor > 0) {
+    const rest = order.deliveryMethod === "NOVA_POSHTA" && cod > 0 ? ` · наложка ${money(cod, order.currency)}` : "";
+    return { text: `Ждём онлайн ${money(onlineMinor, order.currency)}${rest}`, tone: "warn" };
+  }
   if (order.deliveryMethod === "NOVA_POSHTA" && cod > 0 && order.status !== "REJECTED") {
     return { text: `Наложка ${money(cod, order.currency)}`, tone: "neutral" };
   }

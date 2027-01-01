@@ -73,6 +73,12 @@ class CustomerNews {
                     customer.notifyCustomerOrderChanged(order);
                 }
             };
+            // The same for a paid order with something due online: the job tells the sum, once.
+            case PAYMENT -> () -> {
+                if (OrderMoney.topUpNotice(order) == null) {
+                    customer.notifyCustomerPaymentTerms(order);
+                }
+            };
             case REPLACED, REMOVED -> () -> customer.notifyCustomerItemTaken(order, event);
             case TRACKING -> () -> customer.notifyCustomerTracking(order);
             // dispatch card refresh only
