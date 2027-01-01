@@ -42,7 +42,9 @@ export function DrawerBody({ orderId, orderQ, order, view, twoCols, tabs, handle
 
           {view === "chat" && (
             <div className="flex min-h-0 flex-1 flex-col p-3 pb-[calc(12px+var(--safe-bottom))] sm:p-5 sm:pb-[calc(20px+var(--safe-bottom))]">
-              <ChatContext order={order} onOpenDetails={() => setTab("details")} />
+              <div className="kb-extra">
+                <ChatContext order={order} onOpenDetails={() => setTab("details")} />
+              </div>
               <div className="flex min-h-0 flex-1">{orderId && <OrderChat key={orderId} orderId={orderId} />}</div>
             </div>
           )}
