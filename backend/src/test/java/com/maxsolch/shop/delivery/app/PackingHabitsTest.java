@@ -45,7 +45,7 @@ class PackingHabitsTest {
     private final ParcelSizeService parcels = mock(ParcelSizeService.class);
     private final NpBoxCatalog catalog = mock(NpBoxCatalog.class);
     private final PackingMemoryStore memory = mock(PackingMemoryStore.class);
-    private final PackingHabits habits = new PackingHabits(parcels, catalog, memory);
+    private final PackingHabits habits = new PackingHabits(parcels, catalog, memory, null);
 
     private final NpBox box2 = box("Коробка 2 кг", NpBox.KIND_BOX, "100", 5000);
     private final NpBox bag = box("Пакет 1 кг", NpBox.KIND_BAG, null, 0);
@@ -87,7 +87,7 @@ class PackingHabitsTest {
     void aKeyboardTheSizesPutInABagIsPricedInTheBoxItUsuallyLeavesIn() {
         when(memory.boxesFor(List.of(exact, kind))).thenReturn(List.of(used(kind, box2, 100, 2)));
 
-        Parcel p = habits.forCart(cart);
+        Parcel p = habits.forCart(cart, NpServiceType.WAREHOUSE);
 
         assertThat(p.packMinor()).isEqualTo(5000);
         assertThat(p.heightMm()).isEqualTo(100);
@@ -97,13 +97,28 @@ class PackingHabitsTest {
     @Test
     void theSameGoodsBeatTheSameKindWhateverTheUses() {
         when(memory.boxesFor(anyList())).thenReturn(List.of(used(kind, box2, 100, 40), used(exact, bag, null, 1)));
-        assertThat(habits.forCart(cart).packMinor()).isZero();
+        assertThat(habits.forCart(cart, NpServiceType.WAREHOUSE).packMinor()).isZero();
+    }
+
+    @Test
+    void aLockerGetsTheNextUsualBoxItsCellTakesElseTheSizes() {
+        NpBox mat = box("КОВРИК СТРЕЧ", NpBox.KIND_BOX, "10", 0);
+        mat.setLengthMm(550);
+        mat.setWidthMm(480);
+        when(catalog.findUsable(argThat(id -> Arrays.equals(id, mat.getId())))).thenReturn(Optional.of(mat));
+
+        when(memory.boxesFor(anyList())).thenReturn(List.of(used(exact, mat, 10, 9), used(exact, box2, 100, 1)));
+        assertThat(habits.forCart(cart, NpServiceType.POSTOMAT).heightMm()).isEqualTo(100);
+        assertThat(habits.forCart(cart, NpServiceType.WAREHOUSE).lengthMm()).isEqualTo(550);
+
+        when(memory.boxesFor(anyList())).thenReturn(List.of(used(exact, mat, 10, 9)));
+        assertThat(habits.forCart(cart, NpServiceType.POSTOMAT)).isSameAs(bySize);
     }
 
     @Test
     void oneUseOfAKindIsNotAHabit() {
         when(memory.boxesFor(anyList())).thenReturn(List.of(used(kind, box2, 100, 1)));
-        assertThat(habits.forCart(cart)).isSameAs(bySize);
+        assertThat(habits.forCart(cart, NpServiceType.WAREHOUSE)).isSameAs(bySize);
     }
 
     @Test
@@ -111,18 +126,18 @@ class PackingHabitsTest {
         NpBox gone = box("Удалённая", NpBox.KIND_BOX, "100", 5000);
         when(catalog.findUsable(argThat(id -> Arrays.equals(id, gone.getId())))).thenReturn(Optional.empty());
         when(memory.boxesFor(anyList())).thenReturn(List.of(used(exact, gone, 100, 9), used(exact, box2, 77, 8)));
-        assertThat(habits.forCart(cart)).isSameAs(bySize);
+        assertThat(habits.forCart(cart, NpServiceType.WAREHOUSE)).isSameAs(bySize);
     }
 
     @Test
     void documentsAndAnEmptyCartStayAsTheSizesSay() {
         Parcel documents = bySize.withDocuments(true);
         when(parcels.forCart(any())).thenReturn(documents);
-        assertThat(habits.forCart(cart)).isSameAs(documents);
+        assertThat(habits.forCart(cart, NpServiceType.WAREHOUSE)).isSameAs(documents);
 
         when(parcels.forCart(any())).thenReturn(bySize);
         when(parcels.packedGoods(any())).thenReturn(new PackedGoods(List.of(), Map.of()));
-        assertThat(habits.forCart(null)).isSameAs(bySize);
+        assertThat(habits.forCart(null, NpServiceType.WAREHOUSE)).isSameAs(bySize);
         verify(memory, never()).boxesFor(any());
     }
 

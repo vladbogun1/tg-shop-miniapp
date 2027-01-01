@@ -9,7 +9,9 @@ import com.maxsolch.shop.delivery.domain.ShipmentStaleness;
 import com.maxsolch.shop.delivery.domain.ShipmentStaleness.GoodsLine;
 import com.maxsolch.shop.delivery.infra.PackingMemoryStore;
 import com.maxsolch.shop.order.app.ShippingOrder;
+import com.maxsolch.shop.order.domain.NpServiceType;
 import com.maxsolch.shop.platform.util.UuidUtil;
+import com.maxsolch.shop.settings.app.SettingsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -42,15 +44,20 @@ class PackingHabits {
     private final ParcelSizeService parcels;
     private final NpBoxCatalog boxes;
     private final PackingMemoryStore memory;
+    private final SettingsService settings;
 
-    PackingHabits(ParcelSizeService parcels, NpBoxCatalog boxes, PackingMemoryStore memory) {
+    PackingHabits(ParcelSizeService parcels, NpBoxCatalog boxes, PackingMemoryStore memory, SettingsService settings) {
         this.parcels = parcels;
         this.boxes = boxes;
         this.memory = memory;
+        this.settings = settings;
     }
 
-    /** The parcel a cart will most likely travel in. «Документи» stay documents, as in {@link BoxSuggestion}. */
-    Parcel forCart(List<CartLine> lines) {
+    /**
+     * The parcel a cart will most likely travel in. «Документи» stay documents, as in {@link BoxSuggestion}. For a
+     * parcel locker only a box its cell takes: NP refuses to price a bigger one and the hint would disappear.
+     */
+    Parcel forCart(List<CartLine> lines, NpServiceType service) {
         Parcel bySize = parcels.forCart(lines);
         if (bySize.documents()) {
             return bySize;
@@ -62,18 +69,24 @@ class PackingHabits {
         String exact = exactKey(lines);
         String kind = kindKey(goods.categories());
         List<PackingMemoryEntry> known = memory.boxesFor(List.of(exact, kind));
-        return usual(known, exact, 1, goods).or(() -> usual(known, kind, KIND_MIN_USES, goods)).orElse(bySize);
+        boolean locker = service == NpServiceType.POSTOMAT;
+        return usual(known, exact, 1, goods, locker).or(() -> usual(known, kind, KIND_MIN_USES, goods, locker))
+                .orElse(bySize);
     }
 
     /** {@code known} is ordered by uses: the first box the packers still have wins. */
-    private Optional<Parcel> usual(List<PackingMemoryEntry> known, String key, int minUses, PackedGoods goods) {
+    private Optional<Parcel> usual(List<PackingMemoryEntry> known, String key, int minUses, PackedGoods goods,
+                                   boolean locker) {
         for (PackingMemoryEntry e : known) {
             if (!e.goodsSig().equals(key) || e.uses() < minUses) {
                 continue;
             }
             Optional<NpBox> box = boxes.findUsable(e.boxId());
             if (box.isPresent() && BoxSuggestion.fits(box.get(), e.heightMm())) {
-                return Optional.of(BoxSuggestion.of(box.get(), e, goods.units()).parcel());
+                Parcel parcel = BoxSuggestion.of(box.get(), e, goods.units()).parcel();
+                if (!locker || PostomatLimits.takes(null, parcel, settings)) {
+                    return Optional.of(parcel);
+                }
             }
         }
         return Optional.empty();

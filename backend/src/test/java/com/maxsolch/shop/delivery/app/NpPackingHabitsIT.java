@@ -8,6 +8,7 @@ import com.maxsolch.shop.delivery.domain.Parcel;
 import com.maxsolch.shop.it.AbstractMysqlIT;
 import com.maxsolch.shop.order.app.Checkout;
 import com.maxsolch.shop.order.app.CreateOrderCommand;
+import com.maxsolch.shop.order.domain.NpServiceType;
 import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderSource;
 import com.maxsolch.shop.platform.util.UuidUtil;
@@ -143,11 +144,11 @@ class NpPackingHabitsIT extends AbstractMysqlIT {
         packed("np-2", 90, line(keyboard, 1));
         packed("np-2", 90, line(inCategory(keyboards), 1));
         Product fresh = inCategory(keyboards);
-        Parcel before = habits.forCart(List.of(cart(fresh, 1)));
+        Parcel before = habits.forCart(List.of(cart(fresh, 1)), NpServiceType.WAREHOUSE);
 
         backfill();
 
-        Parcel after = habits.forCart(List.of(cart(fresh, 1)));
+        Parcel after = habits.forCart(List.of(cart(fresh, 1)), NpServiceType.WAREHOUSE);
         assertThat(after.packMinor()).isEqualTo(5000);
         assertThat(after.heightMm()).isEqualTo(90);
         assertThat(after).isNotEqualTo(before);
