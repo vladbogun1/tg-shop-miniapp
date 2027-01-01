@@ -30,6 +30,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -161,6 +162,15 @@ class AdGuestOrderIT extends AbstractMysqlIT {
         assertThat(markOf(order)).isNull();
     }
 
+    /**
+     * Past the ShedLock proxy: the schedule runs in tests too, and for 30 seconds after its tick (every 10 minutes)
+     * the lock is taken and a call through the proxy is silently skipped.
+     */
+    private void reconcile() {
+        Object jobs = AopTestUtils.getTargetObject(context.getBean("marketingJobs"));
+        ReflectionTestUtils.invokeMethod(jobs, "reconcile");
+    }
+
     @Test
     void theReconciliationFindsAPaymentWhoseEventWasLost() {
         Order order = guestOrder();
@@ -168,7 +178,7 @@ class AdGuestOrderIT extends AbstractMysqlIT {
         payments.recordOnlinePayment(order.getId(), 10_000);
         jdbc.update("DELETE FROM marketing_outbox");
 
-        ReflectionTestUtils.invokeMethod(context.getBean("marketingJobs"), "reconcile");
+        reconcile();
 
         assertThat(purchases(order)).isEqualTo(1);
     }
