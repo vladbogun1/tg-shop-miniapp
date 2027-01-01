@@ -24,6 +24,7 @@ const base = {
     recipient: { lastName: " Тест ", firstName: "Тестович ", middleName: "" },
   },
   paymentOptionId: "pay1",
+  estimate: null,
   giftChoice: undefined,
 };
 
@@ -48,6 +49,13 @@ describe("buildCreateOrderRequest", () => {
     const r = buildCreateOrderRequest({ ...base, draft: { ...base.draft, tab: "PICKUP" }, comment: " позвоните " });
     expect(r.comment).toBe("позвоните");
     expect([r.npCityRef, r.npCityName, r.npWarehouseRef, r.npWarehouseName]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it("показанная цена доставки уходит в заказ той же цифрой; подсказки нет — полей нет", () => {
+    const r = buildCreateOrderRequest({ ...base, estimate: { available: true, deliveryMinor: 14200, codFeeMinor: 2200 } });
+    expect([r.npShownMinor, r.npShownFeeMinor]).toEqual([14200, 2200]);
+    expect(buildCreateOrderRequest(base)).not.toHaveProperty("npShownMinor");
+    expect(buildCreateOrderRequest({ ...base, estimate: { available: false, deliveryMinor: 0, codFeeMinor: 0 } })).not.toHaveProperty("npShownMinor");
   });
 
   it("промокод и подарок передаются как есть", () => {

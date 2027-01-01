@@ -48,6 +48,9 @@ export interface CreateOrderRequest {
   recipientLastName?: string;
   recipientFirstName?: string;
   recipientMiddleName?: string;
+  /** «≈ доставка», которую покупатель видел на экране, и комиссия за перевод внутри неё — для сверки с НП. */
+  npShownMinor?: number;
+  npShownFeeMinor?: number;
   /** Подарок за сумму заказа: CASE (по умолчанию) или гарантированная скидка уровня на этот заказ. */
   giftChoice?: "CASE" | "DISCOUNT";
 }

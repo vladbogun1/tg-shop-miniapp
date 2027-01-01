@@ -77,11 +77,12 @@ class BoxSuggestion {
         return Optional.empty();
     }
 
-    private static boolean fits(NpBox box, Integer heightMm) {
+    static boolean fits(NpBox box, Integer heightMm) {
         return box.bag() || (heightMm != null && BoxOptions.allows(box, heightMm));
     }
 
-    private static Suggested of(NpBox box, PackingMemoryEntry e, List<Unit> units) {
+    /** These units in that remembered box, at the box's price and tare of today. */
+    static Suggested of(NpBox box, PackingMemoryEntry e, List<Unit> units) {
         int height = box.bag() ? BoxOptions.bagHeight(units) : e.heightMm();
         BoxOptions.Option o = BoxOptions.option(box, height);
         int weight = units.stream().mapToInt(Unit::weightG).sum() + o.tareG();

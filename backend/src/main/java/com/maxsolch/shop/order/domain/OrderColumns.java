@@ -162,6 +162,13 @@ public abstract class OrderColumns {
     @Column(name = "np_flat", length = 32)
     protected String npFlat;
 
+    /** The delivery price the checkout showed (V136), the transfer fee included; null = none shown, older orders. */
+    @Column(name = "np_shown_minor")
+    protected Long npShownMinor;
+
+    @Column(name = "np_shown_fee_minor")
+    protected Long npShownFeeMinor;
+
     /** Recipient name split for the waybill (V98); null on older orders — derived from customerName. */
     @Column(name = "recipient_last_name", length = 128)
     protected String recipientLastName;

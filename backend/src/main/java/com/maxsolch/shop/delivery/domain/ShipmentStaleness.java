@@ -83,7 +83,8 @@ public final class ShipmentStaleness {
         return out;
     }
 
-    static String hash(String s) {
+    /** SHA-256, the first 16 bytes in hex. */
+    public static String hash(String s) {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(d, 0, 16);

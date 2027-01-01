@@ -5,7 +5,9 @@
 import { ApiError } from "@shop/core/errors";
 import { isOrderLimitCode, type OrderLimitCode } from "@shop/core/orders";
 import { phoneE164 } from "@shop/core/phone";
+import type { NpEstimateResponse } from "../delivery/contract";
 import { buildDeliveryFields, type DeliveryDraft } from "../delivery/draft";
+import { shownEstimateFields } from "../delivery/estimate";
 import type { CreateOrderRequest } from "./api";
 
 /** Имя получателя: не короче двух символов без пробелов по краям. */
@@ -29,6 +31,8 @@ export interface OrderRequestInput {
   /** Доставка и получатель (checkout v2): вкладка, город/точка или адрес курьера, ФИО по частям. */
   draft: DeliveryDraft;
   paymentOptionId: string;
+  /** Подсказка цены доставки, которая сейчас на экране (`null` — её нет). */
+  estimate: NpEstimateResponse | null;
   /** Подарок за сумму: достигнут ли уровень и выбрана ли скидка. `undefined` — уровня нет. */
   giftChoice: "CASE" | "DISCOUNT" | undefined;
 }
@@ -37,6 +41,7 @@ export function buildCreateOrderRequest(input: OrderRequestInput): CreateOrderRe
   return {
     items: input.lines.map((l) => ({ productId: l.productId, variantId: l.variantId ?? undefined, quantity: l.quantity })),
     ...buildDeliveryFields(input.draft),
+    ...shownEstimateFields(input.estimate),
     phone: phoneE164(input.phone),
     comment: input.comment.trim() || undefined,
     promoCode: input.promoCode,

@@ -73,6 +73,7 @@ export function CheckoutScreen() {
     promoValid: order.promoValid,
     setPromoCode,
     payment: order.chosenPayment,
+    estimate: estimate.estimate,
     giftTier: order.giftTier,
     giftDiscount: order.giftDiscount,
   });

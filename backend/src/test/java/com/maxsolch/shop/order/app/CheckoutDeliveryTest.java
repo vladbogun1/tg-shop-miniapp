@@ -322,4 +322,29 @@ class CheckoutDeliveryTest {
         assertCode(() -> delivery.target(cmd(null, "city-1", "wh-closed", null), DeliveryMethod.NOVA_POSHTA),
                 OrderError.NP_WAREHOUSE_UNKNOWN);
     }
+
+    private static CreateOrderCommand.NpDetails shown(Long shown, Long fee) {
+        return new CreateOrderCommand.NpDetails(null, null, null, null, null, null, null, null, shown, fee);
+    }
+
+    private Order kept(DeliveryMethod method, CreateOrderCommand.NpDetails np) {
+        Order o = orderTo(new DeliveryTarget(method, null, null, null, null, null, null, null, null, null));
+        delivery.keepShownPrice(o, np);
+        return o;
+    }
+
+    @Test
+    void theShownPriceIsKeptForNovaPoshtaAndAnOddOneNeverRefusesTheOrder() {
+        Order ok = kept(DeliveryMethod.NOVA_POSHTA, shown(14_200L, 2_200L));
+        assertThat(ok.getNpShownMinor()).isEqualTo(14_200L);
+        assertThat(ok.getNpShownFeeMinor()).isEqualTo(2_200L);
+
+        assertThat(kept(DeliveryMethod.NOVA_POSHTA, shown(14_200L, 99_999L)).getNpShownFeeMinor()).isNull();
+        assertThat(kept(DeliveryMethod.NOVA_POSHTA, shown(null, 100L)).getNpShownMinor()).isNull();
+        assertThat(kept(DeliveryMethod.NOVA_POSHTA, shown(-5L, 0L)).getNpShownMinor()).isNull();
+        assertThat(kept(DeliveryMethod.NOVA_POSHTA, shown(CheckoutDelivery.MAX_SHOWN_MINOR + 1, 0L)).getNpShownMinor())
+                .isNull();
+        assertThat(kept(DeliveryMethod.NOVA_POSHTA, null).getNpShownMinor()).isNull();
+        assertThat(kept(DeliveryMethod.PICKUP, shown(14_200L, 0L)).getNpShownMinor()).isNull();
+    }
 }

@@ -9509,6 +9509,10 @@ export interface components {
             npCityRef?: string;
             npFlat?: string;
             npServiceType?: string;
+            /** Format: int64 */
+            npShownFeeMinor?: number;
+            /** Format: int64 */
+            npShownMinor?: number;
             npStreetName?: string;
             npStreetRef?: string;
             npWarehouseName?: string;
