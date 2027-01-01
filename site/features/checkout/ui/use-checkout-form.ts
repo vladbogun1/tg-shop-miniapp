@@ -102,6 +102,7 @@ export function useCheckoutForm(guest: GuestOffer | null, onPlaced: (orderId: st
       promoValid: totals.promoValid,
       draft: d.draft,
       payment: pay.chosen,
+      estimate: estimate.estimate,
       giftTier: totals.giftTier,
       giftDiscount: totals.giftDiscount,
     },

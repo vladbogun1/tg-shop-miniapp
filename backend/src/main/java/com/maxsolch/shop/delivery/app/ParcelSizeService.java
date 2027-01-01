@@ -11,9 +11,11 @@ import com.maxsolch.shop.settings.app.SettingsService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -26,6 +28,7 @@ public class ParcelSizeService {
 
     /** A cart can ask for any quantity; the estimate packs at most this many units. */
     static final int MAX_CART_UNITS = 50;
+    private static final String NO_CATEGORY = "-";
 
     private final ParcelSizes sizes;
     private final SettingsService settings;
@@ -52,8 +55,16 @@ public class ParcelSizeService {
     }
 
     private static List<CartLine> lines(ShippingOrder order) {
+        return lines(order, true);
+    }
+
+    /** What is still in the order as cart lines; {@code gifts} false = only what was bought. */
+    static List<CartLine> lines(ShippingOrder order, boolean gifts) {
         List<CartLine> lines = new ArrayList<>();
         for (ShippingOrder.Line l : order.lines()) {
+            if (l.gift() && !gifts) {
+                continue;
+            }
             int qty = Math.max(0, l.quantity() - Math.max(0, l.returnedQty()));
             if (qty > 0) {
                 lines.add(new CartLine(l.productId(), l.variantId(), qty));
@@ -67,6 +78,20 @@ public class ParcelSizeService {
         return forLines(lines == null ? List.of() : lines, MAX_CART_UNITS);
     }
 
+    /**
+     * Goods as {@link PackingHabits} compares them.
+     *
+     * @param categories units per own category (slug; «-» = none); flat goods («Документи») are left out when
+     *                   anything else is in: a coaster does not change the keyboard's box
+     */
+    record PackedGoods(List<Unit> units, Map<String, Integer> categories) {
+    }
+
+    PackedGoods packedGoods(List<CartLine> lines) {
+        Goods g = goods(lines, MAX_CART_UNITS);
+        return new PackedGoods(g.units(), g.solid().isEmpty() ? g.all() : g.solid());
+    }
+
     private Parcel forLines(List<CartLine> lines, int maxUnits) {
         Goods g = goods(lines, maxUnits);
         Parcel packed = boxes.wrapBag(ParcelPacking.pack(g.units(), defaults(), boxes.presets(g.units()), fill()),
@@ -74,14 +99,20 @@ public class ParcelSizeService {
         return documents(packed, !g.units().isEmpty() && g.flat());
     }
 
-    /** The units of these lines and whether all of them are flat goods («Документи»). */
-    private record Goods(List<Unit> units, boolean flat) {
+    /** The units of these lines; units per own category: of every line and of the lines that are not flat goods. */
+    private record Goods(List<Unit> units, Map<String, Integer> all, Map<String, Integer> solid) {
+
+        /** All of them are flat goods («Документи»). */
+        boolean flat() {
+            return solid.isEmpty();
+        }
     }
 
     private Goods goods(List<CartLine> lines, int maxUnits) {
         List<Unit> units = new ArrayList<>();
         Set<String> flatSlugs = flatSlugs();
-        boolean flat = true;
+        Map<String, Integer> all = new HashMap<>();
+        Map<String, Integer> solid = new HashMap<>();
         Unit def = defaults();
         for (CartLine line : lines) {
             if (line == null || line.productId() == null || line.quantity() <= 0) {
@@ -96,9 +127,13 @@ public class ParcelSizeService {
             for (int i = 0; i < line.quantity() && units.size() < maxUnits; i++) {
                 units.add(u);
             }
-            flat &= !flatSlugs.isEmpty() && size.categorySlugs().stream().anyMatch(flatSlugs::contains);
+            String own = size.categorySlugs().isEmpty() ? NO_CATEGORY : size.categorySlugs().get(0);
+            all.merge(own, line.quantity(), Integer::sum);
+            if (size.categorySlugs().stream().noneMatch(flatSlugs::contains)) {
+                solid.merge(own, line.quantity(), Integer::sum);
+            }
         }
-        return new Goods(units, flat);
+        return new Goods(units, all, solid);
     }
 
     static Unit unitOf(ParcelSizes.UnitSize size, Unit def) {

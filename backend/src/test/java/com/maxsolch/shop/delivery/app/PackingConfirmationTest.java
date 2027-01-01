@@ -15,7 +15,6 @@ import com.maxsolch.shop.delivery.domain.PackingMemoryEntry;
 import com.maxsolch.shop.delivery.domain.ParcelPacking.Unit;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
-import com.maxsolch.shop.delivery.infra.PackingMemoryStore;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
 import com.maxsolch.shop.order.domain.OrderStatus;
@@ -70,12 +69,12 @@ class PackingConfirmationTest {
     private final ShipmentStore store = mock(ShipmentStore.class);
     private final NpBoxCatalog catalog = mock(NpBoxCatalog.class);
     private final ParcelSizeService parcels = mock(ParcelSizeService.class);
-    private final PackingMemoryStore memory = mock(PackingMemoryStore.class);
+    private final PackingHabits habits = mock(PackingHabits.class);
     private final AdminAuditService audit = mock(AdminAuditService.class);
     private final PostomatCells postomats = mock(PostomatCells.class);
     private final ShipmentPreparation preparation = mock(ShipmentPreparation.class);
     private final PackingConfirmation confirmation = new PackingConfirmation(locks, shipments, orders, editing,
-            creation, store, catalog, parcels, memory, mock(CurrentActor.class), mock(AdminDirectory.class), audit, postomats,
+            creation, store, catalog, parcels, habits, mock(CurrentActor.class), mock(AdminDirectory.class), audit, postomats,
             preparation, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final List<OrderShipment> rows = new ArrayList<>();
@@ -237,7 +236,7 @@ class PackingConfirmationTest {
         confirmation.confirm(ORDER_ID, catalogBox(np5, 80)); // a double tap / the weight added later
 
         ArgumentCaptor<PackingMemoryEntry> e = ArgumentCaptor.forClass(PackingMemoryEntry.class);
-        verify(memory, times(1)).remember(e.capture(), eq(NOW));
+        verify(habits, times(1)).learn(any(), e.capture(), eq(NOW));
         assertThat(e.getValue().goodsSig()).isEqualTo(ShipmentFacts.goodsKey(order));
         assertThat(e.getValue().boxKey()).isEqualTo(PackingMemoryEntry.boxKey(UuidUtil.toString(np5.getId()), 80));
         assertThat(e.getValue().heightMm()).isEqualTo(80);
@@ -248,7 +247,7 @@ class PackingConfirmationTest {
         confirmation.confirm(ORDER_ID, catalogBox(np5, 80));
         confirmation.confirm(ORDER_ID, catalogBox(np5, 130));
 
-        verify(memory, times(2)).remember(any(), eq(NOW));
+        verify(habits, times(2)).learn(any(), any(), eq(NOW));
     }
 
     @Test
@@ -284,7 +283,7 @@ class PackingConfirmationTest {
         verify(catalog).saveOwn("Короб от клавиатуры", 450, 150, 50, false);
         assertThat(row.getBoxLabel()).isEqualTo("Короб от клавиатуры");
         assertThat(row.getBoxId()).isEqualTo(own.getId());
-        verify(memory).remember(any(), any());
+        verify(habits).learn(any(), any(), any());
     }
 
     @Test
@@ -295,7 +294,7 @@ class PackingConfirmationTest {
         assertThat(row.getBoxLabel()).isEqualTo("Своя коробка 40×24×9,5 см");
         assertThat(row.getBoxId()).isNull();
         ArgumentCaptor<PackingMemoryEntry> e = ArgumentCaptor.forClass(PackingMemoryEntry.class);
-        verify(memory).remember(e.capture(), any());
+        verify(habits).learn(any(), e.capture(), any());
         assertThat(e.getValue().boxKey()).isEqualTo("custom:400x240x95");
     }
 
@@ -332,7 +331,7 @@ class PackingConfirmationTest {
                 .isInstanceOf(DomainException.Conflict.class)
                 .satisfies(e -> assertThat(((DomainException) e).getCode()).isEqualTo(DeliveryError.NP_BOX_NO_TTN.code()));
         verifyNoInteractions(creation);
-        verify(memory, never()).remember(any(), any());
+        verify(habits, never()).learn(any(), any(), any());
     }
 
     @Test
@@ -359,7 +358,7 @@ class PackingConfirmationTest {
         assertThat(done.ttnCreated()).isTrue();
         assertThat(done.ttnNumberChanged()).isFalse();
         assertThat(row.getBoxLabel()).startsWith("Коробка 5 кг");
-        verify(memory).remember(any(), any());
+        verify(habits).learn(any(), any(), any());
     }
 
     /** The waybill was made while the order was paid; an item added since is not paid for. */
@@ -449,7 +448,7 @@ class PackingConfirmationTest {
         assertThat(o.getValue().weightG()).isEqualTo(1550);
         assertThat(row.getBoxLabel()).isEqualTo("2 места: Коробка 5 кг · 8 см + Стрейч 49×42×1 см");
         assertThat(PackingPlaces.multi(row)).isTrue();
-        verify(memory, never()).remember(any(), any());
+        verify(habits, never()).learn(any(), any(), any());
     }
 
     @Test

@@ -48,3 +48,9 @@ export function estimateAmounts(e: NpEstimateResponse | null | undefined): { del
   if (!e || !e.available || e.deliveryMinor == null || e.deliveryMinor <= 0) return null;
   return { deliveryMinor: e.deliveryMinor, withCodFee: (e.codFeeMinor ?? 0) > 0 };
 }
+
+/** Поля заказа «что показали»: ровно та цифра, которую печатает `estimateAmounts`; подсказки нет — полей нет. */
+export function shownEstimateFields(e: NpEstimateResponse | null | undefined): { npShownMinor?: number; npShownFeeMinor?: number } {
+  const shown = estimateAmounts(e);
+  return shown ? { npShownMinor: shown.deliveryMinor, npShownFeeMinor: e?.codFeeMinor ?? 0 } : {};
+}

@@ -76,6 +76,12 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         npFlat = doors ? target.npFlat() : null;
     }
 
+    /** «≈ доставка» of the checkout when the order was placed, and the money-transfer fee in it (null = unknown). */
+    public void rememberShownDelivery(long shownMinor, Long feeMinor) {
+        npShownMinor = shownMinor;
+        npShownFeeMinor = feeMinor;
+    }
+
     /** Where the parcel goes now, as one value (the inverse of {@link #deliverTo}). */
     public DeliveryTarget deliveryTarget() {
         return new DeliveryTarget(deliveryMethod, npCityRef, npCityName, npWarehouseRef, npWarehouseName,

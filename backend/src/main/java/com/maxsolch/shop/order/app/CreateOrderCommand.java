@@ -34,10 +34,18 @@ public record CreateOrderCommand(
     /**
      * How Nova Poshta delivers and to whom: {@code serviceType} WAREHOUSE | POSTOMAT | DOORS, the courier address
      * (street from the directory — ref may be blank when typed by hand —, building, flat) and the recipient's name
-     * split the way a waybill needs it.
+     * split the way a waybill needs it. {@code shownMinor} / {@code shownFeeMinor}: the delivery price the checkout
+     * showed and the transfer fee in it, null = none was shown.
      */
     public record NpDetails(String serviceType, String streetRef, String streetName, String building, String flat,
-                            String lastName, String firstName, String middleName) {
+                            String lastName, String firstName, String middleName,
+                            @Nullable Long shownMinor, @Nullable Long shownFeeMinor) {
+
+        /** Nobody was shown a price: an admin's order, an exchange. */
+        public NpDetails(String serviceType, String streetRef, String streetName, String building, String flat,
+                         String lastName, String firstName, String middleName) {
+            this(serviceType, streetRef, streetName, building, flat, lastName, firstName, middleName, null, null);
+        }
     }
 
     /** The same order placed by the given account (its id is the Telegram id) and username. */
