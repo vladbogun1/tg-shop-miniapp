@@ -57,6 +57,7 @@ export const sharedEn: SharedDictionary = {
   "chat.topUp": "An item was added to your order — {amount} left to pay.",
   "chat.topUpCod": "You can pay online or on delivery at the post office.",
   "chat.partPaid": "{paid} received, {amount} left to pay.",
+  "chat.partNow": "{paid} received, {amount} to pay online, the rest on delivery.",
   // ── product ───────────────────────────────────────────────────────────────
   "product.inStock": "In stock",
   "product.outOfStock": "Out of stock",
@@ -157,6 +158,7 @@ export const sharedEn: SharedDictionary = {
   "pay.topUpButton": "Pay the difference {amount}",
   "pay.topUpText": "An item was added to your order. {paid} is already paid — pay only the difference.",
   "pay.partPaidText": "{paid} received — pay the rest.",
+  "pay.partNowText": "{paid} received. Only this amount is due online now.",
   "pay.exchangeText": "This is an exchange replacement — {paid} is already counted. Pay the difference here or cash on delivery.",
   "pay.exchangeMethod": "Exchange: credit + the difference online or cash on delivery",
   "pay.checking": "Checking the payment…",

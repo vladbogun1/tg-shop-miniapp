@@ -3447,6 +3447,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/orders/{id}/payment-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** FULL — the rest online; CUSTOM — amountMinor online, the rest on delivery; REST_ON_DELIVERY — nothing more online */
+        post: operations["AdminOrderPaymentTermsController_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/orders/{id}/payments": {
         parameters: {
             query?: never;
@@ -11796,6 +11813,15 @@ export interface components {
             invoiceId: string;
             pageUrl: string;
         };
+        PaymentTermsRequest: {
+            /** Format: int64 */
+            amountMinor?: number;
+            /** @enum {string} */
+            mode: "FULL" | "CUSTOM" | "REST_ON_DELIVERY";
+            optional?: boolean;
+            /** Format: int64 */
+            receivedMinor: number;
+        };
         PendingLine: {
             /** Format: date-time */
             deliveredAt: string | null;
@@ -19049,6 +19075,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LinkedParcelView"][];
+                };
+            };
+        };
+    };
+    AdminOrderPaymentTermsController_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetailDto"];
                 };
             };
         };

@@ -22,7 +22,7 @@ export interface Purchase {
 export interface Money {
   mono: FakeMono;
   /** A buyer places an order for `items` and opens the payment page — nothing is paid yet. */
-  buyOnline(items: { productId: string; quantity: number }[]): Promise<Purchase>;
+  buyOnline(items: { productId: string; quantity: number }[], paymentOptionId?: string): Promise<Purchase>;
 }
 
 function publicIp(): string {
@@ -37,14 +37,14 @@ export const test = base.extend<{ money: Money }>({
     const buyers: CustomerApi[] = [];
     await use({
       mono,
-      async buyOnline(items) {
+      async buyOnline(items, paymentOptionId) {
         const id = newBuyerId();
         await createUser(id);
         const buyer = await CustomerApi.create(id, publicIp());
         buyers.push(buyer);
         // Unique, so the board search finds exactly one card.
         const buyerName = `Платник ${crypto.randomBytes(3).toString("hex")}`;
-        const { orderId } = await buyer.placeOrder(buyerName, items);
+        const { orderId } = await buyer.placeOrder(buyerName, items, paymentOptionId);
         const page = await buyer.startPayment(orderId);
         return { orderId, buyerName, buyer, invoiceId: page.invoiceId, amountMinor: page.amountMinor };
       },

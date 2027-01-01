@@ -195,7 +195,10 @@ public class OnlinePaymentService {
             throw new DomainException.Conflict(PaymentError.PAYMENT_UNAVAILABLE);
         }
         long amount = OrderMoney.amountDueMinor(order);
-        if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.DELIVERED || amount <= 0) {
+        // A parcel sent with наложка for the rest: Nova Poshta collects it, paying online too would be twice.
+        boolean collectedByPost = order.getStatus() == OrderStatus.SHIPPED && order.isBalanceOnDelivery();
+        if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.DELIVERED
+                || collectedByPost || amount <= 0) {
             throw new DomainException.Conflict(PaymentError.NOT_PAYABLE);
         }
         // The deadline binds a NEW order only (it is auto-cancelled after it). Once an admin approved the

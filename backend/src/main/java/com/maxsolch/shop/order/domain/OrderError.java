@@ -197,7 +197,20 @@ public enum OrderError implements ErrorCode {
     /** {0} — the reason, from the module that holds it. */
     SELLER_CHANGE_BLOCKED,
     /** «Отложить»: nothing is awaited online (paid, approved, closed or paid on delivery). */
-    POSTPONE_NOT_WAITING;
+    POSTPONE_NOT_WAITING,
+    // «Изменить оплату»
+    /** An exchange replacement, or money has already been given back. */
+    PAYMENT_TERMS_NOT_ALLOWED,
+    PAYMENT_TERMS_NOTHING_LEFT,
+    PAYMENT_TERMS_PICKUP,
+    /** «По желанию» needs a paid order of a customer with an account. */
+    PAYMENT_TERMS_OPTIONAL,
+    /** {0} — the least sum, {1} — the largest. */
+    PAYMENT_TERMS_AMOUNT,
+    /** Money arrived after the admin had opened the form. */
+    PAYMENT_TERMS_STALE,
+    /** «За счёт магазина» while a part is due online and the rest on delivery. */
+    TOPUP_WAIVE_SPLIT;
 
     private final String code;
 

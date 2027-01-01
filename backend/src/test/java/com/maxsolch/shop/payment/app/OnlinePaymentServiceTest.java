@@ -230,6 +230,22 @@ class OnlinePaymentServiceTest {
         verify(mono, never()).createInvoice(any());
     }
 
+    /** «По желанию»: until the parcel leaves the rest may be paid online; then Nova Poshta collects it. */
+    @Test
+    void start_refusesAParcelSentWithTheRestOnDelivery() {
+        Order o = order();
+        OrderStates.withStatus(o, OrderStatus.SHIPPED);
+        OrderFixtures.set(o, "receivedMinor", 100_00);
+        OrderFixtures.set(o, "paid", true);
+        OrderFixtures.set(o, "balanceOnDelivery", true);
+        given(o);
+
+        assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                .isInstanceOf(DomainException.Conflict.class)
+                .satisfies(t -> assertThat(code(t)).isEqualTo("NOT_PAYABLE"));
+        verify(mono, never()).createInvoice(any());
+    }
+
     @Test
     void start_refusesARejectedOrder() {
         Order o = order();

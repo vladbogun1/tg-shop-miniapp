@@ -65,6 +65,13 @@ export const PRODUCT = {
   scarf: "e2e0d001-0000-4000-8000-000000000005",
 } as const;
 
+/** payment_options of seed.sql. */
+export const PAYMENT_OPTION = {
+  /** 100 ₴ online, the rest on delivery. */
+  prepay100: "e2e0b001-0000-4000-8000-000000000002",
+  full: "e2e0b001-0000-4000-8000-000000000003",
+} as const;
+
 /** "#e2e00005" — how the admin shows an order number. */
 export function shortId(id: string): string {
   return "#" + id.replace(/-/g, "").slice(0, 8);

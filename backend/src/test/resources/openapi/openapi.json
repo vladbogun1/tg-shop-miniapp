@@ -14976,6 +14976,34 @@
         ],
         "type" : "object"
       },
+      "PaymentTermsRequest" : {
+        "properties" : {
+          "amountMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "mode" : {
+            "enum" : [
+              "FULL",
+              "CUSTOM",
+              "REST_ON_DELIVERY"
+            ],
+            "type" : "string"
+          },
+          "optional" : {
+            "type" : "boolean"
+          },
+          "receivedMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "mode",
+          "receivedMinor"
+        ],
+        "type" : "object"
+      },
       "PendingLine" : {
         "properties" : {
           "deliveredAt" : {
@@ -30528,6 +30556,52 @@
         ]
       }
     },
+    "/api/admin/orders/{id}/payment-terms" : {
+      "post" : {
+        "operationId" : "AdminOrderPaymentTermsController_choose",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentTermsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer-jwt" : [ ]
+          }
+        ],
+        "summary" : "FULL — the rest online; CUSTOM — amountMinor online, the rest on delivery; REST_ON_DELIVERY — nothing more online",
+        "tags" : [
+          "Admin Order Payment Terms"
+        ]
+      }
+    },
     "/api/admin/orders/{id}/payments" : {
       "get" : {
         "operationId" : "AdminOnlinePaymentController_list",
@@ -40462,6 +40536,10 @@
     {
       "description" : "Taking a gift case back from an open order",
       "name" : "Admin Order Gift Case"
+    },
+    {
+      "description" : "Change how a placed order is paid",
+      "name" : "Admin Order Payment Terms"
     },
     {
       "description" : "Telegram WebApp authentication",

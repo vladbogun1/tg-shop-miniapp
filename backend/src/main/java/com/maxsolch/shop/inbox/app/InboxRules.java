@@ -145,7 +145,7 @@ public final class InboxRules {
         if (isNewStale(o, now, t.newStaleHours())) {
             all.get(InboxItemType.NEW_STALE).add(newStale(o, now, t.newStaleHours()));
         }
-        if (isApprovedUnpaid(o)) {
+        if (isApprovedUnpaid(o, now)) {
             // More specific than «одобрен, не отправлен» — one row per order, not two.
             all.get(InboxItemType.APPROVED_UNPAID).add(approvedUnpaid(o, now));
         } else if (isApprovedStale(o, now, t.approvedStaleHours())) {
@@ -196,10 +196,11 @@ public final class InboxRules {
     /**
      * Approved, an online-payment order (it has a deadline), and the online part — the prepayment,
      * or the whole order for «Полная оплата онлайн» — has not arrived. A pending cancellation
-     * request is shown in «Оплаты» instead.
+     * request is shown in «Оплаты» instead. A paid order asked for more has until the deadline.
      */
-    static boolean isApprovedUnpaid(InboxOrderRow o) {
-        return o.status() == OrderStatus.APPROVED && o.paymentDueAt() != null && onlineDue(o) > 0
+    static boolean isApprovedUnpaid(InboxOrderRow o, Instant now) {
+        boolean hasTime = o.paid() && o.paymentDueAt() != null && o.paymentDueAt().isAfter(now);
+        return !hasTime && o.status() == OrderStatus.APPROVED && o.paymentDueAt() != null && onlineDue(o) > 0
                 && !(o.paid() && o.balanceOnDelivery()) && !isCancelRequested(o);
     }
 

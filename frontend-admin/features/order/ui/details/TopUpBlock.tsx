@@ -5,11 +5,11 @@
  * суммы ({@code partlyPaid} с сервера): тогда плашка говорит «получено / остаток».
  * По умолчанию покупатель доплачивает онлайн: бот (или письмо) пришлёт «Потрібна доплата» с кнопкой, когда правки
  * затихнут (~2 мин), — поэтому «+» можно жать сколько угодно, ни диалогов, ни сообщений на каждое нажатие.
- * Здесь только смена способа: наложкой при получении (заказ можно отправлять) или за счёт магазина (скидка).
+ * Сколько просить онлайн — «Изменить оплату» в блоке «Оплата». Здесь только смена способа: наложкой при получении (заказ можно отправлять) или за счёт магазина (скидка).
  */
 import { CircleDollarSign, Gift, Package, Smartphone } from "lucide-react";
 import { money } from "@/lib/money";
-import { needsTopUp } from "@shop/core/orders";
+import { codMinor, needsTopUp } from "@shop/core/orders";
 import { useConfirm } from "@shop/ui/confirm";
 import { Button } from "@shop/ui/admin-button";
 import type { AdminOrderDetail } from "../../api";
@@ -22,7 +22,7 @@ export function hasTopUp(order: AdminOrderDetail): boolean {
 
 function NoticeState({ order }: { order: AdminOrderDetail }) {
   if (order.topUpNotified) return <>Покупателю отправлено сообщение с кнопкой «Доплатити».</>;
-  return <>Сообщение покупателю уйдёт примерно через 2 минуты после последней правки состава.</>;
+  return <>Сообщение покупателю уйдёт примерно через 2 минуты после последней правки заказа.</>;
 }
 
 export function TopUpBlock({ order, onChanged }: { order: AdminOrderDetail; onChanged?: () => void }) {
@@ -34,7 +34,9 @@ export function TopUpBlock({ order, onChanged }: { order: AdminOrderDetail; onCh
   const cod = order.balanceOnDelivery;
   // Заказ без входа — только полная оплата онлайн, сервер наложку не примет.
   const guest = order.admin?.guest === true;
-  const title = order.partlyPaid ? `Получено ${money(order.receivedMinor, order.currency)}, остаток ${due}` : `Доплата ${due}`;
+  // «Своя сумма»: онлайн просим только часть, остальное и так на почте — списать можно лишь весь остаток.
+  const split = codMinor(order) > order.amountDueMinor;
+  const title = order.partlyPaid && !split ? `Получено ${money(order.receivedMinor, order.currency)}, остаток ${due}` : `Доплата ${due}`;
 
   async function waive() {
     const ok = await confirm({
@@ -85,9 +87,11 @@ export function TopUpBlock({ order, onChanged }: { order: AdminOrderDetail; onCh
             Наложкой при получении
           </Button>
         )}
-        <Button variant="surface" size="sm" icon={<Gift className="h-4 w-4" />} disabled={m.isPending} onClick={() => void waive()}>
-          За счёт магазина
-        </Button>
+        {!split && (
+          <Button variant="surface" size="sm" icon={<Gift className="h-4 w-4" />} disabled={m.isPending} onClick={() => void waive()}>
+            За счёт магазина
+          </Button>
+        )}
       </div>
     </section>
   );

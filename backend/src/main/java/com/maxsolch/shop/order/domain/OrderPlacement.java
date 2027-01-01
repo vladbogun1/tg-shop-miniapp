@@ -129,6 +129,18 @@ public abstract class OrderPlacement extends OrderHousekeeping {
         paymentDueAt = dueAt;
     }
 
+    /**
+     * «Изменить оплату» ({@link PaymentTerms}): the new snapshot and deadline. The customer has not been told about
+     * the new sum yet, so the mark of the previous top-up message goes.
+     */
+    public void changePaymentTerms(byte[] optionId, String title, long prepayment, boolean restMayGoOnDelivery,
+                                   Instant dueAt) {
+        choosePayment(optionId, title, prepayment, dueAt);
+        paymentOnDelivery = false;
+        balanceOnDelivery = restMayGoOnDelivery;
+        topupNotice = null;
+    }
+
     /** The online part is not capped by a prepayment snapshot any more (an exchange replacement). */
     public void dropPrepayment() {
         prepaymentMinor = 0;

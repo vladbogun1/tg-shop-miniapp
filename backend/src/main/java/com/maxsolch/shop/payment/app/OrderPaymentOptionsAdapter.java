@@ -30,6 +30,15 @@ public class OrderPaymentOptionsAdapter implements OrderPaymentOptions {
                 .findFirst();
     }
 
+    @Override
+    public Optional<Option> findOnline(long prepaymentMinor) {
+        return repository.findAllByOrderBySortOrderAsc().stream()
+                .map(OrderPaymentOptionsAdapter::toOption)
+                .filter(po -> !po.onDelivery()
+                        && (po.requiresPrepayment() ? po.prepaymentMinor() : 0) == prepaymentMinor)
+                .findFirst();
+    }
+
     private static Option toOption(PaymentOption po) {
         return new Option(po.getId(), po.getTitle(), po.isRequiresPrepayment(), po.getPrepaymentMinor(),
                 po.getKind(), po.getDeliveryMethods());

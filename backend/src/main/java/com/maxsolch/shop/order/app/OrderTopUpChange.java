@@ -46,6 +46,9 @@ class OrderTopUpChange {
         if (mode == OrderTopUp.Mode.ON_DELIVERY && order.isGuest()) {
             throw new DomainException.BadRequest(OrderError.GUEST_NO_ON_DELIVERY);
         }
+        if (mode == OrderTopUp.Mode.WAIVE && OrderMoney.codMinor(order) > due) {
+            throw new DomainException.BadRequest(OrderError.TOPUP_WAIVE_SPLIT);
+        }
         String way = switch (mode) {
             case ONLINE -> {
                 order.collectBalanceOnDelivery(false);

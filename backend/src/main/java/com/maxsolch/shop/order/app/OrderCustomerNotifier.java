@@ -280,6 +280,10 @@ public class OrderCustomerNotifier {
 
     /** Left to pay on a paid order (V80): an added item, or the rest of a part payment ({@code partlyPaid}). */
     public void notifyCustomerTopUp(Order order, long dueMinor, boolean partlyPaid) {
+        if (OrderMoney.codMinor(order) > dueMinor) {
+            notifyCustomerPaymentTerms(order);
+            return;
+        }
         String cur = nz(order.getCurrency());
         String amount = money(dueMinor) + " " + cur;
         String received = money(OrderMoney.receivedMinor(order)) + " " + cur;
@@ -290,6 +294,12 @@ public class OrderCustomerNotifier {
                         + messages.get(locale, "bot.order") + " <b>#" + shortId(order) + "</b>\n"
                         + (partlyPaid ? messages.get(locale, way, received, amount) : messages.get(locale, way, amount)),
                 CustomerNote.Button.shop(messages.get(locale, "bot.topUp.button", amount), "view_" + idStr(order))));
+    }
+
+    /** An admin changed how the order is paid, or a part is due online and the rest on delivery. */
+    public void notifyCustomerPaymentTerms(Order order) {
+        send("notifyCustomerPaymentTerms", "ORDER_TOPUP", order,
+                locale -> PaymentTermsNote.of(messages, locale, order, shopZone));
     }
 
     /** Money arrived online (monobank) → DM the customer that the payment went through. */

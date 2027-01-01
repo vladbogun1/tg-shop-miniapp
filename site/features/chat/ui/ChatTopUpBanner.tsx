@@ -6,6 +6,7 @@
  */
 import { CreditCard } from "lucide-react";
 import { needsTopUp } from "@shop/core/orders";
+import { chatTopUpKey } from "@shop/customer/payment/model";
 import type { OrderDetail } from "@shop/core/types";
 import { useT } from "@/i18n/context";
 import { useFmt } from "@/lib/use-fmt";
@@ -19,9 +20,7 @@ export function ChatTopUpBanner({ order }: { order: OrderDetail }) {
     <div className="flex flex-wrap items-center gap-3 border-b border-[color-mix(in_srgb,var(--warn)_45%,transparent)] bg-[color-mix(in_srgb,var(--warn)_10%,var(--surface))] px-4 py-2.5">
       <div className="min-w-0 flex-1 text-[13px] leading-snug">
         <p className="font-semibold text-[var(--ink)]">
-          {order.partlyPaid
-            ? t("chat.partPaid", { paid: fmt.money(order.receivedMinor, order.currency), amount })
-            : t("chat.topUp", { amount })}
+          {t(chatTopUpKey(order), { paid: fmt.money(order.receivedMinor, order.currency), amount })}
         </p>
         {order.balanceOnDelivery && (
           <p className="mt-0.5 text-[var(--muted)]">{t("chat.topUpCod")}</p>

@@ -6,7 +6,7 @@ import { useApiMutation } from "@shop/ui/mutation";
 import { useQuery } from "@tanstack/react-query";
 import { costingApi, procurementKeys } from "@/features/procurement";
 import { paymentApi, paymentKeys } from "@/features/payment";
-import { orderApi, type AdminOrderDetail, type CancelApproveResult, type TopUpMode } from "../api";
+import { orderApi, type AdminOrderDetail, type CancelApproveResult, type PaymentTermsBody, type TopUpMode } from "../api";
 import { orderKeys } from "../keys";
 
 export function useOrderAuditQuery(orderId: string) {
@@ -81,6 +81,20 @@ export function useTopUpModeMutation(orderId: string, onDone?: () => void) {
     success: (_o, mode) => TOP_UP_DONE[mode],
     errorFallback: "Не удалось изменить способ доплаты",
     onSuccess: () => onDone?.(),
+  });
+}
+
+/** «Изменить оплату». После отказа карточка тоже перечитывается: заказ могли успеть оплатить. */
+export function usePaymentTermsMutation(orderId: string, cb: { onSaved: () => void; onDone: () => void }) {
+  return useApiMutation<AdminOrderDetail, PaymentTermsBody>({
+    mutationFn: (body) => orderApi.choosePaymentTerms(orderId, body),
+    success: "Оплата изменена, покупатель получит сообщение",
+    errorFallback: "Не удалось изменить оплату",
+    onSuccess: () => {
+      cb.onSaved();
+      cb.onDone();
+    },
+    onError: () => cb.onDone(),
   });
 }
 

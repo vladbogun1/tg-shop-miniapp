@@ -1,6 +1,7 @@
 /** Публичный контракт фичи «Оплата»: всё, что нужно другим фичам и страницам. */
 export { PaymentBadge } from "./ui/PaymentBadge";
 export { PaymentModal } from "./ui/PaymentModal";
+export { Segment } from "./ui/Segment";
 export { OnlinePaymentBlock } from "./ui/OnlinePaymentBlock";
 export { PaymentSettingsScreen } from "./ui/PaymentSettingsScreen";
 

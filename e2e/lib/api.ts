@@ -7,6 +7,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { request, type APIRequestContext } from "@playwright/test";
 import { API_URL, E2E_DIR, backendEnv } from "../env.js";
+import { PAYMENT_OPTION } from "./seed.js";
 
 export const AUTH_DIR = path.join(E2E_DIR, ".auth");
 export const TOKEN_FILE = path.join(AUTH_DIR, "token.json");
@@ -278,7 +279,7 @@ export class CustomerApi {
   }
 
   /** Checkout: Nova Poshta branch (invented, like the seeded orders), paid online in full. */
-  placeOrder(name: string, items: { productId: string; quantity: number }[]) {
+  placeOrder(name: string, items: { productId: string; quantity: number }[], paymentOptionId: string = PAYMENT_OPTION.full) {
     return this.post<{ orderId: string }>("/api/orders", {
       items,
       customerName: name,
@@ -288,7 +289,7 @@ export class CustomerApi {
       npCityName: "Київ",
       npWarehouseRef: "e2e-wh-1",
       npWarehouseName: "Відділення №1 (тест): вул. Вигадана, 1",
-      paymentOptionId: "e2e0b001-0000-4000-8000-000000000003",
+      paymentOptionId,
     });
   }
 }

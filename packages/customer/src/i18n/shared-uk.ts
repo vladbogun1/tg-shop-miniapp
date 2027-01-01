@@ -57,6 +57,7 @@ export const sharedUk: SharedDictionary = {
   "chat.topUp": "До замовлення додали товар — потрібна доплата {amount}.",
   "chat.topUpCod": "Можна доплатити онлайн або при отриманні на пошті.",
   "chat.partPaid": "Отримано {paid}, залишок {amount}.",
+  "chat.partNow": "Отримано {paid}, онлайн до сплати {amount}, решта — при отриманні.",
   // ── product ───────────────────────────────────────────────────────────────
   "product.inStock": "В наявності",
   "product.outOfStock": "Немає в наявності",
@@ -157,6 +158,7 @@ export const sharedUk: SharedDictionary = {
   "pay.topUpButton": "Доплатити {amount}",
   "pay.topUpText": "До замовлення додано товар. Вже оплачено {paid} — сплатіть лише різницю.",
   "pay.partPaidText": "Отримано {paid} — залишилося сплатити решту.",
+  "pay.partNowText": "Отримано {paid}. Зараз онлайн — лише ця сума.",
   "pay.exchangeText": "Це заміна за обміном — вже зараховано {paid}. Доплатіть різницю тут або при отриманні накладеним платежем.",
   "pay.exchangeMethod": "Обмін: зарахування + доплата онлайн або накладеним платежем",
   "pay.checking": "Перевіряємо оплату…",

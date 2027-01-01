@@ -5,7 +5,7 @@
  * Сама страница заказа с блоком оплаты — шаг 5c.
  */
 import { ApiError } from "@shop/core/errors";
-import { needsTopUp, paymentState } from "@shop/core/orders";
+import { codMinor, needsTopUp, paymentState } from "@shop/core/orders";
 import type { OnlinePaymentStatus, OrderDetail } from "@shop/core/types";
 
 /** Счёт, который ещё может стать деньгами. */
@@ -25,7 +25,19 @@ export function awaitingOnline(o: OrderDetail): boolean {
 /** Пояснение под суммой доплаты: замена по обмену, пришла только часть суммы или в заказ добавили товар. */
 export function topUpTextKey(o: OrderDetail) {
   if (o.exchangeOfId) return "pay.exchangeText" as const;
+  if (restOnDelivery(o)) return "pay.partNowText" as const;
   return o.partlyPaid ? ("pay.partPaidText" as const) : ("pay.topUpText" as const);
+}
+
+/** Та же доплата одной строкой над перепиской. */
+export function chatTopUpKey(o: OrderDetail) {
+  if (restOnDelivery(o)) return "chat.partNow" as const;
+  return o.partlyPaid ? ("chat.partPaid" as const) : ("chat.topUp" as const);
+}
+
+/** Онлайн просят только часть остатка («своя сумма» от магазина), остальное — при получении. */
+function restOnDelivery(o: OrderDetail): boolean {
+  return codMinor(o) > o.amountDueMinor;
 }
 
 /** Ждёт оплаты и счёт ещё в пути. */
