@@ -15,7 +15,7 @@
  * Home End move, Enter / Space choose, Esc closes and returns focus, Tab closes.
  */
 import { Check, ChevronDown } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
@@ -181,7 +181,7 @@ export function LangMenu() {
               const active = l === locale;
               return (
                 <li key={l} role="none">
-                  <Link
+                  <IntentLink
                     ref={(el) => {
                       itemRefs.current[i] = el;
                     }}
@@ -201,7 +201,7 @@ export function LangMenu() {
                     <span className="w-6 font-display text-[11px] font-bold tracking-[.08em] opacity-70">{LOCALE_SHORT[l]}</span>
                     <span className="flex-1">{LOCALE_NAME[l]}</span>
                     {active && <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />}
-                  </Link>
+                  </IntentLink>
                 </li>
               );
             })}

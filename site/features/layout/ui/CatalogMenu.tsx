@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, ChevronDown, LayoutGrid } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
@@ -109,7 +109,7 @@ export function CatalogMenu({
                       </span>
                       <div className="min-w-0 flex-1">
                         {/* the root's link covers the whole tile; the subcategory chips sit above it */}
-                        <Link
+                        <IntentLink
                           href={href(`/catalog/${root.slug}`)}
                           aria-current={activeSlug === root.slug ? "page" : undefined}
                           className={`flex items-baseline gap-2 after:absolute after:inset-0 after:rounded-[var(--r)] after:content-[''] ${
@@ -118,11 +118,11 @@ export function CatalogMenu({
                         >
                           <span className="min-w-0 truncate font-display text-[14px] font-bold uppercase tracking-[.04em]">{root.name}</span>
                           <span className="shrink-0 font-display text-[12px] tabular-nums text-[var(--muted)]">{root.productCount}</span>
-                        </Link>
+                        </IntentLink>
                         {root.children.length > 0 && (
                           <div className="relative z-[1] mt-1.5 flex flex-wrap gap-1.5">
                             {root.children.map((c) => (
-                              <Link
+                              <IntentLink
                                 key={c.id}
                                 href={href(`/catalog/${c.slug}`)}
                                 aria-current={activeSlug === c.slug ? "page" : undefined}
@@ -134,7 +134,7 @@ export function CatalogMenu({
                               >
                                 {c.name}
                                 <span className="font-display text-[11px] tabular-nums opacity-60">{c.productCount}</span>
-                              </Link>
+                              </IntentLink>
                             ))}
                           </div>
                         )}
@@ -143,14 +143,14 @@ export function CatalogMenu({
                   );
                 })}
               </ul>
-              <Link
+              <IntentLink
                 href={href("/catalog")}
                 className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[var(--r)] border border-[var(--line)] font-display text-[13px] font-semibold uppercase tracking-[.1em] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-hi)]"
               >
                 <LayoutGrid className="h-4 w-4" strokeWidth={2.25} />
                 {t("header.allProducts")}
                 <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-              </Link>
+              </IntentLink>
             </nav>
             </div>
           </m.div>
@@ -175,7 +175,7 @@ export function NavLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <IntentLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={`relative h-11 items-center gap-2 rounded-[var(--r)] px-3 font-display text-[13px] font-semibold uppercase tracking-[.1em] transition-colors ${
@@ -186,7 +186,7 @@ export function NavLink({
       {active && (
         <span aria-hidden className="absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-[var(--accent)] shadow-[0_0_8px_rgba(255,102,0,.7)]" />
       )}
-    </Link>
+    </IntentLink>
   );
 }
 

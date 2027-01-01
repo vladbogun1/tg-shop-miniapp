@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m } from "framer-motion";
 import { X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { createPortal } from "react-dom";
 import { noFadeFlash } from "@shop/ui/motion";
 import { type MenuNode } from "@/features/catalog";
@@ -159,7 +159,7 @@ export function MenuLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <IntentLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={`flex items-center justify-between gap-2 rounded-[var(--r)] border px-3 font-medium transition-colors ${small ? "min-h-10 text-[13px]" : "min-h-11 text-[14px]"} ${
@@ -172,7 +172,7 @@ export function MenuLink({
     >
       <span className="min-w-0 truncate">{children}</span>
       {count !== undefined && <span className="shrink-0 font-display text-[12px] tabular-nums opacity-60">{count}</span>}
-    </Link>
+    </IntentLink>
   );
 }
 

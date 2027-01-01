@@ -1,7 +1,7 @@
 import { activeFilterCount, type Facet } from "@shop/core/catalog";
 import { type Locale } from "@shop/core/i18n";
 import { ChevronLeft, ChevronRight, PackageSearch, Truck, X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "@/features/layout/view/Breadcrumbs";
 import { localePath, makeT } from "@/i18n";
@@ -240,7 +240,7 @@ function TreeLink({
   children: ReactNode;
 }) {
   return (
-    <Link
+    <IntentLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={`flex items-center justify-between gap-2 rounded-[var(--r)] border px-2.5 py-1 font-medium transition-colors ${small ? "min-h-8 text-[13px]" : "min-h-9 text-[14px]"} ${
@@ -253,7 +253,7 @@ function TreeLink({
     >
       <span className="min-w-0 truncate">{children}</span>
       {count !== undefined && <span className="shrink-0 font-display text-[12px] tabular-nums opacity-70">{count}</span>}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -268,7 +268,7 @@ function SubcategoryChips({ locale, chips, activeSlug }: { locale: Locale; chips
         {items.map((c) => {
           const on = c.slug === activeSlug;
           return (
-            <Link
+            <IntentLink
               key={c.slug}
               href={href(`/catalog/${c.slug}`)}
               aria-current={on ? "page" : undefined}
@@ -278,7 +278,7 @@ function SubcategoryChips({ locale, chips, activeSlug }: { locale: Locale; chips
             >
               {c.name}
               <span className="font-display text-[12px] tabular-nums opacity-60">{c.count}</span>
-            </Link>
+            </IntentLink>
           );
         })}
       </DragScroller>

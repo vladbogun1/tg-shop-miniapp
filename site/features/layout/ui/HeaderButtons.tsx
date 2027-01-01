@@ -1,7 +1,7 @@
 "use client";
 
 import { Scale, ShoppingBag, User } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { useI18n } from "@/i18n/context";
 import { useCart, useCartCount } from "@/features/cart";
 import { useCompare, useCompareCount } from "@/features/compare";
@@ -86,7 +86,7 @@ export function AccountButton() {
   const label = authed ? (name ? t("header.accountOf", { name }) : t("header.account")) : t("header.login");
 
   return (
-    <Link
+    <IntentLink
       href={authed ? href("/account") : href("/login")}
       aria-label={label}
       title={label}
@@ -112,7 +112,7 @@ export function AccountButton() {
           {unread}
         </span>
       )}
-    </Link>
+    </IntentLink>
   );
 }
 
