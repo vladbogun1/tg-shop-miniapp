@@ -18,6 +18,7 @@ import com.maxsolch.shop.settings.app.SettingsService;
 import com.maxsolch.shop.site.app.SiteRevalidator;
 import com.maxsolch.shop.platform.error.DomainException;
 import com.maxsolch.shop.platform.error.ErrorCode;
+import com.maxsolch.shop.platform.security.AdminDirectory;
 import com.maxsolch.shop.platform.web.CurrentActor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -64,12 +65,13 @@ public class InboxService {
     private final ZoneId zone;
     private final Clock clock;
     private final CurrentActor actor;
+    private final AdminDirectory admins;
     /** Modules that add rows of their own kind (reviews, support threads). */
     private final List<InboxExtraSource> extraSources;
 
     public InboxService(InboxStore store, AdminMetricsService metrics, SiteRevalidator site,
                         SettingsService settings, AdminAuditService audit, ShopZone shopZone,
-                        Clock clock, CurrentActor actor, List<InboxExtraSource> extraSources) {
+                        Clock clock, CurrentActor actor, AdminDirectory admins, List<InboxExtraSource> extraSources) {
         this.store = store;
         this.metrics = metrics;
         this.site = site;
@@ -78,6 +80,7 @@ public class InboxService {
         this.zone = shopZone.zone();
         this.clock = clock;
         this.actor = actor;
+        this.admins = admins;
         this.extraSources = extraSources == null ? List.of() : List.copyOf(extraSources);
     }
 
@@ -90,12 +93,13 @@ public class InboxService {
         InboxRules.Thresholds t = new InboxRules.Thresholds(
                 settings.getInt(InboxSettings.INBOX_NEW_STALE_HOURS),
                 settings.getInt(InboxSettings.INBOX_APPROVED_STALE_HOURS));
+        InboxStore.ChatReader reader = chatReader();
         InboxFacts facts = new InboxFacts(now,
                 store.candidateOrders(
                         now.minus(Duration.ofHours(t.newStaleHours())),
                         now.minus(Duration.ofHours(t.approvedStaleHours())),
-                        now.minus(Duration.ofDays(InboxRules.RETURNS_DAYS))),
-                store.unreadChats(),
+                        now.minus(Duration.ofDays(InboxRules.RETURNS_DAYS)), reader),
+                store.unreadChats(reader),
                 runningOut(),
                 site.status());
         return InboxRules.build(facts, store.marks(), t, extraItems(now));
@@ -229,6 +233,12 @@ public class InboxService {
 
     private static String orderSuffix(InboxItemType type, String entityId) {
         return "ORDER".equals(type.auditEntityType()) ? " (заказ #" + InboxRules.shortId(entityId) + ")" : "";
+    }
+
+    /** Chats are unread per admin; null in the background, where nobody acts. */
+    private InboxStore.ChatReader chatReader() {
+        Long me = currentAdminId();
+        return me == null ? null : new InboxStore.ChatReader(me, admins.memberSince(me));
     }
 
     private Long currentAdminId() {

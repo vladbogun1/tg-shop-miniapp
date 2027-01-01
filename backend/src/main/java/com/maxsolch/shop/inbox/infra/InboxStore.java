@@ -6,6 +6,7 @@ import com.maxsolch.shop.inbox.domain.InboxItemType;
 import com.maxsolch.shop.inbox.domain.InboxMark;
 
 
+import com.maxsolch.shop.order.domain.ChatUnread;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.domain.OrderTransitions;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +16,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,8 +41,11 @@ public class InboxStore {
      * re-checks every condition. The money predicates are coarse supersets of the Java ones:
      * {@code received_minor < total_minor} ⊇ {@link com.maxsolch.shop.order.domain.OrderMoney#amountDueMinor(long, long, long)} > 0,
      * {@code received_minor > refunded_minor} ⊇ {@link com.maxsolch.shop.order.domain.OrderMoney#refundableMinor} > 0.
+     *
+     * @param reader whose unread chats bring their orders; null = {@link #unreadChats} without an admin
      */
-    public List<InboxOrderRow> candidateOrders(Instant newCutoff, Instant approvedCutoff, Instant returnsSince) {
+    public List<InboxOrderRow> candidateOrders(Instant newCutoff, Instant approvedCutoff, Instant returnsSince,
+                                               ChatReader reader) {
         String sql = "select bin_to_uuid(o.id) id, o.status, o.customer_name, o.total_minor, o.received_minor, "
                 + "o.prepayment_minor, o.refunded_minor, o.created_at, o.approved_at, o.shipped_at, o.rejected_at, "
                 + "o.returned_at, o.paid, o.paid_at, o.reject_reason, o.reject_reason_code, "
@@ -57,8 +62,7 @@ public class InboxStore {
                 + "or (o.status = 'APPROVED' and o.payment_due_at is not null and o.received_minor < o.total_minor) "
                 + "or (o.status = 'REJECTED' and o.shipped_at is not null and o.rejected_at >= ?) "
                 + "or (o.returned_at >= ?) "
-                + "or o.id in (select m.order_id from order_messages m "
-                + "where m.sender_type = 'CUSTOMER' and m.read_at is null)";
+                + "or o.id in (select m.order_id from order_messages m where " + unreadSql(reader) + ")";
         return jdbc.query(sql, (rs, i) -> new InboxOrderRow(
                         rs.getString("id"),
                         OrderStatus.valueOf(rs.getString("status")),
@@ -83,24 +87,43 @@ public class InboxStore {
                         ts(rs, "payment_due_at"),
                         rs.getBoolean("balance_on_delivery"),
                         rs.getBoolean("payment_postponed")),
-                Timestamp.from(newCutoff), Timestamp.from(approvedCutoff),
-                Timestamp.from(returnsSince), Timestamp.from(returnsSince));
+                args(reader, Timestamp.from(newCutoff), Timestamp.from(approvedCutoff),
+                        Timestamp.from(returnsSince), Timestamp.from(returnsSince)));
+    }
+
+    /** The admin whose unread chats are asked for, and since when they are an admin. */
+    public record ChatReader(long adminId, Instant since) {
+    }
+
+    /** Without an admin (the push badge counts in the background) a chat is unread until the first admin opens it. */
+    private static String unreadSql(ChatReader reader) {
+        return reader == null ? "m.sender_type = 'CUSTOMER' and m.read_at is null" : ChatUnread.FOR_ADMIN_SQL;
+    }
+
+    /** {@code first} and then the parameters of {@link #unreadSql}. */
+    private static Object[] args(ChatReader reader, Object... first) {
+        List<Object> out = new ArrayList<>(List.of(first));
+        if (reader != null) {
+            out.add(reader.adminId());
+            out.add(Timestamp.from(reader.since()));
+        }
+        return out.toArray();
     }
 
     /** One row per order with unread customer messages: count, newest id, oldest time, newest preview. */
-    public List<InboxChatRow> unreadChats() {
+    public List<InboxChatRow> unreadChats(ChatReader reader) {
         String sql = "select bin_to_uuid(u.order_id) order_id, u.cnt, u.last_id, u.first_at, "
                 + "m.type, m.text, m.file_name "
-                + "from (select order_id, count(*) cnt, max(id) last_id, min(created_at) first_at "
-                + "      from order_messages where sender_type = 'CUSTOMER' and read_at is null "
-                + "      group by order_id) u "
+                + "from (select m.order_id, count(*) cnt, max(m.id) last_id, min(m.created_at) first_at "
+                + "      from order_messages m where " + unreadSql(reader)
+                + "      group by m.order_id) u "
                 + "join order_messages m on m.id = u.last_id";
         return jdbc.query(sql, (rs, i) -> new InboxChatRow(
                 rs.getString("order_id"),
                 rs.getLong("cnt"),
                 rs.getLong("last_id"),
                 ts(rs, "first_at"),
-                preview(rs.getString("type"), rs.getString("text"), rs.getString("file_name"))));
+                preview(rs.getString("type"), rs.getString("text"), rs.getString("file_name"))), args(reader));
     }
 
     /** All marks keyed by {@link InboxMark#key}. Rows of an unknown type (older code) are skipped. */

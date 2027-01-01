@@ -62,7 +62,8 @@ class InboxServiceTest {
     @BeforeEach
     void setUp() {
         service = new InboxService(store, metrics, site, settings, audit, new com.maxsolch.shop.platform.time.ShopZone("Europe/Kyiv"),
-                java.time.Clock.systemUTC(), new com.maxsolch.shop.platform.web.CurrentActor(), java.util.List.of());
+                java.time.Clock.systemUTC(), new com.maxsolch.shop.platform.web.CurrentActor(),
+                org.mockito.Mockito.mock(com.maxsolch.shop.platform.security.AdminDirectory.class), java.util.List.of());
         lenient().when(audit.currentAdminName()).thenReturn("Max");
     }
 
@@ -173,8 +174,8 @@ class InboxServiceTest {
     void inbox_usesThresholdsFromSettings_andSurvivesAStockFailure() {
         when(settings.getInt(InboxSettings.INBOX_NEW_STALE_HOURS)).thenReturn(5);
         when(settings.getInt(InboxSettings.INBOX_APPROVED_STALE_HOURS)).thenReturn(48);
-        when(store.candidateOrders(any(), any(), any())).thenReturn(List.of());
-        when(store.unreadChats()).thenReturn(List.of());
+        when(store.candidateOrders(any(), any(), any(), any())).thenReturn(List.of());
+        when(store.unreadChats(any())).thenReturn(List.of());
         when(store.marks()).thenReturn(Map.of());
         when(metrics.runningOut()).thenThrow(new IllegalStateException("db down"));
         when(site.status()).thenReturn(new SiteRevalidator.Status(false, null, null, null));
@@ -186,7 +187,7 @@ class InboxServiceTest {
         assertThat(inbox.total()).isZero();
         ArgumentCaptor<Instant> newCutoff = ArgumentCaptor.forClass(Instant.class);
         ArgumentCaptor<Instant> approvedCutoff = ArgumentCaptor.forClass(Instant.class);
-        verify(store).candidateOrders(newCutoff.capture(), approvedCutoff.capture(), any());
+        verify(store).candidateOrders(newCutoff.capture(), approvedCutoff.capture(), any(), any());
         assertThat(Duration.between(newCutoff.getValue(), approvedCutoff.getValue())).isEqualTo(Duration.ofHours(-43));
     }
 }

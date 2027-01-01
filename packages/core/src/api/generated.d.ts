@@ -3027,8 +3027,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark ALL unread customer messages read */
-        post: operations["AdminOrderController_readAll"];
+        /** Mark ALL customer messages read for the acting admin */
+        post: operations["AdminOrderChatReadsController_readAll"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3059,8 +3059,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Total unread customer messages across all orders (admin bell) */
-        get: operations["AdminOrderController_unreadCount"];
+        /** Customer messages unread for the acting admin across all orders */
+        get: operations["AdminOrderChatReadsController_unreadCount"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3403,10 +3403,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** How far the acting admin has read the chat */
+        get: operations["AdminOrderChatReadsController_readMark"];
         put?: never;
-        /** Mark customer messages as read */
-        post: operations["AdminOrderController_markRead"];
+        /** Mark customer messages as read by the acting admin (the customer sees them as seen) */
+        post: operations["AdminOrderChatReadsController_markRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9372,6 +9373,10 @@ export interface components {
             notifyCustomer?: boolean;
             /** Format: int32 */
             quantity?: number;
+        };
+        ChatReadDto: {
+            /** Format: int64 */
+            lastReadMessageId: number;
         };
         Check: {
             problems: string[];
@@ -18361,7 +18366,7 @@ export interface operations {
             };
         };
     };
-    AdminOrderController_readAll: {
+    AdminOrderChatReadsController_readAll: {
         parameters: {
             query?: never;
             header?: never;
@@ -18407,7 +18412,7 @@ export interface operations {
             };
         };
     };
-    AdminOrderController_unreadCount: {
+    AdminOrderChatReadsController_unreadCount: {
         parameters: {
             query?: never;
             header?: never;
@@ -19011,7 +19016,29 @@ export interface operations {
             };
         };
     };
-    AdminOrderController_markRead: {
+    AdminOrderChatReadsController_readMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatReadDto"];
+                };
+            };
+        };
+    };
+    AdminOrderChatReadsController_markRead: {
         parameters: {
             query?: never;
             header?: never;

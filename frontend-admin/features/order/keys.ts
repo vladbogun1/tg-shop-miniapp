@@ -11,6 +11,9 @@ export const orderKeys = {
   guest: (id: string) => ["order-guest", id] as const,
   audit: (id: string | null) => ["order-audit", id] as const,
   messages: (id: string | null) => ["messages", id] as const,
+  /** До какого сообщения чаты прочитал текущий админ. */
+  chatReads: () => ["messages-read"] as const,
+  chatRead: (id: string | null) => ["messages-read", id] as const,
   board: () => ["board"] as const,
   table: () => ["orders-table"] as const,
   tableFilter: (search: string, period: unknown, status: unknown, page: number, sortBy: unknown, sortDir: unknown, archived: unknown) =>

@@ -9,16 +9,15 @@
  * Every action has its own spinner; destructive ones ask first (own modal, not window.confirm).
  * The phone/browser "Назад" closes the card instead of leaving the page.
  */
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
 import { Drawer } from "@shop/ui/overlay";
 import { useBatchProductTools } from "@/features/product";
 import { useIsSuperAdmin } from "@/features/staff";
 import { useMediaQuery } from "@shop/ui/use-media";
 import { useIsDesktop } from "@/lib/use-media";
-import { unreadFromCustomer } from "../../model/chat";
 import { drawerRules } from "../../model/drawer-rules";
-import { useOrderMessagesQuery } from "../../queries/chat";
+import { useUnreadInChat } from "../../queries/chat";
 import { useOpenCustomerMutation, useOpenProductMutation, useOrderActionRunner, useOrderQuery } from "../../queries/drawer";
 import { useMergeCandidatesQuery } from "../../queries/modals";
 import { buildDetailHandlers } from "./build-detail-handlers";
@@ -75,9 +74,8 @@ export function OrderDrawer({ orderId: propId, onClose, initialTab = "details", 
     requestBack: modals.requestBack,
   });
 
-  // Unread customer messages for the "Чат" tab badge (the chat itself shares this cache entry).
-  const messagesQ = useOrderMessagesQuery(orderId);
-  const unread = useMemo(() => unreadFromCustomer(messagesQ.data), [messagesQ.data]);
+  // Unread by this admin, for the "Чат" tab badge (the chat itself shares the messages' cache entry).
+  const unread = useUnreadInChat(orderId);
 
   const rules = drawerRules(order, isSuper);
   // Merge: the button shows only when the customer has another order it can be merged with right now.

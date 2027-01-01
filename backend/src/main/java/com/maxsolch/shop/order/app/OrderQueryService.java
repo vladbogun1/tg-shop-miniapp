@@ -39,13 +39,16 @@ public class OrderQueryService {
     private final OrderDetailView detailView;
     /** Nova Poshta parcels of the orders (delivery module). */
     private final OrderShipmentView shipmentView;
+    private final AdminChatReads chatReads;
 
     public OrderQueryService(OrderRepository orderRepository,
                              OrderMessageRepository messageRepository,
                              OrderItemRepository orderItemRepository,
                              OrderThumbnails thumbnails,
                              OrderDetailView detailView,
-                             OrderShipmentView shipmentView) {
+                             OrderShipmentView shipmentView,
+                             AdminChatReads chatReads) {
+        this.chatReads = chatReads;
         this.shipmentView = shipmentView;
         this.orderRepository = orderRepository;
         this.messageRepository = messageRepository;
@@ -99,7 +102,8 @@ public class OrderQueryService {
     /**
      * Builds the context for a page of orders: two grouped queries regardless of page size.
      *
-     * @param unreadFrom whose unread messages to count — CUSTOMER for the admin views, ADMIN for
+     * @param unreadFrom whose unread messages to count — CUSTOMER for the admin views (unread for
+     *                   the acting admin), ADMIN for
      *                   the customer's own order list
      */
     @Transactional(readOnly = true)
@@ -109,18 +113,23 @@ public class OrderQueryService {
         }
         List<byte[]> ids = orders.stream().map(Order::getId).toList();
 
-        Map<String, Long> unread = new HashMap<>();
-        for (Object[] row : messageRepository.unreadCountsBySender(unreadFrom)) {
-            unread.put(UuidUtil.toString((byte[]) row[0]), ((Number) row[1]).longValue());
-        }
+        boolean admin = unreadFrom == SenderType.CUSTOMER;
+        Map<String, Long> unread = admin ? chatReads.unreadByOrder() : unreadForCustomers();
 
         Map<String, Integer> itemCounts = new HashMap<>();
         for (Object[] row : orderItemRepository.itemCountsByOrder(ids)) {
             itemCounts.put(UuidUtil.toString((byte[]) row[0]), ((Number) row[1]).intValue());
         }
-        boolean admin = unreadFrom == SenderType.CUSTOMER;
         return new CardContext(unread, itemCounts, admin ? cardLines(ids) : Map.of(),
                 admin ? exchangeChildren(ids) : Map.of(), shipmentView.forOrders(ids));
+    }
+
+    private Map<String, Long> unreadForCustomers() {
+        Map<String, Long> unread = new HashMap<>();
+        for (Object[] row : messageRepository.unreadCountsBySender(SenderType.ADMIN)) {
+            unread.put(UuidUtil.toString((byte[]) row[0]), ((Number) row[1]).longValue());
+        }
+        return unread;
     }
 
     /** original id → its exchange replacements (V69), one query per page. */

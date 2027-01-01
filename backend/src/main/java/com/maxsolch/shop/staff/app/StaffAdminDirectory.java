@@ -6,6 +6,7 @@ import com.maxsolch.shop.staff.infra.AdminUserRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 
 /** The admin accounts as the platform sees them (token check, role guards, audit author). */
@@ -36,6 +37,12 @@ public class StaffAdminDirectory implements AdminDirectory {
     @Transactional(readOnly = true)
     public Optional<String> displayName(long telegramUserId) {
         return repository.findById(telegramUserId).map(StaffAdminDirectory::nameOf).filter(n -> !n.isEmpty());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Instant memberSince(long telegramUserId) {
+        return repository.findById(telegramUserId).map(AdminUser::getCreatedAt).orElse(Instant.EPOCH);
     }
 
     private static String nameOf(AdminUser admin) {

@@ -36,6 +36,7 @@ export type PaymentTermsMode = PaymentTermsBody["mode"];
 /** Строка списка «Отправка». */
 export type AdminDispatchOrder = Schemas["DispatchOrderDto"];
 export type OrderMessage = Schemas["OrderMessageDto"];
+export type ChatRead = Schemas["ChatReadDto"];
 export type ReplyTemplate = Schemas["TemplateDto"];
 export type ReplyTemplateWrite = Schemas["TemplateUpsertRequest"];
 /** Шаблон, заполненный под один заказ, на языке покупателя. */
@@ -251,7 +252,7 @@ export const orderApi = {
 
   /** Отправить список «Отправки» в тему продавца в Telegram. */
   dispatchBroadcast: () => apiPost<{ posted: number }>("/api/admin/orders/dispatch/broadcast"),
-  /** «Прочитать всё» в «Внимании»: все сообщения покупателей прочитаны. */
+  /** «Прочитать всё» в «Внимании»: сообщения покупателей прочитаны у текущего админа. */
   markAllRead: () => apiPost<{ marked: number }>("/api/admin/orders/read-all"),
 
   dispatch: (includeNew = true) =>
@@ -266,6 +267,8 @@ export const orderApi = {
     return apiGet<OrderMessage[]>(`/api/admin/orders/${id}/messages?${sp.toString()}`);
   },
   sendMessage: (id: string, body: SendMessageRequest) => apiPost<OrderMessage>(`/api/admin/orders/${id}/messages`, body),
+  /** До какого сообщения чат прочитал текущий админ (у каждого админа своё). */
+  readMark: (id: string) => apiGet<ChatRead>(`/api/admin/orders/${id}/messages/read`),
   markRead: (id: string) => apiPost<void>(`/api/admin/orders/${id}/messages/read`),
   /** Вложение чата (картинка или PDF) -> { key }: хранится приватно в chat/, не с фото товаров. */
   uploadChatAttachment: (id: string, file: File) => uploadFile(`/api/admin/orders/${id}/attachments`, file),

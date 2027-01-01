@@ -205,7 +205,7 @@ class OrderQueryServiceGoldenTest {
                 movementRepo, new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepo, java.time.Clock.systemUTC()), gifts,
                 mock(com.maxsolch.shop.customer.app.CustomerFlags.class), ids -> java.util.Map.of(), itemHistory,
                 com.maxsolch.shop.seller.OneSeller.sellers(), mock(com.maxsolch.shop.platform.i18n.Messages.class)),
-                ids -> java.util.Map.of());
+                ids -> java.util.Map.of(), mock(AdminChatReads.class));
 
         AtomicReference<ObjectMapper> ref = new AtomicReference<>();
         // The ObjectMapper of the application: Spring Boot's own JacksonAutoConfiguration (no custom config in config/).
