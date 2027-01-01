@@ -15,9 +15,6 @@ export const sharedEn: SharedDictionary = {
   "common.close": "Close",
   "common.loading": "Loading…",
   "common.httpError": "Error {status}",
-  // ── product ───────────────────────────────────────────────────────────────
-  "product.matSeal.title": "Before you open the packaging",
-  "product.matSeal.text": "If the mouse pad is sealed in a single-use bag (zip, tear-off strip, film), it can't be returned or exchanged once opened just because it doesn't suit you. This doesn't apply to defects.",
   // ── error ─────────────────────────────────────────────────────────────────
   "error.title": "Something went wrong",
   // ── time ──────────────────────────────────────────────────────────────────

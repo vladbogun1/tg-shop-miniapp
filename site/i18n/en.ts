@@ -247,7 +247,6 @@ export const en: RuDictionary = {
     "Card, Apple Pay, Google Pay online, or a prepayment + cash on delivery.",
   "product.promise.returns.title": "14-day returns",
   "product.promise.returns.text": "Not right for you — we refund under Ukrainian consumer law.",
-  "product.promise.returns.mat": "Not right for you — we refund if the single-use packaging is unopened.",
   "product.promise.warranty.title": "Warranty",
   "product.promise.warranty.text": "Checked before shipping, warranty under the shop's terms.",
   "gallery.photo": "{alt} — photo {n}",

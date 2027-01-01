@@ -247,7 +247,6 @@ export const uk: RuDictionary = {
     "Карткою онлайн, Apple Pay, Google Pay або передоплата + накладений платіж.",
   "product.promise.returns.title": "Повернення 14 днів",
   "product.promise.returns.text": "Не підійшло — повернемо гроші за законом про захист прав споживачів.",
-  "product.promise.returns.mat": "Не підійшло — повернемо гроші, якщо одноразову упаковку не відкрито.",
   "product.promise.warranty.title": "Гарантія",
   "product.promise.warranty.text": "Перевіряємо перед відправкою, гарантія за умовами магазину.",
   "gallery.photo": "{alt} — фото {n}",

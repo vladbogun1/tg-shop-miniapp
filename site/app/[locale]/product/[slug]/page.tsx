@@ -8,6 +8,7 @@ import { type CatalogSchema, categoryPath, isMousepad, MARKDOWN_COLLECTION_SLUG,
 import { compareGroupOf } from "@shop/core/compare";
 import { imgproxyUrl } from "@shop/core/image";
 import { type StorefrontProduct } from "@shop/core/site";
+import { MAT_RETURN_TEXTS } from "@shop/customer/i18n/mat-return";
 import { ProductGrid } from "@/features/catalog/view/ProductCard";
 import { Breadcrumbs, breadcrumbJsonLd, JsonLd, type Crumb } from "@/features/layout/view/Breadcrumbs";
 import { TrackProductView } from "@/components/Analytics";
@@ -242,8 +243,8 @@ function MatSealNotice({ locale, t }: { locale: Locale; t: T }) {
     <div className="mt-4 flex gap-3 rounded-[var(--r-card)] border border-[color-mix(in_srgb,var(--warn)_45%,transparent)] bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] p-3.5">
       <PackageOpen className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warn)]" strokeWidth={2} />
       <div className="min-w-0 text-[14px] leading-snug text-[var(--ink)]">
-        <p className="font-bold">{t("product.matSeal.title")}</p>
-        <p className="mt-0.5 font-medium">{t("product.matSeal.text")}</p>
+        <p className="font-bold">{MAT_RETURN_TEXTS[locale]["matReturn.title"]}</p>
+        <p className="mt-0.5 font-medium">{MAT_RETURN_TEXTS[locale]["matReturn.text"]}</p>
         <a href={localePath(locale, "/returns")} className="mt-1 inline-block py-1 font-semibold underline underline-offset-4 transition-colors hover:text-[var(--accent-hi)]">
           {t("info.returns")}
         </a>
@@ -267,7 +268,7 @@ function PromiseList({ locale, t, mousepad }: { locale: Locale; t: T; mousepad: 
               <p className="text-[13px] font-display font-bold uppercase tracking-[.06em] text-[var(--ink)]">{t(title)}</p>
             )}
             <p className="mt-0.5 text-[13px] font-medium leading-snug text-[var(--muted)]">
-              {t(mousepad && text === "product.promise.returns.text" ? "product.promise.returns.mat" : text)}
+              {mousepad && text === "product.promise.returns.text" ? MAT_RETURN_TEXTS[locale]["matReturn.promise"] : t(text)}
             </p>
           </div>
         </li>
