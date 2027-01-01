@@ -116,7 +116,7 @@ class NpTwoCabinetsIT extends AbstractMysqlIT {
         String id = UuidUtil.toString(order);
         return new Prepared(id, id.substring(0, 8), "APPROVED", NpServiceType.WAREHOUSE, "city", "Харків", "wh", "№9",
                 null, null, null, null, "380991090362", "Петренко", "Іван", null, new Parcel(1000, 200, 150, 100, "t"),
-                1000_00, 0, false, "Товари", LocalDate.now(), c, c.sender().warehouses().get(0), List.of(), List.of(),
+                1000_00, 1000_00, false, "Товари", LocalDate.now(), c, c.sender().warehouses().get(0), List.of(), List.of(),
                 false, 0, null, null, null, null);
     }
 
