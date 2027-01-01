@@ -22,6 +22,8 @@ export type CardStatus = "DRAFT" | "AI_FILLED" | "READY";
 
 /** Reserved slug of the virtual "Уценка" collection (products with condition != NEW). */
 export const MARKDOWN_COLLECTION_SLUG = "utsenka";
+/** Root category of mouse pads; its products carry the "opened single-use bag = no return" notice (returns.md). */
+const MOUSEPAD_ROOT_SLUG = "kovriki";
 
 export type SpecOption = Schemas["SpecOptionDto"];
 
@@ -77,6 +79,11 @@ export function categoryPath(schema: Pick<CatalogSchema, "categories">, id: stri
     c = categoryById(schema, c.parentId);
   }
   return out;
+}
+
+/** A mouse pad of any kind: the category is «Коврики» or lies under it. */
+export function isMousepad(schema: Pick<CatalogSchema, "categories">, categoryId: string | null | undefined): boolean {
+  return categoryPath(schema, categoryId).some((c) => c.slug === MOUSEPAD_ROOT_SLUG);
 }
 
 export function childCategories(schema: Pick<CatalogSchema, "categories">, parentId: string | null, locale: string): CatalogCategory[] {

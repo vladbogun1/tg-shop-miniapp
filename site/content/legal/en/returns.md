@@ -1,6 +1,6 @@
 ---
 title: Returns and Exchanges
-updated: 2026-12-28
+updated: 2027-01-01
 status: approved
 ---
 
@@ -14,10 +14,20 @@ If an item simply doesn't suit you — because of its shape, color, size, or any
 
 - no more than 14 days have passed since the day you received it;
 - the item has not been used: there are no signs of use, scratches, or dirt;
-- its original condition, complete set of contents, factory packaging, protective films, seals, and tags are preserved;
+- its original condition, complete set of contents, factory packaging, protective films, seals, and tags are preserved (for mouse pads, see the section below);
 - the item is not on the list of goods that cannot be returned under the laws of Ukraine.
 
 The Buyer pays for shipping the item back to us. We refund the price of the item after we receive and inspect the parcel.
+
+## Mouse pads in single-use packaging
+
+Some mouse pads are sealed by the manufacturer in single-use packaging: a zip bag or paper bag with a tear-off strip, film, or a blister pack. Once opened, it cannot be restored, and the mouse pad loses its as-new condition: it can no longer be sold as new.
+
+- If the single-use packaging has been opened, the mouse pad **cannot be returned or exchanged** because it “doesn't suit you”, whether for its size, color, surface, or glide.
+- If the mouse pad comes in a tube or box that can be carefully opened and closed again, you may open it to inspect the item. You can return a mouse pad that has not been used, with its complete set of contents and factory packaging.
+- Not sure the mouse pad will suit you? Message us in chat **before you open the packaging**. We will advise you on the surface and size, and we will take an unopened mouse pad back within 14 days.
+
+This does not apply to defects, damage, or a mistake in the order: in those cases the section below applies even if the packaging has been opened.
 
 ## Returning defective goods
 

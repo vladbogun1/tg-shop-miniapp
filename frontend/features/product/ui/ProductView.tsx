@@ -15,7 +15,7 @@ import { ProductGiftBanner } from "@/features/gift";
 import { CompareViewButton, useCompare } from "@/features/compare";
 import { compareGroupOf } from "@shop/core/compare";
 import { Gallery } from "./Gallery";
-import { ConditionPlate, ProductBrand, ProductCrumbs, SpecsTable } from "./ProductSpecs";
+import { ConditionPlate, MatSealNotice, ProductBrand, ProductCrumbs, SpecsTable } from "./ProductSpecs";
 import { ProductActionBar } from "./ProductActionBar";
 import { useProductPurchase } from "./use-product-purchase";
 import { useSheetChrome } from "./use-sheet-chrome";
@@ -163,6 +163,7 @@ function ViewBody({
             </div>
 
             <ConditionPlate product={product} />
+            <MatSealNotice schema={schema} product={product} />
 
             {hasVariants && <VariantPicker product={product} p={p} />}
 

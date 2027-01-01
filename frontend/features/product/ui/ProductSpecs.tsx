@@ -4,9 +4,10 @@
  * Catalog v2 parts of the product view (docs/CATALOG-SPECS.md §5): breadcrumbs from the category
  * path, the brand link, the markdown/used plate and the "Характеристики" table.
  */
-import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, PackageOpen } from "lucide-react";
 import { useState } from "react";
-import { categoryPath, specRows, type CatalogSchema } from "@shop/core/catalog";
+import { categoryPath, isMousepad, specRows, type CatalogSchema } from "@shop/core/catalog";
+import { MAT_RETURN_TEXTS } from "@shop/customer/i18n/mat-return";
 import { useI18n } from "@/i18n/context";
 import type { Product } from "@/lib/api";
 import { haptic } from "@/platform/telegram";
@@ -86,6 +87,21 @@ export function ConditionPlate({ product }: { product: Product }) {
         {product.conditionNote && (
           <p className="mt-0.5 whitespace-pre-line text-[13px] leading-snug text-[var(--ink)]">{product.conditionNote}</p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Mouse pads only: an opened single-use bag means no "didn't suit me" return (site returns.md). */
+export function MatSealNotice({ schema, product }: { schema: CatalogSchema; product: Product }) {
+  const { locale } = useI18n();
+  if (!isMousepad(schema, product.categoryId)) return null;
+  return (
+    <div className="mt-4 flex gap-3 rounded-[var(--r)] border border-[rgba(255,102,0,.35)] bg-[var(--accent-soft)] px-3.5 py-3">
+      <PackageOpen className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--accent)]" strokeWidth={2.25} />
+      <div className="min-w-0">
+        <p className="text-[13px] font-bold leading-snug text-[var(--ink)]">{MAT_RETURN_TEXTS[locale]["matReturn.title"]}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink)]">{MAT_RETURN_TEXTS[locale]["matReturn.text"]}</p>
       </div>
     </div>
   );
