@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { localePath, makeT } from "@/i18n";
 import type { Locale } from "@shop/core/i18n";
 
@@ -25,9 +25,9 @@ export function Breadcrumbs({ locale, items, compact = false }: { locale: Locale
           return (
             <li key={i} className={`${compact && last ? "hidden sm:flex" : "flex"} min-w-0 items-center gap-1`}>
               {c.path && !last ? (
-                <Link href={localePath(locale, c.path)} className="transition-colors hover:text-[var(--accent-hi)]">
+                <IntentLink href={localePath(locale, c.path)} className="transition-colors hover:text-[var(--accent-hi)]">
                   {c.label}
-                </Link>
+                </IntentLink>
               ) : (
                 <span aria-current={last ? "page" : undefined} className="truncate text-[var(--ink)]">
                   {c.label}

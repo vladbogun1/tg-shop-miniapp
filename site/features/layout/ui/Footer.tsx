@@ -1,5 +1,5 @@
 import { Send } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import type { Locale } from "@shop/core/i18n";
 import type { MenuNode } from "@/features/catalog";
 import { localePath, makeT } from "@/i18n";
@@ -34,15 +34,15 @@ export function Footer({ tree, locale }: { tree: MenuNode[]; locale: Locale }) {
           <p className="eyebrow mb-4 text-[var(--ink)]">{t("footer.shop")}</p>
           <ul className="flex flex-col gap-2">
             <li>
-              <Link href={href("/catalog")} className={linkCls}>
+              <IntentLink href={href("/catalog")} className={linkCls}>
                 {t("header.allProducts")}
-              </Link>
+              </IntentLink>
             </li>
             {tree.slice(0, 12).map((c) => (
               <li key={c.id}>
-                <Link href={href(`/catalog/${c.slug}`)} className={linkCls}>
+                <IntentLink href={href(`/catalog/${c.slug}`)} className={linkCls}>
                   {c.name}
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>
@@ -65,16 +65,16 @@ export function Footer({ tree, locale }: { tree: MenuNode[]; locale: Locale }) {
               ] as const
             ).map(([p, k]) => (
               <li key={p}>
-                <Link href={href(p)} className={linkCls}>
+                <IntentLink href={href(p)} className={linkCls}>
                   {t(k)}
-                </Link>
+                </IntentLink>
               </li>
             ))}
             <SupportGate>
               <li>
-                <Link href={href("/account/support")} className={linkCls}>
+                <IntentLink href={href("/account/support")} className={linkCls}>
                   {t("support.nav")}
-                </Link>
+                </IntentLink>
               </li>
             </SupportGate>
           </ul>

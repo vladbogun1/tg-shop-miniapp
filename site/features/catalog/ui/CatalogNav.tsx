@@ -263,8 +263,6 @@ export function StateLink({
   );
 }
 
-export const withFilter = (s: CatalogState, filter: CatalogFilter): CatalogState => ({ ...s, filter, page: 1 });
-
 // ---------------------------------------------------------------- «Показати ще»
 
 /**

@@ -7,7 +7,7 @@ import { useStateFrom } from "@shop/ui/use-state-from";
 import { type CatalogFilter, type Facet, toggleFacet } from "@shop/core/catalog";
 import { useI18n } from "@/i18n/context";
 import { useDebounced } from "@/lib/hooks";
-import { rangeToken, useNav, plainClick, withFilter } from "./CatalogNav";
+import { rangeToken, useNav } from "./CatalogNav";
 
 export const SHOW_FIRST = 6;
 export const COLLAPSE_AFTER = 8;
@@ -130,32 +130,23 @@ export function OptionList({ facet }: { facet: Facet }) {
 export const CHANGED = "bg-[rgba(255,102,0,.08)] shadow-[inset_2px_0_0_var(--accent)]";
 
 /**
- * One option: a link to the applied state with this value toggled (no JS / new tab), a draft toggle
- * on a plain click or Space.
+ * One option: toggles this value in the draft. A button, not a link, on purpose: every combination of
+ * options is a page of its own, and a crawler that follows links never gets out of them (2027-01-01).
  */
 export function OptionRow({ next, selected, changed, label, count }: { next: CatalogFilter; selected: boolean; changed: boolean; label: string; count?: number }) {
-  const { url, applied, setDraft } = useNav();
+  const { setDraft } = useNav();
   const disabled = !selected && count === 0;
-  const toggle = (el: Element) => setDraft(next, el);
   return (
-    <a
-      href={url(withFilter(applied, next))}
-      rel="nofollow"
+    <button
+      type="button"
       role="checkbox"
       aria-checked={selected}
       aria-disabled={disabled || undefined}
       data-changed={changed || undefined}
       onClick={(e) => {
-        if (!plainClick(e)) return;
-        e.preventDefault();
-        toggle(e.currentTarget);
+        if (!disabled) setDraft(next, e.currentTarget);
       }}
-      onKeyDown={(e) => {
-        if (e.key !== " ") return;
-        e.preventDefault();
-        toggle(e.currentTarget);
-      }}
-      className={`group/opt flex min-h-9 items-center gap-2.5 rounded-[var(--r)] px-1.5 text-[14px] font-medium transition-colors ${changed ? CHANGED : "hover:bg-[var(--surface-2)]"} ${
+      className={`group/opt flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-[var(--r)] px-1.5 text-left text-[14px] font-medium transition-colors ${changed ? CHANGED : "hover:bg-[var(--surface-2)]"} ${
         selected ? "text-[var(--ink)]" : disabled ? "pointer-events-none text-[var(--faint)]" : "text-[var(--muted)] hover:text-[var(--ink)]"
       }`}
     >
@@ -173,7 +164,7 @@ export function OptionRow({ next, selected, changed, label, count }: { next: Cat
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && <span className="shrink-0 font-display text-[12px] tabular-nums text-[var(--faint)]">{count}</span>}
-    </a>
+    </button>
   );
 }
 

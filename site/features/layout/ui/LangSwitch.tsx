@@ -5,7 +5,7 @@
  * link to the same page under the other prefix, so it works without JavaScript and search engines
  * see the alternates; with JavaScript the current query string is carried over.
  */
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { usePathname, useRouter } from "next/navigation";
 import { localePath, stripLocale } from "@/i18n";
 import { useI18n } from "@/i18n/context";
@@ -23,7 +23,7 @@ export function LangSwitch() {
           const active = l === locale;
           return (
             <li key={l}>
-              <Link
+              <IntentLink
                 href={target}
                 hrefLang={l}
                 lang={l}
@@ -41,7 +41,7 @@ export function LangSwitch() {
                 }`}
               >
                 {LOCALE_SHORT[l]}
-              </Link>
+              </IntentLink>
             </li>
           );
         })}

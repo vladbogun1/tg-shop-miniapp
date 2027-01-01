@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStateFrom } from "@shop/ui/use-state-from";
@@ -68,10 +68,10 @@ export function Header({ tree, hasComing = false }: { tree: MenuNode[]; /** Open
           <Logo />
         </span>
         <span className="hdr-mark">
-          <Link href={href("/")} aria-label={t("header.home")} tabIndex={compact ? 0 : -1} className="block rounded-[10px]">
+          <IntentLink href={href("/")} aria-label={t("header.home")} tabIndex={compact ? 0 : -1} className="block rounded-[10px]">
             { }
             <img src="/icon.svg" alt="" width={36} height={36} className="block h-9 w-9 rounded-[10px]" />
-          </Link>
+          </IntentLink>
         </span>
         <div className="hdr-csearch min-w-0 flex-1" aria-hidden={!compact} inert={!compact}>
           <SearchBox compact />

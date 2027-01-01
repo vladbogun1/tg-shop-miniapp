@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
 /** Personal and service pages, in every language (they also carry noindex themselves). */
 const PRIVATE = ["/account", "/checkout", "/login", "/cart", "/search", "/o/"];
 
+/** Filter combinations (?f.color=…): endless, noindex anyway, and each one is rendered on request. */
+const FACETS = ["/*?f.", "/*&f."];
+
 export default function robots(): MetadataRoute.Robots {
   if (process.env.SITE_INDEXABLE !== "true") {
     return { rules: [{ userAgent: "*", disallow: "/" }] };
@@ -18,7 +21,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", ...LOCALES.flatMap((l) => PRIVATE.map((p) => localePath(l, p)))],
+        disallow: ["/api/", ...LOCALES.flatMap((l) => PRIVATE.map((p) => localePath(l, p))), ...FACETS],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

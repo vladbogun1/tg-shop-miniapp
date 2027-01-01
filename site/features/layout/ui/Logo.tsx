@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { BRAND_ORANGE_STOPS, BRAND_WHITE_STOPS, LOGO_GEOMETRY as G } from "@shop/ui/brand/logo";
 import { useI18n } from "@/i18n/context";
 
@@ -71,12 +71,12 @@ export function LogoFull({ width = 280, className = "" }: { width?: number; clas
 export function Logo() {
   const { t, href } = useI18n();
   return (
-    <Link
+    <IntentLink
       href={href("/")}
       aria-label={t("header.home")}
       className="group inline-flex shrink-0 items-center rounded-[var(--r)] py-1 transition-[filter] duration-150 hover:[filter:drop-shadow(0_0_10px_rgba(255,102,0,.35))]"
     >
       <Wordmark size={24} />
-    </Link>
+    </IntentLink>
   );
 }
