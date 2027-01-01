@@ -204,7 +204,7 @@ class OrderQueryServiceGoldenTest {
                 returnRecords,
                 movementRepo, new com.maxsolch.shop.inventory.app.StockWriteoffs(writeoffRepo, java.time.Clock.systemUTC()), gifts,
                 mock(com.maxsolch.shop.customer.app.CustomerFlags.class), ids -> java.util.Map.of(), itemHistory,
-                com.maxsolch.shop.seller.OneSeller.sellers()),
+                com.maxsolch.shop.seller.OneSeller.sellers(), mock(com.maxsolch.shop.platform.i18n.Messages.class)),
                 ids -> java.util.Map.of());
 
         AtomicReference<ObjectMapper> ref = new AtomicReference<>();

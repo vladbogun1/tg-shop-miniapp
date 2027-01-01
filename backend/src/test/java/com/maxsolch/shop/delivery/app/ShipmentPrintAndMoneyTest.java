@@ -5,6 +5,7 @@ import com.maxsolch.shop.delivery.domain.NovaPoshtaGateway;
 import com.maxsolch.shop.delivery.domain.OrderShipment;
 import com.maxsolch.shop.delivery.domain.Parcel;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
+import com.maxsolch.shop.delivery.domain.ShipmentStaleness;
 import com.maxsolch.shop.delivery.infra.NovaPoshtaWarehouseRepository;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
 import com.maxsolch.shop.order.app.ShipmentOrders;
@@ -62,6 +63,19 @@ class ShipmentPrintAndMoneyTest {
 
         assertThat(store.refill(row.getId(), NpFixtures.prepared(null), NpFixtures.result(), null).getPrintedAt())
                 .isNull();
+    }
+
+    /** Paid in full when the waybill was made; money added later must show as «ТТН устарела», not go uncollected. */
+    @Test
+    void aWaybillWithNothingToCollectNoticesMoneyAddedLater() {
+        OrderShipment row = NpFixtures.api(ShipmentStage.CREATED);
+        when(shipments.findById(row.getId())).thenReturn(Optional.of(row));
+
+        OrderShipment saved = store.refill(row.getId(), NpFixtures.prepared(null), NpFixtures.result(), null);
+
+        assertThat(saved.getCodMinor()).isZero();
+        assertThat(ShipmentStaleness.reasons(new ShipmentStaleness.Current(saved.getGoodsKey(), saved.getRecipientKey(),
+                500_00), saved)).singleElement().asString().startsWith("Наложка в ТТН");
     }
 
     @Test

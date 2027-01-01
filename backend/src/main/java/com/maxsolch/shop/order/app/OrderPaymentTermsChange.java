@@ -64,8 +64,12 @@ class OrderPaymentTermsChange {
     /** The shop's own option with this online part, also a switched-off one; otherwise a title made for the sum. */
     private OrderPaymentOptions.Option option(long prepayment) {
         return options.findOnline(prepayment).orElseGet(() -> new OrderPaymentOptions.Option(null,
-                prepayment == 0 ? "Полная оплата онлайн" : "Предоплата " + MoneyFormat.uah(prepayment) + " онлайн",
-                prepayment > 0, prepayment));
+                titleFor(prepayment), prepayment > 0, prepayment));
+    }
+
+    /** The title of terms no option of the shop has; the customer reads its translation ({@link OrderDetailView}). */
+    static String titleFor(long prepayment) {
+        return prepayment == 0 ? "Полная оплата онлайн" : "Предоплата " + MoneyFormat.uah(prepayment) + " онлайн";
     }
 
     private static String audit(Order order, String before) {

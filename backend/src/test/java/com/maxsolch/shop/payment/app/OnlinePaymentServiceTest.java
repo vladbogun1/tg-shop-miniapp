@@ -15,6 +15,8 @@ import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.jobs.DbLocks;
 import com.maxsolch.shop.platform.jobs.InMemoryLockProvider;
 import com.maxsolch.shop.order.app.OrderLookup;
+import com.maxsolch.shop.order.app.OrderShipmentView;
+import com.maxsolch.shop.order.app.ParcelGuard;
 import com.maxsolch.shop.platform.error.DomainException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,6 +60,8 @@ class OnlinePaymentServiceTest {
     @Mock
     PaymentStatusApplier applier;
 
+    /** The waybill of the order, when it has one. */
+    private final Map<String, OrderShipmentView.ShipmentBrief> parcel = new HashMap<>();
     PaymentProperties props;
     OnlinePaymentService service;
     OnlineRefunds refunds;
@@ -65,7 +73,8 @@ class OnlinePaymentServiceTest {
         props.setWebappBaseUrl("https://app.chisetup.com.ua");
         DbLocks locks = new DbLocks(new InMemoryLockProvider(), Clock.systemUTC());
         service = new OnlinePaymentService(OneCashier.of(mono), invoices, orders, props, applier,
-                mock(ActivityLog.class), Clock.systemUTC(), locks, OneCashier.saving(invoices));
+                mock(ActivityLog.class), Clock.systemUTC(), locks, OneCashier.saving(invoices),
+                new ParcelGuard(ids -> parcel));
         refunds = new OnlineRefunds(OneCashier.of(mono), invoices, service, tx, locks, Clock.systemUTC());
         lenient().when(mono.isEnabled()).thenReturn(true);
     }
@@ -244,6 +253,27 @@ class OnlinePaymentServiceTest {
                 .isInstanceOf(DomainException.Conflict.class)
                 .satisfies(t -> assertThat(code(t)).isEqualTo("NOT_PAYABLE"));
         verify(mono, never()).createInvoice(any());
+    }
+
+    /** NP took the parcel, its poll has not moved the order to SHIPPED yet; a mandatory top-up «sent anyway» too. */
+    @ParameterizedTest
+    @CsvSource({"true,90000,false", "true,0,true", "false,90000,true"})
+    void start_looksAtTheMoneyOnTheWaybillNpHas(boolean handedOver, long codMinor, boolean payable) {
+        Order o = order();
+        OrderStates.withStatus(o, OrderStatus.APPROVED);
+        OrderFixtures.set(o, "receivedMinor", 100_00);
+        OrderFixtures.set(o, "paid", true);
+        given(o);
+        parcel.put("x", new OrderShipmentView.ShipmentBrief("204500", "API", null, handedOver ? "IN_TRANSIT" : "CREATED",
+                null, null, null, null, null, null, null, codMinor, null, null, null, null, null, null, null, null,
+                null, null, null, null, handedOver));
+        if (payable) {
+            when(mono.createInvoice(any())).thenReturn(new MonobankGateway.CreatedInvoice("inv-x", "https://pay/inv-x"));
+            assertThat(service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk").amountMinor()).isEqualTo(900_00);
+        } else {
+            assertThatThrownBy(() -> service.start(o.getId(), OnlinePaymentService.ReturnTo.SITE, "uk"))
+                    .satisfies(t -> assertThat(code(t)).isEqualTo("NOT_PAYABLE"));
+        }
     }
 
     @Test

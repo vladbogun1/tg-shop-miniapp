@@ -2,6 +2,7 @@ package com.maxsolch.shop.order.app;
 
 import com.maxsolch.shop.order.domain.Order;
 import com.maxsolch.shop.order.domain.OrderError;
+import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.platform.error.DomainException;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,18 @@ public class ParcelGuard {
                 .ifPresent(s -> {
                     throw new DomainException.BadRequest(OrderError.PARCEL_HANDED_OVER, s.ttn());
                 });
+    }
+
+    /**
+     * Nova Poshta takes the rest of the money when it hands the parcel over, so nobody may pay it online any more:
+     * the order left with «наложка» for the rest, or its waybill at NP (the order may not be SHIPPED yet) has one.
+     */
+    public boolean collectsTheRest(Order order) {
+        if (order.getStatus() == OrderStatus.SHIPPED && order.isBalanceOnDelivery()) {
+            return true;
+        }
+        return order.getId() != null && shipments.forOrder(order.getId())
+                .filter(s -> s.handedOver() && s.codMinor() > 0).isPresent();
     }
 
     /**
