@@ -6,7 +6,7 @@
  * на сенсорных устройствах Enter — перенос. Кнопка «Отправить ▾» открывает «Отправить и закрыть»
  * (Ctrl+Enter) — только у открытого вопроса. «⚡» и чипы над полем вставляют шаблон ответа (не отправляют).
  */
-import { ChevronDown, Lock, Paperclip, Send, Zap } from "lucide-react";
+import { ChevronDown, LoaderCircle, Lock, Paperclip, Send, Zap } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Button } from "@shop/ui/admin-button";
 import { toast } from "@shop/ui/toast";
@@ -112,11 +112,11 @@ export function Composer({
   return (
     <>
       <QuickTemplates templates={templates} onPick={insertTemplate} onAll={() => setTemplatesOpen(true)} />
-      {reply}
       <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={onFile} />
       <ChatField
         inputRef={inputRef}
         value={text}
+        reply={reply}
         onChange={(e) => setText(e.target.value)}
         onPaste={onPaste}
         onKeyDown={onKeyDown}
@@ -132,7 +132,7 @@ export function Composer({
               aria-label="Прикрепить фото или PDF"
               title="Прикрепить фото или PDF"
             >
-              <Paperclip className="h-5 w-5" />
+              {sendFile.isPending ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
             </button>
             <button type="button" onClick={() => setTemplatesOpen(true)} className={CHAT_TOOL} aria-label="Шаблоны ответов" title="Шаблоны ответов">
               <Zap className="h-5 w-5" />

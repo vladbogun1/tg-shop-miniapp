@@ -13,7 +13,7 @@
  *  - Draft kept per order across tab switches; ⚡ reply templates in the customer's language.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Paperclip, Send, Zap } from "lucide-react";
+import { ArrowDown, LoaderCircle, Paperclip, Send, Zap } from "lucide-react";
 import { CHAT_PAGE, type OrderMessage } from "../../api";
 import { useCoarsePointer } from "@/lib/use-media";
 import { toast } from "@shop/ui/toast";
@@ -209,11 +209,11 @@ export function OrderChat({ orderId }: { orderId: string }) {
 
       <QuickTemplates templates={templates} onPick={insertTemplate} onAll={() => setTemplatesOpen(true)} />
 
-      <ReplyTo m={replyTo} onCancel={() => setReplyTo(null)} />
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       <ChatField
         inputRef={inputRef}
         value={text}
+        reply={<ReplyTo m={replyTo} onCancel={() => setReplyTo(null)} />}
         onChange={(e) => setText(e.target.value)}
         onPaste={onPaste}
         onKeyDown={(e) => {
@@ -229,7 +229,7 @@ export function OrderChat({ orderId }: { orderId: string }) {
         tools={
           <>
             <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className={CHAT_TOOL} aria-label="Прикрепить" title="Прикрепить фото">
-              <Paperclip className="h-5 w-5" />
+              {uploading ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
             </button>
             <button type="button" onClick={() => setTemplatesOpen(true)} className={CHAT_TOOL} aria-label="Шаблоны ответов" title="Шаблоны ответов">
               <Zap className="h-5 w-5" />

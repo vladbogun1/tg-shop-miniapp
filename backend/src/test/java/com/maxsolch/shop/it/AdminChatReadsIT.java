@@ -59,7 +59,7 @@ class AdminChatReadsIT extends AbstractMysqlIT {
 
     private String newOrder() {
         String id = java.util.UUID.randomUUID().toString();
-        jdbc.update("insert into orders (id, customer_name, customer_phone, total_minor, currency, status, created_at) "
+        jdbc.update("insert into orders (id, customer_name, phone, total_minor, currency, status, created_at) "
                 + "values (uuid_to_bin(?), 'Покупатель', '+380000000000', 1000, 'UAH', 'SHIPPED', now())", id);
         return id;
     }

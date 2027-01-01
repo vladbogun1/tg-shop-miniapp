@@ -3,7 +3,7 @@
 /**
  * Поле ответа в чатах админки (заказ и поддержка): рамка, в ней текст на всю ширину и ряд кнопок под ним.
  * Поле растёт вместе с текстом до потолка, дальше прокручивается; «Развернуть» открывает его на весь чат
- * (Esc, повторное нажатие или пустое поле после отправки сворачивают). Что и когда отправлять, решает чат.
+ * (Esc, «Назад» на телефоне, повторное нажатие или пустое поле после отправки сворачивают). Что и когда отправлять, решает чат.
  *
  * Высоту держит CSS-двойник текста (`::after` с тем же шрифтом и отступами), а не замер через
  * `height: auto`: от него поле на миг схлопывалось при каждом нажатии и лента чата съезжала.
@@ -12,8 +12,9 @@
  * видимый экран. --kb-inset / --vv-h ставит AppRuntime: на iPhone клавиатура накрывает страницу, а не сжимает её.
  */
 import { Maximize2, Minimize2 } from "lucide-react";
-import { useState, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
-import { useOverlayLayer } from "@shop/ui/overlay";
+import { useEffect, useState, type ComponentPropsWithoutRef, type ReactNode, type Ref } from "react";
+import { useBackToClose, useOverlayLayer } from "@shop/ui/overlay";
+import { useMediaQuery } from "@shop/ui/use-media";
 import { cn } from "@/lib/cn";
 
 /** Общее для текста и его двойника: разойдутся — строки перенесутся по-разному и низ текста спрячется. */
@@ -38,12 +39,15 @@ export function focusEnd(el: HTMLTextAreaElement | null) {
 
 export function ChatField({
   value,
+  reply,
   tools,
   send,
   inputRef,
   ...input
 }: Omit<ComponentPropsWithoutRef<"textarea">, "value" | "className" | "rows"> & {
   value: string;
+  /** Полоска «Ответ · имя» над полем: видна и в развёрнутом. */
+  reply?: ReactNode;
   /** Кнопки слева под текстом (CHAT_TOOL). */
   tools: ReactNode;
   /** Кнопка отправки справа. */
@@ -51,14 +55,15 @@ export function ChatField({
   inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const [expanded, setExpanded] = useState(false);
-  // Поле опустело после отправки — сворачиваем. Стёрли руками — тоже: писать снова с одной строки.
-  const [lastValue, setLastValue] = useState(value);
-  if (value !== lastValue) {
-    setLastValue(value);
-    if (!value) setExpanded(false);
-  }
+  // На телефоне развёрнутое поле — целый экран (max-sm ниже), «Назад» закрывает его, а не карточку под ним.
+  const phone = useMediaQuery("(max-width: 639.98px)", false);
+  const collapse = useBackToClose(expanded && phone, () => setExpanded(false), { marker: "chatField" });
   // Esc сначала сворачивает поле и только потом закрывает карточку.
-  useOverlayLayer(expanded, () => setExpanded(false), { lockScroll: false });
+  useOverlayLayer(expanded, collapse, { lockScroll: false });
+  // Поле опустело после отправки — сворачиваем. Стёрли руками — тоже: писать снова с одной строки.
+  useEffect(() => {
+    if (!value) collapse();
+  }, [value, collapse]);
 
   const toggleLabel = expanded ? "Свернуть поле" : "Развернуть поле";
   const ToggleIcon = expanded ? Minimize2 : Maximize2;
@@ -67,12 +72,13 @@ export function ChatField({
     <div
       className={cn(
         expanded
-          ? "absolute inset-x-0 top-0 bottom-[var(--kb-inset,0px)] z-20 bg-[var(--surface)] max-sm:fixed max-sm:top-auto max-sm:z-[130] max-sm:h-[var(--vv-h,100%)] max-sm:p-3 max-sm:pt-[calc(12px+var(--safe-top))] max-sm:pb-[calc(12px+var(--safe-bottom))]"
+          ? "absolute inset-x-0 top-0 bottom-[var(--kb-inset,0px)] z-20 flex flex-col bg-[var(--surface)] max-sm:fixed max-sm:top-auto max-sm:z-[130] max-sm:h-[var(--vv-h,100%)] max-sm:p-3 max-sm:pt-[calc(12px+var(--safe-top))] max-sm:pb-[calc(12px+var(--safe-bottom))]"
           : // Не больше 60 % чата и сжимается: в низком окне и над клавиатурой лента остаётся видна.
             "mt-2 mb-[var(--kb-inset,0px)] flex max-h-[60%] min-h-[104px] flex-col"
       )}
     >
-      <div className={cn("flex min-h-0 flex-col rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] transition-[border-color,box-shadow] hover:border-[var(--border-2)] focus-within:border-[var(--accent)] focus-within:shadow-[var(--ring-accent)]", expanded && "h-full")}>
+      {reply}
+      <div className={cn("flex min-h-0 flex-col rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--surface-2)] transition-[border-color,box-shadow] hover:border-[var(--border-2)] focus-within:border-[var(--accent)] focus-within:shadow-[var(--ring-accent)]", expanded && "flex-1")}>
         <div
           data-value={value}
           className={cn(
@@ -99,7 +105,7 @@ export function ChatField({
             type="button"
             // Не забираем фокус: на телефоне иначе закрылась бы клавиатура.
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => (expanded ? collapse() : setExpanded(true))}
             aria-label={toggleLabel}
             aria-pressed={expanded}
             title={toggleLabel}

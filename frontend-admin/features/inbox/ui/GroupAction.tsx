@@ -19,7 +19,7 @@ function ReadAllChats({ order }: { order: InboxOrderSlot }) {
     mutationFn: () => order.markAllRead(),
     success: (res) => `Отмечено прочитанными: ${res?.marked ?? 0}`,
     errorFallback: "Не удалось отметить",
-    invalidate: [order.boardKey],
+    invalidate: order.staleAfterRead,
     onSuccess: refetch,
     onError: refetch,
   });

@@ -5,5 +5,5 @@ import { OrderDrawer, orderApi, orderKeys } from "@/features/order";
 export const orderSlot: InboxOrderSlot = {
   OrderDrawer,
   markAllRead: () => orderApi.markAllRead(),
-  boardKey: orderKeys.board(),
+  staleAfterRead: [orderKeys.board(), orderKeys.chatReads()],
 };
