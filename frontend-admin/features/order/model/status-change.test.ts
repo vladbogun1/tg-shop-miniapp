@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStatusPayload, cleanTtn, heldMoneyKind, isStatusInvalid, REASONS, ttnLooksWrong, ttnNeeded } from "./status-change";
+import { buildStatusPayload, cleanTtn, heldMoney, isStatusInvalid, REASONS, ttnLooksWrong, ttnNeeded } from "./status-change";
 
 const base = { hasOrder: true, needsTtn: false, ttnClean: "", needsReason: false, code: null, reason: "" } as const;
 
@@ -65,12 +65,14 @@ describe("buildStatusPayload", () => {
   });
 });
 
-describe("heldMoneyKind", () => {
-  it("предоплата удерживается, пока получено не больше неё", () => {
-    expect(heldMoneyKind(100, 100)).toBe("held");
-    expect(heldMoneyKind(150, 100)).toBe("over");
-    expect(heldMoneyKind(50, 0)).toBe("over");
-    expect(heldMoneyKind(50, undefined)).toBe("unknown");
+describe("heldMoney", () => {
+  it("удерживается не больше 100 ₴, остальное к возврату", () => {
+    expect(heldMoney(10_000, 10_000)).toEqual({ keptMinor: 10_000, backMinor: 0 });
+    expect(heldMoney(60_000, 60_000)).toEqual({ keptMinor: 10_000, backMinor: 50_000 });
+  });
+  it("без предоплаты решает журнал денег на сервере", () => {
+    expect(heldMoney(50_000, 0)).toBeNull();
+    expect(heldMoney(50_000, undefined)).toBeNull();
   });
 });
 

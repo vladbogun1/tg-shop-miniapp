@@ -451,13 +451,12 @@ class OrderTransitionsTest {
     }
 
     @Test
-    void reject_nonShipped_orMoreThanPrepaid_retainsNothing() {
+    void reject_nonShipped_orPaidInFull_retainsNothing() {
         Order approved = order(OrderStatus.APPROVED);
         OrderFixtures.set(approved, "prepaymentMinor", 10_000);
         OrderFixtures.set(approved, "receivedMinor", 10_000);
         app.lifecycle().reject(approved.getId(), null, null, true);
         Order shipped = order(OrderStatus.SHIPPED);
-        OrderFixtures.set(shipped, "prepaymentMinor", 10_000);
         OrderFixtures.set(shipped, "receivedMinor", 50_000);
         app.lifecycle().reject(shipped.getId(), null, null, true);
         verifyNoLedgerEntries();

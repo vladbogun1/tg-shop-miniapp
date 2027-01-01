@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Toggle } from "@/components/ui/Toggle";
 import { REJECT_REASON_LABEL, STATUS_LABEL, STATUS_VAR, type RejectReasonCode } from "../../model/status";
-import { REASONS, heldMoneyKind } from "../../model/status-change";
+import { REASONS, heldMoney } from "../../model/status-change";
 
 export type StatusForm = ShopForm<{ ttn: string; reason: string }>;
 
@@ -122,18 +122,26 @@ function InTransitCard({ inTransit, onChange }: { inTransit: boolean; onChange: 
 }
 
 function HeldMoneyNote({ received, prepay, currency }: { received: number; prepay: number | undefined; currency?: string }) {
-  const kind = heldMoneyKind(received, prepay);
+  const held = heldMoney(received, prepay);
+  const bold = "tabular text-[var(--text)]";
   return (
     <p className={NOTE}>
-      {kind === "held" && (
+      {held ? (
         <>
-          Предоплата <b className="tabular text-[var(--text)]">{money(received, currency)}</b> останется у магазина — это оплата доставки
-          (запишется в журнал денег как «Удержано: доставка»).
+          <b className={bold}>{money(held.keptMinor, currency)}</b> останется у магазина — это оплата доставки (запишется в журнал денег как
+          «Удержано: доставка»).
+          {held.backMinor > 0 && (
+            <>
+              {" "}
+              Остальные <b className={bold}>{money(held.backMinor, currency)}</b> вернёте через «Возврат».
+            </>
+          )}
         </>
-      )}
-      {kind === "over" && <>Получено больше предоплаты — автоматически ничего не удерживается. Деньги вернёте через «Возврат».</>}
-      {kind === "unknown" && (
-        <>Если по заказу была предоплата, она останется у магазина (оплата доставки). Остальное вернёте через «Возврат».</>
+      ) : (
+        <>
+          Если заказ начинался с предоплаты 100 ₴, она останется у магазина (оплата доставки). Остальное вернёте через «Возврат». Если его
+          сразу оплатили полностью, ничего не удерживается.
+        </>
       )}
     </p>
   );

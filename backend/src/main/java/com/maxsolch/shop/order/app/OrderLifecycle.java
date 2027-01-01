@@ -12,6 +12,7 @@ import com.maxsolch.shop.order.domain.OrderMoneyMovement;
 import com.maxsolch.shop.order.domain.OrderSource;
 import com.maxsolch.shop.order.domain.OrderStatus;
 import com.maxsolch.shop.order.domain.PaymentPostponement;
+import com.maxsolch.shop.order.domain.RefusalFee;
 import com.maxsolch.shop.order.domain.RejectCause;
 import com.maxsolch.shop.order.domain.RejectReasonCode;
 import com.maxsolch.shop.order.infra.OrderRepository;
@@ -149,12 +150,9 @@ public class OrderLifecycle {
         } else if (restock) {
             stock.restoreAll(order);
         }
-        long kept = OrderMoney.keptMinor(order);
-        if (before == OrderStatus.SHIPPED && kept > 0 && order.getPrepaymentMinor() > 0
-                && kept <= order.getPrepaymentMinor()) {
-            // Owner rule (25.10.2026): the prepayment of a refused parcel pays for its delivery
-            // both ways: it stays with the shop and is never refunded automatically.
-            ops.ledger(order, OrderMoneyMovement.Kind.RETAINED, OrderMoneyMovement.Channel.OTHER, kept,
+        if (before == OrderStatus.SHIPPED) {
+            ops.ledger(order, OrderMoneyMovement.Kind.RETAINED, OrderMoneyMovement.Channel.OTHER,
+                    RefusalFee.keptMinor(order, ops.journal(order)),
                     OrderMoneyMovement.Source.AUTO, null, "предоплата удержана: доставка", null);
         }
         boolean requestWasOpen = order.isCancelRequestPending();

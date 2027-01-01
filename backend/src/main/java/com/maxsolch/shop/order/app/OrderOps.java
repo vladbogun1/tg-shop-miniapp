@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * The few things every order scenario ({@link Checkout}, {@link OrderLifecycle}, {@link OrderEditing}, ...)
@@ -76,6 +77,11 @@ class OrderOps {
         if (amountMinor != 0) {
             moneyLedger.record(order.getId(), kind, channel, amountMinor, source, adminName, note, invoiceExtId);
         }
+    }
+
+    /** The money journal of the order, oldest first. */
+    List<OrderMoneyMovement> journal(Order order) {
+        return moneyLedger.of(order.getId());
     }
 
     /**
