@@ -5,7 +5,7 @@ import java.time.Instant;
 /**
  * «This set of goods went into this box N times» (V99 {@code np_packing_memory}).
  *
- * @param goodsSig the goods fingerprint ({@link ShipmentStaleness#goodsKey})
+ * @param goodsSig the goods fingerprint ({@link ShipmentStaleness#goodsKey}); «cart:…» / «kind:…» = the checkout's keys
  * @param boxKey   {@link #boxKey(String, int)} for a box of the catalog, {@link #customKey} for typed-in sides
  * @param boxId    the catalog box, null for typed-in sides
  */

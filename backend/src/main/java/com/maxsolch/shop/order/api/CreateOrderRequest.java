@@ -35,7 +35,10 @@ public record CreateOrderRequest(
         /** Recipient as on the waybill (NP wants the surname and the name apart). */
         @Size(max = 128) String recipientLastName,
         @Size(max = 128) String recipientFirstName,
-        @Size(max = 128) String recipientMiddleName) {
+        @Size(max = 128) String recipientMiddleName,
+        /** «≈ доставка» the buyer saw when placing the order, and the money-transfer fee in it; only kept for checks. */
+        Long npShownMinor,
+        Long npShownFeeMinor) {
 
     /** @param userId the signed-in buyer, null for a guest; the source and the Telegram name are filled in later */
     CreateOrderCommand command(Long userId) {
@@ -44,7 +47,8 @@ public record CreateOrderRequest(
                 customerName, phone, comment, promoCode, deliveryMethod, npCityRef, npCityName, npWarehouseRef,
                 npWarehouseName, paymentOptionId, null, giftChoice,
                 new CreateOrderCommand.NpDetails(npServiceType, npStreetRef, npStreetName, npBuilding, npFlat,
-                        recipientLastName, recipientFirstName, recipientMiddleName));
+                        recipientLastName, recipientFirstName, recipientMiddleName,
+                        npShownMinor, npShownFeeMinor));
     }
 
     public record Item(

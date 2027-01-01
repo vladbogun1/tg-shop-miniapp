@@ -15,7 +15,6 @@ import com.maxsolch.shop.delivery.domain.PackingMemoryEntry;
 import com.maxsolch.shop.delivery.domain.ParcelPacking.Unit;
 import com.maxsolch.shop.delivery.domain.ShipmentStage;
 import com.maxsolch.shop.delivery.infra.OrderShipmentRepository;
-import com.maxsolch.shop.delivery.infra.PackingMemoryStore;
 import com.maxsolch.shop.order.app.ShipmentOrders;
 import com.maxsolch.shop.order.app.ShippingOrder;
 import com.maxsolch.shop.order.domain.OrderStatus;
@@ -59,7 +58,7 @@ public class PackingConfirmation {
     private final ShipmentStore store;
     private final NpBoxCatalog catalog;
     private final ParcelSizeService parcels;
-    private final PackingMemoryStore memory;
+    private final PackingHabits habits;
     private final CurrentActor actor;
     private final AdminDirectory admins;
     private final AdminAuditService audit;
@@ -69,7 +68,7 @@ public class PackingConfirmation {
 
     PackingConfirmation(ShipmentLocks locks, OrderShipmentRepository shipments, ShipmentOrders orders,
                         ShipmentEditing editing, ShipmentCreation creation, ShipmentStore store, NpBoxCatalog catalog, ParcelSizeService parcels,
-                        PackingMemoryStore memory, CurrentActor actor, AdminDirectory admins,
+                        PackingHabits habits, CurrentActor actor, AdminDirectory admins,
                         AdminAuditService audit, PostomatCells postomats, ShipmentPreparation preparation, Clock clock) {
         this.locks = locks;
         this.shipments = shipments;
@@ -79,7 +78,7 @@ public class PackingConfirmation {
         this.store = store;
         this.catalog = catalog;
         this.parcels = parcels;
-        this.memory = memory;
+        this.habits = habits;
         this.actor = actor;
         this.admins = admins;
         this.audit = audit;
@@ -267,7 +266,7 @@ public class PackingConfirmation {
         }
         String key = boxId != null ? PackingMemoryEntry.boxKey(UuidUtil.toString(boxId), height)
                 : PackingMemoryEntry.customKey(c.lengthMm(), c.widthMm(), height);
-        memory.remember(new PackingMemoryEntry(ShipmentFacts.goodsKey(order), key, boxId, c.lengthMm(), c.widthMm(),
+        habits.learn(order, new PackingMemoryEntry(ShipmentFacts.goodsKey(order), key, boxId, c.lengthMm(), c.widthMm(),
                 height, 1, now), now);
         return done(target, order, updated, created, numberChanged, label);
     }

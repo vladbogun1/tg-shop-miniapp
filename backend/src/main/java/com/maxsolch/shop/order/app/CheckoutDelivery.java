@@ -32,6 +32,9 @@ class CheckoutDelivery {
     /** The delivery key of a pickup, see {@link #deliveryKey}. */
     static final String PICKUP_KEY = "PICKUP";
 
+    /** A shown delivery price above this (10 000 ₴) is not one of ours. */
+    static final long MAX_SHOWN_MINOR = 1_000_000L;
+
     /** The one-line name every screen shows and, when sent split, the waybill's parts. */
     record Recipient(String customerName, RecipientName parts) {
     }
@@ -74,6 +77,20 @@ class CheckoutDelivery {
             throw new DomainException.BadRequest(OrderError.RECIPIENT_NOT_CYRILLIC);
         }
         return new Recipient(oneLine != null ? CyrillicNames.fixLookalikes(oneLine) : cut(parts.oneLine(), 255), parts);
+    }
+
+    /**
+     * The delivery price the buyer saw, to compare with what Nova Poshta charges. The client sends it and nothing is
+     * calculated from it, so a strange value is dropped instead of refusing the order.
+     */
+    void keepShownPrice(Order order, CreateOrderCommand.NpDetails np) {
+        Long shown = np == null ? null : np.shownMinor();
+        if (order.getDeliveryMethod() != DeliveryMethod.NOVA_POSHTA || shown == null || shown <= 0
+                || shown > MAX_SHOWN_MINOR) {
+            return;
+        }
+        Long fee = np.shownFeeMinor();
+        order.rememberShownDelivery(shown, fee != null && fee >= 0 && fee <= shown ? fee : null);
     }
 
     /**

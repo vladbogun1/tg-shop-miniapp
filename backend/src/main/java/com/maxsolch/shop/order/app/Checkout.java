@@ -213,6 +213,7 @@ public class Checkout {
                 cmd.source());
         order.nameRecipient(recipient.parts());
         order.deliverTo(delivery.target(cmd, deliveryMethod));
+        delivery.keepShownPrice(order, cmd.np());
 
         // Payment option snapshot: online (in full, or a prepayment with the rest cash on delivery; the
         // clock to pay starts here) or «при отриманні» when it is switched on.

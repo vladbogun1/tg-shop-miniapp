@@ -33,16 +33,16 @@ public class NpCheckout {
 
     private final NpAccounts accounts;
     private final NovaPoshtaPriceService prices;
-    private final ParcelSizeService parcels;
+    private final PackingHabits packing;
     private final SettingsService settings;
     private final NovaPoshtaCityRepository cities;
     private final CacheManager caches;
 
-    NpCheckout(NpAccounts accounts, NovaPoshtaPriceService prices, ParcelSizeService parcels,
+    NpCheckout(NpAccounts accounts, NovaPoshtaPriceService prices, PackingHabits packing,
                SettingsService settings, NovaPoshtaCityRepository cities, CacheManager caches) {
         this.accounts = accounts;
         this.prices = prices;
-        this.parcels = parcels;
+        this.packing = packing;
         this.settings = settings;
         this.cities = cities;
         this.caches = caches;
@@ -134,10 +134,11 @@ public class NpCheckout {
         } catch (IllegalArgumentException e) {
             return none;
         }
-        Parcel parcel = parcels.forCart(body.items());
+        NpServiceType to = service == null ? NpServiceType.WAREHOUSE : service;
+        Parcel parcel = packing.forCart(body.items(), to);
         long total = body.totalMinor() == null ? 0 : Math.min(MAX_AMOUNT_MINOR, Math.max(0, body.totalMinor()));
         long cod = body.payOnDeliveryMinor() == null ? 0 : Math.min(total, Math.max(0, body.payOnDeliveryMinor()));
-        return prices.estimate(accounts.creating(), body.cityRef().trim(), service == null ? NpServiceType.WAREHOUSE : service, parcel,
+        return prices.estimate(accounts.creating(), body.cityRef().trim(), to, parcel,
                         total, cod)
                 .map(e -> new EstimateResponse(true, e.totalMinor(), e.codFeeMinor()))
                 .orElse(none);

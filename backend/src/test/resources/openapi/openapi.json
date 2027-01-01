@@ -7098,6 +7098,14 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "npShownFeeMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "npShownMinor" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "npStreetName" : {
             "maxLength" : 255,
             "minLength" : 0,

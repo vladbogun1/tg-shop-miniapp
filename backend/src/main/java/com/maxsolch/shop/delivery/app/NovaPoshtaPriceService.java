@@ -72,8 +72,8 @@ public class NovaPoshtaPriceService {
         if (fromCity == null) {
             return Optional.empty();
         }
-        // Buckets: 0.5 kg per seat, whole cm; the declared value to the hryvnia (its 0.5 % fee is part of the
-        // price, a 500 ₴ bucket overstated it by up to 2.5 ₴ — test waybill 2026-10-23).
+        // Buckets: 0.5 kg per seat, whole cm; the declared value to the hryvnia (NP's fee for it — 0.75 %
+        // since 2027-01-01, 0.5 % before — is in the price it answers; a 500 ₴ bucket overstated it by up to 2.5 ₴ — test waybill 2026-10-23).
         List<Parcel.Seat> seats = parcel.seats().stream()
                 .map(s -> new Parcel.Seat((int) (Math.ceil(Math.max(100, s.weightG()) / 500.0) * 500),
                         s.lengthMm(), s.widthMm(), s.heightMm(), s.box()))

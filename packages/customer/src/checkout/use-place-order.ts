@@ -11,6 +11,7 @@ import type { GiftTierInfo } from "@shop/core/giftcase";
 import type { OrderLimitCode } from "@shop/core/orders";
 import type { CreateOrderResult } from "@shop/core/types";
 import { markGiftCaseAutoOpen } from "@shop/ui/gift-case";
+import type { NpEstimateResponse } from "../delivery/contract";
 import type { DeliveryDraft } from "../delivery/draft";
 import type { Platform } from "../platform/platform";
 import type { CheckoutApi } from "./api";
@@ -31,6 +32,8 @@ export interface PlaceOrderInput {
   draft: DeliveryDraft;
   /** Выбранный способ оплаты (`null` — отправлять нечего). */
   payment: { id: string } | null;
+  /** Подсказка цены доставки на экране: запоминается в заказе. */
+  estimate: NpEstimateResponse | null;
   giftTier: GiftTierInfo | null;
   giftDiscount: number;
 }
@@ -86,6 +89,7 @@ export function usePlaceOrder(deps: PlaceOrderDeps, input: PlaceOrderInput) {
       promoCode: input.promoValid ? input.promoCode.trim() : undefined,
       draft: input.draft,
       paymentOptionId: input.payment.id,
+      estimate: input.estimate,
       giftChoice: giftTier ? (giftDiscount > 0 ? "DISCOUNT" : "CASE") : undefined,
     });
     try {
