@@ -277,6 +277,25 @@ function PromiseList({ locale, t, mousepad }: { locale: Locale; t: T; mousepad: 
   );
 }
 
+/** Margins add up with the grid gap to the 48px every section of the page keeps. */
+function DescriptionSection({ description, t }: { description: StorefrontProduct["description"]; t: T }) {
+  return (
+    <section className="mt-8 min-w-0 max-w-3xl sm:mt-4 lg:mt-0" aria-labelledby="pd-desc">
+      <h2 id="pd-desc" className="mb-4 flex items-center gap-3 font-display text-[22px] font-extrabold uppercase tracking-[.02em] text-[var(--ink)]">
+        <span aria-hidden className="tech-mark" />
+        {t("product.description")}
+      </h2>
+      <div className="nb p-5 sm:p-7">
+        {description ? (
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#D4D4D8]">{description}</p>
+        ) : (
+          <p className="text-[15px] font-medium text-[var(--muted)]">{t("product.noDescription")}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function SpecsSection({ specs, t }: { specs: Specs; t: T }) {
   if (specs.length === 0) return null;
   return (
@@ -352,9 +371,10 @@ export default async function ProductPage({ params }: { params: Params }) {
       <JsonLd data={breadcrumbJsonLd(locale, SITE_URL, crumbs, path)} />
       <Breadcrumbs locale={locale} items={crumbs} compact />
 
-      <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+      {/* lg: the description sits under the gallery; the 1fr row takes the extra height of the buy column. */}
+      <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-12">
         <Gallery images={images} alt={product.title} />
-        <div className="min-w-0">
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <BuyBox product={product} compareGroup={compareGroupOf(schema, product.categoryId)} preorder={preorder} />
           <BrandAndCondition product={product} condition={condition} locale={locale} t={t} />
           {mousepad && <MatSealNotice locale={locale} t={t} />}
@@ -362,23 +382,8 @@ export default async function ProductPage({ params }: { params: Params }) {
           <TrackProductView productId={product.id} />
           <PromiseList locale={locale} t={t} mousepad={mousepad} />
         </div>
+        <DescriptionSection description={product.description} t={t} />
       </div>
-
-      <section className="mt-12 max-w-3xl" aria-labelledby="pd-desc">
-        <h2 id="pd-desc" className="mb-4 flex items-center gap-3 font-display text-[22px] font-extrabold uppercase tracking-[.02em] text-[var(--ink)]">
-          <span aria-hidden className="tech-mark" />
-          {t("product.description")}
-        </h2>
-        <div className="nb p-5 sm:p-7">
-          {product.description ? (
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#D4D4D8]">
-              {product.description}
-            </p>
-          ) : (
-            <p className="text-[15px] font-medium text-[var(--muted)]">{t("product.noDescription")}</p>
-          )}
-        </div>
-      </section>
 
       <SpecsSection specs={specs} t={t} />
 
